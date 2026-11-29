@@ -141,7 +141,7 @@ export function EinbettenFormular({ block, onChange }: FormProps) {
         mehrzeilig
         wert={s(block.description)}
         onChange={(v) => onChange(optional(block, 'description', v), 'description')}
-        hinweis="Steht über der Karte, z. B. „Sieh das Video an und notiere drei Stichpunkte.“"
+        hinweis="Steht über der Karte, z. B. „Sehen Sie das Video an und notieren Sie drei Stichpunkte.“"
       />
 
       {sicht.hinweise.length > 0 && (

@@ -150,7 +150,7 @@ export function LueckenFormular({ block, onChange }: FormProps) {
         label="Aufgabentitel (optional)"
         wert={s(block.description)}
         onChange={(v) => onChange({ ...block, description: v || undefined }, 'description')}
-        hinweis="Ersetzt die Standard-Überschrift, z. B. „🔍 Detektiv-Modus: Finde die fehlenden Begriffe:“"
+        hinweis="Ersetzt die Standard-Überschrift, z. B. „🔍 Detektiv-Modus: Finden Sie die fehlenden Begriffe:“"
       />
       <Feld
         label="Text"

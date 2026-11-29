@@ -208,7 +208,7 @@ describe('Aufgabenwerk: Muster E (Lückentexte)', () => {
     starte({ type: 'fill_blanks', text: 'Der *Frachtführer/Frachtfuehrer* haftet.' })
     const anw = ziel.querySelector<HTMLTextAreaElement>('textarea.frage')!
     expect(anw.value).toBe('')
-    expect(anw.placeholder).toBe('Ergänze die fehlenden Wörter.')
+    expect(anw.placeholder).toBe('Ergänzen Sie die fehlenden Wörter.')
     expect(marken()).toEqual(['Frachtführer'])
     expect(feld().textContent).not.toContain('*')
     expect(feld().getAttribute('contenteditable')).toBe('true')

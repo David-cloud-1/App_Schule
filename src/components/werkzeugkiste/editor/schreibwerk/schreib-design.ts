@@ -29,7 +29,7 @@ export const SCHREIB_CSS = [
   '.wk-papier .lernziele{border:2px solid #4F81BD;background:#f0f7ee}.wk-papier .lernziele::before{color:#1F497D;content:"Lernziele"}',
   '.wk-papier .ausgangssituation{border:2px solid #4F81BD;background:#eef4fb}.wk-papier .ausgangssituation::before{color:#1F497D;content:"Ausgangssituation"}',
   '.wk-papier .arbeitsauftrag{border:2px solid #C4BC96;background:#faf7ee}.wk-papier .arbeitsauftrag::before{color:#7a6800;content:"Arbeitsauftrag"}',
-  '.wk-papier .merke{border-left:4px solid #1F497D;background:#eef4fb}.wk-papier .merke::before{color:#1F497D;content:"Merke:"}',
+  '.wk-papier .merke{border-left:4px solid #1F497D;background:#eef4fb}.wk-papier .merke::before{color:#1F497D;content:"Merken Sie sich:"}',
   '.wk-papier .tipp{border-left:4px solid #5a8a3c;background:#f5faf0}.wk-papier .tipp::before{color:#3a6a20;content:"Tipp aus der Praxis:"}',
   '.wk-papier .achtung{border-left:4px solid #d4870f;background:#fdf5e6}.wk-papier .achtung::before{color:#a05c00;content:"Achtung:"}',
   '.wk-papier .beispiel{border:1px dashed #C4BC96;background:#fdf9f0}.wk-papier .beispiel::before{color:#7a6800;content:"Beispiel"}',

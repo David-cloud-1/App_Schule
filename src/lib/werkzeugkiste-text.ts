@@ -19,7 +19,7 @@ export interface BoxArt {
 /** Die Boxen aus dem Master-Prompt, in der Reihenfolge des Menüs */
 export const BOX_ARTEN: BoxArt[] = [
   { klasse: 'lernziele', label: 'Lernziele', titel: 'Lernziele' },
-  { klasse: 'merke', label: 'Merke', titel: 'Merke:' },
+  { klasse: 'merke', label: 'Merke', titel: 'Merken Sie sich:' },
   { klasse: 'tipp', label: 'Tipp', titel: 'Tipp aus der Praxis:' },
   { klasse: 'achtung', label: 'Achtung', titel: 'Achtung:' },
   { klasse: 'beispiel', label: 'Beispiel', titel: 'Beispiel' },

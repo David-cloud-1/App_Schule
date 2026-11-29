@@ -116,7 +116,7 @@ describe('Grundgerüst (E2)', () => {
     expect(text.type).toBe('text')
     const html = String(text.content)
     expect(html).toContain('<div class="lernziele">')
-    expect(html).toContain('Nach diesem Kapitel kannst du…')
+    expect(html).toContain('Nach diesem Kapitel können Sie …')
     // Boxen nur mit Klasse, nie mit Inline-Stil
     expect(html).not.toContain('style=')
     expect(html).toContain('<h2>Kapitel 1</h2>')

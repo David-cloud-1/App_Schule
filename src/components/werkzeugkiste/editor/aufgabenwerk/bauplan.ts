@@ -295,10 +295,10 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     ],
   },
   // ── Muster E ──
-  fill_blanks: lueckenPlan('fill_blanks', 'Ergänze die fehlenden Wörter.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke'),
-  advanced_fill_blanks: lueckenPlan('advanced_fill_blanks', 'Ergänze die fehlenden Wörter.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke'),
+  fill_blanks: lueckenPlan('fill_blanks', 'Ergänzen Sie die fehlenden Wörter.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke'),
+  advanced_fill_blanks: lueckenPlan('advanced_fill_blanks', 'Ergänzen Sie die fehlenden Wörter.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke'),
   drag_words: (() => {
-    const plan = lueckenPlan('drag_words', 'Zieh die Wörter an die richtige Stelle.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke')
+    const plan = lueckenPlan('drag_words', 'Ziehen Sie die Wörter an die richtige Stelle.', 'Als Lücke', 'Lücke', 'Lücken', '.lueckentext .luecke')
     return {
       ...plan,
       teile: [
@@ -312,7 +312,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
       ],
     }
   })(),
-  mark_words: lueckenPlan('mark_words', 'Markiere die Fachbegriffe im Text.', 'Als Lösung', 'Lösung', 'Lösungen', '.markiertext .wort'),
+  mark_words: lueckenPlan('mark_words', 'Markieren Sie die Fachbegriffe im Text.', 'Als Lösung', 'Lösung', 'Lösungen', '.markiertext .wort'),
   // ── Muster C ──
   accordion: {
     muster: 'C',
@@ -378,14 +378,14 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     muster: 'B',
     finder: '.plaetze .platz',
     teile: [
-      anweisung('Bring die Einträge in die richtige Reihenfolge.'),
+      anweisung('Bringen Sie die Einträge in die richtige Reihenfolge.'),
       zeilen('items', 'Schritt', 'Schritte', 'schritt', 3, 20, 'Schritt, in der richtigen Reihenfolge (die Seite mischt sie)'),
     ],
   },
   find_words: {
     muster: 'B',
     teile: [
-      anweisung('Finde die versteckten Begriffe.'),
+      anweisung('Finden Sie die versteckten Begriffe.'),
       {
         ...zeilen('words', 'Wort', 'Wörter', 'suchwort', 3, 20, 'Wort, z. B. „FRACHTBRIEF“ (nur Buchstaben, 3 bis 16)'),
         namen: ['words', 'woerter'],
@@ -397,7 +397,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
   memory_game: {
     muster: 'C',
     teile: [
-      anweisung('Finde die Paare.'),
+      anweisung('Finden Sie die Paare.'),
       {
         art: 'eintraege',
         feld: 'cards',
@@ -484,7 +484,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     muster: 'F',
     finder: '.schaetzung',
     teile: [
-      anweisung('Schätz erst – dann wird aufgelöst.'),
+      anweisung('Schätzen Sie erst – dann wird aufgelöst.'),
       {
         art: 'eintraege',
         feld: 'fragen',
@@ -509,7 +509,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     finder: '.einschaetzliste .einschaetzung',
     teile: [
       { art: 'text', feld: 'titel', namen: ['titel', 'title'], label: 'Überschrift', platzhalter: 'Überschrift (optional)', pflicht: false, max: TEXT_MAX, leerWeg: true },
-      anweisung('Wie sicher bist du?'),
+      anweisung('Wie sicher sind Sie?'),
       {
         art: 'eintraege',
         feld: 'punkte',
@@ -531,7 +531,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     muster: 'D',
     finder: '.faecher .fach',
     teile: [
-      anweisung('Ordne die Begriffe den richtigen Kategorien zu.'),
+      anweisung('Ordnen Sie die Begriffe den richtigen Kategorien zu.'),
       {
         art: 'zuordnen',
         feld: 'items',
@@ -548,7 +548,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
   trainer: {
     muster: 'D',
     teile: [
-      anweisung('Übe, bis es sitzt.'),
+      anweisung('Üben Sie, bis es sitzt.'),
       { art: 'zahl', feld: 'runden', label: 'Runden', platzhalter: 'Standard 2', min: 1, max: 5 },
       {
         art: 'gruppen',
@@ -609,7 +609,7 @@ export const BAUPLAENE: Record<string, Bauplan> = {
     muster: 'C',
     finder: '.lernkarte',
     teile: [
-      anweisung('Schreib zu jeder Karte die passende Antwort.'),
+      anweisung('Schreiben Sie zu jeder Karte die passende Antwort.'),
       {
         art: 'eintraege',
         feld: 'cards',

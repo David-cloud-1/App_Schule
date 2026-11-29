@@ -496,9 +496,9 @@ export function bildInAufgabe(block: Block, ziel: BildAufgabe): Block {
   const grund = { path: typeof block.path === 'string' ? block.path : '', alt: typeof block.alt === 'string' ? block.alt : '' }
   if (ziel === 'hotspot') {
     const caption = typeof block.caption === 'string' && block.caption.trim() ? { caption: block.caption } : {}
-    return { type: 'hotspot', description: 'Finde die gesuchte Stelle im Bild.', ...grund, ...caption, bereiche: [] }
+    return { type: 'hotspot', description: 'Finden Sie die gesuchte Stelle im Bild.', ...grund, ...caption, bereiche: [] }
   }
-  return { type: 'bildzuordnung', description: 'Setze die Begriffe an die richtige Stelle.', ...grund, punkte: [{ label: '' }, { label: '' }] }
+  return { type: 'bildzuordnung', description: 'Setzen Sie die Begriffe an die richtige Stelle.', ...grund, punkte: [{ label: '' }, { label: '' }] }
 }
 
 /** Zurück zum reinen Bild: Die Aufgabe (Bereiche, Punkte, Texte) entfällt, das Bild bleibt */

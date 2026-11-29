@@ -431,7 +431,7 @@ export function ZuordnenFormular({ block, onChange }: FormProps) {
   const gueltig = kategorien.filter((k) => k.trim())
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Ordne die Begriffe den richtigen Kategorien zu." />
+      <Auftrag block={block} onChange={onChange} standard="Ordnen Sie die Begriffe den richtigen Kategorien zu." />
       <TextListe
         titel="Kategorien (mindestens zwei)"
         einzahl="Kategorie"
@@ -509,7 +509,7 @@ export function KreuzwortFormular({ block, onChange }: FormProps) {
 export function ReihenfolgeFormular({ block, onChange }: FormProps) {
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Bring die Einträge in die richtige Reihenfolge." />
+      <Auftrag block={block} onChange={onChange} standard="Bringen Sie die Einträge in die richtige Reihenfolge." />
       <TextListe
         titel="Schritte in der richtigen Reihenfolge (mindestens drei, die Seite mischt sie)"
         einzahl="Schritt"
@@ -682,7 +682,7 @@ export function TrainerFormular({ block, onChange }: FormProps) {
   const gruppen = liste(lies(block, GRUPPEN))
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Übe, bis es sitzt." />
+      <Auftrag block={block} onChange={onChange} standard="Üben Sie, bis es sitzt." />
       <div className="max-w-48">
         <Feld label="Runden (1–5)" wert={s(block.runden ?? '')} onChange={(v) => onChange({ ...block, runden: zahlOderText(v) }, 'runden')} hinweis="Standard 2" />
       </div>
@@ -809,7 +809,7 @@ export function BildzuordnungFormular({ block, onChange }: FormProps) {
   return (
     <div className="space-y-4">
       <BildWahl pfad={s(block.path)} onWaehle={(p) => onChange({ ...block, path: p }, 'path')} />
-      <Auftrag block={block} onChange={onChange} standard="Setze die Begriffe an die richtige Stelle." />
+      <Auftrag block={block} onChange={onChange} standard="Setzen Sie die Begriffe an die richtige Stelle." />
       <Feld label="Alternativtext" pflicht wert={s(block.alt)} onChange={(v) => onChange({ ...block, alt: v }, 'alt')} />
       <PunkteSetzer
         pfad={s(block.path)}
@@ -964,7 +964,7 @@ export function HotspotFormular({ block, onChange }: FormProps) {
         pflicht
         wert={s(block.description ?? block.question)}
         onChange={(v) => onChange(optional({ ...block }, block.question !== undefined ? 'question' : 'description', v), 'description')}
-        hinweis="Zum Beispiel: Wo sitzt das Kühlaggregat? Tippe darauf."
+        hinweis="Zum Beispiel: Wo sitzt das Kühlaggregat? Tippen Sie darauf."
       />
       <Feld label="Alternativtext" pflicht wert={s(block.alt)} onChange={(v) => onChange({ ...block, alt: v }, 'alt')} hinweis="Beschreibe das Bild, ohne die Lösung zu verraten." />
       <BereichSetzer
@@ -1031,7 +1031,7 @@ export function WoertersucheFormular({ block, onChange }: FormProps) {
   const werte = roh.map((w) => (w && typeof w === 'object' ? s((w as Eintrag).word ?? (w as Eintrag).wort) : s(w)))
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Finde die versteckten Begriffe." />
+      <Auftrag block={block} onChange={onChange} standard="Finden Sie die versteckten Begriffe." />
       <TextListe
         titel="Wörter (sechs bis zehn sind ideal)"
         einzahl="Wort"
@@ -1050,7 +1050,7 @@ export function MemoryFormular({ block, onChange }: FormProps) {
   const listenName = feldName(block, ['cards', 'pairs'])
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Finde die Paare." />
+      <Auftrag block={block} onChange={onChange} standard="Finden Sie die Paare." />
       <Liste
         titel="Paare (drei bis zehn)"
         einzahl="Paar"
@@ -1075,7 +1075,7 @@ export function MemoryFormular({ block, onChange }: FormProps) {
 export function TippkartenFormular({ block, onChange }: FormProps) {
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Schreib zu jeder Karte die passende Antwort." />
+      <Auftrag block={block} onChange={onChange} standard="Schreiben Sie zu jeder Karte die passende Antwort." />
       <Liste
         titel="Karten"
         einzahl="Karte"
@@ -1111,7 +1111,7 @@ export function BilderOrdnenFormular({ block, onChange }: FormProps) {
   const schritte = liste(block[listenName])
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Bring die Abbildungen in die richtige Reihenfolge." />
+      <Auftrag block={block} onChange={onChange} standard="Bringen Sie die Abbildungen in die richtige Reihenfolge." />
       <Liste
         titel="Schritte in der richtigen Reihenfolge (mindestens drei)"
         einzahl="Schritt"
@@ -1268,7 +1268,7 @@ const FRAGEN = ['fragen', 'questions']
 export function SchaetzrundeFormular({ block, onChange }: FormProps) {
   return (
     <div className="space-y-4">
-      <Auftrag block={block} onChange={onChange} standard="Schätz erst – dann wird aufgelöst." />
+      <Auftrag block={block} onChange={onChange} standard="Schätzen Sie erst – dann wird aufgelöst." />
       <Liste
         titel="Schätzfragen"
         einzahl="Frage"
@@ -1300,7 +1300,7 @@ export function SelbsteinschaetzungFormular({ block, onChange }: FormProps) {
   return (
     <div className="space-y-4">
       <Feld label="Überschrift (optional)" wert={s(block[titel])} onChange={(v) => onChange({ ...block, [titel]: v }, 'titel')} />
-      <Auftrag block={block} onChange={onChange} standard="Wie sicher bist du?" />
+      <Auftrag block={block} onChange={onChange} standard="Wie sicher sind Sie?" />
       <Liste
         titel="Aussagen (mindestens zwei)"
         einzahl="Aussage"

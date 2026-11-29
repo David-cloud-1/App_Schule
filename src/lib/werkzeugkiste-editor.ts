@@ -373,7 +373,7 @@ export function grundgeruest(titel: string, untertitel?: string | null): Struktu
         elements: [
           {
             type: 'text',
-            content: '<div class="lernziele"><p>Nach diesem Kapitel kannst du…</p><ul><li></li></ul></div><h2>Kapitel 1</h2><p></p>',
+            content: '<div class="lernziele"><p>Nach diesem Kapitel können Sie …</p><ul><li></li></ul></div><h2>Kapitel 1</h2><p></p>',
           },
         ],
       },

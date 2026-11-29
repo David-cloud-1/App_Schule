@@ -51,7 +51,7 @@ const PAPIER = cn(
   '[&_.lernziele]:border-2 [&_.lernziele]:border-[#4F81BD] [&_.lernziele]:bg-[#f0f7ee] [&_.lernziele]:before:text-[#1F497D] [&_.lernziele]:before:content-["Lernziele"]',
   '[&_.ausgangssituation]:border-2 [&_.ausgangssituation]:border-[#4F81BD] [&_.ausgangssituation]:bg-[#eef4fb] [&_.ausgangssituation]:before:text-[#1F497D] [&_.ausgangssituation]:before:content-["Ausgangssituation"]',
   '[&_.arbeitsauftrag]:border-2 [&_.arbeitsauftrag]:border-[#C4BC96] [&_.arbeitsauftrag]:bg-[#faf7ee] [&_.arbeitsauftrag]:before:text-[#7a6800] [&_.arbeitsauftrag]:before:content-["Arbeitsauftrag"]',
-  '[&_.merke]:border-l-4 [&_.merke]:border-[#1F497D] [&_.merke]:bg-[#eef4fb] [&_.merke]:before:text-[#1F497D] [&_.merke]:before:content-["Merke:"]',
+  '[&_.merke]:border-l-4 [&_.merke]:border-[#1F497D] [&_.merke]:bg-[#eef4fb] [&_.merke]:before:text-[#1F497D] [&_.merke]:before:content-["Merken_Sie_sich:"]',
   '[&_.tipp]:border-l-4 [&_.tipp]:border-[#5a8a3c] [&_.tipp]:bg-[#f5faf0] [&_.tipp]:before:text-[#3a6a20] [&_.tipp]:before:content-["Tipp_aus_der_Praxis:"]',
   '[&_.achtung]:border-l-4 [&_.achtung]:border-[#d4870f] [&_.achtung]:bg-[#fdf5e6] [&_.achtung]:before:text-[#a05c00] [&_.achtung]:before:content-["Achtung:"]',
   '[&_.beispiel]:border [&_.beispiel]:border-dashed [&_.beispiel]:border-[#C4BC96] [&_.beispiel]:bg-[#fdf9f0] [&_.beispiel]:before:text-[#7a6800] [&_.beispiel]:before:content-["Beispiel"]',

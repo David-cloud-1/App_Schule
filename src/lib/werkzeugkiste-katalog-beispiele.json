@@ -1,12 +1,12 @@
 {
   "text": {
     "type": "text",
-    "content": "<h3>Neuer Lehrtext</h3><p>Ersetze diesen Absatz durch deinen eigenen Text. Mit der Werkzeugleiste fügst du <strong>Hervorhebungen</strong>, Listen und Boxen wie „Merke“ oder „Tipp“ ein.</p>"
+    "content": "<h3>Neuer Lehrtext</h3><p>Ersetzen Sie diesen Absatz durch Ihren eigenen Text. Mit der Werkzeugleiste fügen Sie <strong>Hervorhebungen</strong>, Listen und Kästen ein.</p>"
   },
   "image": {
     "type": "image",
     "path": "",
-    "alt": "Beschreibe hier in einem Satz, was auf dem Bild zu sehen ist.",
+    "alt": "Beschreiben Sie hier in einem Satz, was auf dem Bild zu sehen ist.",
     "caption": "Abb.: Bildunterschrift",
     "width": "100%"
   },
@@ -17,12 +17,12 @@
     "images": [
       {
         "path": "",
-        "alt": "Beschreibe hier in einem Satz, was auf dem ersten Bild zu sehen ist.",
+        "alt": "Beschreiben Sie hier in einem Satz, was auf dem ersten Bild zu sehen ist.",
         "caption": "Bild 1"
       },
       {
         "path": "",
-        "alt": "Beschreibe hier in einem Satz, was auf dem zweiten Bild zu sehen ist.",
+        "alt": "Beschreiben Sie hier in einem Satz, was auf dem zweiten Bild zu sehen ist.",
         "caption": "Bild 2"
       }
     ]
@@ -36,7 +36,7 @@
       },
       {
         "term": "Zweiter Begriff",
-        "definition": "Noch eine Erklärung – ersetze beide durch deine Fachbegriffe."
+        "definition": "Noch eine Erklärung – ersetzen Sie beide durch Ihre Fachbegriffe."
       }
     ]
   },
@@ -49,11 +49,11 @@
       "4 × 12,50 € = 50,00 €"
     ],
     "result": "50,00 €",
-    "explanation": "Ersetze dieses Beispiel durch eine Rechnung aus deinem Unterricht."
+    "explanation": "Ersetzen Sie dieses Beispiel durch eine Rechnung aus Ihrem Unterricht."
   },
   "multiple_choice": {
     "type": "multiple_choice",
-    "question": "Welche Farbe entsteht, wenn man Blau und Gelb mischt? (Ersetze diese Frage durch deine eigene.)",
+    "question": "Welche Farbe entsteht, wenn man Blau und Gelb mischt? (Ersetzen Sie diese Frage durch Ihre eigene.)",
     "answers": [
       {
         "text": "Grün",
@@ -74,10 +74,10 @@
   },
   "true_false": {
     "type": "true_false",
-    "question": "Eine Woche hat sieben Tage. (Ersetze diese Aussage durch deine eigene.)",
+    "question": "Eine Woche hat sieben Tage. (Ersetzen Sie diese Aussage durch Ihre eigene.)",
     "correct": true,
     "feedback_correct": "Genau – Montag bis Sonntag.",
-    "feedback_wrong": "Zähl noch einmal nach: Montag bis Sonntag sind sieben Tage."
+    "feedback_wrong": "Zählen Sie noch einmal nach: Montag bis Sonntag sind sieben Tage."
   },
   "single_choice_set": {
     "type": "single_choice_set",
@@ -114,7 +114,7 @@
     "questions": [
       {
         "type": "multiple_choice",
-        "question": "Welche Farbe entsteht, wenn man Blau und Gelb mischt? (Ersetze diese Frage durch deine eigene.)",
+        "question": "Welche Farbe entsteht, wenn man Blau und Gelb mischt? (Ersetzen Sie diese Frage durch Ihre eigene.)",
         "answers": [
           {
             "text": "Grün",
@@ -135,20 +135,20 @@
       },
       {
         "type": "true_false",
-        "question": "Eine Woche hat sieben Tage. (Ersetze diese Aussage durch deine eigene.)",
+        "question": "Eine Woche hat sieben Tage. (Ersetzen Sie diese Aussage durch Ihre eigene.)",
         "correct": true,
         "feedback_correct": "Genau – Montag bis Sonntag.",
-        "feedback_wrong": "Zähl noch einmal nach: Montag bis Sonntag sind sieben Tage."
+        "feedback_wrong": "Zählen Sie noch einmal nach: Montag bis Sonntag sind sieben Tage."
       },
       {
         "type": "fill_blanks",
-        "text": "Ein Jahr hat *zwölf/12* Monate. Ersetze diesen Satz durch deinen eigenen."
+        "text": "Ein Jahr hat *zwölf/12* Monate. Ersetzen Sie diesen Satz durch Ihren eigenen."
       }
     ]
   },
   "freitext": {
     "type": "freitext",
-    "question": "Begründe in zwei bis drei Sätzen, warum regelmäßiges Wiederholen beim Lernen hilft. (Ersetze diese Frage durch deine eigene.)",
+    "question": "Begründen Sie in zwei bis drei Sätzen, warum regelmäßiges Wiederholen beim Lernen hilft. (Ersetzen Sie diese Frage durch Ihre eigene.)",
     "rows": 5,
     "min_zeichen": 80,
     "solution": "Wer regelmäßig wiederholt, holt Wissen immer wieder aus dem Gedächtnis. Dadurch wird es fester verankert und ist in der Prüfung schneller abrufbar. Kurze, verteilte Wiederholungen wirken besser als einmaliges langes Lernen."
@@ -160,7 +160,7 @@
       {
         "time": 60,
         "type": "multiple_choice",
-        "question": "Worum ging es in der ersten Minute? (Ersetze diese Frage durch deine eigene.)",
+        "question": "Worum ging es in der ersten Minute? (Ersetzen Sie diese Frage durch Ihre eigene.)",
         "answers": [
           {
             "text": "Richtige Antwort",
@@ -176,23 +176,23 @@
   },
   "fill_blanks": {
     "type": "fill_blanks",
-    "text": "Eine Woche hat *sieben/7* Tage, ein Jahr hat *zwölf/12* Monate. Ersetze diesen Text durch deinen eigenen. Markiere ein Wort und wähle „Als Lücke“."
+    "text": "Eine Woche hat *sieben/7* Tage, ein Jahr hat *zwölf/12* Monate. Ersetzen Sie diesen Text durch Ihren eigenen. Markieren Sie ein Wort und wählen Sie „Als Lücke“."
   },
   "advanced_fill_blanks": {
     "type": "advanced_fill_blanks",
-    "text": "Ein Jahr hat *zwölf* (Zahl in Worten) Monate und eine Woche hat *sieben* (Zahl in Worten) Tage. Ersetze diesen Text durch deinen eigenen."
+    "text": "Ein Jahr hat *zwölf* (Zahl in Worten) Monate und eine Woche hat *sieben* (Zahl in Worten) Tage. Ersetzen Sie diesen Text durch Ihren eigenen."
   },
   "drag_words": {
     "type": "drag_words",
-    "text": "Morgens geht die *Sonne* auf, nachts scheint der *Mond*. Ersetze diesen Text durch deinen eigenen."
+    "text": "Morgens geht die *Sonne* auf, nachts scheint der *Mond*. Ersetzen Sie diesen Text durch Ihren eigenen."
   },
   "mark_words": {
     "type": "mark_words",
-    "text": "Markiere alle Farben in diesem Satz: Der *rote* Ball liegt neben dem *blauen* Eimer auf der Wiese."
+    "text": "Markieren Sie alle Farben in diesem Satz: Der *rote* Ball liegt neben dem *blauen* Eimer auf der Wiese."
   },
   "drag_drop": {
     "type": "drag_drop",
-    "description": "Ordne die Begriffe den richtigen Kategorien zu.",
+    "description": "Ordnen Sie die Begriffe den richtigen Kategorien zu.",
     "categories": [
       "Obst",
       "Gemüse"
@@ -218,7 +218,7 @@
   },
   "reihenfolge": {
     "type": "reihenfolge",
-    "description": "Bring die Schritte in die richtige Reihenfolge.",
+    "description": "Bringen Sie die Schritte in die richtige Reihenfolge.",
     "items": [
       "Erster Schritt",
       "Zweiter Schritt",
@@ -229,8 +229,8 @@
   "bildzuordnung": {
     "type": "bildzuordnung",
     "path": "",
-    "description": "Setze die Begriffe an die richtige Stelle.",
-    "alt": "Beschreibe hier in einem Satz, was auf dem Bild zu sehen ist.",
+    "description": "Setzen Sie die Begriffe an die richtige Stelle.",
+    "alt": "Beschreiben Sie hier in einem Satz, was auf dem Bild zu sehen ist.",
     "punkte": [
       {
         "label": "Erster Begriff",
@@ -247,8 +247,8 @@
   "hotspot": {
     "type": "hotspot",
     "path": "",
-    "description": "Finde die gesuchte Stelle im Bild.",
-    "alt": "Beschreibe hier in einem Satz, was auf dem Bild zu sehen ist.",
+    "description": "Finden Sie die gesuchte Stelle im Bild.",
+    "alt": "Beschreiben Sie hier in einem Satz, was auf dem Bild zu sehen ist.",
     "bereiche": [
       {
         "art": "kreis",
@@ -268,13 +268,13 @@
         "y2": 80,
         "richtig": false,
         "label": "Falsche Stelle",
-        "feedback": "Das ist es nicht – schau noch einmal genau hin."
+        "feedback": "Das ist es nicht – schauen Sie noch einmal genau hin."
       }
     ]
   },
   "image_sequencing": {
     "type": "image_sequencing",
-    "description": "Bring die Abbildungen in die richtige Reihenfolge.",
+    "description": "Bringen Sie die Abbildungen in die richtige Reihenfolge.",
     "steps": [
       {
         "text": "Erster Schritt"
@@ -289,7 +289,7 @@
   },
   "calculation_exercise": {
     "type": "calculation_exercise",
-    "task": "Ein Heft kostet 2,50 €. Wie viel kosten 4 Hefte? (Ersetze diese Aufgabe durch deine eigene.)",
+    "task": "Ein Heft kostet 2,50 €. Wie viel kosten 4 Hefte? (Ersetzen Sie diese Aufgabe durch Ihre eigene.)",
     "result": "10,00 €"
   },
   "arithmetic_quiz": {
@@ -311,25 +311,25 @@
   },
   "rechenweg": {
     "type": "rechenweg",
-    "task": "Ein Heft kostet 2,50 €. Du kaufst 4 Hefte und zahlst mit einem 20-€-Schein. (Ersetze diese Aufgabe durch deine eigene.)",
+    "task": "Ein Heft kostet 2,50 €. Sie kaufen 4 Hefte und zahlen mit einem 20-€-Schein. (Ersetzen Sie diese Aufgabe durch Ihre eigene.)",
     "schritte": [
       {
         "frage": "Wie viel kosten die 4 Hefte zusammen?",
         "ergebnis": "10,00",
         "einheit": "€",
-        "hinweis": "Rechne Menge mal Einzelpreis."
+        "hinweis": "Rechnen Sie Menge mal Einzelpreis."
       },
       {
-        "frage": "Wie viel Wechselgeld bekommst du zurück?",
+        "frage": "Wie viel Wechselgeld bekommen Sie zurück?",
         "ergebnis": "10,00",
         "einheit": "€",
-        "hinweis": "Ziehe den Gesamtpreis von 20 € ab."
+        "hinweis": "Ziehen Sie den Gesamtpreis von 20 € ab."
       }
     ]
   },
   "schaetzrunde": {
     "type": "schaetzrunde",
-    "description": "Schätz erst, dann löst die Seite auf.",
+    "description": "Schätzen Sie erst, dann löst die Seite auf.",
     "fragen": [
       {
         "frage": "Wie viele Tage hat ein Schaltjahr?",
@@ -341,7 +341,7 @@
   },
   "crossword": {
     "type": "crossword",
-    "description": "Löse das Kreuzworträtsel.",
+    "description": "Lösen Sie das Kreuzworträtsel.",
     "words": [
       {
         "word": "MONTAG",
@@ -363,7 +363,7 @@
   },
   "find_words": {
     "type": "find_words",
-    "description": "Finde die vier Wochentage.",
+    "description": "Finden Sie die vier Wochentage.",
     "words": [
       "MONTAG",
       "DIENSTAG",
@@ -373,7 +373,7 @@
   },
   "memory_game": {
     "type": "memory_game",
-    "description": "Finde die Paare.",
+    "description": "Finden Sie die Paare.",
     "cards": [
       {
         "front": "Hund",
@@ -395,12 +395,12 @@
   },
   "trainer": {
     "type": "trainer",
-    "description": "Übe die Reihenfolgen, bis sie sitzen.",
+    "description": "Üben Sie die Reihenfolgen, bis sie sitzen.",
     "runden": 2,
     "gruppen": [
       {
         "titel": "Wochentage",
-        "hinweis": "Beginne mit Montag.",
+        "hinweis": "Beginnen Sie mit Montag.",
         "reihe": [
           "Montag",
           "Dienstag",
@@ -421,10 +421,10 @@
   "fallakte": {
     "type": "fallakte",
     "titel": "Fall #1: Der verschwundene Schlüssel",
-    "situation": "<p>Ersetze diesen Fall durch einen eigenen. Am Morgen ist der Schlüssel zum Lager verschwunden. Wo kann er sein?</p>",
+    "situation": "<p>Ersetzen Sie diesen Fall durch einen eigenen. Am Morgen ist der Schlüssel zum Lager verschwunden. Wo kann er sein?</p>",
     "schritte": [
       {
-        "frage": "Wo schaust du zuerst nach?",
+        "frage": "Wo schauen Sie zuerst nach?",
         "antworten": [
           {
             "text": "Am Schlüsselbrett",
@@ -440,7 +440,7 @@
         "enthuellt": "Am Schlüsselbrett hängt ein Zettel: „Ausgeliehen von Lager 2“."
       },
       {
-        "frage": "Was tust du jetzt?",
+        "frage": "Was tun Sie jetzt?",
         "antworten": [
           {
             "text": "In Lager 2 nachfragen",
@@ -467,13 +467,13 @@
       },
       {
         "front": "Zweiter Begriff",
-        "back": "Ersetze die Karten durch deine eigenen."
+        "back": "Ersetzen Sie die Karten durch Ihre eigenen."
       }
     ]
   },
   "flashcards": {
     "type": "flashcards",
-    "description": "Schreib zu jeder Karte die passende Antwort.",
+    "description": "Schreiben Sie zu jeder Karte die passende Antwort.",
     "cards": [
       {
         "front": "Wie heißt der erste Monat des Jahres?",
@@ -506,15 +506,15 @@
   },
   "selbsteinschaetzung": {
     "type": "selbsteinschaetzung",
-    "titel": "Wie sicher bist du?",
+    "titel": "Wie sicher sind Sie?",
     "punkte": [
       {
         "text": "Ich kann die wichtigsten Begriffe des Themas erklären.",
-        "hilfe": "Lies noch einmal die Merke-Boxen."
+        "hilfe": "Lesen Sie noch einmal die Merke-Boxen."
       },
       {
         "text": "Ich kann eine typische Aufgabe allein lösen.",
-        "hilfe": "Rechne das Beispiel noch einmal ohne Hilfe."
+        "hilfe": "Rechnen Sie das Beispiel noch einmal ohne Hilfe."
       }
     ]
   },
@@ -580,6 +580,6 @@
     "url": "https://learningapps.org/",
     "titel": "LearningApp ausprobieren",
     "darstellung": "link",
-    "description": "Öffne die Übung und löse sie in Ruhe."
+    "description": "Öffnen Sie die Übung und lösen Sie sie in Ruhe."
   }
 }

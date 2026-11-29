@@ -7,6 +7,7 @@
  * lesen kann (jedes Beispiel muss ohne Warnung bauen).
  */
 import BEISPIELE from './werkzeugkiste-katalog-beispiele.json'
+import BEISPIELE_DU from './werkzeugkiste-katalog-beispiele-du.json'
 import { kopie, typName, type Block, type EditorBefund, type Struktur } from './werkzeugkiste-editor'
 
 export type GruppeId = 'lesen' | 'abfragen' | 'luecken' | 'ordnen' | 'rechnen' | 'spiele' | 'selbstcheck'
@@ -469,8 +470,13 @@ function gleich(a: unknown, b: unknown): boolean {
  * Frühere Fassungen der Beispiele: Blöcke, die damit angelegt wurden, gelten weiter als „Beispiel noch nicht ersetzt“,
  * auch wenn der Beispieltext inzwischen verbessert wurde.
  */
+const BEISPIEL_DU = BEISPIELE_DU as unknown as Record<string, Block>
+
 const FRUEHERE_BEISPIELE: Record<string, Block[]> = {
+  // Fassungen in der Du-Form, bevor das Schülermaterial auf die Sie-Form umgestellt wurde
+  ...Object.fromEntries(Object.entries(BEISPIEL_DU).map(([typ, block]) => [typ, [block]])),
   fill_blanks: [
+    BEISPIEL_DU.fill_blanks,
     {
       type: 'fill_blanks',
       text: 'Eine Woche hat *sieben/7* Tage, ein Jahr hat *zwölf/12* Monate. Ersetze diesen Text durch deinen eigenen und markiere die Lücken mit Sternchen.',
@@ -490,8 +496,9 @@ function istBeispielFrage(frage: unknown): boolean {
   const f = frage as Block
   if (!f || typeof f !== 'object') return false
   if (istBeispiel(f)) return true
-  const qs = BEISPIEL.question_set?.questions
-  return Array.isArray(qs) && qs.some((q) => gleich(f, q))
+  return [BEISPIEL.question_set, BEISPIEL_DU.question_set].some(
+    (set) => Array.isArray(set?.questions) && set.questions.some((q) => gleich(f, q)),
+  )
 }
 
 export const BEISPIEL_HINWEIS = 'Beispielinhalt noch nicht ersetzt'
