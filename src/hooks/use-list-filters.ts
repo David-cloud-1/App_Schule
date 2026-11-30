@@ -114,10 +114,16 @@ export function useListFilters(defs: readonly ListFilterDef[]) {
     setValues(initialValues(defs))
   }, [applyQuery, defs, setValues])
 
+  /** Weitere Angaben in die Adresse schreiben, die keine Filter sind (Sortierung) */
+  const setParams = useCallback((change: (current: URLSearchParams) => URLSearchParams) => {
+    stopPending()
+    replaceEntry(queryRef.current, change(new URLSearchParams(window.location.search)))
+  }, [])
+
   /** Gesetzte Filter als Adress-Angaben (ohne Suchtext), z. B. für „Zurück zur Liste“ */
   const filterParams = useMemo(() => writeFilters(defs, values, new URLSearchParams()).toString(), [defs, values])
 
-  return { values, query, setValue, setQuery, clear, reset, filterParams }
+  return { values, query, paramString, setValue, setParams, setQuery, clear, reset, filterParams }
 }
 
 export type ListFilters = ReturnType<typeof useListFilters>

@@ -268,6 +268,17 @@ Keine.
 - **Vorschau:** `docs/vorschau/proj139-listen.png` (echte Bausteine, Beispieldaten; Kopfzeile und Menü fehlen, das Fenster ist von Hand platziert). Bei 375 × 667 sind Titel, Status und Code der ersten Karte ohne Scrollen zu sehen.
 - **Geprüft:** 390 Testdateien, 5248 Tests grün, Build erfolgreich, ESLint 0 Fehler.
 
+### Schritt 2 – gebaut am 2026-11-30
+- **Nachweis-Ergebnisse** (`assessment-results-list.tsx`): Name, Punkte + Prozent, Note, Abgegeben, Fokus (nur falls an). In der Aktionsspalte stehen „Zählt“, „Details“ und Drucken. „Details“ klappt je Person Gruppe, Dauer und Fokus-Einzelheiten auf, mehrere Personen gleichzeitig. Der eigene Knopf in der Fokus-Zelle entfällt. „Automatisch abgegeben (Fokus-Grenze)“ ist jetzt Text, damit es höchstens zwei Pillen sind.
+- **Nutzerliste:** neue Liste und Filterleiste, Rolle jetzt auch in der Adresse (`rolle`). Die Rolle steht als Textzeile unter dem Namen, nicht mehr als Pille. Am Handy gibt es „Alle auswählen“ über den Karten. **Geändert gegenüber PROJ-61:** Was ein Filter ausblendet, fällt aus der Auswahl und kommt nicht zurück (Edge Case der Spec).
+- **Änderungsprotokoll:** neue Liste und Filterleiste (`zeitraum`, `aktion`, `person`, `wer`). „Letzte 30 Tage“ ist als Marke sichtbar. Der Klick auf einen Namen setzt eine Marke „Nur von …“, in der Adresse steht nur die Kennung. „Zurücknehmen“ steht in der Aktionsspalte. Automatische Einträge zeigen jetzt „System“ statt „Gelöschtes Konto“.
+- **Wörterliste (A6):** `src/lib/audit-words.ts`. Der Typ von `AuditEntry` lässt nur Wörter aus der Liste zu, `audit-words.test.ts` prüft die Migrationen. Die Codes in der Produktion wurden lesend abgeglichen; nur `user.promote` gibt es dort noch ohne Schreibstelle und ist als Altwort aufgenommen. Die Nutzer-Detailseite behält ihre kurzen Wörter und zeigt Unbekanntes nicht mehr als Rohcode.
+- **Bereich gewechselt (A5):** Der Umschalter entfernt `fach`, `thema` und `klasse` aus Adresse und Merker, das Lehrerzimmer ist ausgenommen. Der Hinweis kommt aus dem Rahmen (am Handy ist der Umschalter nicht eingebaut). Er erscheint auch, wenn bei „Lerninhalte“ nur im Baum ein Fach gewählt war.
+- **Merker (A4):** `src/lib/list-memory.ts` für Nachweise und Nutzer, ersetzt `assessment-list-memory`. Das Lehrerzimmer folgt in Schritt 4 zusammen mit seiner Filterleiste.
+- **Bausteine ergänzt:** Filter, die nur als Marke erscheinen (`markOnly`); Sortierung schreibt über denselben Weg in die Adresse wie die Filter; eine Spaltenüberschrift kann mehrere Sortierungen tragen.
+- **Gemessen** (statisch gerendert, Beispieldaten): Alle drei Tabellen bei 928 px Inhaltsbreite (1280 px mit Seitenleiste) ohne seitliches Scrollen, Karten bei 375 px ohne Überlauf. Bilder: `docs/vorschau/proj139-schritt2-laptop.png` und `…-handy.png` (ohne Menü und Kopfzeile).
+- **Geprüft:** 393 Testdateien, 5296 Tests grün, Build erfolgreich. ESLint: 1 Fehler in `shop-items/[id]/route.test.ts`, einer von diesem Schritt nicht geänderten Datei. **Nicht** in der echten App gesehen.
+
 ## QA Test Results
 _To be added by /qa_
 

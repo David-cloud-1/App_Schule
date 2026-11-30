@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getDepartmentById, getFallbackDepartment } from '@/lib/departments'
+import type { AuditAction, AuditObjectType } from '@/lib/audit-words'
 
 /** Cookie, in dem der Super-Admin seine aktuell gewählte Arbeits-Fachbereich ablegt (PROJ-24). */
 export const ADMIN_DEPARTMENT_COOKIE = 'admin_department_id'
@@ -595,8 +596,9 @@ export function assertCanViewAssessment(
 
 export type AuditEntry = {
   admin_id: string
-  action_type: string
-  object_type: string
+  /** Nur Codes aus der Wörterliste, damit das Protokoll deutsche Wörter zeigen kann (PROJ-139) */
+  action_type: AuditAction
+  object_type: AuditObjectType
   object_id?: string | null
   object_label?: string | null
   details?: Record<string, unknown> | null

@@ -88,7 +88,8 @@ export function AdminFilterBar({
   const id = useId()
 
   const { open: openDefs, hidden } = splitFilters(defs, narrow)
-  const hiddenCount = countChanged(hidden, filters.values)
+  // Reine Marken-Filter zählen wie verdeckte mit
+  const hiddenCount = countChanged([...hidden, ...defs.filter((d) => d.markOnly)], filters.values)
   const marks = filterMarks(defs, filters.values)
   const changed = countChanged(defs, filters.values) > 0 || filters.query !== ''
   const hasPanel = hidden.length > 0 || !!sort

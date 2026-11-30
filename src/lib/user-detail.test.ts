@@ -103,10 +103,10 @@ describe('Bestätigung beim Zurücksetzen', () => {
 })
 
 describe('Beschriftungen und Abschnitte', () => {
-  it('kennt die neuen Protokoll-Einträge und fällt sonst auf den Schlüssel zurück', () => {
+  it('kennt die neuen Protokoll-Einträge und zeigt Unbekanntes als „Sonstige Änderung“', () => {
     expect(userActionLabel('user.rename')).toBe('Name geändert')
     expect(userActionLabel('user.progress_reset')).toBe('Fortschritt zurückgesetzt')
-    expect(userActionLabel('foo.bar')).toBe('foo.bar')
+    expect(userActionLabel('foo.bar')).toBe('Sonstige Änderung')
   })
 
   it('erkennt gültige Abschnitte', () => {

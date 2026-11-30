@@ -398,7 +398,7 @@ describe('writeAuditLogStrict (PROJ-127)', () => {
 
   it('returns false when the insert fails (no silent success)', async () => {
     const db = auditClient({ code: '42501', message: 'permission denied' })
-    expect(await writeAuditLogStrict(db.client, { admin_id: 'u1', action_type: 'x', object_type: 'y' })).toBe(false)
+    expect(await writeAuditLogStrict(db.client, { admin_id: 'u1', action_type: 'question.create', object_type: 'question' })).toBe(false)
   })
 
   it('retries without the name column before the migration is applied', async () => {
@@ -411,7 +411,7 @@ describe('writeAuditLogStrict (PROJ-127)', () => {
       }
       return {}
     })
-    expect(await writeAuditLogStrict(db.client, { admin_id: 'u1', action_type: 'x', object_type: 'y' })).toBe(true)
+    expect(await writeAuditLogStrict(db.client, { admin_id: 'u1', action_type: 'question.create', object_type: 'question' })).toBe(true)
     expect(calls).toBe(2)
   })
 })

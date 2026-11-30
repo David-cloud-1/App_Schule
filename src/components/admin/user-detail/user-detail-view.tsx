@@ -10,6 +10,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { SetPasswordDialog } from '@/components/admin/set-password-dialog'
 import { DeleteAccountDialog } from '@/components/admin/delete-account-dialog'
+import { useListHref } from '@/hooks/use-list-href'
 import { deleteBlockReason } from '@/lib/konto-loeschen'
 import { resetConfirmLabel } from '@/lib/user-detail'
 import { useUserSection } from './use-user-section'
@@ -39,6 +40,8 @@ const backLink =
  */
 export function UserDetailView({ userId, ownId }: { userId: string; ownId: string }) {
   const router = useRouter()
+  // Zurück in die zuletzt gefilterte Liste (PROJ-139)
+  const backHref = useListHref('nutzer')
   const overview = useUserSection<UserOverview>(userId, 'overview')
   const learning = useUserSection<LearningData>(userId, 'learning')
   const badges = useUserSection<BadgesData>(userId, 'badges')
@@ -84,7 +87,7 @@ export function UserDetailView({ userId, ownId }: { userId: string; ownId: strin
   if (overview.state.status === 'error' && overview.state.notFound) {
     return (
       <div className="space-y-6">
-        <Link href="/admin/users" className={backLink}>
+        <Link href={backHref} className={backLink}>
           <ArrowLeft className="size-4" aria-hidden />
           Alle Nutzer
         </Link>
@@ -94,7 +97,7 @@ export function UserDetailView({ userId, ownId }: { userId: string; ownId: strin
           description="Es wurde vielleicht gelöscht, während die Seite offen war."
           action={
             <Button asChild className="min-h-11 bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
-              <Link href="/admin/users">Zur Nutzerliste</Link>
+              <Link href={backHref}>Zur Nutzerliste</Link>
             </Button>
           }
         />
@@ -106,7 +109,7 @@ export function UserDetailView({ userId, ownId }: { userId: string; ownId: strin
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/users" className={backLink}>
+      <Link href={backHref} className={backLink}>
         <ArrowLeft className="size-4" aria-hidden />
         Alle Nutzer
       </Link>
@@ -215,7 +218,7 @@ export function UserDetailView({ userId, ownId }: { userId: string; ownId: strin
             open={deleteOpen}
             onOpenChange={setDeleteOpen}
             user={{ id: person.id, display_name: person.displayName, email: person.email }}
-            onDeleted={() => router.push('/admin/users')}
+            onDeleted={() => router.push(backHref)}
           />
           <SetPasswordDialog
             open={passwordOpen}

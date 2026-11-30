@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Info, Loader2, Undo2, X } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Info, Loader2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -17,22 +17,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useAdminRole, useOptionalAdminRole } from '@/components/admin/admin-role-provider'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
   Pagination,
   PaginationContent,
   PaginationItem,
@@ -41,7 +25,12 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
-import { AdminErrorState } from '@/components/admin/admin-states'
+import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import { AUDIT_ACTIONS, auditActionLabel, auditObjectLabel, isAuditAction } from '@/lib/audit-words'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { ContentChangesPanel } from '@/components/admin/content-changes-panel'
 import { auditChangeLines } from '@/components/admin/audit-details'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
@@ -65,124 +54,132 @@ type AuditResponse = {
   totalPages: number
 }
 
-const ACTION_TYPES = [
-  { value: 'all', label: 'Alle Aktionen' },
-  { value: 'question.create', label: 'Frage erstellt' },
-  { value: 'question.update', label: 'Frage aktualisiert' },
-  { value: 'question.delete', label: 'Frage gelöscht' },
-  { value: 'question.activate', label: 'Frage aktiviert' },
-  { value: 'question.deactivate', label: 'Frage deaktiviert' },
-  { value: 'question.bulk_import', label: 'CSV-Import' },
-  { value: 'question.intake', label: 'Fragen übernommen' },
-  { value: 'question.restore', label: 'Frage wiederherstellt' },
-  { value: 'batch.rollback', label: 'Vorgang zurückgenommen' },
-  { value: 'subject.create', label: 'Fach erstellt' },
-  { value: 'subject.update', label: 'Fach aktualisiert' },
-  { value: 'subject.activate', label: 'Fach aktiviert' },
-  { value: 'subject.deactivate', label: 'Fach deaktiviert' },
-  { value: 'user.ban', label: 'Nutzer gesperrt' },
-  { value: 'user.unban', label: 'Nutzer entsperrt' },
-  { value: 'user.role_change', label: 'Rolle geändert' },
-  { value: 'user.move_department', label: 'Bereich gewechselt' },
-  { value: 'user.password_set', label: 'Passwort neu vergeben' },
-  { value: 'user.create', label: 'Konto angelegt' },
-  { value: 'user.bulk_create', label: 'Konten aus Liste angelegt' },
-  { value: 'user.bulk_preview', label: 'Konten-Liste geprüft' },
-  { value: 'user.delete', label: 'Konto gelöscht' },
-  { value: 'user.rename', label: 'Name geändert' },
-  { value: 'user.email_change', label: 'E-Mail geändert' },
-  { value: 'user.email_confirm', label: 'E-Mail als bestätigt markiert' },
-  { value: 'user.progress_reset', label: 'Fortschritt zurückgesetzt' },
-  { value: 'user.password_set_failed', label: 'Passwort setzen fehlgeschlagen' },
-  { value: 'shop_item.create', label: 'Gegenstand angelegt' },
-  { value: 'shop_item.update', label: 'Gegenstand geändert' },
-  { value: 'shop_item.activate', label: 'Gegenstand aktiviert' },
-  { value: 'shop_item.deactivate', label: 'Gegenstand deaktiviert' },
-  { value: 'department.settings_update', label: 'Einstellungen des Bereichs geändert' },
-  { value: 'graded_assessment.create', label: 'Nachweis angelegt' },
-  { value: 'graded_assessment.open', label: 'Nachweis geöffnet' },
-  { value: 'graded_assessment.close', label: 'Nachweis geschlossen' },
-  { value: 'graded_assessment.auto_close', label: 'Nachweis automatisch geschlossen (Beitritt abgelaufen)' },
-  { value: 'graded_assessment.extend_join', label: 'Beitritt verlängert' },
-  { value: 'graded_assessment.release_results', label: 'Ergebnisse freigegeben' },
-  { value: 'graded_assessment.delete', label: 'Nachweis gelöscht' },
-  { value: 'graded_assessment.duplicate', label: 'Nachweis dupliziert' },
-  { value: 'graded_assessment.replace_questions', label: 'Fragen im Nachweis ersetzt' },
-  { value: 'graded_assessment.department_change', label: 'Bereich des Nachweises geändert' },
-  { value: 'graded_assessment.category', label: 'Ablage des Nachweises geändert' },
-  { value: 'graded_assessment.exclude_question', label: 'Frage vom Nachweis ausgeschlossen' },
-  { value: 'graded_assessment.include_question', label: 'Frage wieder in die Wertung genommen' },
-  { value: 'forum.hide', label: 'Lehrerzimmer: ausgeblendet' },
-  { value: 'forum.unhide', label: 'Lehrerzimmer: eingeblendet' },
+const PERIODS = [
+  { value: '7d', label: 'Letzte 7 Tage' },
+  { value: '30d', label: 'Letzte 30 Tage' },
+  { value: 'all', label: 'Alle Zeiträume' },
 ]
 
-const ACTION_LABEL = new Map(ACTION_TYPES.map((t) => [t.value, t.label]))
+const ACTION_OPTIONS = [
+  { value: 'all', label: 'Alle Aktionen' },
+  ...Object.entries(AUDIT_ACTIONS).map(([value, label]) => ({ value, label })),
+]
+
+const asId = (value: string) => (/^[0-9a-f-]{36}$/i.test(value) ? value : null)
+
+/**
+ * Filter des Protokolls (PROJ-139): der Zeitraum ist der Hauptfilter, die
+ * Aktion der zweite. Die beiden Personen-Filter kommen nur über einen Link
+ * (Nutzer-Detailseite) oder einen Klick auf den Namen und stehen als Marke da.
+ */
+function auditFilterDefs(personLink: boolean, personName: string | null, actorName: string | null): ListFilterDef[] {
+  return [
+    {
+      key: 'period',
+      param: 'zeitraum',
+      label: 'Zeitraum',
+      neutral: 'all',
+      // Beim Link von einer Person gilt alles, sonst wirkt der Verlauf leer
+      initial: personLink ? 'all' : '30d',
+      options: PERIODS,
+      mark: (v, label) => label ?? v,
+      parse: (v) => (PERIODS.some((p) => p.value === v) ? v : null),
+    },
+    {
+      key: 'action',
+      param: 'aktion',
+      label: 'Aktion',
+      neutral: 'all',
+      options: ACTION_OPTIONS,
+      parse: (v) => (isAuditAction(v) ? v : null),
+    },
+    {
+      key: 'person',
+      param: 'person',
+      label: 'Betrifft',
+      neutral: '',
+      options: [],
+      markOnly: true,
+      mark: () => (personName ? `Betrifft: ${personName}` : 'Nur eine Person'),
+      parse: asId,
+    },
+    {
+      key: 'actor',
+      param: 'wer',
+      label: 'Wer',
+      neutral: '',
+      options: [],
+      markOnly: true,
+      mark: () => (actorName ? `Nur von ${actorName}` : 'Nur eine handelnde Person'),
+      parse: asId,
+    },
+  ]
+}
 
 type BatchPreview = { batchId: string; affectedCount: number; conflicts: { contentType: string; contentId: string }[] }
 
-export default function AdminAuditLogPage() {
+function AuditLogPageContent() {
   const { role } = useAdminRole()
   const isSuperAdmin = role === 'admin'
   // Bereichsleiste (PROJ-70): der Super-Admin sieht einen Bereich oder alle
   const scopeDepartment = useOptionalAdminRole()?.scope?.current ?? null
-  const [period, setPeriod] = useState<'7d' | '30d' | 'all'>('30d')
-  const [actionType, setActionType] = useState<string>('all')
-  const [page, setPage] = useState(1)
-  // Nur Einträge zu einer Person (Link von der Nutzer-Detailseite, PROJ-59); undefined = Adresse noch nicht gelesen
-  const [personId, setPersonId] = useState<string | null | undefined>(undefined)
-  // Nur Einträge einer handelnden Person (Klick auf den Namen)
-  const [actor, setActor] = useState<{ id: string; name: string } | null>(null)
   const [data, setData] = useState<AuditResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
+  // Namen für die Marken; sie stehen nie in der Adresse
+  const [clickedActor, setClickedActor] = useState<{ id: string; name: string } | null>(null)
+  const searchParams = useSearchParams()
+  const personId = asId(searchParams?.get('person') ?? '')
+  const actorId = asId(searchParams?.get('wer') ?? '')
+  const personName = (personId && data?.entries.find((e) => e.object_id === personId)?.object_label) || null
+  const actorName =
+    (actorId && clickedActor?.id === actorId && clickedActor.name) ||
+    (actorId && data?.entries.find((e) => e.admin_id === actorId)?.admin_name) ||
+    null
+  const defs = useMemo(() => auditFilterDefs(personId !== null, personName, actorName), [personId, personName, actorName])
+  const listFilters = useListFilters(defs)
+  const { period, action, person, actor } = listFilters.values
+
+  // Jede Filteränderung springt auf Seite 1
+  const filterKey = [period, action, person, actor, scopeDepartment].join('|')
+  const [paging, setPaging] = useState({ key: filterKey, page: 1 })
+  if (paging.key !== filterKey) setPaging({ key: filterKey, page: 1 })
+  const page = paging.key === filterKey ? paging.page : 1
+  const setPage = (next: number) => setPaging({ key: filterKey, page: next })
   const [preview, setPreview] = useState<BatchPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [rollingBack, setRollingBack] = useState(false)
 
-  useEffect(() => {
-    setPage(1)
-  }, [period, actionType, actor])
-
-  useEffect(() => {
-    const person = new URLSearchParams(window.location.search).get('person')
-    setPersonId(person && /^[0-9a-f-]{36}$/i.test(person) ? person : null)
-    // Beim Link von einer Person gilt ein längerer Zeitraum, sonst wirkt der Verlauf leer
-    if (person) setPeriod('all')
-  }, [])
-
-  function clearPerson() {
-    window.history.replaceState(null, '', window.location.pathname)
-    setPersonId(null)
-    setPage(1)
-  }
-
+  // Nur die Antwort auf die letzte Anfrage zählt
+  const latest = useRef(0)
   const load = useCallback(async () => {
-    if (personId === undefined) return
+    const request = ++latest.current
     setLoading(true)
     setLoadFailed(false)
     try {
       const params = new URLSearchParams()
       params.set('period', period)
-      if (actionType !== 'all') params.set('action_type', actionType)
-      if (personId) params.set('object_id', personId)
-      if (actor) params.set('admin_id', actor.id)
+      if (action !== 'all') params.set('action_type', action)
+      if (person) params.set('object_id', person)
+      if (actor) params.set('admin_id', actor)
       if (isSuperAdmin && scopeDepartment) params.set('department_id', scopeDepartment)
       params.set('page', String(page))
 
       const res = await fetch(`/api/admin/audit-log?${params.toString()}`)
+      if (request !== latest.current) return
       if (!res.ok) {
         setLoadFailed(true)
         return
       }
       const json = (await res.json()) as AuditResponse
-      setData(json)
+      if (request === latest.current) setData(json)
     } catch (err) {
       console.error(err)
-      setLoadFailed(true)
+      if (request === latest.current) setLoadFailed(true)
     } finally {
-      setLoading(false)
+      if (request === latest.current) setLoading(false)
     }
-  }, [period, actionType, page, personId, actor, isSuperAdmin, scopeDepartment])
+  }, [period, action, page, person, actor, isSuperAdmin, scopeDepartment])
 
   useEffect(() => {
     load()
@@ -236,149 +233,74 @@ export default function AdminAuditLogPage() {
     return result
   }, [totalPages, page])
 
+  const columns = auditColumns((id, name) => {
+    setClickedActor({ id, name })
+    listFilters.setValue('actor', id)
+  })
+  const batchOf = (e: AuditEntry) => (typeof e.details?.batchId === 'string' ? e.details.batchId : null)
+  const canRollBack = isSuperAdmin && entries.some((e) => batchOf(e) !== null)
+  // Ganz ohne Einschränkung und trotzdem leer: das Protokoll hat noch keine Einträge
+  const nothingYet = !loading && total === 0 && period === 'all' && action === 'all' && !person && !actor
+
   const auditLogBody = (
     <>
-      <div className="flex flex-wrap gap-3">
-        {personId && (
-          <Button
-            variant="outline"
-            onClick={clearPerson}
-            className="min-h-11 gap-2 rounded-xl border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised"
-          >
-            Nur eine Person
-            <X className="size-4" aria-hidden />
-            <span className="sr-only">Filter auf eine Person aufheben</span>
-          </Button>
-        )}
-        {actor && (
-          <Button
-            variant="outline"
-            onClick={() => setActor(null)}
-            className="min-h-11 gap-2 rounded-xl border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised"
-          >
-            Nur {actor.name}
-            <X className="size-4" aria-hidden />
-            <span className="sr-only">Filter auf diese Person aufheben</span>
-          </Button>
-        )}
-        <Select value={period} onValueChange={(v) => setPeriod(v as typeof period)}>
-          <SelectTrigger className="w-[180px] bg-ws-surface border-ws-line text-ws-text">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-ws-surface border-ws-line text-ws-text">
-            <SelectItem value="7d">Letzte 7 Tage</SelectItem>
-            <SelectItem value="30d">Letzte 30 Tage</SelectItem>
-            <SelectItem value="all">Alle Zeiträume</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={actionType} onValueChange={setActionType}>
-          <SelectTrigger className="w-[220px] bg-ws-surface border-ws-line text-ws-text">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-ws-surface border-ws-line text-ws-text">
-            {ACTION_TYPES.map((a) => (
-              <SelectItem key={a.value} value={a.value}>
-                {a.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {!loadFailed && !nothingYet && (
+        <AdminFilterBar
+          defs={defs}
+          filters={listFilters}
+          resultCount={loading ? undefined : total}
+        />
+      )}
 
       {loadFailed ? (
         <AdminErrorState message="Das Änderungsprotokoll konnte gerade nicht geladen werden." onRetry={load} />
+      ) : nothingYet ? (
+        <AdminEmptyState icon={Info} title="Das Änderungsprotokoll füllt sich nach der ersten Admin-Aktion." />
+      ) : !loading && entries.length === 0 ? (
+        <AdminFilterEmpty
+          onReset={listFilters.reset}
+          extra={
+            period !== 'all' && (
+              <Button
+                variant="outline"
+                onClick={() => listFilters.setValue('period', 'all')}
+                className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
+              >
+                Alle Zeiträume anzeigen
+              </Button>
+            )
+          }
+        />
       ) : (
-        <div className="ws-table-scroll ws-table-sticky border border-ws-line rounded-2xl overflow-hidden bg-ws-surface">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-ws-bg hover:bg-ws-bg border-ws-line">
-                <TableHead className="text-ws-muted">Zeitstempel</TableHead>
-                <TableHead className="text-ws-muted">Admin</TableHead>
-                <TableHead className="text-ws-muted">Aktion</TableHead>
-                <TableHead className="text-ws-muted">Objekt-Typ</TableHead>
-                <TableHead className="text-ws-muted">Objekt</TableHead>
-                <TableHead className="text-ws-muted">Änderung (alt → neu)</TableHead>
-                {isSuperAdmin && <TableHead className="text-ws-muted">Vorgang</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <TableRow key={`sk-${i}`} className="border-ws-line">
-                    {Array.from({ length: isSuperAdmin ? 7 : 6 }).map((__, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-24" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : entries.length === 0 ? (
-                <TableRow className="border-ws-line">
-                  <TableCell colSpan={isSuperAdmin ? 7 : 6} className="py-10">
-                    <div className="flex flex-col items-center gap-2 text-ws-muted text-sm">
-                      <Info className="w-5 h-5" />
-                      Das Änderungsprotokoll füllt sich nach der ersten Admin-Aktion.
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                entries.map((e) => (
-                  <TableRow key={e.id} className="border-ws-line hover:bg-ws-bg/40">
-                    <TableCell className="text-sm text-ws-text">
-                      {formatDateTime(e.created_at)}
-                    </TableCell>
-                    <TableCell className="text-ws-text text-sm">
-                      {e.admin_id ? (
-                        <button
-                          type="button"
-                          className="min-h-11 text-left underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ws-green rounded"
-                          title="Nur Einträge dieser Person zeigen"
-                          onClick={() => setActor({ id: e.admin_id as string, name: e.admin_name ?? e.admin_id!.slice(0, 8) })}
-                        >
-                          {e.admin_name ?? e.admin_id.slice(0, 8)}
-                        </button>
-                      ) : (
-                        'Gelöschtes Konto'
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
+        <AdminList
+          label="Änderungsprotokoll"
+          columns={columns}
+          rows={entries}
+          rowKey={(e) => e.id}
+          rowLabel={(e) => auditActionLabel(e.action_type)}
+          loading={loading}
+          loadingRows={6}
+          actions={
+            canRollBack
+              ? (e) => {
+                  const batchId = batchOf(e)
+                  return (
+                    batchId && (
+                      <Button
                         variant="outline"
-                        className="border-ws-line text-ws-text text-xs"
-                        title={e.action_type}
+                        disabled={previewLoading}
+                        onClick={() => openBatchPreview(batchId)}
+                        className="min-h-11 gap-1.5 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
                       >
-                        {ACTION_LABEL.get(e.action_type) ?? e.action_type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-ws-muted text-sm">{e.object_type}</TableCell>
-                    <TableCell className="text-ws-text text-sm max-w-[280px] truncate">
-                      {e.object_label ?? e.object_id ?? '—'}
-                    </TableCell>
-                    <TableCell className="text-sm min-w-[220px]">
-                      <AuditChangeCell details={e.details} />
-                    </TableCell>
-                    {isSuperAdmin && (
-                      <TableCell>
-                        {typeof e.details?.batchId === 'string' && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={previewLoading}
-                            onClick={() => openBatchPreview(e.details!.batchId as string)}
-                            className="h-8 gap-1.5 border-ws-line text-ws-text hover:bg-ws-raised"
-                          >
-                            <Undo2 className="size-3.5" />
-                            Zurücknehmen
-                          </Button>
-                        )}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                        <Undo2 className="size-3.5" aria-hidden />
+                        Zurücknehmen
+                      </Button>
+                    )
+                  )
+                }
+              : undefined
+          }
+        />
       )}
 
       {totalPages > 1 && (
@@ -482,11 +404,72 @@ export default function AdminAuditLogPage() {
   )
 }
 
+export default function AdminAuditLogPage() {
+  return (
+    <Suspense fallback={null}>
+      <AuditLogPageContent />
+    </Suspense>
+  )
+}
+
+/** Spalten des Protokolls (PROJ-139); in der Karte steht die Aktion oben */
+function auditColumns(onActor: (id: string, name: string) => void): AdminListColumn<AuditEntry>[] {
+  return [
+    { key: 'time', label: 'Zeit', role: 'detail', cell: (e) => formatDateTime(e.created_at) },
+    {
+      key: 'who',
+      label: 'Wer',
+      role: 'detail',
+      cell: (e) => {
+        const id = e.admin_id
+        // Ohne Konto: automatische Einträge tragen trotzdem einen Namen
+        if (!id) return e.admin_name ?? 'Gelöschtes Konto'
+        const name = e.admin_name ?? id.slice(0, 8)
+        return (
+          <button
+            type="button"
+            className="min-h-11 break-words rounded text-left underline underline-offset-2 hover:text-ws-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+            title="Nur Einträge dieser Person zeigen"
+            onClick={() => onActor(id, name)}
+          >
+            {name}
+          </button>
+        )
+      },
+    },
+    {
+      key: 'action',
+      label: 'Aktion',
+      role: 'title',
+      cell: (e) => <span title={e.action_type}>{auditActionLabel(e.action_type)}</span>,
+    },
+    {
+      key: 'object',
+      label: 'Objekt',
+      role: 'detail',
+      cell: (e) => {
+        const name = e.object_label ?? e.object_id ?? '—'
+        return (
+          <>
+            <span className="line-clamp-2 max-w-[18rem] [overflow-wrap:anywhere]" title={name}>
+              {name}
+            </span>
+            <span className="block text-ws-muted" title={e.object_type}>
+              {auditObjectLabel(e.object_type)}
+            </span>
+          </>
+        )
+      },
+    },
+    { key: 'change', label: 'Änderung (alt → neu)', role: 'detail', cell: (e) => <AuditChangeCell details={e.details} /> },
+  ]
+}
+
 function AuditChangeCell({ details }: { details: Record<string, unknown> | null }) {
   const lines = auditChangeLines(details)
   if (lines.length === 0) return <span className="text-ws-faint">—</span>
   return (
-    <ul className="space-y-1">
+    <ul className="max-w-[24rem] space-y-1 [overflow-wrap:anywhere]">
       {lines.map((l, i) => (
         <li key={`${l.label}-${i}`} className="text-ws-text">
           <span className="text-ws-muted">{l.label}: </span>

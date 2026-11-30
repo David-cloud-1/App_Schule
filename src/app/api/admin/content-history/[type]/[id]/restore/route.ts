@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireTeacherOrAdmin, writeAuditLog } from '../../../../_lib/auth'
 import { isContentType } from '@/lib/content-history'
+import { CONTENT_AUDIT } from '@/lib/audit-words'
 
 const BodySchema = z.object({
   version_number: z.number().int().min(1),
@@ -56,7 +57,7 @@ export async function POST(
 
   await writeAuditLog(supabase, {
     admin_id: user.id,
-    action_type: `${type}.restore`,
+    action_type: CONTENT_AUDIT[type].restore,
     object_type: type,
     object_id: id,
     details: { restored_version: parsed.data.version_number },

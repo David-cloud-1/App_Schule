@@ -1,12 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
   Ban,
   CheckCircle2,
   ChevronDown,
@@ -14,11 +11,10 @@ import {
   KeyRound,
   Loader2,
   MapPinned,
-  Search,
   ShieldCheck,
   Trash2,
+  Users,
 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -26,8 +22,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,7 +39,13 @@ import { roleChangeDescription } from '@/components/admin/role-change-text'
 import { ASSIGNABLE_ROLES, ROLE_LABEL, USER_ROLES, type UserRole } from '@/lib/roles'
 import { AdminRowActions } from '@/components/admin/admin-row-actions'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
-import { AdminErrorState } from '@/components/admin/admin-states'
+import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import { useIsNarrowList } from '@/hooks/use-list-form'
+import type { ListFilterDef } from '@/lib/list-filters'
+import { saveListQuery } from '@/lib/list-memory'
 import { SortableTableHead } from '@/components/admin/sortable-table-head'
 import { SetPasswordDialog } from '@/components/admin/set-password-dialog'
 import { CreateAccountMenu } from '@/components/admin/create-account-menu'
@@ -68,7 +68,6 @@ import {
   type ActivityFilter,
   type SortDir,
   type SortKey,
-  type UserListView,
 } from '@/lib/user-list'
 
 type Role = UserRole
@@ -100,13 +99,32 @@ const ROLE_FILTER_LABEL: Record<RoleFilter, string> = {
   admin: 'Super-Admin',
 }
 
-export default function AdminUsersPage() {
+/** Filter der Nutzerliste (PROJ-139): die Rolle ist der Hauptfilter. Am Laptop stehen beide offen. */
+const FILTER_DEFS: readonly ListFilterDef[] = [
+  {
+    key: 'role',
+    param: 'rolle',
+    label: 'Rolle',
+    neutral: 'all',
+    options: (['all', ...USER_ROLES] as RoleFilter[]).map((value) => ({ value, label: ROLE_FILTER_LABEL[value] })),
+    parse: (v) => ((USER_ROLES as readonly string[]).includes(v) ? v : null),
+  },
+  {
+    key: 'activity',
+    param: 'aktiv',
+    label: 'Aktivität',
+    neutral: 'all',
+    options: ACTIVITY_FILTERS.map((value) => ({ value, label: ACTIVITY_LABEL[value] })),
+    parse: (v) => ((ACTIVITY_FILTERS as readonly string[]).includes(v) ? v : null),
+  },
+]
+
+function UsersPageContent() {
   const { isSuperAdmin } = useAdminRole()
   const [users, setUsers] = useState<AdminUserRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [search, setSearch] = useState('')
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
+  const narrow = useIsNarrowList()
   // Super-Admin: bereichsübergreifend suchen, z. B. um eine Lehrkraft freizuschalten,
   // die sich über eine andere Bereichs-Adresse registriert hat (PROJ-44)
   const [allDepartments, setAllDepartments] = useState(false)
@@ -125,30 +143,29 @@ export default function AdminUsersPage() {
   const [bulk, setBulk] = useState<BulkRequest | null>(null)
   const [bulkDetails, setBulkDetails] = useState<{ action: BulkAction; results: BulkResultItem[] } | null>(null)
   const [exporting, setExporting] = useState(false)
-  // Sortierung und Aktivitäts-Filter stehen in der Adresse (PROJ-57): Neuladen
-  // und geteilte Links zeigen dieselbe Ansicht
-  const [view, setView] = useState<UserListView>({ sort: DEFAULT_SORT.key, dir: DEFAULT_SORT.dir, activity: 'all' })
+  // Filter und Sortierung stehen in der Adresse (PROJ-57/139): Neuladen und geteilte Links
+  // zeigen dieselbe Ansicht. Der Suchtext steht dort nie.
+  const listFilters = useListFilters(FILTER_DEFS)
+  const { query: search, paramString, setParams } = listFilters
+  const roleFilter = listFilters.values.role as RoleFilter
+  const activity = listFilters.values.activity as ActivityFilter
+  const view = useMemo(() => parseUserListParams(new URLSearchParams(paramString)), [paramString])
 
+  // Für „Zurück zur Liste“ auf der Detailseite
   useEffect(() => {
-    setView(parseUserListParams(new URLSearchParams(window.location.search)))
-  }, [])
+    saveListQuery('nutzer', paramString)
+  }, [paramString])
 
-  const updateView = useCallback((patch: Partial<UserListView>) => {
-    setView((prev) => {
-      const next = { ...prev, ...patch }
-      const params = userListParams(next, new URLSearchParams(window.location.search)).toString()
-      window.history.replaceState(window.history.state, '', params ? `?${params}` : window.location.pathname)
-      return next
-    })
-  }, [])
+  const updateSort = useCallback(
+    (sort: SortKey, dir: SortDir) =>
+      setParams((current) => userListParams({ sort, dir, activity: parseUserListParams(current).activity }, current)),
+    [setParams],
+  )
 
   function handleSort(key: SortKey) {
     // Mit der angezeigten Sortierung vergleichen, nicht mit der gespeicherten (QA BUG-57-1)
-    updateView(
-      effectiveSort.key === key
-        ? { sort: key, dir: effectiveSort.dir === 'asc' ? 'desc' : 'asc' }
-        : { sort: key, dir: defaultDir(key) },
-    )
+    if (effectiveSort.key === key) updateSort(key, effectiveSort.dir === 'asc' ? 'desc' : 'asc')
+    else updateSort(key, defaultDir(key))
   }
 
   // Ohne Spalte „Bereich“ (nur in „Alle Bereiche“) fällt deren Sortierung auf den Standard zurück
@@ -188,36 +205,27 @@ export default function AdminUsersPage() {
     const matching = users.filter(
       (u) =>
         (roleFilter === 'all' || u.role === roleFilter) &&
-        matchesActivity(u, view.activity, now) &&
+        matchesActivity(u, activity, now) &&
         (!q || (u.display_name ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)),
     )
     return sortUsers(matching, effectiveSort.key, effectiveSort.dir)
-  }, [users, search, roleFilter, view.activity, effectiveSort.key, effectiveSort.dir])
-
-  const hasFilter = search.trim() !== '' || roleFilter !== 'all' || view.activity !== 'all'
-
-  function resetFilters() {
-    setSearch('')
-    setRoleFilter('all')
-    updateView({ activity: 'all' })
-  }
+  }, [users, search, roleFilter, activity, effectiveSort.key, effectiveSort.dir])
 
   const sortableKeys = SORT_KEYS.filter((k) => k !== 'department' || showAllDepartments)
-
-  // Gelöschte oder nicht mehr geladene Konten fallen aus der Auswahl
-  useEffect(() => {
-    setSelected((prev) => {
-      const known = new Set(users.map((u) => u.id))
-      const next = new Set([...prev].filter((id) => known.has(id)))
-      return next.size === prev.size ? prev : next
-    })
-  }, [users])
 
   const selectable = useMemo(
     () => (isSuperAdmin ? filtered.filter((u) => u.id !== ownId) : []),
     [filtered, isSuperAdmin, ownId],
   )
-  // Bei geänderten Filtern bleibt die Auswahl erhalten, zählt und wirkt aber nur auf sichtbare Zeilen
+  // Was ein Filter ausblendet oder was nicht mehr da ist, fällt aus der Auswahl (PROJ-139)
+  useEffect(() => {
+    setSelected((prev) => {
+      const visible = new Set(selectable.map((u) => u.id))
+      const next = new Set([...prev].filter((id) => visible.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [selectable])
+
   const selectedVisible = useMemo(() => selectable.filter((u) => selected.has(u.id)), [selectable, selected])
   const allVisibleSelected = selectable.length > 0 && selectedVisible.length === selectable.length
   const someVisibleSelected = selectedVisible.length > 0 && !allVisibleSelected
@@ -317,7 +325,7 @@ export default function AdminUsersPage() {
           selection_only: selectionOnly,
           scope: showAllDepartments ? 'all' : 'department',
           role: roleFilter,
-          activity: view.activity,
+          activity,
           sort: effectiveSort.key,
           dir: effectiveSort.dir,
           has_search: search.trim() !== '',
@@ -397,8 +405,92 @@ export default function AdminUsersPage() {
     }
   }
 
-  // Name, E-Mail, [Bereich], XP, Streak, Letzte Session, Letzter Login, Status, Aktion
-  const columnCount = (showAllDepartments ? 8 : 7) + (isSuperAdmin ? 1 : 0)
+  // Bereichs-Admins dürfen nur Azubis sperren/verschieben, der Super-Admin jedes Konto
+  // außer Super-Admins (Schnittstelle: PATCH /api/admin/users/[id])
+  function rowItems(u: AdminUserRow) {
+    const isSelf = ownId === u.id
+    const canModerate = isSuperAdmin || u.role === 'student'
+    const canMove =
+      !isSelf && (u.role === 'student' || (isSuperAdmin && (u.role === 'teacher' || u.role === 'department_admin')))
+    return [
+      // Rollen vergeben — nur Super-Admin (AC-7)
+      ...(isSuperAdmin && !isSelf
+        ? ASSIGNABLE_ROLES.filter((r) => r !== u.role).map((r) => ({
+            key: `role-${r}`,
+            label: `Rolle ändern: ${ROLE_LABEL[r]}`,
+            icon: <ShieldCheck className="size-4" />,
+            onSelect: () => setRoleChange({ user: u, newRole: r }),
+          }))
+        : []),
+      // Bereich verschieben — Azubis: beide Admin-Rollen; Lehrer-Konten: nur Super-Admin
+      {
+        key: 'move',
+        label: 'In anderen Bereich verschieben',
+        icon: <MapPinned className="size-4" />,
+        onSelect: () => setMoveTarget(u),
+        hidden: !canMove,
+      },
+      // Passwort neu vergeben (PROJ-58) — gleiche Regel wie beim Sperren
+      {
+        key: 'password',
+        label: 'Passwort neu vergeben',
+        icon: <KeyRound className="size-4" />,
+        onSelect: () => setPasswordTarget(u),
+        hidden: isSelf || !canModerate,
+      },
+      {
+        key: 'ban',
+        label: u.banned ? 'Entsperren' : 'Sperren',
+        icon: u.banned ? <CheckCircle2 className="size-4" /> : <Ban className="size-4" />,
+        onSelect: () => setTarget(u),
+        hidden: isSelf || !canModerate,
+      },
+      // Konto löschen (PROJ-60) — nur Super-Admin, nie das eigene oder ein Super-Admin-Konto
+      {
+        key: 'delete',
+        label: 'Konto löschen',
+        icon: <Trash2 className="size-4" />,
+        onSelect: () => setDeleteTarget(u),
+        destructive: true,
+        hidden: !(isSuperAdmin && !isSelf && u.role !== 'admin'),
+      },
+    ]
+  }
+  // Ohne ein einziges Recht entfällt die Aktionsspalte ganz
+  const hasActions = filtered.some((u) => rowItems(u).some((i) => !('hidden' in i && i.hidden)))
+
+  const columns = userColumns({
+    isSuperAdmin,
+    showAllDepartments,
+    sort: effectiveSort,
+    onSort: handleSort,
+  })
+
+  const sortSelect = (
+    <Select
+      value={`${effectiveSort.key}:${effectiveSort.dir}`}
+      onValueChange={(v) => {
+        const [sort, dir] = v.split(':') as [SortKey, SortDir]
+        updateSort(sort, dir)
+      }}
+    >
+      <SelectTrigger
+        aria-label="Sortieren nach"
+        className="h-11 w-full rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-72 border-ws-line bg-ws-surface text-ws-text">
+        {sortableKeys.flatMap((k) =>
+          (['asc', 'desc'] as const).map((d) => (
+            <SelectItem key={`${k}:${d}`} value={`${k}:${d}`} className="min-h-11 focus:bg-ws-raised focus:text-ws-text">
+              {SORT_LABEL[k]} {sortDirLabel(k, d)}
+            </SelectItem>
+          )),
+        )}
+      </SelectContent>
+    </Select>
+  )
 
   return (
     <div className={selectedVisible.length > 0 ? 'space-y-6 pb-28 sm:pb-0' : 'space-y-6'}>
@@ -447,98 +539,53 @@ export default function AdminUsersPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ws-muted" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Name oder E-Mail suchen…"
-            aria-label="Name oder E-Mail suchen"
-            className="pl-9 min-h-11 rounded-xl bg-ws-surface border-ws-line text-ws-text"
+      {!loadFailed && users.length > 0 && (
+        <AdminFilterBar
+          defs={FILTER_DEFS}
+          filters={listFilters}
+          search={{ placeholder: 'Name oder E-Mail', label: 'Name oder E-Mail suchen' }}
+          resultCount={loading ? undefined : filtered.length}
+          resultNoun={['Konto', 'Konten']}
+          // Am Laptop sortieren die Spaltenüberschriften, am Handy steht die Wahl in der Schublade
+          sort={narrow ? sortSelect : undefined}
+        />
+      )}
+
+      {isSuperAdmin && !barScope && (
+        <div className="flex min-h-11 w-fit items-center gap-2 rounded-xl border border-ws-line bg-ws-surface px-3">
+          <Switch
+            id="users-all-departments"
+            checked={allDepartments}
+            onCheckedChange={setAllDepartments}
+            className="data-[state=checked]:bg-ws-green"
           />
+          <Label htmlFor="users-all-departments" className="cursor-pointer whitespace-nowrap text-sm text-ws-text">
+            Alle Bereiche
+          </Label>
         </div>
-        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
-          <SelectTrigger
-            aria-label="Nach Rolle filtern"
-            className="min-h-11 w-full rounded-xl bg-ws-surface border-ws-line text-ws-text sm:w-48"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-ws-surface border-ws-line text-ws-text">
-            {(['all', ...USER_ROLES] as RoleFilter[]).map((r) => (
-              <SelectItem key={r} value={r} className="focus:bg-ws-raised focus:text-ws-text">
-                {ROLE_FILTER_LABEL[r]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={view.activity} onValueChange={(v) => updateView({ activity: v as ActivityFilter })}>
-          <SelectTrigger
-            aria-label="Nach Aktivität filtern"
-            className="min-h-11 w-full rounded-xl bg-ws-surface border-ws-line text-ws-text sm:w-56"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-ws-surface border-ws-line text-ws-text">
-            {ACTIVITY_FILTERS.map((a) => (
-              <SelectItem key={a} value={a} className="focus:bg-ws-raised focus:text-ws-text">
-                {ACTIVITY_LABEL[a]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {/* Handy: Überschriften in der seitlich scrollenden Tabelle sind schwer zu treffen */}
-        <Select
-          value={`${effectiveSort.key}:${effectiveSort.dir}`}
-          onValueChange={(v) => {
-            const [sort, dir] = v.split(':') as [SortKey, SortDir]
-            updateView({ sort, dir })
-          }}
-        >
-          <SelectTrigger
-            aria-label="Sortieren nach"
-            className="min-h-11 w-full rounded-xl bg-ws-surface border-ws-line text-ws-text sm:hidden"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-ws-surface border-ws-line text-ws-text">
-            {sortableKeys.flatMap((k) =>
-              (['asc', 'desc'] as const).map((d) => (
-                <SelectItem key={`${k}:${d}`} value={`${k}:${d}`} className="focus:bg-ws-raised focus:text-ws-text">
-                  {SORT_LABEL[k]} {sortDirLabel(k, d)}
-                </SelectItem>
-              )),
-            )}
-          </SelectContent>
-        </Select>
-        {isSuperAdmin && !barScope && (
-          <div className="flex min-h-11 items-center gap-2 rounded-xl border border-ws-line bg-ws-surface px-3">
-            <Switch
-              id="users-all-departments"
-              checked={allDepartments}
-              onCheckedChange={setAllDepartments}
-              className="data-[state=checked]:bg-ws-green"
-            />
-            <Label htmlFor="users-all-departments" className="cursor-pointer whitespace-nowrap text-sm text-ws-text">
-              Alle Bereiche
-            </Label>
-          </div>
-        )}
-      </div>
+      )}
 
       {loadFailed ? (
         <AdminErrorState message="Die Nutzer konnten gerade nicht geladen werden." onRetry={load} />
+      ) : !loading && users.length === 0 ? (
+        <AdminEmptyState icon={Users} title="Keine Nutzer gefunden." />
+      ) : !loading && filtered.length === 0 ? (
+        <AdminFilterEmpty onReset={listFilters.reset} />
       ) : (
-        <div
-          className={`ws-table-scroll [&_td:not(:has([role=checkbox]))]:px-2 [&_th:not(:has(button))]:px-2 ${isSuperAdmin ? '' : 'ws-table-sticky '}border border-ws-line rounded-2xl overflow-hidden bg-ws-surface`}
-        >
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-ws-bg hover:bg-ws-bg border-ws-line">
-                {isSuperAdmin && (
-                  <TableHead className="w-12 p-0">
-                    <label className="flex size-11 cursor-pointer items-center justify-center">
+        <AdminList
+          label="Nutzer"
+          columns={columns}
+          rows={filtered}
+          rowKey={(u) => u.id}
+          rowLabel={(u) => u.display_name ?? u.email ?? 'Konto'}
+          loading={loading}
+          loadingRows={6}
+          isSelected={(u) => selected.has(u.id)}
+          leading={
+            isSuperAdmin
+              ? {
+                  head: (
+                    <label className={`flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ws-text ${narrow ? 'w-fit pr-2' : 'w-11 justify-center'}`}>
                       <Checkbox
                         aria-label="Alle sichtbaren Nutzer auswählen"
                         checked={allVisibleSelected ? true : someVisibleSelected ? 'indeterminate' : false}
@@ -546,225 +593,30 @@ export default function AdminUsersPage() {
                         onCheckedChange={(v) => toggleAllVisible(v === true)}
                         className={SELECT_CHECKBOX_CLASS}
                       />
+                      {narrow && 'Alle auswählen'}
                     </label>
-                  </TableHead>
-                )}
-                {sortableKeys.map((k) =>
-                  k === 'name' ? (
-                    <TableHead
-                      key={k}
-                      aria-sort={
-                        effectiveSort.key === 'name' || effectiveSort.key === 'email'
-                          ? effectiveSort.dir === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none'
-                      }
-                      className="px-1"
-                    >
-                      {/* Name und E-Mail teilen sich eine Spalte, beide bleiben einzeln sortierbar */}
-                      <div className="flex items-center">
-                        {(['name', 'email'] as const).map((key) => {
-                          const active = effectiveSort.key === key
-                          const Icon = !active ? ArrowUpDown : effectiveSort.dir === 'asc' ? ArrowUp : ArrowDown
-                          return (
-                            <Button
-                              key={key}
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleSort(key)}
-                              className={`min-h-11 gap-1 px-2 font-medium hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green ${
-                                active ? 'text-ws-text' : 'text-ws-muted'
-                              }`}
-                            >
-                              {SORT_LABEL[key]}
-                              <Icon className={`size-3.5 ${active ? '' : 'opacity-50'}`} aria-hidden="true" />
-                            </Button>
-                          )
-                        })}
-                      </div>
-                    </TableHead>
-                  ) : k === 'email' ? null : (
-                    <SortableTableHead
-                      key={k}
-                      sortKey={k}
-                      label={SORT_LABEL[k]}
-                      activeKey={effectiveSort.key}
-                      dir={effectiveSort.dir}
-                      onSort={handleSort}
-                    />
                   ),
-                )}
-                <TableHead className="text-right text-ws-muted">Aktion</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <TableRow key={`sk-${i}`} className="border-ws-line">
-                    {Array.from({ length: columnCount }).map((__, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-20" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filtered.length === 0 ? (
-                <TableRow className="border-ws-line">
-                  <TableCell colSpan={columnCount} className="text-center text-ws-muted py-10">
-                    {hasFilter && users.length > 0 ? (
-                      <div className="flex flex-col items-center gap-3">
-                        <span>Niemand passt zu diesem Filter.</span>
-                        <Button
-                          variant="outline"
-                          onClick={resetFilters}
-                          className="min-h-11 border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised"
-                        >
-                          Filter zurücksetzen
-                        </Button>
-                      </div>
-                    ) : (
-                      'Keine Nutzer gefunden.'
-                    )}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((u) => {
-                  const isSelf = ownId === u.id
-                  // Bereichs-Admins dürfen nur Azubis sperren/verschieben, der Super-Admin jedes Konto
-                  // außer Super-Admins (Schnittstelle: PATCH /api/admin/users/[id])
-                  const canModerate = isSuperAdmin || u.role === 'student'
-                  const canMove =
-                    !isSelf &&
-                    (u.role === 'student' || (isSuperAdmin && (u.role === 'teacher' || u.role === 'department_admin')))
-                  return (
-                    <TableRow
-                      key={u.id}
-                      data-state={selected.has(u.id) ? 'selected' : undefined}
-                      className="border-ws-line hover:bg-ws-bg/40 data-[state=selected]:bg-ws-raised"
-                    >
-                      {isSuperAdmin && (
-                        <TableCell className="w-12 p-0">
-                          <label className="flex size-11 cursor-pointer items-center justify-center">
-                            <Checkbox
-                              aria-label={`${u.display_name ?? u.email ?? 'Konto'} auswählen`}
-                              checked={selected.has(u.id)}
-                              disabled={isSelf}
-                              onCheckedChange={(v) => toggleRow(u.id, v === true)}
-                              className={SELECT_CHECKBOX_CLASS}
-                            />
-                          </label>
-                        </TableCell>
-                      )}
-                      <TableCell className="text-ws-text font-medium">
-                        <div className="flex items-center gap-2">
-                          {/* Detailseite nur für den Super-Admin (PROJ-59) */}
-                          {isSuperAdmin ? (
-                            <Link
-                              href={`/admin/users/${u.id}`}
-                              title={`Details zu ${u.display_name ?? u.email ?? 'diesem Konto'}`}
-                              className="inline-flex min-h-11 max-w-[11rem] items-center truncate rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
-                            >
-                              {u.display_name ?? '—'}
-                            </Link>
-                          ) : (
-                            <span className="block max-w-[11rem] truncate" title={u.display_name ?? undefined}>
-                              {u.display_name ?? '—'}
-                            </span>
-                          )}
-                          {u.role !== 'student' && (
-                            <Badge variant="outline" className="border-ws-line bg-ws-raised text-ws-text">
-                              <ShieldCheck className="w-3 h-3 mr-1" />
-                              {ROLE_LABEL[u.role]}
-                            </Badge>
-                          )}
-                        </div>
-                        <span
-                          className="block max-w-[16rem] truncate text-sm font-normal text-ws-muted"
-                          title={u.email ?? undefined}
-                        >
-                          {u.email ?? '—'}
-                        </span>
-                      </TableCell>
-                      {showAllDepartments && (
-                        <TableCell className="whitespace-nowrap text-ws-muted text-sm">
-                          {u.department_name ?? '—'}
-                        </TableCell>
-                      )}
-                      <TableCell className="text-ws-text">{u.total_xp}</TableCell>
-                      <TableCell className="text-ws-text">{u.current_streak}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-ws-text">
-                        {formatDate(u.last_session_date)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-ws-text">
-                        {formatDate(u.last_sign_in_at ?? null)}
-                      </TableCell>
-                      <TableCell>
-                        {u.banned ? (
-                          <Badge className="bg-ws-orange/15 text-ws-orange border-ws-orange/30 hover:bg-ws-orange/15">
-                            Gesperrt
-                          </Badge>
-                        ) : (
-                          <span className="text-sm text-ws-text">Aktiv</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="w-px text-right">
-                        {/* Alle Zeilenaktionen in einem ⋯-Menü (PROJ-83), damit die Tabelle nicht seitlich scrollen muss */}
-                        <AdminRowActions
-                          subject={u.display_name ?? u.email ?? 'Konto'}
-                          items={[
-                            // Rollen vergeben — nur Super-Admin (AC-7)
-                            ...(isSuperAdmin && !isSelf
-                              ? ASSIGNABLE_ROLES.filter((r) => r !== u.role).map((r) => ({
-                                  key: `role-${r}`,
-                                  label: `Rolle ändern: ${ROLE_LABEL[r]}`,
-                                  icon: <ShieldCheck className="size-4" />,
-                                  onSelect: () => setRoleChange({ user: u, newRole: r }),
-                                }))
-                              : []),
-                            // Bereich verschieben — Azubis: beide Admin-Rollen; Lehrer-Konten: nur Super-Admin
-                            {
-                              key: 'move',
-                              label: 'In anderen Bereich verschieben',
-                              icon: <MapPinned className="size-4" />,
-                              onSelect: () => setMoveTarget(u),
-                              hidden: !canMove,
-                            },
-                            // Passwort neu vergeben (PROJ-58) — gleiche Regel wie beim Sperren
-                            {
-                              key: 'password',
-                              label: 'Passwort neu vergeben',
-                              icon: <KeyRound className="size-4" />,
-                              onSelect: () => setPasswordTarget(u),
-                              hidden: isSelf || !canModerate,
-                            },
-                            {
-                              key: 'ban',
-                              label: u.banned ? 'Entsperren' : 'Sperren',
-                              icon: u.banned ? <CheckCircle2 className="size-4" /> : <Ban className="size-4" />,
-                              onSelect: () => setTarget(u),
-                              hidden: isSelf || !canModerate,
-                            },
-                            // Konto löschen (PROJ-60) — nur Super-Admin, nie das eigene oder ein Super-Admin-Konto
-                            {
-                              key: 'delete',
-                              label: 'Konto löschen',
-                              icon: <Trash2 className="size-4" />,
-                              onSelect: () => setDeleteTarget(u),
-                              destructive: true,
-                              hidden: !(isSuperAdmin && !isSelf && u.role !== 'admin'),
-                            },
-                          ]}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                  cell: (u) => (
+                    <label className="flex size-11 cursor-pointer items-center justify-center">
+                      <Checkbox
+                        aria-label={`${u.display_name ?? u.email ?? 'Konto'} auswählen`}
+                        checked={selected.has(u.id)}
+                        disabled={ownId === u.id}
+                        onCheckedChange={(v) => toggleRow(u.id, v === true)}
+                        className={SELECT_CHECKBOX_CLASS}
+                      />
+                    </label>
+                  ),
+                }
+              : undefined
+          }
+          actions={
+            hasActions
+              ? // Alle Zeilenaktionen in einem ⋯-Menü (PROJ-83)
+                (u) => <AdminRowActions subject={u.display_name ?? u.email ?? 'Konto'} items={rowItems(u)} />
+              : undefined
+          }
+        />
       )}
 
       {isSuperAdmin && (
@@ -881,6 +733,116 @@ export default function AdminUsersPage() {
       />
     </div>
   )
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense fallback={null}>
+      <UsersPageContent />
+    </Suspense>
+  )
+}
+
+/** Spalten der Liste (PROJ-139); am Handy werden daraus Karten */
+function userColumns({
+  isSuperAdmin,
+  showAllDepartments,
+  sort,
+  onSort,
+}: {
+  isSuperAdmin: boolean
+  showAllDepartments: boolean
+  sort: { key: SortKey; dir: SortDir }
+  onSort: (key: SortKey) => void
+}): AdminListColumn<AdminUserRow>[] {
+  const head = (keys: SortKey[], stacked = false) => (
+    <SortableTableHead
+      sorts={keys.map((key) => ({ key, label: SORT_LABEL[key] }))}
+      activeKey={sort.key}
+      dir={sort.dir}
+      onSort={onSort}
+      stacked={stacked}
+    />
+  )
+  return [
+    {
+      key: 'name',
+      label: 'Name',
+      role: 'title',
+      head: head(['name', 'email']),
+      cell: (u) => (
+        <>
+          {/* Detailseite nur für den Super-Admin (PROJ-59) */}
+          {isSuperAdmin ? (
+            <Link
+              href={`/admin/users/${u.id}`}
+              title={`Details zu ${u.display_name ?? u.email ?? 'diesem Konto'}`}
+              className="-my-2.5 block w-fit max-w-[16rem] rounded py-2.5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+            >
+              <span className="line-clamp-2 break-words">{u.display_name ?? '—'}</span>
+            </Link>
+          ) : (
+            <span className="line-clamp-2 max-w-[16rem] break-words" title={u.display_name ?? undefined}>
+              {u.display_name ?? '—'}
+            </span>
+          )}
+          {u.role !== 'student' && <span className="block text-sm font-normal text-ws-text">{ROLE_LABEL[u.role]}</span>}
+          <span className="line-clamp-1 max-w-[16rem] break-all text-sm font-normal text-ws-muted" title={u.email ?? undefined}>
+            {u.email ?? '—'}
+          </span>
+        </>
+      ),
+    },
+    ...(showAllDepartments
+      ? [
+          {
+            key: 'department',
+            label: 'Bereich',
+            role: 'detail' as const,
+            head: head(['department']),
+            cell: (u: AdminUserRow) => u.department_name ?? '—',
+          },
+        ]
+      : []),
+    {
+      key: 'activity',
+      label: 'Zuletzt gelernt',
+      role: 'detail',
+      head: head(['session', 'login'], true),
+      className: 'whitespace-nowrap',
+      cell: (u) => (
+        <>
+          {formatDate(u.last_session_date)}
+          <span className="block text-ws-muted">Login {formatDate(u.last_sign_in_at ?? null)}</span>
+        </>
+      ),
+    },
+    {
+      key: 'points',
+      label: 'XP · Streak',
+      role: 'detail',
+      head: head(['xp', 'streak'], true),
+      className: 'whitespace-nowrap',
+      cell: (u) => (
+        <>
+          {u.total_xp} XP
+          <span className="block text-ws-muted">Streak {u.current_streak}</span>
+        </>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      role: 'status',
+      head: head(['status']),
+      cell: (u) =>
+        u.banned ? (
+          <Badge className="bg-ws-orange/15 text-ws-orange border-ws-orange/30 hover:bg-ws-orange/15">Gesperrt</Badge>
+        ) : (
+          <span className="text-sm text-ws-text">Aktiv</span>
+        ),
+    },
+  ]
 }
 
 function sortDirLabel(key: SortKey, dir: SortDir): string {

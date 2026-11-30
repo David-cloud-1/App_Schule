@@ -12,7 +12,7 @@ import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/
 import { AdminRowActions } from '@/components/admin/admin-row-actions'
 import { useOptionalAdminRole } from '@/components/admin/admin-role-provider'
 import { schoolYearFor } from '@/lib/assessment-category'
-import { saveListQuery } from '@/lib/assessment-list-memory'
+import { saveListQuery } from '@/lib/list-memory'
 import {
   FILTER_ALL,
   assessmentFilterDefs,
@@ -221,7 +221,7 @@ function AssessmentsPageContent() {
 
   // Filterzustand für den Zurück-Pfeil der Detailseite merken
   useEffect(() => {
-    saveListQuery(listFilters.filterParams)
+    saveListQuery('nachweise', listFilters.filterParams)
   }, [listFilters.filterParams])
 
   const visible = useMemo(() => filterAssessments(assessments, filters), [assessments, filters])

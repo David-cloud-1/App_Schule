@@ -4,7 +4,7 @@ import AdminAssessmentsPage from './page'
 import { openAt } from '@/components/admin/liste/liste-test-utils'
 import { mockViewport, renderInWorkspace } from '@/components/admin/workspace-test-utils'
 import { schoolYearFor } from '@/lib/assessment-category'
-import { listHref } from '@/lib/assessment-list-memory'
+import { listHref } from '@/lib/list-memory'
 
 const router = { push: vi.fn(), replace: vi.fn() }
 vi.mock('next/navigation', async () => ({
@@ -82,7 +82,7 @@ describe('Leistungsnachweise – Liste und Filter (PROJ-139)', () => {
     seite()
     await screen.findByText('Frachtrecht')
     expect(screen.queryByText('Entwurf Zoll')).not.toBeInTheDocument()
-    expect(listHref()).toBe('/admin/leistungsnachweise?meine=1')
+    expect(listHref('nachweise')).toBe('/admin/leistungsnachweise?meine=1')
   })
 
   it('leer wegen Filter: gleicher Satz überall, „Filter zurücksetzen“ und „Alle Schuljahre anzeigen“', async () => {

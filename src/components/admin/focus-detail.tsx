@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, ChevronDown, ChevronUp, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { AlertTriangle, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -50,16 +50,15 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = {
   second: '2-digit',
 }
 
-/** Zelle „Fokus" in der Teilnehmerliste: Zähler plus klar erkennbare Hinweise. */
-export function FocusCell({
-  focus,
-  expanded,
-  onToggle,
-}: {
-  focus: ParticipantFocus | null
-  expanded: boolean
-  onToggle: () => void
-}) {
+/** Gibt es zu dieser Person Einträge, die sich aufklappen lassen? */
+export function hasFocusDetail(focus: ParticipantFocus | null): boolean {
+  if (!focus) return false
+  // Ohne Überwachung erklärt die Detailansicht, warum nichts protokolliert ist
+  return focus.trackingUnavailable || focus.countedSwitches > 0 || focus.shortCount > 0 || focus.away
+}
+
+/** Angabe „Fokus" in der Ergebnisliste: Zähler plus klar erkennbare Hinweise, höchstens zwei Pillen (PROJ-135). */
+export function FocusSummary({ focus }: { focus: ParticipantFocus | null }) {
   if (!focus) return <span className="text-ws-faint">—</span>
   if (focus.trackingUnavailable && focus.countedSwitches === 0 && focus.shortCount === 0) {
     return (
@@ -69,9 +68,8 @@ export function FocusCell({
       </Badge>
     )
   }
-  const hasDetail = focus.countedSwitches > 0 || focus.shortCount > 0 || focus.away
   return (
-    <div className="flex flex-col items-start gap-1.5 min-w-40">
+    <div className="flex flex-col items-start gap-1.5">
       <span className={cn('text-sm', focus.conspicuous ? 'text-ws-text font-medium' : 'text-ws-muted')}>
         {formatFocusSummary(focus.countedSwitches, focus.countedSeconds)}
       </span>
@@ -87,23 +85,7 @@ export function FocusCell({
           Gerade nicht in der Prüfung
         </Badge>
       )}
-      {focus.autoSubmitted && (
-        <Badge className="bg-ws-orange/15 text-ws-orange border-0">
-          Automatisch abgegeben (Fokus-Grenze)
-        </Badge>
-      )}
-      {hasDetail && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          className="h-8 px-2 text-xs text-ws-muted hover:text-ws-text"
-        >
-          {expanded ? <ChevronUp size={14} className="mr-1" /> : <ChevronDown size={14} className="mr-1" />}
-          Details
-        </Button>
-      )}
+      {focus.autoSubmitted && <span className="text-sm text-ws-orange">Automatisch abgegeben (Fokus-Grenze)</span>}
     </div>
   )
 }

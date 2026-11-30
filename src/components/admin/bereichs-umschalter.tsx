@@ -7,6 +7,7 @@ import { Building2, Loader2 } from 'lucide-react'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
 import { useDepartment } from '@/components/department-provider'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { dropDepartmentParams, forgetDepartmentFilters, rememberDepartmentHint } from '@/lib/list-memory'
 
 const ALL = 'alle'
 
@@ -62,12 +63,13 @@ export function BereichsUmschalter() {
         setSwitching(false)
         return
       }
-      // „Lerninhalte“ (PROJ-131): Fach und Thema gehören zum alten Bereich, der Reiter bleibt
+      // Fach, Thema und Klasse gehören zum alten Bereich (PROJ-139, A5). Das Lehrerzimmer
+      // hängt nicht am Umschalter und behält seine Filter.
+      forgetDepartmentFilters()
       const url = new URL(window.location.href)
-      if (url.pathname === '/admin/inhalte' && (url.searchParams.has('fach') || url.searchParams.has('thema'))) {
-        url.searchParams.delete('fach')
-        url.searchParams.delete('thema')
+      if (!url.pathname.startsWith('/admin/lehrerzimmer') && dropDepartmentParams(url.searchParams)) {
         window.history.replaceState(null, '', url.pathname + url.search)
+        rememberDepartmentHint()
       }
       // Seiten halten eigenen Zustand und laden beim Öffnen neu: volles Neuladen ist am zuverlässigsten
       window.location.reload()

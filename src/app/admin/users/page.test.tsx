@@ -2,12 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminUsersPage from './page'
 import { AdminRoleProvider } from '@/components/admin/admin-role-provider'
+import { openAt } from '@/components/admin/liste/liste-test-utils'
+import { mockViewport } from '@/components/admin/workspace-test-utils'
+import { listHref } from '@/lib/list-memory'
 import type { TeacherRole } from '@/lib/roles'
 
 vi.mock('@/lib/supabase-browser', () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'self-id' } } }) } }),
 }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('next/navigation', async () => (await import('@/components/admin/liste/liste-test-utils')).navigationMock)
 
 const USERS = [
   { id: 'self-id', display_name: 'Ich Selbst', email: 'ich@example.de', role: 'admin', department_id: 'd1', total_xp: 0, current_streak: 0, last_session_date: null, banned: false },
@@ -85,9 +89,9 @@ const rowNames = () =>
     .map((r) => {
       const cells = within(r).getAllByRole('cell')
       const nameCell = within(cells[0]).queryByRole('checkbox') ? cells[1] : cells[0]
-      // Name und E-Mail stehen in einer Zelle: Name = erste Zeile
+      // Name, Rolle und E-Mail stehen in einer Zelle: Name = erste Zeile
       const name = nameCell?.firstElementChild?.textContent ?? ''
-      return name.replace(/(Super-Admin|Lehrkraft|Bereichs-Admin)$/, '').trim()
+      return name.trim()
     })
 
 describe('Nutzerliste – Sortieren & Inaktiv-Filter (PROJ-57)', () => {
@@ -132,7 +136,7 @@ describe('Nutzerliste – Sortieren & Inaktiv-Filter (PROJ-57)', () => {
   it('zeigt bei leerem Filter-Ergebnis „Filter zurücksetzen“', async () => {
     await setup('admin')
     fireEvent.change(screen.getByLabelText('Name oder E-Mail suchen'), { target: { value: 'gibtsnicht' } })
-    expect(screen.getByText('Niemand passt zu diesem Filter.')).toBeInTheDocument()
+    expect(screen.getByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
     expect(screen.getByText('Anna Azubi')).toBeInTheDocument()
   })
@@ -287,13 +291,13 @@ describe('Nutzerliste – Mehrfachauswahl & Export (PROJ-61)', () => {
     expect(screen.queryByText(/ausgewählt$/)).not.toBeInTheDocument()
   })
 
-  it('Auswahl bleibt bei neuem Filter erhalten, die Leiste zählt nur Sichtbares', async () => {
+  it('was ein Filter ausblendet, fällt aus der Auswahl; die Anzahl passt sich sofort an', async () => {
     await setupAs('admin')
     fireEvent.click(headCheckbox())
     fireEvent.change(screen.getByLabelText('Name oder E-Mail suchen'), { target: { value: 'anna' } })
     expect(screen.getByText('1 ausgewählt')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Name oder E-Mail suchen'), { target: { value: '' } })
-    expect(screen.getByText('3 ausgewählt')).toBeInTheDocument()
+    expect(screen.getByText('1 ausgewählt')).toBeInTheDocument()
   })
 
   it('„Auswahl aufheben“ leert die Auswahl', async () => {
@@ -474,5 +478,57 @@ describe('Nutzerliste – Konto anlegen (PROJ-62)', () => {
 
   it.each(['department_admin', 'teacher'] as const)('%s sieht keine Konto-anlegen-Aktion', async (role) => {
     expect(await openMenu(role)).not.toBeInTheDocument()
+  })
+})
+
+describe('Nutzerliste – Listen- und Filter-Muster (PROJ-139)', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals()
+    sessionStorage.clear()
+    mockViewport(1440)
+    openAt('/admin/users')
+  })
+
+  it('hat in „Alle Bereiche“ fünf Spalten und am Laptop beide Filter offen, ohne Filter-Knopf', async () => {
+    await setup('admin')
+    // Häkchen, fünf Spalten, Aktionen
+    expect(screen.getAllByRole('columnheader')).toHaveLength(6)
+    expect(screen.getByRole('combobox', { name: 'Rolle' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Aktivität' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Filter/ })).not.toBeInTheDocument()
+  })
+
+  it('am Handy: Karten mit denselben Angaben, Sortieren und Auswahl gehen auch dort', async () => {
+    mockViewport(375)
+    await setup('admin')
+    const karte = screen.getByRole('listitem', { name: 'Anna Azubi' })
+    for (const text of ['anna@example.de', '03.10.2026', '10 XP', 'Streak 1', 'Aktiv']) {
+      expect(karte).toHaveTextContent(text)
+    }
+    expect(within(karte).getByRole('checkbox', { name: 'Anna Azubi auswählen' })).toBeInTheDocument()
+    expect(screen.getByText('Alle auswählen')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByRole('combobox', { name: 'Sortieren nach' })).toBeInTheDocument()
+  })
+
+  it('liest die Rolle aus der Adresse, zeigt die Marke und merkt die Ansicht ohne Suchtext', async () => {
+    openAt('/admin/users?rolle=teacher&sort=name&dir=asc')
+    setup('admin').catch(() => {})
+    await screen.findByText('Petra Lehrkraft')
+    expect(screen.queryByText('Anna Azubi')).not.toBeInTheDocument()
+    expect(screen.getByText('Rolle: Lehrkräfte')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Name oder E-Mail suchen'), { target: { value: 'petra' } })
+    expect(listHref('nutzer')).toBe('/admin/users?rolle=teacher&sort=name&dir=asc')
+    expect(window.location.search).not.toContain('petra')
+  })
+
+  it('„Zurücksetzen“ lässt die Sortierung stehen', async () => {
+    openAt('/admin/users?rolle=teacher&sort=name&dir=asc')
+    setup('admin').catch(() => {})
+    await screen.findByText('Petra Lehrkraft')
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }))
+    expect(await screen.findByText('Anna Azubi')).toBeInTheDocument()
+    expect(window.location.search).toBe('?sort=name&dir=asc')
   })
 })

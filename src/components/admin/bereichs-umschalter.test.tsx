@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { BereichsUmschalter } from './bereichs-umschalter'
+import { takeDepartmentHint } from '@/lib/list-memory'
 import { AdminPageHeader } from './admin-page-header'
 import { AdminHome } from './admin-home'
 import { TargetDepartmentField } from './target-department-field'
@@ -57,6 +58,21 @@ describe('Bereichs-Umschalter (PROJ-130)', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Alle Bereiche' }))
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/context/bereich', expect.objectContaining({ body: JSON.stringify({ bereich: 'alle' }) }))
     await vi.waitFor(() => expect(reload).toHaveBeenCalled())
+  })
+
+  it('entfernt vor dem Neuladen Fach, Thema und Klasse aus der Adresse jeder Seite und merkt den Hinweis vor (PROJ-139)', async () => {
+    sessionStorage.clear()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }))
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, href: 'http://localhost/admin/leistungsnachweise?status=open&klasse=k%3AA&fach=1', reload })
+    const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {})
+    renderInWorkspace(<BereichsUmschalter />, { role: 'teacher', scope: scope('d1') })
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Alle Bereiche' }))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(replace).toHaveBeenCalledWith(null, '', '/admin/leistungsnachweise?status=open')
+    expect(takeDepartmentHint()).toBe(true)
+    replace.mockRestore()
   })
 
   it('nennt dem Super-Admin bei „Alle Bereiche“ den Bereich der Seiten, die nur einen zeigen', () => {

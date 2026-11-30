@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, use, useCallback, useEffect, useState } from 'react'
+import { use, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -22,22 +22,12 @@ import {
   Printer,
   Trash2,
   Unlock,
-  Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NotenlisteExportDialog } from '@/components/admin/notenliste-export-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,14 +45,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { listHref } from '@/lib/assessment-list-memory'
+import { listHref } from '@/lib/list-memory'
+import { useListHref } from '@/hooks/use-list-href'
+import { AssessmentResultsList, type AssessmentParticipant } from '@/components/admin/assessment-results-list'
 import { AssessmentCategoryCard } from '@/components/admin/assessment-category-card'
 import { ChangeAssessmentDepartmentDialog } from '@/components/admin/change-assessment-department-dialog'
 import { AssessmentGroupsCard } from '@/components/admin/assessment-groups-card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { groupDistribution } from '@/lib/assessment-groups'
-import { FocusCell, FocusDetailPanel, FocusDraftSettings } from '@/components/admin/focus-detail'
-import type { ParticipantFocus } from '@/lib/focus-tracking'
+import { FocusDraftSettings } from '@/components/admin/focus-detail'
 import { isJoinEnded } from '@/lib/graded-assessments'
 import { cn } from '@/lib/utils'
 import { AdminRowActions } from '@/components/admin/admin-row-actions'
@@ -121,23 +111,6 @@ type AssessmentDetail = {
   live: { joined: number; inProgress: number; submitted: number }
 }
 
-type Participant = {
-  sessionId: string
-  name: string
-  points: number
-  totalPoints: number
-  percent: number
-  grade: number | null
-  durationMinutes: number | null
-  submittedAt: string | null
-  excluded: boolean
-  status: 'in_progress' | 'completed'
-  /** PROJ-76 */
-  group?: 'A' | 'B' | null
-  /** PROJ-30: null, wenn der Nachweis das Verlassen nicht protokolliert */
-  focus: ParticipantFocus | null
-}
-
 type QuestionStat = {
   id: string
   text: string
@@ -148,7 +121,7 @@ type QuestionStat = {
 
 type ResultsResponse = {
   focusTracking: boolean
-  participants: Participant[]
+  participants: AssessmentParticipant[]
   gradeDistribution: { counts: Record<string, number>; average: number | null; passRate: number | null }
   questions: QuestionStat[]
 }
@@ -188,7 +161,9 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
   const [exportOpen, setExportOpen] = useState(false)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [confirmRelease, setConfirmRelease] = useState(false)
-  const [expandedFocus, setExpandedFocus] = useState<string | null>(null)
+  // PROJ-139: aufgeklappt wird je Person
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set())
+  const backHref = useListHref('nachweise')
   // PROJ-134
   const [extendOpen, setExtendOpen] = useState(false)
   const [trialGroupOpen, setTrialGroupOpen] = useState(false)
@@ -270,7 +245,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
         return
       }
       toast.success('Leistungsnachweis gelöscht')
-      router.push(listHref())
+      router.push(listHref('nachweise'))
     } catch (err) {
       console.error(err)
       toast.error('Netzwerkfehler')
@@ -317,6 +292,14 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
     }
   }
 
+  function toggleRow(sessionId: string) {
+    setOpenRows((current) => {
+      const next = new Set(current)
+      if (!next.delete(sessionId)) next.add(sessionId)
+      return next
+    })
+  }
+
   function copyLink() {
     if (!detail) return
     navigator.clipboard.writeText(detail.joinUrl).then(
@@ -357,7 +340,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
     <div className="space-y-6">
       <div className="space-y-2">
         <Link
-          href={listHref()}
+          href={backHref}
           className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ws-muted hover:text-ws-text lg:hidden"
         >
           <ArrowLeft size={16} />
@@ -678,104 +661,20 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
                 {conspicuousCount === 1
                   ? '1 Teilnehmer hat die Prüfung verlassen.'
                   : `${conspicuousCount} Teilnehmer haben die Prüfung verlassen.`}{' '}
-                <span className="text-ws-muted">Details in der Spalte „Fokus". Ein Eintrag beweist kein Nachschlagen.</span>
+                <span className="text-ws-muted">Die Einzelheiten stehen unter „Details“. Ein Eintrag beweist kein Nachschlagen.</span>
               </p>
             </div>
           )}
-          <div className="ws-table-scroll ws-table-sticky border border-ws-line rounded-2xl overflow-hidden bg-ws-surface overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-ws-bg hover:bg-ws-bg border-ws-line">
-                  <TableHead className="text-ws-muted">Name</TableHead>
-                  {detail.groupsEnabled && <TableHead className="text-ws-muted">Gruppe</TableHead>}
-                  <TableHead className="text-ws-muted">Punkte</TableHead>
-                  <TableHead className="text-ws-muted">%</TableHead>
-                  <TableHead className="text-ws-muted">Note</TableHead>
-                  <TableHead className="text-ws-muted">Dauer</TableHead>
-                  <TableHead className="text-ws-muted">Abgegeben</TableHead>
-                  {showFocus && <TableHead className="text-ws-muted">Fokus</TableHead>}
-                  <TableHead className="text-ws-muted">Zählt</TableHead>
-                  <TableHead className="text-ws-muted"><span className="sr-only">Drucken</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!results || results.participants.length === 0 ? (
-                  <TableRow className="border-ws-line">
-                    <TableCell colSpan={(showFocus ? 9 : 8) + (detail.groupsEnabled ? 1 : 0)} className="text-center text-ws-muted py-10 flex flex-col items-center gap-2">
-                      <Users size={28} className="text-ws-raised" />
-                      Noch niemand beigetreten.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  results.participants.map((p) => (
-                    <Fragment key={p.sessionId}>
-                    <TableRow className={cn('border-ws-line', p.excluded && 'opacity-50')}>
-                      <TableCell className="text-ws-text font-medium">{p.name}</TableCell>
-                      {detail.groupsEnabled && (
-                        <TableCell>
-                          {p.status === 'in_progress' ? (
-                            <Select value={p.group ?? undefined} onValueChange={(v) => void changeGroup(p.sessionId, v as 'A' | 'B')}>
-                              <SelectTrigger className="w-24 rounded-xl border-ws-line bg-ws-bg text-ws-text" aria-label={`Gruppe von ${p.name}`}>
-                                <SelectValue placeholder="—" />
-                              </SelectTrigger>
-                              <SelectContent className="border-ws-line bg-ws-surface text-ws-text">
-                                <SelectItem value="A">Gruppe A</SelectItem>
-                                <SelectItem value="B">Gruppe B</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <span className="text-ws-text font-semibold">{p.group ?? '—'}</span>
-                          )}
-                        </TableCell>
-                      )}
-                      <TableCell className="text-ws-text">{p.points}/{p.totalPoints}</TableCell>
-                      <TableCell className="text-ws-text">{p.percent}%</TableCell>
-                      <TableCell className="text-ws-text font-bold">{p.grade ?? '—'}</TableCell>
-                      <TableCell className="text-ws-muted">{p.durationMinutes != null ? `${p.durationMinutes} Min.` : '—'}</TableCell>
-                      <TableCell className="text-ws-text text-sm">
-                        {p.submittedAt ? new Date(p.submittedAt).toLocaleString('de-DE') : 'Schreibt noch'}
-                      </TableCell>
-                      {showFocus && (
-                        <TableCell>
-                          <FocusCell
-                            focus={p.focus}
-                            expanded={expandedFocus === p.sessionId}
-                            onToggle={() => setExpandedFocus((cur) => (cur === p.sessionId ? null : p.sessionId))}
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <Checkbox
-                          checked={!p.excluded}
-                          onCheckedChange={(v) => toggleExcluded(p.sessionId, !v)}
-                          aria-label="Zählt in der Wertung"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {p.status === 'completed' ? (
-                          <Link
-                            href={`/admin/leistungsnachweise/${id}/druck/einzeln?sessionId=${p.sessionId}`}
-                            aria-label={`Einzelauswertung von ${p.name} drucken`}
-                            className="inline-flex items-center justify-center size-9 rounded-lg text-ws-muted hover:text-ws-text hover:bg-ws-raised"
-                          >
-                            <Printer size={16} />
-                          </Link>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                    {showFocus && expandedFocus === p.sessionId && (
-                      <TableRow className="border-ws-line bg-ws-bg/60 hover:bg-ws-bg/60">
-                        <TableCell colSpan={detail.groupsEnabled ? 10 : 9} className="py-3">
-                          <FocusDetailPanel assessmentId={id} sessionId={p.sessionId} />
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    </Fragment>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <AssessmentResultsList
+            assessmentId={id}
+            participants={results?.participants ?? []}
+            groupsEnabled={Boolean(detail.groupsEnabled)}
+            showFocus={showFocus}
+            openRows={openRows}
+            onToggleRow={toggleRow}
+            onChangeGroup={(sessionId, group) => void changeGroup(sessionId, group)}
+            onToggleExcluded={(sessionId, excluded) => void toggleExcluded(sessionId, excluded)}
+          />
         </AdminTabsContent>
 
         <AdminTabsContent value="grades" className="mt-4">

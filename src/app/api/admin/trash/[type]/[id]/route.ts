@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireContentAdmin, writeAuditLog } from '../../../_lib/auth'
 import { CONTENT_TABLE, isContentType } from '@/lib/content-history'
+import { CONTENT_AUDIT } from '@/lib/audit-words'
 
 /** Aus dem Papierkorb wiederherstellen (PROJ-47). */
 export async function POST(
@@ -24,7 +25,7 @@ export async function POST(
 
   await writeAuditLog(supabase, {
     admin_id: user.id,
-    action_type: `${type}.restore_from_trash`,
+    action_type: CONTENT_AUDIT[type].restoreFromTrash,
     object_type: type,
     object_id: id,
   })
@@ -67,7 +68,7 @@ export async function DELETE(
 
   await writeAuditLog(supabase, {
     admin_id: user.id,
-    action_type: `${type}.purge`,
+    action_type: CONTENT_AUDIT[type].purge,
     object_type: type,
     object_id: id,
   })

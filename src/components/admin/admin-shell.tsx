@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { AdminTopbar } from '@/components/admin/admin-topbar'
@@ -25,6 +26,7 @@ import type { WorkspaceTheme } from '@/lib/workspace-theme'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import { istAblaufPfad } from '@/lib/werkzeugkiste'
 import { istFallPfad } from '@/lib/schulrecht'
+import { DEPARTMENT_HINT, takeDepartmentHint } from '@/lib/list-memory'
 
 // Schnellsuche erst beim ersten Öffnen laden — die Startseite bleibt schlank
 const AdminCommandPalette = dynamic(() => import('@/components/admin/admin-command-palette'), { ssr: false })
@@ -54,6 +56,15 @@ export function AdminShell({
 function WorkspaceFrame({ sidebarOpen, children }: { sidebarOpen: boolean; children: React.ReactNode }) {
   const { theme, commandOpen, setCommandOpen, commandLoaded } = useWorkspace()
   const pathname = usePathname()
+
+  // Nach einem Bereichswechsel (PROJ-139, A5). Hier und nicht im Umschalter: Der liegt am Handy
+  // in der geschlossenen Schublade. Erst im nächsten Takt, dann steht der Toaster.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (takeDepartmentHint()) toast(DEPARTMENT_HINT)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [])
 
   // ⌘K / Strg+K öffnet bzw. schließt die Schnellsuche
   useEffect(() => {

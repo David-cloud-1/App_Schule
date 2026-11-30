@@ -1,3 +1,4 @@
+import { auditActionLabel } from '@/lib/audit-words'
 import { z } from 'zod'
 
 /**
@@ -42,7 +43,7 @@ export const USER_ACTION_LABEL: Record<string, string> = {
 }
 
 export function userActionLabel(actionType: string): string {
-  return USER_ACTION_LABEL[actionType] ?? actionType
+  return USER_ACTION_LABEL[actionType] ?? auditActionLabel(actionType)
 }
 
 /** Datum als JJJJ-MM-TT in der Zeitzone Europa/Berlin (wie bei Streak und Blitzrunde) */

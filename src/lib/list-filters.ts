@@ -25,6 +25,8 @@ export interface ListFilterDef {
   mark?: (value: string, optionLabel: string | undefined) => string
   /** Wert aus der Adresse prüfen oder angleichen; `null` = gab es nie, fällt weg. Ohne Angabe ist jeder Wert erlaubt. */
   parse?: (value: string) => string | null
+  /** Kommt nur über einen Link oder Klick (Person im Protokoll): kein Feld, nur Marke */
+  markOnly?: boolean
 }
 
 export type ListFilterValues = Record<string, string>
@@ -83,6 +85,7 @@ export function clearedValue(def: ListFilterDef, value: string): string {
 
 /** Am Laptop stehen bis zu zwei Filter offen, sonst nur der erste (Hauptfilter). Am Handy immer nur er. */
 export function splitFilters<D extends ListFilterDef>(defs: readonly D[], narrow: boolean): { open: D[]; hidden: D[] } {
-  const count = !narrow && defs.length <= 2 ? 2 : 1
-  return { open: defs.slice(0, count), hidden: defs.slice(count) }
+  const fields = defs.filter((d) => !d.markOnly)
+  const count = !narrow && fields.length <= 2 ? 2 : 1
+  return { open: fields.slice(0, count), hidden: fields.slice(count) }
 }
