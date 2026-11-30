@@ -1,6 +1,6 @@
 # PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 
@@ -50,7 +50,7 @@ Dieses Feature legt **ein** Listen-Muster und **ein** Filter-Muster fest und set
 
 ### C. Filter-Muster
 - [ ] Sichtbar: Suche (falls vorhanden), höchstens ein Hauptfilter, Knopf „Filter“. Ist mindestens einer der verdeckten Filter gesetzt, steht die Anzahl dabei: „Filter (2)“.
-- [ ] Hat eine Seite insgesamt nur einen oder zwei Filter, stehen sie offen da, ohne Knopf.
+- [ ] Am Laptop stehen bis zu zwei Filter offen da, ohne Knopf. Am Handy steht immer nur der Hauptfilter offen (A2).
 - [ ] Laptop: Fenster am Knopf, Änderungen wirken sofort. Schließt mit Esc oder Klick daneben, der Fokus kehrt zum Knopf zurück.
 - [ ] Handy: Schublade von unten, Änderungen wirken sofort, unten ein Knopf „n anzeigen“ (schließt) und „Zurücksetzen“.
 - [ ] Unter der Leiste steht bei gesetzten Filtern: „Filter aktiv:“, je Filter eine Marke mit × und „Zurücksetzen“. Jede Marke nennt den Wert („Klasse SP10C“), das × ist 44 px groß und für Screenreader beschriftet.
@@ -62,7 +62,7 @@ Dieses Feature legt **ein** Listen-Muster und **ein** Filter-Muster fest und set
 
 ### D. Merken
 - [ ] Filter und Sortierung stehen auf allen Listen in der Adresszeile (nur gesetzte Werte). Zurück-Taste nach dem Öffnen eines Eintrags und Neuladen stellen sie wieder her.
-- [ ] Der Suchtext steht in keiner Adresse.
+- [ ] Der Suchtext steht in keiner Adresse. „Zurück“ und Neuladen stellen ihn trotzdem wieder her (A3). Alte Links mit `?q=` gelten weiter, der Text verschwindet danach aus der Adresse.
 - [ ] Einen Filter zu ändern legt keinen Eintrag im Browser-Verlauf an: Einmal „Zurück“ verlässt die Liste.
 - [ ] Unbekannte oder veraltete Werte in der Adresse führen nicht zum Fehler: Der Filter wird ignoriert, außer der Wert war gültig und ist nur weg (z. B. alte Klasse), dann bleibt er als Marke sichtbar und aufhebbar.
 - [ ] Bestehende Links mit Filtern (z. B. „Nachweis beendet, nicht freigegeben“ in „Zu erledigen“, Person im Protokoll) funktionieren weiter und zeigen ihre Filter als Marke.
@@ -97,10 +97,10 @@ Aktionen und Häkchen kommen jeweils dazu. „+“ heißt: steht als zweite Zeil
 | Lerninhalte: Gemeldet | – | Reiter (bleiben) | Grund steht offen |
 | Lerninhalte: Schwierig | – | Ansicht (bleibt) | Zeitraum steht offen |
 | Meine Materialien | Titel oder Skript | Werkzeug | Nur mit Azubi-Link, Herkunft |
-| Regal | Titel oder Notiz | Fach | Werkzeug, Sortieren |
+| Regal | Titel oder Notiz | Fach | Laptop: Sortieren (Werkzeug steht offen). Handy: Werkzeug, Sortieren |
 | Lehrerzimmer | Beiträge | Kategorie | Bereich, Fach, Nur offene Fragen, Meine Beiträge, Sortieren |
-| Nutzer | Name oder E-Mail | Rolle | Aktivität, am Handy auch Sortieren |
-| Änderungsprotokoll | – | Zeitraum | Aktion, Person (nur als Marke) |
+| Nutzer | Name oder E-Mail | Rolle | Laptop: – (Aktivität steht offen). Handy: Aktivität, Sortieren |
+| Änderungsprotokoll | – | Zeitraum | Laptop: – (Aktion steht offen). Handy: Aktion. Person nur als Marke |
 | Änderungen an Inhalten | – | Zeitraum | Inhaltstyp, Art, Fach |
 | Aufgabenanalyse | – | – | „Nur auffällige“ und Sortierung stehen offen |
 | Schulrecht, Checklisten, Abwesenheiten | – | – | nicht Teil dieses Features |
@@ -153,7 +153,106 @@ Aktionen und Häkchen kommen jeweils dazu. „+“ heißt: steht als zweite Zeil
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+**Stand:** 2026-11-30, Entwurf. Fast reine Oberfläche: keine Datenbank, keine neuen Schnittstellen, keine neuen Pakete. Die einzige Berührung der Server-Seite ist die Wörterliste des Protokolls (A6).
+
+### Befunde aus dem Code, die die Spec berühren
+| Befund | Folge |
+|---|---|
+| Lerninhalte und Lehrerzimmer schreiben den Suchtext heute in die Adresse (`?q=`) | widerspricht E3, wird umgebaut (A3) |
+| Nutzer hat nur 2 Filter: Abschnitt C sagt „offen“, Tabelle F „hinter Filter“ | Widerspruch, entschieden in A2 |
+| Der Merker „zurück zur Liste“ bei den Nachweisen verliert „Nur meine“ und Bereich | wird mit behoben (A4) |
+| Nachweise und Lehrerzimmer fragen bei jeder Filteränderung den Server neu an, Nutzer nicht | alle nehmen den Weg der Nutzerliste |
+| „Meine Materialien“ baut Tabelle **und** Karten gleichzeitig und blendet eine aus | wird auf „nur eine Form“ umgestellt (A1) |
+| Der Bereichs-Umschalter lädt die Seite neu und räumt nur bei Lerninhalten die alten Filter weg | Regel für alle Seiten (A5) |
+| Im Protokoll fehlen viele Wörter, und einige Aktionsnamen entstehen erst zur Laufzeit (Papierkorb, Wiederherstellen) | eine Suche im Quelltext fände sie nicht (A6) |
+
+### Entscheidungen
+- **A1 – Nur eine Form wird gebaut.** Die Seite entscheidet anhand der Fensterbreite (1024 px), ob sie Tabelle oder Karten zeigt. *Warum:* Nichts wird doppelt vorgelesen, Häkchen gibt es nur einmal, große Listen bleiben flott. Auswahl, Aufgeklapptes und Filter gehören der Seite, nicht der Form, und bleiben deshalb beim Schmalerziehen erhalten. Beim Drucken wird immer die Tabelle gezeigt.
+- **A2 – Wie viele Filter sichtbar sind** (ersetzt Punkt 2 in Abschnitt C): Am Laptop stehen **bis zu zwei** Filter offen, ab drei nur der Hauptfilter und „Filter (n)“. Am Handy steht immer nur der Hauptfilter offen, der Rest liegt in der Schublade. Damit hat die Nutzerliste am Laptop keinen Filter-Knopf.
+- **A3 – Suchtext im Verlaufseintrag statt in der Adresse.** Der Browser hebt zu jedem Verlaufseintrag eine unsichtbare Notiz auf. Dort liegt der Suchtext. *Wirkung:* „Zurück“ und Neuladen bringen ihn wieder, über das Menü ist er weg, in Link, Lesezeichen und Server-Protokoll taucht er nicht auf. Alte Links mit `?q=` (z. B. aus „Mein Konto“) gelten weiter: Der Text wird übernommen und aus der Adresse entfernt.
+- **A4 – Ein Merker für „Zurück zur Liste“.** Der heutige Merker der Nachweise wird allgemein (nur im Browser-Tab, nur bekannte Filter, nie der Suchtext). Er gilt für Listen mit Detailseite: Nachweise, Nutzer, Lehrerzimmer.
+- **A5 – Bereich gewechselt:** Der Umschalter entfernt Fach, Thema und Klasse aus der Adresse jeder Seite, bevor neu geladen wird. Waren welche gesetzt, sagt danach ein kurzer Hinweis „Filter für Fach und Klasse aufgehoben“. Filter, die in jedem Bereich gelten (Status, Schuljahr), bleiben.
+- **A6 – Protokoll-Wörter an einer Stelle.** Eine gemeinsame Wörterliste für Aktionen und Objekt-Arten. Der Schreibweg des Protokolls nimmt nur noch Aktionen an, die darin stehen: Fehlt eine, schlägt schon der Build fehl. Zusammengesetzte Namen werden vorher als feste Paare aufgeschrieben. Aktionen, die die Datenbank selbst schreibt, prüft ein Test gegen die Migrationen. Am Inhalt des Protokolls ändert sich nichts.
+
+### Aufbau
+```
+Listen-Seite
++-- Seitenkopf (unverändert)
++-- Filterleiste (NEU, gemeinsam)
+|   +-- Suche
+|   +-- Hauptfilter (Segment bis 4 Werte, sonst Dropdown)
+|   +-- 2. Filter (nur Laptop, nur wenn es genau zwei gibt)
+|   +-- „Filter (n)“
+|   |   +-- Laptop: Fenster am Knopf
+|   |   +-- Handy: Schublade von unten („n anzeigen“, „Zurücksetzen“)
+|   +-- Zeile „Filter aktiv:“ mit Marken × und „Zurücksetzen“
++-- Auswahl-Leiste (nur bei Mehrfachauswahl, unverändert)
++-- Liste (NEU, gemeinsam)
+    +-- Tabelle (ab 1024 px): Häkchen · bis 5 Spalten · Aktionen (rechts fest)
+    |   +-- aufgeklappte Zeile (nur Ergebnisse)
+    +-- Karten (darunter): Titel · Status · Angaben mit Beschriftung · Aktionen
+    +-- Laden · Leer · Leer wegen Filter · Fehler
+```
+**Wie eine Seite die Liste benutzt:** Sie beschreibt ihre Spalten **einmal** (Überschrift, Inhalt, Rolle: Titel, Status, Angabe). Tabelle und Karte entstehen aus derselben Beschreibung. So kann nichts nur in einer Form fehlen, und der Wächter-Test zählt die Spalten an der Beschreibung.
+
+**Wie eine Seite die Filter benutzt:** Sie beschreibt je Filter Name, Werte, Vorgabe und Kürzel in der Adresse. Zählung, Marken, Zurücksetzen und Adresse entstehen daraus. Was gefiltert wird, bleibt bei der Seite.
+
+### Daten
+Nichts Neues in der Datenbank. Im Browser:
+- **Adresse:** gesetzte Filter und Sortierung. Bestehende Kürzel (`sj`, `klasse`, `status` …) bleiben, alte Links gelten weiter.
+- **Verlaufseintrag:** Suchtext
+- **Tab-Speicher:** Merker „zurück zur Liste“ und der einmalige Hinweis nach einem Bereichswechsel
+
+### Vorgabe und Marken
+| Fall | Zählt in „Filter (n)“ | Marke | Zurücksetzen |
+|---|---|---|---|
+| Vorgabe (laufendes Schuljahr) | nein | ja | bleibt |
+| Schuljahr anders oder „alle“ | ja | ja („Alle Schuljahre“) | zurück auf Vorgabe |
+| Hauptfilter gesetzt | nein (er ist ja sichtbar) | ja | aufgehoben |
+| Verdeckter Filter gesetzt | ja | ja | aufgehoben |
+| Person im Protokoll (aus Link) | ja | ja | aufgehoben |
+| Sortierung, Suche | nein | nein | Suche wird geleert |
+
+### Was je Seite gemacht wird
+| Seite | Liste | Filter |
+|---|---|---|
+| Leistungsnachweise, Nutzer, Protokoll | neue Liste | neue Leiste |
+| Nachweis-Ergebnisse, Shop, Bereiche, Regal-Moderation, Links | neue Liste | – |
+| Meldungen, Änderungen an Inhalten | neue Liste | neue Leiste |
+| Meine Materialien | neue Liste (Doppelbau fällt weg) | neue Leiste |
+| Regal, Lehrerzimmer, Fragen | Zeilen und Karten bleiben | neue Leiste |
+| Übungsprüfungen, Schwierig, Papierkorb, Notenschlüssel | nur Lage der Aktionen und Zustände | – |
+| CSV-Vorschau, Druckansichten | Ausnahme | – |
+
+- **Regal:** Die Reihe der Fach-Knöpfe wird ein Dropdown (mehr als 4 Werte), Werkzeug steht am Laptop daneben.
+- **Lehrerzimmer:** Kategorie wird ein Segment (4 Werte).
+- **Nachweis-Ergebnisse:** Die Tabelle zieht aus der 914 Zeilen langen Seite in einen eigenen Baustein um. Aufgeklappt wird je Person; das automatische Nachladen ändert daran nichts.
+
+### Absicherung
+- **Wächter-Test:** Tabellen im Bereich gibt es nur noch über die gemeinsame Liste (Ausnahmen mit Grund), höchstens 5 Inhaltsspalten, und keine Datei baut eine eigene Filterleiste aus Suche und Dropdowns nach.
+- **Verhaltenstests** für beide Bausteine (Zählung, Marken, Vorgabe, Adresse, Verlauf, Tastatur, Wechsel der Form).
+- **Bestehende Tests** laufen weiter; die Testumgebung kennt die Breite „Laptop“ und „Handy“ schon.
+- **Vorschaubild** nach Schritt 1 (Nachweis-Liste, Laptop und Handy, Hell und Dunkel) zur Freigabe.
+
+### Bauschritte (je ein Commit)
+1. Regeln in DESIGN.md, beide Bausteine, **Nachweis-Liste** als Muster. Vorschaubild zur Freigabe.
+2. Nachweis-Ergebnisse, Nutzer, Protokoll mit Wörterliste, Bereichswechsel (A5), Merker (A4)
+3. Meldungen, Änderungen, Materialien, Moderation, Links, Shop, Bereiche, CSV-Vorschau
+4. Filterleiste bei Lerninhalten, Regal und Lehrerzimmer (A3), Zeilenlisten angleichen, Wächter-Test, Plan abhaken
+
+### Risiken
+- **Breite:** rund 16 Seiten. Gegenmittel: Muster erst an einer Seite freigeben lassen, dann übertragen.
+- **Verlaufseintrag (A3):** Next.js verwaltet ihn selbst. Wird in Schritt 1 an der Nachweis-Liste bewiesen. Klappt es nicht zuverlässig, bleibt der Suchtext nur auf der Seite (wie heute bei den Nachweisen) und geht beim Zurückkommen verloren.
+- **Feste Aktionsspalte** über dem Scroll-Schatten: nur im Browser endgültig zu beurteilen.
+- **Nutzerliste:** Sammelaktionen und Sortieren hängen an der Tabelle. Sie kommt erst nach der Freigabe des Musters dran.
+
+### Warum so
+- **Eigene kleine Bausteine statt Tabellen-Paket:** Sortieren und Blättern gibt es schon je Seite, ein Paket brächte viel Größe und ein zweites Muster.
+- **Beschreibung statt Nachbau:** Regeln stehen an einer Stelle, spätere Seiten bekommen sie geschenkt.
+- **Keine Änderung an `src/components/ui`:** Fenster, Schublade, Tabelle, Segment und Dropdown sind vorhanden. Die Schülerseite bleibt unberührt.
+
+### Pakete
+Keine.
 
 ## QA Test Results
 _To be added by /qa_
