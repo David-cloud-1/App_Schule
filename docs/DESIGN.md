@@ -171,10 +171,27 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 - **Kopfzeile:** Desktop mit Brotkrumen und Suchfeld (⌘K), Handy mit Menü, Seitentitel, Suche und Konto.
 - **Seitenkopf:** Jede Seite beginnt mit `AdminPageHeader` (Titel, ein Satz Beschreibung, rechts die Aktionen). Es gibt **höchstens eine** grüne Hauptaktion, weitere Aktionen sind `variant="outline"`. Detailseiten übergeben `breadcrumb={titel}`.
 - **Breite:** Inhalt bis `max-w-screen-2xl`, Tabellen und Listen nutzen die Breite. Formulare und Lesetexte bleiben schmal (`max-w-xl` bis `max-w-3xl`, Beschreibungen `max-w-prose`).
-- **Tabellen:** Der Container trägt `ws-table-scroll`, dann scrollt die Tabelle in ihrem Rahmen und die Seite nie seitlich. Zusätzlich `ws-table-sticky`, wenn die erste Spalte die Zeile benennt (Titel, Name): Dann bleibt sie beim Scrollen stehen. Bei einer Checkbox-Spalte vorne weglassen. Aufgeklappte Zeilen mit `colSpan` bleiben nie stehen.
+- **Tabellen:** Nur über `AdminList` (siehe „Listen“). Der Rahmen scrollt in sich, die Seite nie seitlich. `ws-table-sticky` (stehende erste Spalte) bleibt den begründeten Ausnahmen vorbehalten, z. B. der CSV-Vorschau.
 - **Bedienelemente** mindestens 44 × 44 px (`min-h-11`, `size-11`). Auf Touch-Geräten vergrößert `globals.css` alle Buttons im Bereich automatisch auf 44 px; Checkboxen und Schalter sind ausgenommen und bekommen ihre Fläche über das Label.
 - **Hauptaktion:** Im Seitenkopf rechts, auch auf Detailseiten (Status-Aktionen). Bei leerer Liste steht sie nur im Leerzustand, nicht zusätzlich im Kopf.
 - **Tastenkürzel** über `useIsApplePlatform()` anzeigen: ⌘ auf Apple-Geräten, sonst Strg.
+
+### Listen (PROJ-139)
+- **Ein Baustein:** `AdminList` aus `src/components/admin/liste`. Die Seite beschreibt ihre Spalten **einmal** (`title`, `status`, `detail`). Ab 1024 px entsteht daraus eine Tabelle, darunter Karten. Es wird nur eine Form gebaut, gedruckt wird immer die Tabelle.
+- **Höchstens 5 Spalten;** Häkchen- und Aktionsspalte zählen nicht mit. Reihenfolge: was es ist, Status, Wichtigstes, Datum. Der Rest steht in der zweiten Zeile des Titels, beim Aufklappen oder in der Detailansicht. Keine Angabe geht verloren.
+- **Lange Texte** in Zellen mit `line-clamp` und `title` kürzen, nicht mit `truncate`: Das hält die volle Breite und drückt die Tabelle über den Rand.
+- **Aktionen rechts,** die Spalte bleibt stehen (`ws-table-actions`). In Karten stehen sie unten rechts. Ohne Aktionen entfällt die Spalte.
+- **Zahlen in Worten,** wo sie sonst rätselhaft sind („2 von 3 abgegeben“ statt „2/3“).
+- **Leer wegen Filter:** `AdminFilterEmpty`. Leer ohne Filter: `AdminEmptyState` mit der Hauptaktion.
+
+### Filter (PROJ-139)
+- **Ein Baustein:** `AdminFilterBar` mit `useListFilters`. Die Seite beschreibt ihre Filter einmal, der erste ist der Hauptfilter.
+- **Sichtbar:** Suche, Hauptfilter, „Filter (n)“. Am Laptop stehen bis zu zwei Filter offen, ab drei nur der Hauptfilter. Am Handy immer nur er.
+- **Öffnen:** Laptop = Fenster am Knopf, Handy = Schublade von unten. Änderungen wirken sofort, die Liste verschiebt sich nie.
+- **„Filter aktiv:“** je Filter eine Marke mit × und „Zurücksetzen“. Eine Vorgabe (laufendes Schuljahr) ist als Marke sichtbar, zählt aber nicht mit. Marken sind keine Pillen im Sinn der Zwei-Pillen-Regel.
+- **Merken:** Filter stehen in der Adresse, der Suchtext nie (er kann Namen enthalten); ihn hebt der Verlaufseintrag auf. Eine Änderung legt keinen Verlaufseintrag an.
+- **Sortieren** ist kein Filter: in den Spaltenüberschriften, sonst im Filter-Fenster.
+- **Bereich** wählt nur der Umschalter oben (Ausnahme Lehrerzimmer). Filter stehen nie vor einer leeren Liste ohne Einträge.
 
 ### Anlegen (PROJ-135)
 - **Kurz = Dialog:** bis etwa 5 Felder, ein Schritt (Fach, Thema, Konto, Shop-Gegenstand).

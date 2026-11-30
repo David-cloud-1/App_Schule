@@ -4,7 +4,7 @@
 
 const KEY = 'nachweise-liste-filter'
 export const LIST_PATH = '/admin/leistungsnachweise'
-const ALLOWED = ['sj', 'klasse', 'fach', 'status']
+const ALLOWED = ['sj', 'klasse', 'fach', 'status', 'meine', 'bereich']
 
 /** Filter-Query der Liste ablegen; fremde Parameter (z. B. createFromSet) werden nicht mitgenommen */
 export function saveListQuery(search: string): void {

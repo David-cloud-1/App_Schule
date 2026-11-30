@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (Architected).
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (In Progress).
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 

@@ -1,5 +1,6 @@
 // PROJ-39: Filterlogik der Leistungsnachweis-Liste (rein, ohne React/Netz)
 import { isJoinEnded } from '@/lib/graded-assessments'
+import type { ListFilterDef, ListFilterValues } from '@/lib/list-filters'
 
 export const FILTER_ALL = 'alle'
 export const FILTER_NONE = 'none'
@@ -78,36 +79,110 @@ export function defaultFilters(currentSchoolYear: string): AssessmentFilters {
 }
 
 export const FILTER_UNRELEASED = 'unreleased'
-const STATUSES = ['draft', 'open', 'closed', FILTER_UNRELEASED]
 
-/** Filter aus der Adresszeile lesen; fehlende oder kaputte Werte fallen auf den Standard zurück */
-export function filtersFromParams(params: URLSearchParams, currentSchoolYear: string): AssessmentFilters {
-  const base = defaultFilters(currentSchoolYear)
-  const status = params.get('status')
-  return {
-    schoolYear: params.get('sj') || base.schoolYear,
-    className: params.get('klasse') || base.className,
-    subjectId: params.get('fach') || base.subjectId,
-    status: status && STATUSES.includes(status) ? status : base.status,
-    departmentId: params.get('bereich') || base.departmentId,
-    // QA BUG-7: der alte Ersteller-Filter (?erstellt=) ist in „Nur meine“ aufgegangen und wird ignoriert
-    createdBy: base.createdBy,
-    onlyMine: params.get('meine') === '1',
-    query: base.query,
-  }
+const STATUS_OPTIONS = [
+  { value: FILTER_ALL, label: 'Alle Status' },
+  { value: 'draft', label: 'Entwurf' },
+  { value: 'open', label: 'Offen' },
+  { value: 'closed', label: 'Geschlossen' },
+  { value: FILTER_UNRELEASED, label: 'Nicht freigegeben' },
+]
+
+export interface AssessmentFilterOptions {
+  schoolYears: string[]
+  classes: string[]
+  subjects: { id: string; name: string }[]
+  hasUnassignedClass: boolean
+  hasUnassignedSubject: boolean
+  /** Nur ohne Bereichs-Umschalter; sonst gilt der Bereich oben (PROJ-139) */
+  departments?: { id: string; name: string }[]
 }
 
-/** Nur vom Standard abweichende Werte in die Adresszeile schreiben (Suche bleibt lokal) */
-export function filtersToParams(filters: AssessmentFilters, currentSchoolYear: string, into: URLSearchParams): URLSearchParams {
-  const params = new URLSearchParams(into)
-  for (const key of ['sj', 'klasse', 'fach', 'status', 'bereich', 'erstellt', 'meine']) params.delete(key)
-  if (filters.schoolYear !== currentSchoolYear) params.set('sj', filters.schoolYear)
-  if (filters.className !== FILTER_ALL) params.set('klasse', filters.className)
-  if (filters.subjectId !== FILTER_ALL) params.set('fach', filters.subjectId)
-  if (filters.status !== FILTER_ALL) params.set('status', filters.status)
-  if (filters.departmentId !== FILTER_ALL) params.set('bereich', filters.departmentId)
-  if (filters.onlyMine) params.set('meine', '1')
-  return params
+/** Filter der Nachweis-Liste (PROJ-139): der Status ist der Hauptfilter, der Rest steht hinter „Filter“ */
+export function assessmentFilterDefs(currentSchoolYear: string, options: AssessmentFilterOptions): ListFilterDef[] {
+  const { schoolYears, classes, subjects, hasUnassignedClass, hasUnassignedSubject, departments = [] } = options
+  return [
+    {
+      key: 'status',
+      param: 'status',
+      label: 'Status',
+      neutral: FILTER_ALL,
+      options: STATUS_OPTIONS,
+      parse: (v) => (STATUS_OPTIONS.some((o) => o.value === v) ? v : null),
+    },
+    {
+      key: 'schoolYear',
+      param: 'sj',
+      label: 'Schuljahr',
+      neutral: FILTER_ALL,
+      initial: currentSchoolYear,
+      options: [{ value: FILTER_ALL, label: 'Alle Schuljahre' }, ...schoolYears.map((y) => ({ value: y, label: y }))],
+      mark: (v) => (v === FILTER_ALL ? 'Alle Schuljahre' : `Schuljahr ${v}`),
+    },
+    {
+      key: 'className',
+      param: 'klasse',
+      label: 'Klasse',
+      neutral: FILTER_ALL,
+      options: [
+        { value: FILTER_ALL, label: 'Alle Klassen' },
+        ...(hasUnassignedClass ? [{ value: FILTER_NONE, label: 'Ohne Klasse' }] : []),
+        ...classes.map((c) => ({ value: classFilterValue(c), label: c })),
+      ],
+      // Ältere Links nennen die Klasse ohne Präfix
+      parse: (v) => (v === FILTER_ALL || v === FILTER_NONE ? v : classFilterValue(classFromFilter(v))),
+      mark: (v) => (v === FILTER_NONE ? 'Ohne Klasse' : `Klasse ${classFromFilter(v)}`),
+    },
+    {
+      key: 'subjectId',
+      param: 'fach',
+      label: 'Fach',
+      neutral: FILTER_ALL,
+      options: [
+        { value: FILTER_ALL, label: 'Alle Fächer' },
+        ...(hasUnassignedSubject ? [{ value: FILTER_NONE, label: 'Ohne Fach' }] : []),
+        ...subjects.map((s) => ({ value: s.id, label: s.name })),
+      ],
+      mark: (v, label) => (v === FILTER_NONE ? 'Ohne Fach' : `Fach: ${label ?? 'ohne Nachweise'}`),
+    },
+    // PROJ-134: „Nur meine“ gilt für alle Rollen
+    {
+      key: 'mine',
+      param: 'meine',
+      label: 'Erstellt von',
+      neutral: FILTER_ALL,
+      options: [
+        { value: FILTER_ALL, label: 'Alle' },
+        { value: '1', label: 'Nur meine' },
+      ],
+      parse: (v) => (v === '1' ? v : null),
+      mark: () => 'Nur meine',
+    },
+    ...(departments.length > 1
+      ? [
+          {
+            key: 'departmentId',
+            param: 'bereich',
+            label: 'Bereich',
+            neutral: FILTER_ALL,
+            options: [{ value: FILTER_ALL, label: 'Alle Bereiche' }, ...departments.map((d) => ({ value: d.id, label: d.name }))],
+          },
+        ]
+      : []),
+  ]
+}
+
+export function assessmentFiltersOf(values: ListFilterValues, query: string): AssessmentFilters {
+  return {
+    schoolYear: values.schoolYear,
+    className: values.className,
+    subjectId: values.subjectId,
+    status: values.status,
+    departmentId: values.departmentId ?? FILTER_ALL,
+    createdBy: FILTER_ALL,
+    onlyMine: values.mine === '1',
+    query,
+  }
 }
 
 function normalizeSearch(value: string): string {

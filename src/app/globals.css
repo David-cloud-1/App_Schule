@@ -309,7 +309,26 @@
   .ws-table-sticky tbody tr:hover > td:first-child:not([colspan]) {
     background-color: color-mix(in srgb, rgb(var(--ws-bg)) 40%, rgb(var(--ws-surface)));
   }
+  /* PROJ-139: Die Aktionsspalte bleibt rechts stehen und deckt den Inhalt darunter */
+  .ws-table-actions :is(th, td):last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: rgb(var(--ws-surface));
+  }
+  .ws-table-actions thead :is(th, td):last-child:not([colspan]) {
+    background-color: rgb(var(--ws-bg));
+  }
+  .ws-table-actions tbody tr:hover > td:last-child:not([colspan]) {
+    background-color: color-mix(in srgb, rgb(var(--ws-bg)) 40%, rgb(var(--ws-surface)));
+  }
+  .ws-table-actions tbody tr[data-state='selected'] > td:last-child:not([colspan]) {
+    background-color: rgb(var(--ws-raised));
+  }
   @media print {
+    .ws-table-actions :is(th, td):last-child:not([colspan]) {
+      display: none;
+    }
     .ws-table-scroll table {
       min-width: 0;
     }

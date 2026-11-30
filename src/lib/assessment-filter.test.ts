@@ -1,9 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import {
   FILTER_ALL, FILTER_NONE, classFilterValue, classFromFilter, classOptions, creatorOptions, defaultFilters, departmentOptions,
-  FILTER_UNRELEASED, filterAssessments, filtersFromParams, filtersToParams, schoolYearChoices, schoolYearOptions, subjectOptions,
+  FILTER_UNRELEASED, assessmentFilterDefs, assessmentFiltersOf, filterAssessments, schoolYearChoices, schoolYearOptions, subjectOptions,
   type CategorizedAssessment,
 } from './assessment-filter'
+import { readFilters, writeFilters } from '@/lib/list-filters'
+
+const defs = assessmentFilterDefs('2026/27', {
+  schoolYears: ['2026/27', '2025/26'], classes: ['SP11a'], subjects: [{ id: 's1', name: 'KSK' }],
+  hasUnassignedClass: true, hasUnassignedSubject: true,
+  departments: [{ id: 'd1', name: 'Spedition' }, { id: 'd2', name: 'Tourismus' }],
+})
+const fromParams = (qs: string) => assessmentFiltersOf(readFilters(defs, new URLSearchParams(qs)), '')
+const rewrite = (qs: string) => writeFilters(defs, readFilters(defs, new URLSearchParams(qs)), new URLSearchParams(qs)).toString()
 
 const make = (over: Partial<CategorizedAssessment>): CategorizedAssessment => ({
   title: 'LN', accessCode: '86R3–ME', status: 'closed', schoolYear: '2026/27', className: null,
@@ -68,15 +77,13 @@ describe('PROJ-46: Zielbereich und Erstellt-von', () => {
     expect(filterAssessments(dept, fDeleted).map((a) => a.title)).toEqual(['Verwaist'])
   })
 
-  it('schreibt und liest Zielbereich und „Nur meine“ in der Adresszeile', () => {
-    const f = { ...defaultFilters('2026/27'), departmentId: 'd2', onlyMine: true }
-    const params = filtersToParams(f, '2026/27', new URLSearchParams())
-    expect(params.toString()).toBe('bereich=d2&meine=1')
-    expect(filtersFromParams(params, '2026/27')).toEqual(f)
+  it('liest Zielbereich und „Nur meine“ aus der Adresszeile und schreibt sie unverändert zurück', () => {
+    expect(fromParams('bereich=d2&meine=1')).toEqual({ ...defaultFilters('2026/27'), departmentId: 'd2', onlyMine: true })
+    expect(rewrite('bereich=d2&meine=1')).toBe('meine=1&bereich=d2')
   })
 
   it('ignoriert den alten Ersteller-Filter aus gespeicherten Links (?erstellt=)', () => {
-    const f = filtersFromParams(new URLSearchParams('erstellt=u1&bereich=d2'), '2026/27')
+    const f = fromParams('erstellt=u1&bereich=d2')
     expect(f.createdBy).toBe(FILTER_ALL)
     expect(f.departmentId).toBe('d2')
   })
@@ -129,19 +136,22 @@ describe('Klassen namens „alle“ oder „none“ (BUG-3)', () => {
 })
 
 describe('URL-Parameter', () => {
-  it('schreibt nur Abweichungen vom Standard und liest sie wieder', () => {
-    const f = { ...defaultFilters('2026/27'), schoolYear: '2025/26', className: classFilterValue('SP11a'), status: 'open' }
-    const params = filtersToParams(f, '2026/27', new URLSearchParams('createFromSet=x'))
-    expect(params.toString()).toBe('createFromSet=x&sj=2025%2F26&klasse=k%3ASP11a&status=open')
-    expect(filtersFromParams(params, '2026/27')).toEqual(f)
+  it('liest Abweichungen vom Standard und lässt fremde Angaben stehen', () => {
+    const qs = 'createFromSet=x&status=open&sj=2025%2F26&klasse=k%3ASP11a'
+    expect(fromParams(qs)).toEqual({ ...defaultFilters('2026/27'), schoolYear: '2025/26', className: classFilterValue('SP11a'), status: 'open' })
+    expect(rewrite(qs)).toBe(qs)
+  })
+
+  it('versteht ältere Links mit der Klasse ohne Präfix', () => {
+    expect(fromParams('klasse=SP11a').className).toBe(classFilterValue('SP11a'))
   })
 
   it('lässt Standardwerte aus der Adresse heraus', () => {
-    expect(filtersToParams(defaultFilters('2026/27'), '2026/27', new URLSearchParams('sj=alt&fach=x')).toString()).toBe('')
+    expect(rewrite('sj=2026%2F27&status=alle')).toBe('')
   })
 
   it('ignoriert einen unbekannten Status', () => {
-    expect(filtersFromParams(new URLSearchParams('status=quatsch'), '2026/27').status).toBe(FILTER_ALL)
+    expect(fromParams('status=quatsch').status).toBe(FILTER_ALL)
   })
 })
 
@@ -172,7 +182,7 @@ describe('Filter „Nicht freigegeben“ (PROJ-86)', () => {
     expect(filterAssessments(list, f).map((a) => a.title)).toEqual(['A'])
   })
   it('liest den Wert aus der Adresszeile', () => {
-    const f = filtersFromParams(new URLSearchParams('status=unreleased&sj=alle'), '2026/27')
+    const f = fromParams('status=unreleased&sj=alle')
     expect(f.status).toBe(FILTER_UNRELEASED)
     expect(f.schoolYear).toBe(FILTER_ALL)
   })

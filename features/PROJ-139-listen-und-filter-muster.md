@@ -1,6 +1,6 @@
 # PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-11-30
 **Last Updated:** 2026-11-30
 
@@ -153,7 +153,7 @@ Aktionen und Häkchen kommen jeweils dazu. „+“ heißt: steht als zweite Zeil
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-**Stand:** 2026-11-30, Entwurf. Fast reine Oberfläche: keine Datenbank, keine neuen Schnittstellen, keine neuen Pakete. Die einzige Berührung der Server-Seite ist die Wörterliste des Protokolls (A6).
+**Stand:** 2026-11-30, freigegeben mit dem Start von `/frontend`. Fast reine Oberfläche: keine Datenbank, keine neuen Schnittstellen, keine neuen Pakete. Die einzige Berührung der Server-Seite ist die Wörterliste des Protokolls (A6).
 
 ### Befunde aus dem Code, die die Spec berühren
 | Befund | Folge |
@@ -253,6 +253,20 @@ Nichts Neues in der Datenbank. Im Browser:
 
 ### Pakete
 Keine.
+
+## Umsetzung (Frontend)
+
+### Schritt 1 – gebaut am 2026-11-30, Vorschaubild zur Freigabe
+- **Bausteine** in `src/components/admin/liste`: `AdminList` (Tabelle oder Karten aus einer Spalten-Beschreibung, feste Aktionsspalte, Häkchenspalte und Aufklappen für die Schritte 2 und 3 schon enthalten), `AdminFilterEmpty`, `AdminFilterBar`. Dazu `use-list-filters.ts` (Adresse, Suchtext), `use-list-form.ts` (Laptop oder schmal, Druck) und die reine Logik `list-filters.ts`.
+- **Nachweis-Liste** als Muster: Titel (Klasse · Fach, bei „Alle Bereiche“ auch Bereich), Status, Code, „x von y abgegeben“, Erstellt mit Name. Ohne Teilnehmer: „noch niemand dabei“. `assessment-filter-bar.tsx` entfällt, die Filter stehen als Beschreibung in `assessment-filter.ts`. Alte Links gelten weiter, auch die Klasse ohne Präfix.
+- **Filteränderungen fragen den Server nicht mehr an** (vorher je Änderung eine Navigation).
+- **Merker „zurück zur Liste“** kennt jetzt „Nur meine“ und Bereich (Teil von A4).
+- **Segment oder Dropdown:** Bis 4 Werte ein Segment, wenn alle zusammen höchstens 24 Zeichen haben, sonst Dropdown. Grund: Im 320 px breiten Fenster wäre das Segment abgeschnitten.
+- **A3 (Suchtext im Verlaufseintrag):** Im Quelltext der eingesetzten Next-Version nachgelesen (eigene Felder bleiben bei Laden und Zurück erhalten, bei einer neuen Seite nicht) und in Tests mit nachgebautem Next-Verhalten geprüft. **Nicht** in der echten App gesehen (kein Server auf diesem Rechner): nach dem Deploy als Erstes prüfen. Bekannte Lücke: Klickt man im Menü auf dieselbe, ungefilterte Seite, bleibt der Suchtext stehen.
+- **Fund am Vorschaubild, behoben:** „Kopie von …“ drückte die Tabelle bei 1280 px über den Rand. Lange Zusätze in Zellen deshalb nie mit `truncate` (das hält die volle Breite), sondern mit `line-clamp`.
+- **DESIGN.md:** Abschnitte „Listen“ und „Filter“, Satz zu `ws-table-sticky` angepasst.
+- **Vorschau:** `docs/vorschau/proj139-listen.png` (echte Bausteine, Beispieldaten; Kopfzeile und Menü fehlen, das Fenster ist von Hand platziert). Bei 375 × 667 sind Titel, Status und Code der ersten Karte ohne Scrollen zu sehen.
+- **Geprüft:** 390 Testdateien, 5248 Tests grün, Build erfolgreich, ESLint 0 Fehler.
 
 ## QA Test Results
 _To be added by /qa_
