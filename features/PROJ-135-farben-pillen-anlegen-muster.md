@@ -1,6 +1,6 @@
 # PROJ-135: Farben mit fester Bedeutung, weniger Pillen & ein Anlegen-Muster (Phase 6, Teil 1)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-11-28
 **Last Updated:** 2026-11-30
 
@@ -452,4 +452,9 @@ Keine.
 Geprüft: `npm test` 387 Dateien, 5219 Tests grün; Build erfolgreich; ESLint 0 Fehler. Damit sind B7, B10, C3, C4 und D1 erfüllt (28 von 28 nach Code-Prüfung). Der Browser-Blick bleibt offen; zusätzlich ansehen: Regal-Karten (Kürzel) und ⌘K auf „Fragen bearbeiten“ mit geänderter Auswahl.
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-11-30
+- **App:** https://spedilern.vercel.app, Commit `87d8101`, Deployment `spedilern-8d80w3xy5`. Keine Migration, keine neuen Umgebungsvariablen, Kern unverändert.
+- **Zum Zurückrollen:** `spedilern-4uix7vnxj`
+- **Ohne Anmeldung geprüft:** neue Seite leitet zum Login, Regal- und Nachweis-Schnittstelle antworten 401. Keine Laufzeitfehler in der ersten Stunde.
+- **Im Browser geprüft (Chrome, Laptop, Hell, Super-Admin, nichts gespeichert):** Menü, Zähler, Segmente, Reiter und Filter-Pillen neutral · Nachweis-Liste bei „Alle Bereiche“ mit Bereich als Text und zwei Pillen · Regal-Karte mit Kürzel („PUG“) · ⌘K beim Nachweis anlegen fragt nach, „Verlassen“ wechselt die Seite · „Fragen bearbeiten“ mit unbekannter Adresse zeigt Fehler und „Erneut versuchen“. Keine Konsolenfehler beim Wechsel zur Werkzeugkiste.
+- **Noch offen:** Dunkel und „Wie System“, eingeklapptes Menü, Handy (375 px) und Beamer, Safari/Firefox, Tab-Taste, „Fragen bearbeiten“ mit echtem Entwurf (Ändern, Speichern, Zurück-Taste), Werkzeugkiste Schritt 3, Abwesenheiten, Baukasten.
