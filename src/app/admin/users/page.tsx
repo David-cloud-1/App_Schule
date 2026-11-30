@@ -642,7 +642,7 @@ export default function AdminUsersPage() {
                     <TableRow
                       key={u.id}
                       data-state={selected.has(u.id) ? 'selected' : undefined}
-                      className="border-ws-line hover:bg-ws-bg/40 data-[state=selected]:bg-ws-green/10"
+                      className="border-ws-line hover:bg-ws-bg/40 data-[state=selected]:bg-ws-raised"
                     >
                       {isSuperAdmin && (
                         <TableCell className="w-12 p-0">

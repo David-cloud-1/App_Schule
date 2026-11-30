@@ -146,7 +146,7 @@ export function AssessmentSuggestPreview({
                   onClick={() => onToggleLock(q.id)}
                   disabled={busy}
                 >
-                  {isLocked ? <Lock className="size-5 text-ws-green" /> : <LockOpen className="size-5" />}
+                  {isLocked ? <Lock className="size-5 text-ws-text" /> : <LockOpen className="size-5" />}
                 </Button>
                 <Button
                   type="button"

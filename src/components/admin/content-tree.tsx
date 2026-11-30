@@ -16,6 +16,7 @@ import {
   type TreeTopic,
 } from '@/lib/content-tree'
 import { formatQuestionTotals, type QuestionTotals } from '@/lib/question-count'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 type Node = {
   key: string
@@ -247,12 +248,12 @@ export function ContentTree(props: ContentTreeProps) {
               onKeyDown={(e) => handleKeyDown(e, node, index)}
               onClick={() => activate(node)}
               className={cn(
-                'group flex min-h-11 cursor-pointer items-center gap-1 rounded-xl pr-1 text-sm outline-none transition-colors duration-200',
+                'group flex min-h-11 cursor-pointer items-center gap-1 rounded-xl border border-transparent pr-1 text-sm outline-none transition-colors duration-200',
                 'focus-visible:ring-2 focus-visible:ring-ws-green',
                 // Themen: eingerückt mit Linie, damit die Ordnung auf einen Blick sichtbar ist
-                node.level === 2 && 'ml-6 rounded-l-none border-l-2 border-ws-line pl-3',
+                node.level === 2 && 'ml-6 rounded-l-none border-l-2 border-l-ws-line pl-3',
                 node.kind === 'all' && 'pl-3 font-semibold',
-                isSelected ? 'bg-ws-raised font-semibold text-ws-text ring-1 ring-inset ring-ws-line' : 'text-ws-text hover:bg-ws-raised',
+                isSelected ? GEWAEHLT : 'text-ws-text hover:bg-ws-raised',
                 node.kind === 'add' && 'text-ws-muted hover:text-ws-text',
               )}
             >

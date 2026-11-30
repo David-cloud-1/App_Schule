@@ -289,7 +289,7 @@ function Nachlesen({ quellen }: { quellen: Rechtsquelle[] }) {
               aria-controls="sr-nachlesen-liste"
               onClick={() => setOffen(aktiv ? null : k.id)}
               className={`group flex min-h-20 items-center gap-4 rounded-2xl border p-4 text-left transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green ${
-                aktiv ? 'border-ws-green bg-ws-raised' : 'border-ws-line bg-ws-surface'
+                aktiv ? 'border-ws-muted bg-ws-raised' : 'border-ws-line bg-ws-surface'
               }`}
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-ws-green text-ws-on-accent">

@@ -197,8 +197,8 @@ export function BildAuswahl({ offen, onOpenChange, onWaehle, aktuell, mitAlt = f
                             onClick={() => onWaehle(b.pfad)}
                             aria-pressed={aktuell === b.pfad}
                             className={cn(
-                              'flex min-h-11 w-full flex-col gap-1 rounded-xl border bg-ws-bg p-2 text-left transition-colors duration-200 hover:border-ws-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
-                              aktuell === b.pfad ? 'border-ws-green' : 'border-ws-line',
+                              'flex min-h-11 w-full flex-col gap-1 rounded-xl border bg-ws-bg p-2 text-left transition-colors duration-200 hover:border-ws-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
+                              aktuell === b.pfad ? 'border-2 border-ws-text bg-ws-raised' : 'border-ws-line',
                             )}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element -- data:-Adresse vom Kern, kein Next-Bild möglich */}
@@ -239,7 +239,7 @@ export function BildAuswahl({ offen, onOpenChange, onWaehle, aktuell, mitAlt = f
                   }}
                   className={cn(
                     'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors duration-200',
-                    zieht ? 'border-ws-green bg-ws-green/10' : 'border-ws-line bg-ws-bg',
+                    zieht ? 'border-ws-blue bg-ws-blue/10' : 'border-ws-line bg-ws-bg',
                   )}
                 >
                   <ImagePlus className="size-8 text-ws-faint" aria-hidden />

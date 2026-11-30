@@ -149,7 +149,7 @@ function AbsatzBlock({
     <div
       className={
         hervorheben
-          ? 'space-y-1 rounded-xl border-l-4 border-ws-green bg-ws-raised/60 py-2 pl-3 pr-2'
+          ? 'space-y-1 rounded-xl border-l-4 border-ws-muted bg-ws-raised/60 py-2 pl-3 pr-2'
           : 'space-y-1 border-l-2 border-ws-line pl-3'
       }
     >

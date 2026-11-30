@@ -35,6 +35,7 @@ import {
   type RegalListe,
   type RegalSortierung,
 } from '@/lib/werkzeugkiste-regal'
+import { auswahlOptik } from '@/components/admin/auswahl-optik'
 
 const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
@@ -140,7 +141,7 @@ export function RegalReiter() {
           aria-pressed={ansicht === id}
           onClick={() => setAnsicht(id)}
           className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green ${
-            ansicht === id ? 'border-ws-green bg-ws-green/15 text-ws-green' : 'border-ws-line text-ws-muted hover:bg-ws-raised hover:text-ws-text'
+            auswahlOptik(ansicht === id)
           }`}
         >
           <Icon className="size-4" aria-hidden />
@@ -296,7 +297,7 @@ function ChipReihe({
 }) {
   const chip = (aktiv: boolean) =>
     `min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green ${
-      aktiv ? 'border-ws-green bg-ws-green/15 text-ws-green' : 'border-ws-line text-ws-muted hover:bg-ws-raised hover:text-ws-text'
+      auswahlOptik(aktiv)
     }`
   return (
     <div className="flex items-center gap-2">

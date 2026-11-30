@@ -678,7 +678,7 @@ function Chip({ absence, day, highlighted, onOpen, showTime }: { absence: Absenc
               : ABSENCE_TINT[absence.typeColor],
         starts ? 'rounded-l-lg' : 'rounded-l-none border-l-0',
         ends ? 'rounded-r-lg' : 'rounded-r-none border-r-0',
-        highlighted && 'ring-2 ring-ws-green/70',
+        highlighted && 'ring-2 ring-ws-text/70',
         'transition-shadow duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
       )}
@@ -748,7 +748,7 @@ function MonthView({
                 className={cn(
                   'inline-flex size-6 items-center justify-center rounded-full text-xs',
                   inMonth ? 'text-ws-text' : 'text-ws-faint',
-                  day === today && 'bg-ws-green font-bold text-ws-on-accent',
+                  day === today && 'border border-ws-muted bg-ws-raised font-bold text-ws-text',
                 )}
               >
                 {Number(day.slice(8))}
@@ -784,9 +784,9 @@ function WeekView({ anchor, items, today, highlighted, onOpen }: { anchor: strin
           <section
             key={day}
             aria-label={formatLongDay(day)}
-            className={cn('min-h-32 space-y-1.5 rounded-2xl border bg-ws-surface p-2', day === today ? 'border-ws-green' : 'border-ws-line', isWeekend(day) && 'bg-ws-raised/30')}
+            className={cn('min-h-32 space-y-1.5 rounded-2xl border bg-ws-surface p-2', day === today ? 'border-ws-muted' : 'border-ws-line', isWeekend(day) && 'bg-ws-raised/30')}
           >
-            <h3 className={cn('text-xs font-semibold', day === today ? 'text-ws-green' : 'text-ws-muted')}>
+            <h3 className={cn('text-xs font-semibold', day === today ? 'font-bold text-ws-text' : 'text-ws-muted')}>
               {WEEKDAYS[i]}, {Number(day.slice(8))}.{day.slice(5, 7)}.
             </h3>
             {list.length === 0 && <p className="text-xs text-ws-faint">Keine Einträge</p>}

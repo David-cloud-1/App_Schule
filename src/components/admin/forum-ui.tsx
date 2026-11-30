@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FORUM_CATEGORY_LABEL, type ForumCategory } from '@/lib/forum'
 import { formatFullDateTime, formatRelativeTime } from '@/lib/forum-time'
 import { cn } from '@/lib/utils'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /** Tönung höchstens /20 (Kontrast-Test der Lehrkräfte-Farben, docs/DESIGN.md) */
 const CATEGORY_CLASS: Record<ForumCategory, string> = {
@@ -140,7 +141,7 @@ export function ForumHelpfulButton({
       title={own ? 'Eigener Beitrag' : active ? 'Markierung zurücknehmen' : 'Als hilfreich markieren'}
       className={cn(
         'h-9 gap-1.5 rounded-full border-ws-line bg-transparent px-3.5 text-sm text-ws-muted hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green',
-        active && 'border-ws-green/30 bg-ws-green/15 text-ws-green hover:bg-ws-green/20 hover:text-ws-green',
+        active && GEWAEHLT,
       )}
     >
       <ThumbsUp className="size-4" aria-hidden />

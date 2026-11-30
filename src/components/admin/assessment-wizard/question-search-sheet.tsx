@@ -13,6 +13,7 @@ import { hitToCandidate } from '@/lib/assessment-draft'
 import { SEARCH_PAGE_SIZE, type Facets, type QuestionSearchResult, type SearchHit } from '@/lib/assessment-question-search'
 import type { Candidate, Level } from '@/lib/assessment-suggest'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 const ENDPOINT = '/api/admin/assessments/questions/search'
 
@@ -157,7 +158,7 @@ export function QuestionSearchSheet({ open, onOpenChange, departmentId, facets, 
                   return (
                     <li
                       key={h.id}
-                      className={`flex items-start gap-2 rounded-xl border p-3 ${chosen ? 'border-ws-green/40 bg-ws-green/15' : 'border-ws-line bg-ws-bg'}`}
+                      className={`flex items-start gap-2 rounded-xl border p-3 ${chosen ? 'border-ws-muted bg-ws-raised' : 'border-ws-line bg-ws-bg'}`}
                     >
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-3 text-sm text-ws-text" title={h.question_text}>{h.question_text}</p>
@@ -171,7 +172,7 @@ export function QuestionSearchSheet({ open, onOpenChange, departmentId, facets, 
                       <Button
                         type="button"
                         variant={chosen ? 'outline' : 'default'}
-                        className={`min-h-11 shrink-0 rounded-xl ${chosen ? 'border-ws-green/40 text-ws-green' : 'bg-ws-blue text-ws-on-accent hover:bg-ws-blue-hover'}`}
+                        className={`min-h-11 shrink-0 rounded-xl ${chosen ? GEWAEHLT : 'bg-ws-blue text-ws-on-accent hover:bg-ws-blue-hover'}`}
                         aria-pressed={chosen}
                         aria-label={chosen ? 'Gewählt, zum Entfernen tippen' : 'Frage hinzufügen'}
                         onClick={() => (chosen ? onRemove(h.id) : onAdd(hitToCandidate(h)))}

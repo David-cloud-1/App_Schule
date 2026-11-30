@@ -25,6 +25,7 @@ import {
 } from '@/lib/forum'
 import { forumJson, forumRequest } from '@/lib/forum-client'
 import { cn } from '@/lib/utils'
+import { GEWAEHLT_STATE_ON } from '@/components/admin/auswahl-optik'
 
 const NONE = 'none'
 const DRAFT_KEY = 'forum-draft-v1'
@@ -34,7 +35,7 @@ const CATEGORY_HINT: Record<ForumCategory, string> = {
   idee: 'Ein Vorschlag für den Unterricht',
 }
 const chipClass =
-  'h-auto min-h-11 flex-1 flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border border-ws-line px-4 py-2 text-left text-ws-muted hover:bg-ws-raised hover:text-ws-text data-[state=on]:border-ws-green/30 data-[state=on]:bg-ws-green/15 data-[state=on]:text-ws-green'
+  `h-auto min-h-11 flex-1 flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border border-ws-line px-4 py-2 text-left text-ws-muted hover:bg-ws-raised hover:text-ws-text ${GEWAEHLT_STATE_ON}`
 
 type FieldErrors = Partial<Record<'category' | 'title' | 'body' | 'form', string>>
 

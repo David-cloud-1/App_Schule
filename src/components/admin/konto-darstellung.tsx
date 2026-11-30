@@ -8,6 +8,7 @@ import { LeaderboardOptOutToggle } from '@/components/leaderboard-opt-out-toggle
 import { PseudonymSettings } from '@/components/pseudonym-settings'
 import { parseWorkspaceTheme, WORKSPACE_THEME_LABEL, WORKSPACE_THEMES } from '@/lib/workspace-theme'
 import type { KontoSettings } from '@/lib/konto-data'
+import { GEWAEHLT_STATE_ON } from '@/components/admin/auswahl-optik'
 
 const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
 
@@ -39,7 +40,7 @@ export function KontoDarstellung({ settings }: { settings: KontoSettings }) {
               <ToggleGroupItem
                 key={option}
                 value={option}
-                className="min-h-11 gap-2 rounded-xl border border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green data-[state=on]:border-ws-green data-[state=on]:bg-ws-green/15 data-[state=on]:text-ws-text"
+                className={`min-h-11 gap-2 rounded-xl border border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green ${GEWAEHLT_STATE_ON}`}
               >
                 <Icon aria-hidden className="size-4" />
                 {WORKSPACE_THEME_LABEL[option]}

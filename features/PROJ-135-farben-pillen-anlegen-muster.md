@@ -263,7 +263,15 @@ Keine.
 - **Tests:** `auswahl-optik.test.tsx` neu; Kontrast-Test um Rand „gewählt“, `ws-text` auf `ws-raised` und den orangen Zähler erweitert.
 - **Vorschau:** `docs/vorschau/proj135-auswahl.png` (bisher/neu, Hell/Dunkel, rechts eingeklapptes Menü; Ersatzschrift statt Figtree).
 
-**Offen:** Schritte 2 bis 4.
+### Schritt 2 – gebaut am 2026-11-30
+- **Auf die neutrale Optik umgestellt:** Lehrerzimmer (Filter, Beitragsart, „Hilfreich“, angeheftete Antwort), Darstellung wählen (Konto-Menü, Mein Konto), Schrittanzeigen (Nachweis anlegen, Nachweis-Ablauf, Fragen hinzufügen, Sammel-Anlage, Werkzeugkiste), Fragensuche, ausgewählte Nutzer-Zeilen, Inhalts-Baum, Illustrations-Auswahl (war gold), Kalender („heute“, Hervorhebung), Werkzeugkiste (Einstellungen, Teilen, Regal-Filter), Baukasten-Schublade und -Dialoge (Gliederung, Katalog, Bildauswahl, Bild beschriften, Textknöpfe, Bildbreite, Hotspot-Punkt), Schulrecht (offene Kategorie, passende Stelle).
+- **Schrittanzeige:** aktueller Schritt neutral, erledigter Schritt grün mit Häkchen.
+- **Datei darüberziehen** ist blau. Der Ring bei „Zeig mir die Stelle“ ist ebenfalls blau, damit er nicht wie der Tastatur-Fokus aussieht.
+- **Bleibt grün:** Häkchen, Schalter, richtige Antwort, „fertig“, „In Untis erfasst“, Erfolgsmeldungen, Fortschrittsbalken. `bedien-design.ts` ist unverändert.
+- **Wächter-Test** `auswahl-waechter.test.ts`: Grün an Zustands-Varianten und in Zustands-Bedingungen. Eine begründete Ausnahme (Katalog-Skizze) und fünf Dateien mit Häkchen oder Schalter. Gegenprobe auf dem Stand vor Schritt 2: Er schlägt an. **Grenze:** Er erkennt Bedingungen am Namen (`aktiv`, `gewaehlt`, `current` …) und sieht nur den ersten Zweig; Klassen in Nachschlage-Objekten sieht er nicht.
+- **Für Schritt 3 vorgemerkt:** Teil 3 des Wächters (gefüllte blaue Knöpfe, u. a. Fragensuche), „Vertretung fehlt“ im Kalender von Rot auf Orange (Tabelle in A).
+
+**Offen:** Schritte 3 und 4.
 
 ## QA Test Results
 _To be added by /qa_

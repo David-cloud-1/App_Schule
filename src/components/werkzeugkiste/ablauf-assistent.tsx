@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 /** Wie lange die markierte Stelle leuchtet */
 export const MARKIERUNG_MS = 2000
 /** Klassen der Markierung (Tailwind sieht sie hier als Text) */
-const MARKIERUNG = ['ring-2', 'ring-ws-green', 'ring-offset-2', 'ring-offset-ws-bg', 'rounded-2xl']
+const MARKIERUNG = ['ring-2', 'ring-ws-blue', 'ring-offset-2', 'ring-offset-ws-bg', 'rounded-2xl']
 
 export type AngebotStand = 'laden' | 'offen' | 'beantwortet'
 

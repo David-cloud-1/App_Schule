@@ -288,7 +288,7 @@ export function ForumThreadView({ id }: { id: string }) {
         <div
           className={cn(
             'min-w-0 flex-1 rounded-2xl border px-4 py-3 sm:px-5',
-            pinned ? 'border-ws-green/40 bg-ws-green/5' : 'border-ws-line bg-ws-surface',
+            pinned ? 'border-ws-muted bg-ws-surface' : 'border-ws-line bg-ws-surface',
             reply.is_hidden && 'border-ws-orange/40',
           )}
         >

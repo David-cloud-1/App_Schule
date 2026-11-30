@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /**
  * Gerüst des Dialogs „Fragen hinzufügen“ (PROJ-132): Kopf mit Titel und
@@ -30,7 +31,7 @@ export function IntakeSteps({ steps, current }: { steps: readonly string[]; curr
               className={cn(
                 'flex size-7 items-center justify-center rounded-full border text-xs font-semibold',
                 done && 'border-ws-green bg-ws-green text-ws-on-accent',
-                active && 'border-ws-green bg-ws-green/15 text-ws-green',
+                active && GEWAEHLT,
                 !done && !active && 'border-ws-line text-ws-muted',
               )}
             >

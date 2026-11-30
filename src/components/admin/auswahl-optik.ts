@@ -27,6 +27,10 @@ export const ZEILE_GEWAEHLT = 'bg-ws-raised'
 export const GEWAEHLT_STATE_ON =
   'data-[state=on]:border-ws-muted data-[state=on]:bg-ws-raised data-[state=on]:font-semibold data-[state=on]:text-ws-text'
 
+/** Wie `GEWAEHLT`, für Radix-Radiogruppen mit `data-state="checked"` (Menü-Auswahl) */
+export const GEWAEHLT_STATE_CHECKED =
+  'data-[state=checked]:border-ws-muted data-[state=checked]:bg-ws-raised data-[state=checked]:font-semibold data-[state=checked]:text-ws-text'
+
 /** Reiter: Unterstrich statt Fläche, für Radix-Bausteine mit `data-state="active"` */
 export const REITER_AKTIV =
   'data-[state=active]:border-ws-text data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-ws-text data-[state=active]:shadow-none'

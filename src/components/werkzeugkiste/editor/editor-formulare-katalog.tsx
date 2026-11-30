@@ -50,6 +50,7 @@ import {
   type TextDaneben,
 } from '@/lib/werkzeugkiste-bild-block'
 import type { Block } from '@/lib/werkzeugkiste-editor'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /**
  * Formulare für die 18 Typen, die PROJ-89 nur als Rohfassung kannte (PROJ-90).
@@ -224,7 +225,7 @@ export function BildFormular({ block, onChange }: FormProps) {
         />
         <div className="flex flex-wrap gap-2">
           {[33, 50, 100].map((p) => (
-            <Button key={p} type="button" variant="outline" className={cn(NEBENAKTION, breite === p && 'border-ws-green bg-ws-green/15 text-ws-green hover:bg-ws-green/15')} aria-pressed={breite === p} onClick={() => onChange(setzeBreite(block, p), 'width')}>
+            <Button key={p} type="button" variant="outline" className={cn(NEBENAKTION, breite === p && GEWAEHLT)} aria-pressed={breite === p} onClick={() => onChange(setzeBreite(block, p), 'width')}>
               {p === 100 ? 'Ganz' : p === 50 ? 'Halb' : 'Klein'} ({p} %)
             </Button>
           ))}
@@ -788,7 +789,7 @@ function PunkteSetzer({ pfad, punkte, aktiv, setAktiv, setzePunkt }: {
               style={{ left: `${Math.max(0, Math.min(100, x))}%`, top: `${Math.max(0, Math.min(100, y))}%` }}
               className={cn(
                 'absolute flex size-7 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 text-xs font-bold shadow',
-                i === aktiv ? 'border-white bg-ws-green text-ws-on-accent' : 'border-white bg-ws-orange text-ws-on-accent',
+                i === aktiv ? 'border-white bg-ws-text text-ws-bg' : 'border-white bg-ws-orange text-ws-on-accent',
                 ausserhalb && 'border-dashed',
               )}
             >

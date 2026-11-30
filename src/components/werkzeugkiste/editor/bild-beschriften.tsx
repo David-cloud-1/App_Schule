@@ -25,6 +25,7 @@ import {
   type MarkenFarbe,
   type MarkenStaerke,
 } from '@/lib/werkzeugkiste-bild-block'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /**
  * Bild beschriften und markieren (PROJ-106): Pfeile, Linien, Kreise, Rechtecke, Nummern, Texte und Marker über
@@ -432,7 +433,7 @@ export function BildBeschriften({ offen, onOpenChange, pfad, marken, onFertig }:
                   }}
                   className={cn(
                     'min-h-11 min-w-11 rounded-xl border-ws-line',
-                    werkzeug === w.wert && 'border-ws-green bg-ws-green/15 text-ws-green hover:bg-ws-green/15',
+                    werkzeug === w.wert && GEWAEHLT,
                   )}
                 >
                   {w.icon}
@@ -460,7 +461,7 @@ export function BildBeschriften({ offen, onOpenChange, pfad, marken, onFertig }:
                       }}
                       className={cn(
                         'size-11 rounded-full border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
-                        aktiv ? 'border-ws-green ring-2 ring-ws-green/40' : 'border-ws-line',
+                        aktiv ? 'border-4 border-ws-text' : 'border-ws-line',
                       )}
                       style={{ background: MARKEN_FARBWERTE[f].fuellung }}
                     />
@@ -529,7 +530,7 @@ export function BildBeschriften({ offen, onOpenChange, pfad, marken, onFertig }:
                         aria-pressed={auswahl === i}
                         className={cn(
                           'min-h-11 min-w-0 flex-1 truncate rounded-lg border px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
-                          auswahl === i ? 'border-ws-green bg-ws-green/15' : 'border-ws-line bg-ws-bg',
+                          auswahl === i ? 'border-ws-muted bg-ws-raised font-semibold' : 'border-ws-line bg-ws-bg',
                           m.aus && 'text-ws-faint',
                         )}
                       >

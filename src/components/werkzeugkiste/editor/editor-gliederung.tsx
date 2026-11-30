@@ -450,7 +450,7 @@ export function EditorGliederung({
 
       {/* Deckblatt */}
       <div>
-        <div className={cn(ZEILE, 'pl-3', istGewaehlt({ art: 'deckblatt' }) && 'border-ws-green')}>
+        <div className={cn(ZEILE, 'pl-3', istGewaehlt({ art: 'deckblatt' }) && 'border-ws-muted bg-ws-raised')}>
           <BookOpen className="size-4 shrink-0 text-ws-muted" aria-hidden />
           <button
             type="button"
@@ -517,7 +517,7 @@ export function EditorGliederung({
 
       {/* Lernzielkontrolle */}
       <div>
-        <div className={cn(ZEILE, 'pl-3', istGewaehlt({ art: 'abschluss' }) && 'border-ws-green')}>
+        <div className={cn(ZEILE, 'pl-3', istGewaehlt({ art: 'abschluss' }) && 'border-ws-muted bg-ws-raised')}>
           <GraduationCap className="size-4 shrink-0 text-ws-muted" aria-hidden />
           <button
             type="button"
@@ -665,7 +665,7 @@ function ThemaKarte({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn('rounded-2xl border border-ws-line bg-ws-bg p-2', isDragging && 'z-10 opacity-80 shadow-lg')}
     >
-      <div className={cn(ZEILE, gewaehlt && 'border-ws-green')}>
+      <div className={cn(ZEILE, gewaehlt && 'border-ws-muted bg-ws-raised')}>
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -756,7 +756,7 @@ function ThemaKarte({
               className={cn(
                 'rounded-xl border border-dashed border-transparent px-3 text-sm text-ws-faint',
                 bloecke.length === 0 ? 'border-ws-line py-3' : 'py-1',
-                ende.isOver && 'border-ws-green bg-ws-green/10',
+                ende.isOver && 'border-ws-blue bg-ws-blue/10',
               )}
             >
               {bloecke.length === 0 ? 'Noch keine Elemente' : <span className="sr-only">Ende des Kapitels</span>}
@@ -792,16 +792,16 @@ function Einfuegestelle({ onClick }: { onClick: () => void }) {
         onClick={onClick}
         aria-label="Element hier einfügen"
         className={cn(
-          'absolute inset-x-0 top-1/2 flex h-6 -translate-y-1/2 [@media(pointer:coarse)]:h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-ws-green',
+          'absolute inset-x-0 top-1/2 flex h-6 -translate-y-1/2 [@media(pointer:coarse)]:h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-ws-text',
           'opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
           '[@media(pointer:coarse)]:opacity-100',
         )}
       >
-        <span className="h-px flex-1 bg-ws-green/40" aria-hidden />
-        <span className="flex size-6 items-center justify-center rounded-full border border-ws-green bg-ws-surface">
+        <span className="h-px flex-1 bg-ws-muted" aria-hidden />
+        <span className="flex size-6 items-center justify-center rounded-full border border-ws-muted bg-ws-surface">
           <Plus className="size-3.5" aria-hidden />
         </span>
-        <span className="h-px flex-1 bg-ws-green/40" aria-hidden />
+        <span className="h-px flex-1 bg-ws-muted" aria-hidden />
       </button>
     </li>
   )
@@ -860,7 +860,7 @@ function BlockZeile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn('scroll-mt-24', isDragging && 'z-10 opacity-80')}
     >
-      <div className={cn(ZEILE, (gewaehlt || inMehr) && 'border-ws-green', inMehr && 'bg-ws-green/10', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
+      <div className={cn(ZEILE, (gewaehlt || inMehr) && 'border-ws-muted', inMehr && 'bg-ws-raised', gewaehlt && !inMehr && 'border-2', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
         <button
           type="button"
           ref={setActivatorNodeRef}

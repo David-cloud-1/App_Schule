@@ -31,12 +31,13 @@ import {
   type ForumSort,
 } from '@/lib/forum'
 import { forumJson, forumRequest } from '@/lib/forum-client'
+import { GEWAEHLT_STATE_ON } from '@/components/admin/auswahl-optik'
 
 const ALL = 'all'
 const triggerClass = 'h-11 w-full rounded-xl border-ws-line bg-ws-surface text-ws-text'
 const contentClass = 'border-ws-line bg-ws-surface text-ws-text'
 const chipClass =
-  'min-h-11 rounded-full border border-ws-line px-4 text-ws-muted hover:bg-ws-raised hover:text-ws-text data-[state=on]:border-ws-green/30 data-[state=on]:bg-ws-green/15 data-[state=on]:text-ws-green'
+  `min-h-11 rounded-full border border-ws-line px-4 text-ws-muted hover:bg-ws-raised hover:text-ws-text ${GEWAEHLT_STATE_ON}`
 
 /** Übersicht des Lehrerzimmers (PROJ-63): Filter und Suche stehen in der Adresszeile. */
 export function LehrerzimmerOverview() {

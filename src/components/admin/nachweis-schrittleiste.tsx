@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SCHRITTE, type AblaufInfo } from '@/lib/nachweis-ablauf'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /**
  * PROJ-134: Schrittleiste „Entwurf · Offen · Geschlossen · Freigegeben“ mit einem
@@ -28,7 +29,7 @@ export function NachweisSchrittleiste({
               <span
                 className={cn(
                   'flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm',
-                  current && 'border-ws-green bg-ws-green font-semibold text-ws-on-accent',
+                  current && GEWAEHLT,
                   done && 'border-ws-green/30 bg-ws-green/15 text-ws-green',
                   !current && !done && 'border-ws-line text-ws-faint',
                 )}

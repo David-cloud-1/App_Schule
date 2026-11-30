@@ -115,7 +115,7 @@ export function SchrittEinstellungen({
                   htmlFor={`wk-format-${f.id}`}
                   className={cn(
                     'flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border bg-ws-surface p-4 font-normal transition-colors duration-200',
-                    an ? 'border-ws-green bg-ws-green/10' : 'border-ws-line hover:bg-ws-raised',
+                    an ? 'border-ws-muted bg-ws-raised' : 'border-ws-line hover:bg-ws-raised',
                   )}
                 >
                   <RadioGroupItem id={`wk-format-${f.id}`} value={f.id} className="mt-0.5 border-ws-line text-ws-green" />
@@ -243,7 +243,7 @@ function FeldAnsicht({
                 htmlFor={`${id}-${o.key}`}
                 className={cn(
                   'flex min-h-11 items-center gap-2 rounded-xl border px-3 font-normal transition-colors duration-200',
-                  an ? 'border-ws-green bg-ws-green/10' : 'border-ws-line bg-ws-surface',
+                  an ? 'border-ws-muted bg-ws-raised' : 'border-ws-line bg-ws-surface',
                   gesperrt ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-ws-raised',
                 )}
               >

@@ -49,7 +49,7 @@ export function HofIconPicker({ departmentCode, category, value, onChange }: Pro
             className={cn(
               'flex flex-col items-center justify-center gap-1 rounded-xl border p-2 min-h-[44px] transition-all duration-200 active:scale-95',
               selected
-                ? 'border-ws-gold bg-ws-gold/10'
+                ? 'border-ws-muted bg-ws-raised'
                 : 'border-ws-line bg-ws-bg hover:border-ws-muted',
             )}
           >

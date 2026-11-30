@@ -29,6 +29,7 @@ import {
 } from '@/lib/werkzeugkiste-text'
 import { GESCHUETZT_LOESCHEN, KASTEN, LEISTE_NAME, TEXT_KNOEPFE, type TextKnopfId } from '@/components/werkzeugkiste/editor/bedien-woerter'
 import { alsHtml, textErweiterungen } from '@/components/werkzeugkiste/editor/text-erweiterungen'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 const CodeMirror = dynamic(() => import('@uiw/react-codemirror'), {
   ssr: false,
@@ -228,8 +229,8 @@ function Knopf({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'min-h-11 min-w-11 shrink-0 rounded-lg px-2.5 text-sm font-semibold text-ws-muted hover:bg-ws-raised hover:text-ws-text',
-        aktiv && 'bg-ws-green/15 text-ws-green',
+        'min-h-11 min-w-11 shrink-0 rounded-lg border border-transparent px-2.5 text-sm font-semibold text-ws-muted hover:bg-ws-raised hover:text-ws-text',
+        aktiv && GEWAEHLT,
         stil,
       )}
     >

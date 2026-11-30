@@ -63,6 +63,7 @@ import {
   type RawAccountRow,
   type RowStatus,
 } from '@/lib/account-create'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 type Step = 'datei' | 'vorschau' | 'ergebnis'
 
@@ -350,7 +351,7 @@ export function BulkAccountImport() {
             aria-current={s === step ? 'step' : undefined}
             className={
               s === step
-                ? 'rounded-full border border-ws-green/30 bg-ws-green/15 px-3 py-1.5 text-sm font-semibold text-ws-green'
+                ? `rounded-full border px-3 py-1.5 text-sm ${GEWAEHLT}`
                 : 'rounded-full border border-ws-line px-3 py-1.5 text-sm text-ws-muted'
             }
           >

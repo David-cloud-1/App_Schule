@@ -21,6 +21,7 @@ import {
 import { ADMIN_ACCOUNT_HREF, teacherRoleLabel } from '@/lib/admin-nav'
 import { PLAYER_VIEW_HREF, ROLE_DESCRIPTION } from '@/lib/roles'
 import { parseWorkspaceTheme, WORKSPACE_THEME_LABEL, WORKSPACE_THEMES } from '@/lib/workspace-theme'
+import { GEWAEHLT_STATE_CHECKED } from '@/components/admin/auswahl-optik'
 
 const THEME_ICON = { dark: Moon, light: Sun, system: Monitor } as const
 
@@ -131,7 +132,7 @@ export function AdminAccountMenu({ variant }: { variant: 'sidebar' | 'avatar' })
               <DropdownMenuRadioItem
                 key={option}
                 value={option}
-                className="min-h-11 cursor-pointer flex-col justify-center gap-0.5 rounded-lg border border-transparent px-1 py-1.5 text-xs focus:bg-ws-raised focus:text-ws-text data-[state=checked]:border-ws-green/30 data-[state=checked]:bg-ws-green/15 data-[state=checked]:text-ws-green [&>span:first-child]:hidden"
+                className={`min-h-11 cursor-pointer flex-col justify-center gap-0.5 rounded-lg border border-transparent px-1 py-1.5 text-xs focus:bg-ws-raised focus:text-ws-text [&>span:first-child]:hidden ${GEWAEHLT_STATE_CHECKED}`}
               >
                 <Icon className="size-4" />
                 {WORKSPACE_THEME_LABEL[option]}

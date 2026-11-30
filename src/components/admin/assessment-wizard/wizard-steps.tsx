@@ -4,6 +4,7 @@ import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { WizardStep } from '@/lib/assessment-draft'
 import { BEGRIFFE } from '@/lib/begriffe'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 export const STEP_LABELS: Record<WizardStep, string> = {
   1: BEGRIFFE.schrittWas,
@@ -44,7 +45,7 @@ export function WizardSteps({
                   'flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
                   isCurrent
-                    ? 'border-ws-green/40 bg-ws-green/15 font-semibold text-ws-green'
+                    ? GEWAEHLT
                     : enabled
                       ? 'border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised'
                       : 'cursor-not-allowed border-ws-line bg-ws-surface text-ws-faint',
@@ -54,7 +55,11 @@ export function WizardSteps({
                   aria-hidden
                   className={cn(
                     'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs',
-                    isCurrent ? 'border-ws-green/50' : 'border-ws-line',
+                    isCurrent
+                      ? 'border-ws-muted'
+                      : done
+                        ? 'border-ws-green/30 bg-ws-green/15 text-ws-green'
+                        : 'border-ws-line',
                   )}
                 >
                   {done && !isCurrent ? <Check className="size-3.5" /> : s}

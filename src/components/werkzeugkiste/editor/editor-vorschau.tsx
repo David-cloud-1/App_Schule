@@ -447,7 +447,7 @@ export function EditorVorschau({
           />
           {dateiZieht && dateienErlaubt && (
             <div
-              className="absolute inset-0 z-10 flex items-start justify-center border-4 border-dashed border-ws-green/60 bg-ws-green/5 pt-3"
+              className="absolute inset-0 z-10 flex items-start justify-center border-4 border-dashed border-ws-blue/60 bg-ws-blue/5 pt-3"
               data-testid="ablege-flaeche"
               onDragOver={(e) => {
                 e.preventDefault()

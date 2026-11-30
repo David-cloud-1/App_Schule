@@ -63,7 +63,7 @@ export function DateiAblage({
         className={cn(
           'flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ws-line bg-ws-surface px-6 py-10 text-center transition-colors duration-200',
           'focus-within:ring-2 focus-within:ring-ws-green hover:bg-ws-raised/50',
-          drueber && 'border-ws-green bg-ws-green/10',
+          drueber && 'border-ws-blue bg-ws-blue/10',
           deaktiviert && 'pointer-events-none opacity-60',
         )}
       >

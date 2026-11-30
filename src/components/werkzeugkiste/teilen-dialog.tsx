@@ -219,7 +219,7 @@ function TeilenInhalt({
                   <Label
                     htmlFor={`teilen-${s.id}`}
                     className={`flex min-h-11 items-start gap-3 rounded-xl border p-3 ${
-                      wahl === s.id ? 'border-ws-green bg-ws-green/10' : 'border-ws-line'
+                      wahl === s.id ? 'border-ws-muted bg-ws-raised' : 'border-ws-line'
                     } ${aus ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                   >
                     <RadioGroupItem id={`teilen-${s.id}`} value={s.id} disabled={aus} className="mt-0.5" />

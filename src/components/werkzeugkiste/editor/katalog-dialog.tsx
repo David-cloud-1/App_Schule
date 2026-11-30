@@ -19,6 +19,7 @@ import {
   type KatalogEintrag,
   type KatalogZeile,
 } from '@/lib/werkzeugkiste-katalog'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 /** Stand der Bilder des Materials – für die Bild-Typen (E5) */
 export type BilderStand = 'laedt' | 'fehler' | number
@@ -330,8 +331,8 @@ function KatalogZeileKnopf({
       }}
       className={cn(
         'flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-1 text-left text-sm transition-colors duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
-        gewaehlt ? 'bg-ws-green/15 font-semibold text-ws-green' : 'hover:bg-ws-raised',
+        'border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
+        gewaehlt ? GEWAEHLT : 'border-transparent hover:bg-ws-raised',
         grund && grund !== AKTUELLER_TYP && 'opacity-60',
       )}
     >
@@ -393,7 +394,7 @@ function KatalogDetail({
             'Zum Lesen, wird nicht ausgewertet'
           )}
         </p>
-        {grund && <p className={cn('text-sm font-medium', grund === AKTUELLER_TYP ? 'text-ws-green' : 'text-ws-orange')}>{grund}</p>}
+        {grund && <p className={cn('text-sm font-medium', grund === AKTUELLER_TYP ? 'text-ws-text' : 'text-ws-orange')}>{grund}</p>}
       </div>
       <div>
         <Button

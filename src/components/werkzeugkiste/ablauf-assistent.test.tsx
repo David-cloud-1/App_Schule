@@ -349,11 +349,11 @@ describe('„Zeig mir die Stelle“', () => {
     const el = stelle('einstellungen')
     expect(zeigeStelle('einstellungen')).toBe(true)
     expect(el.scrollIntoView).toHaveBeenCalled()
-    expect(el.classList.contains('ring-ws-green')).toBe(true)
+    expect(el.classList.contains('ring-ws-blue')).toBe(true)
     vi.advanceTimersByTime(MARKIERUNG_MS - 1)
-    expect(el.classList.contains('ring-ws-green')).toBe(true)
+    expect(el.classList.contains('ring-ws-blue')).toBe(true)
     vi.advanceTimersByTime(2)
-    expect(el.classList.contains('ring-ws-green')).toBe(false)
+    expect(el.classList.contains('ring-ws-blue')).toBe(false)
     el.remove()
   })
 
@@ -379,7 +379,7 @@ describe('„Zeig mir die Stelle“', () => {
     act(() => {
       vi.advanceTimersByTime(60)
     })
-    expect(el.classList.contains('ring-ws-green')).toBe(true)
+    expect(el.classList.contains('ring-ws-blue')).toBe(true)
     el.remove()
   })
 
@@ -388,7 +388,7 @@ describe('„Zeig mir die Stelle“', () => {
     const weiter = stelle('weiter')
     render(<HilfePanel steuerung={steuerung()} kontext={kontext({ erledigt: true })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Weiter zu Schritt 3' }))
-    expect(weiter.classList.contains('ring-ws-green')).toBe(true)
+    expect(weiter.classList.contains('ring-ws-blue')).toBe(true)
     weiter.remove()
   })
 })

@@ -150,7 +150,7 @@ export function AbsenceCard({
             : absence.substituteStatus === 'entered'
               ? 'border-ws-green/40 bg-ws-green/10 hover:bg-ws-green/15'
               : 'border-ws-line bg-ws-surface hover:bg-ws-raised',
-        highlighted && 'ring-2 ring-ws-green/60',
+        highlighted && 'ring-2 ring-ws-text/60',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

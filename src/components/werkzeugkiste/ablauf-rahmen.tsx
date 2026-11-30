@@ -24,6 +24,7 @@ import {
   type HilfeKontext,
   type HilfeSteuerung,
 } from '@/components/werkzeugkiste/ablauf-assistent'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 
 export const HAUPTAKTION =
   'min-h-12 w-full rounded-2xl bg-ws-green px-6 text-base font-bold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green sm:w-auto'
@@ -169,7 +170,7 @@ export function Fortschritt({
                 <span
                   className={cn(
                     'flex size-7 items-center justify-center rounded-full border text-xs font-bold',
-                    istAktuell && 'border-ws-green bg-ws-green text-ws-on-accent',
+                    istAktuell && GEWAEHLT,
                     !istAktuell && erledigt && 'border-ws-green/30 bg-ws-green/15 text-ws-green',
                     !istAktuell && !erledigt && 'border-ws-line',
                   )}
