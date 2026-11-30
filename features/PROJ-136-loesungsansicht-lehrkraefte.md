@@ -213,6 +213,10 @@ Keine neuen Pakete, weder in der App noch im Kern.
 
 ---
 
+**Nachtrag 2026-11-30: beide Fehler behoben und live (Kern-Commit `5fba6ad`, `dpl_6Ex9mcYC7VwMXHG36zgqCZPcx8nD`; Zurückrollen: `werkzeugkiste-kern-gqoyvhz9u`; Health ok, POST ohne Kennwort 401; kein Browser-Test).** `seite.py`: Lösungen, Wörter und Tipps stehen unmaskiert in den Lösungsdaten; die Rückmeldungen bei Richtig/Falsch sind nach Knopf-Nummer geordnet. Auch Rückmeldungen (Auswahl, Fallakte) und die Einheit der Schätzrunde zeigten bisher `&amp;`/`&quot;` sichtbar an, ebenfalls behoben. `loesungsblatt.py` vergleicht entmaskiert, damit ältere Dateien nicht als „anderer Stand“ gelten. Neu: `kern_maskierung_test.py` (10 Tests). 472 Kern-Tests, davon 2 schon vorher rot (`kern_recht_test.Schnittstelle`). Gebaute Seite vor und nach der Korrektur in jsdom bedient. Bereits erzeugte Dateien ändern sich erst, wenn sie neu gebaut werden.
+
+---
+
 ## Implementation Notes (Frontend, 2026-11-29, Sonnet)
 
 **Stand:** Oberfläche gebaut, nicht committet, nicht deployt, **nicht im Browser geprüft**.
