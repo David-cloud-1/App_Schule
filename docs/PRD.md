@@ -164,6 +164,9 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-132: Fragen hinzufügen – drei Wege mit Vorschau (Phase 3, Teil 2) | Deployed |
 | P1 | PROJ-133: Leistungsnachweis anlegen in drei Schritten (Phase 4, Teil 1) | Deployed |
 | P1 | PROJ-134: Leistungsnachweis – Detailseite & Ablauf (Phase 4, Teil 2) | Deployed |
+| P1 | PROJ-136: Werkzeugkiste – „Lösungen ansehen“ und Lösungsdatei | Approved |
+| P1 | PROJ-137: Werkzeugkiste – Lösungen beim „Link für alle“ freigeben | Planned |
+| P1 | PROJ-138: Werkzeugkiste – Offene Fragen: Musterlösung erst nach Freigabe | Planned |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche

@@ -1,3 +1,4 @@
+import type { Loesungsblatt } from '@/lib/werkzeugkiste-loesungen'
 import type { Ablauf, AblaufAuswahl, AblaufEinstellungen, AblaufTeil, DirektSperre, LaufInfo } from '@/lib/werkzeugkiste'
 import type { Block, EditorBefund, EditorDaten, MaterialBild, Struktur, Thema } from '@/lib/werkzeugkiste-editor'
 import type { Gliederung, QuelleRef, UebernahmeAuswahl } from '@/lib/werkzeugkiste-uebernahme'
@@ -59,6 +60,10 @@ import type {
  *   POST   /ablaeufe/:id/zusammenfuegen     Teile zu einer Antwort zusammenfügen
  *   POST   /ablaeufe/:id/weiterschreiben    abgeschnittene Antwort (ohne Teile) kürzen + Weiterschreib-Prompt
  *   POST   /ablaeufe/:id/fortsetzung        Antwort auf den Weiterschreib-Prompt anhängen
+ *
+ * Lösungen ansehen (PROJ-136, nur lesend, nichts wird gespeichert):
+ *   GET    /ablaeufe/:id/loesungen          Lösungsblatt eines eigenen Materials
+ *   GET    /regal/:id/loesungen             Lösungsblatt eines Materials aus dem Regal
  *
  * Baukasten-Editor (PROJ-89, Paket 1):
  *   GET/PUT/DELETE /ablaeufe/:id/editor    öffnen · Entwurf speichern · Entwurf verwerfen
@@ -391,6 +396,11 @@ export async function speichereFreigabe(ablaufId: string, eingabe: FreigabeEinga
 export async function ladeRegalDatei(freigabeId: string): Promise<void> {
   const { url } = await anfrage<{ url: string }>(`/regal/${encodeURIComponent(freigabeId)}/download?pruefen=1`)
   window.location.assign(url)
+}
+
+/** Lösungsblatt (PROJ-136): eigenes Material oder Freigabe aus dem Regal */
+export function ladeLoesungen(quelle: { art: 'eigen' | 'regal'; id: string }) {
+  return anfrage<Loesungsblatt>(`/${quelle.art === 'regal' ? 'regal' : 'ablaeufe'}/${encodeURIComponent(quelle.id)}/loesungen`)
 }
 
 /** Legt eine Kopie des Regal-Materials an; die Kopie hat kein Skript und lässt sich überarbeiten */

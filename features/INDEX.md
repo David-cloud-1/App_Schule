@@ -152,5 +152,8 @@
 | PROJ-132 | Fragen hinzufügen – drei Wege mit Vorschau (Phase 3, Teil 2) | Deployed | [PROJ-132-fragen-hinzufuegen.md](PROJ-132-fragen-hinzufuegen.md) | 2026-11-27 |
 | PROJ-133 | Leistungsnachweis anlegen in drei Schritten (Phase 4, Teil 1) | Deployed | [PROJ-133-nachweis-anlegen-in-drei-schritten.md](PROJ-133-nachweis-anlegen-in-drei-schritten.md) | 2026-11-27 |
 | PROJ-134 | Leistungsnachweis – Detailseite & Ablauf (Phase 4, Teil 2) | Deployed | [PROJ-134-nachweis-detailseite-ablauf.md](PROJ-134-nachweis-detailseite-ablauf.md) | 2026-11-27 |
+| PROJ-136 | Werkzeugkiste – „Lösungen ansehen“ und Lösungsdatei | Approved | [PROJ-136-loesungsansicht-lehrkraefte.md](PROJ-136-loesungsansicht-lehrkraefte.md) | 2026-11-29 |
+| PROJ-137 | Werkzeugkiste – Lösungen beim „Link für alle“ freigeben | Planned | [PROJ-137-loesungen-am-link-freigeben.md](PROJ-137-loesungen-am-link-freigeben.md) | 2026-11-29 |
+| PROJ-138 | Werkzeugkiste – Offene Fragen: Musterlösung erst nach Freigabe | Planned | [PROJ-138-offene-fragen-musterloesung-sperren.md](PROJ-138-offene-fragen-musterloesung-sperren.md) | 2026-11-29 |
 
-## Next Available ID: PROJ-135
+## Next Available ID: PROJ-139

@@ -11,6 +11,7 @@ import {
   FilePenLine,
   Globe,
   Library,
+  ListChecks,
   Loader2,
   MoreHorizontal,
   PencilLine,
@@ -48,6 +49,7 @@ import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { HAUPTAKTION, NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkDialog, type LinkZiel } from '@/components/werkzeugkiste/link-fuer-alle'
 import { TeilenDialog, type TeilenZiel } from '@/components/werkzeugkiste/teilen-dialog'
+import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { VorschauDialog } from '@/components/werkzeugkiste/vorschau-dialog'
 import { ablaufHref, EIGENE_SEITE, neuerAblaufHref, WERKZEUGE } from '@/lib/werkzeugkiste'
 import {
@@ -80,7 +82,7 @@ import {
 } from '@/lib/werkzeugkiste-materialien'
 import { kannLinkHaben, LINK_TEXTE, type LinkStand } from '@/lib/werkzeugkiste-links'
 import { regalPill, type MaterialRegal } from '@/lib/werkzeugkiste-regal'
-import { bearbeitenHref } from '@/lib/werkzeugkiste-editor'
+import { bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 
 const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
@@ -118,6 +120,8 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
   const abfrageNr = useRef(0)
 
   const [vorschau, setVorschau] = useState<MaterialZeile | null>(null)
+  /** PROJ-136: Material, dessen Lösungen gerade offen sind */
+  const [loesungen, setLoesungen] = useState<MaterialZeile | null>(null)
   const [umbenennen, setUmbenennen] = useState<MaterialZeile | null>(null)
   const [loeschen, setLoeschen] = useState<MaterialZeile | null>(null)
   const [teilen, setTeilen] = useState<TeilenZiel | null>(null)
@@ -346,7 +350,7 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
                           <Hauptknopf z={z} />
                           <DownloadSymbol z={z} />
                           <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
-                          <ZeilenMenue z={z} setVorschau={setVorschau} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
+                          <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -374,7 +378,7 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
                     <Hauptknopf z={z} voll />
                     <DownloadSymbol z={z} />
                     <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
-                    <ZeilenMenue z={z} setVorschau={setVorschau} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
+                    <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
                   </div>
                 </li>
               ))}
@@ -399,6 +403,15 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
 
       {vorschau && (
         <VorschauDialog key={vorschau.id} ablaufId={vorschau.id} titel={vorschau.titel} offen onOpenChange={(offen) => !offen && setVorschau(null)} />
+      )}
+      {loesungen && (
+        <LoesungenDialog
+          key={loesungen.id}
+          quelle={{ art: 'eigen', id: loesungen.id }}
+          titel={loesungen.titel}
+          eigenes
+          schliessen={() => setLoesungen(null)}
+        />
       )}
       <UmbenennenDialog
         key={umbenennen?.id ?? 'umbenennen'}
@@ -691,6 +704,7 @@ function AlsSeiteDialog({ zeile, schliessen }: { zeile: MaterialZeile | null; sc
 function ZeilenMenue({
   z,
   setVorschau,
+  setLoesungen,
   setUmbenennen,
   setLoeschen,
   setTeilen,
@@ -698,6 +712,7 @@ function ZeilenMenue({
 }: {
   z: MaterialZeile
   setVorschau: (z: MaterialZeile) => void
+  setLoesungen: (z: MaterialZeile) => void
   setUmbenennen: (z: MaterialZeile) => void
   setLoeschen: (z: MaterialZeile) => void
   setTeilen: (ziel: TeilenZiel) => void
@@ -711,6 +726,9 @@ function ZeilenMenue({
   // PROJ-94: Eigene Seiten haben weder Skript noch KI-Antwort, und bis zur ersten Veröffentlichung keine Datei
   const eigene = z.werkzeug === EIGENE_SEITE
   const erst = !!z.nochNichtVeroeffentlicht
+  // PROJ-136: Bei Interaktiven Seiten ersetzt „Lösungen ansehen“ die Vorschau (gleiche Regel wie der Server)
+  const interaktiv = !entwurf && istEditierbar({ werkzeug: z.werkzeug, status: 'fertig', format: z.format })
+  const loesungenGesperrt = interaktiv ? (erst ? 'Erst Änderungen übernehmen' : null) : z.format === 'h5p' ? 'Nur bei Interaktiver Seite' : null
   const punkt = 'min-h-11 cursor-pointer gap-2 focus:bg-ws-raised focus:text-ws-text'
 
   async function anderesWerkzeugStarten() {
@@ -739,7 +757,20 @@ function ZeilenMenue({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={`${MENUE} min-w-64`}>
-        {!entwurf && z.hatVorschau && (
+        {!entwurf && (interaktiv || z.format === 'h5p') && (
+          <DropdownMenuItem
+            disabled={!!loesungenGesperrt}
+            className={`${punkt} ${loesungenGesperrt ? 'items-start' : ''}`}
+            onSelect={() => setLoesungen(z)}
+          >
+            <ListChecks className={`size-4 ${loesungenGesperrt ? 'mt-0.5' : ''}`} aria-hidden />
+            <span className="grid">
+              Lösungen ansehen
+              {loesungenGesperrt && <span className="text-xs text-ws-faint">{loesungenGesperrt}</span>}
+            </span>
+          </DropdownMenuItem>
+        )}
+        {!entwurf && !interaktiv && z.hatVorschau && (
           <DropdownMenuItem className={punkt} onSelect={() => setVorschau(z)}>
             <Eye className="size-4" aria-hidden />
             Vorschau ansehen

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Copy, Download, Loader2, Search, SearchX, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
+import { Copy, Download, ListChecks, Loader2, Search, SearchX, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -21,9 +21,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkUebersicht } from '@/components/werkzeugkiste/link-uebersicht'
+import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { RegalModeration } from '@/components/werkzeugkiste/regal-moderation'
 import { ablaufHref, findeWerkzeug } from '@/lib/werkzeugkiste'
-import { baukastenWeg, bearbeitenHref } from '@/lib/werkzeugkiste-editor'
+import { baukastenWeg, bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 import { CODE_SCHON_KOPIERT, ladeRegal, ladeRegalDatei, passeAn, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { formatName, relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
 import {
@@ -318,6 +319,9 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
   const [laedt, setLaedt] = useState(false)
   const [kopiert, setKopiert] = useState(false)
   const [frage, setFrage] = useState(false)
+  const [loesungen, setLoesungen] = useState(false)
+  // PROJ-136: gleiche Regel wie der Server
+  const interaktiv = istEditierbar({ werkzeug: k.werkzeug, status: 'fertig', format: k.format })
   const format = formatName(k.format)
   const kopf = [findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, format].filter(Boolean).join(' · ')
 
@@ -379,6 +383,16 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         {k.vonMir ? 'von dir' : `von ${k.besitzerName}`} · {relativesDatum(k.geteiltAm)} · {geladenText(k.geladen)}
       </p>
 
+      {interaktiv ? (
+        <Button variant="outline" onClick={() => setLoesungen(true)} className={`${NEBENAKTION} w-full`}>
+          <ListChecks className="mr-2 size-4" aria-hidden />
+          Lösungen ansehen
+          <span className="sr-only">: {k.titel}</span>
+        </Button>
+      ) : (
+        k.format === 'h5p' && <p className="text-xs text-ws-faint">Lösungen ansehen: Nur bei Interaktiver Seite</p>
+      )}
+
       <div className="flex flex-col gap-2 sm:flex-row">
         {k.hatDatei ? (
           <Button variant="outline" onClick={() => void herunterladen()} disabled={laedt || kopiert} className={`${NEBENAKTION} flex-1`}>
@@ -397,6 +411,10 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
           </Button>
         )}
       </div>
+
+      {loesungen && (
+        <LoesungenDialog quelle={{ art: 'regal', id: k.id }} titel={k.titel} eigenes={k.vonMir} schliessen={() => setLoesungen(false)} />
+      )}
 
       <AlertDialog open={frage} onOpenChange={setFrage}>
         <AlertDialogContent className="border-ws-line bg-ws-surface text-ws-text">

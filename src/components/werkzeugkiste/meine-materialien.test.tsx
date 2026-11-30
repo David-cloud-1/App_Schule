@@ -392,3 +392,35 @@ describe('Eigene Seite (PROJ-94)', () => {
     })
   })
 })
+
+describe('Meine Materialien – Lösungen ansehen (PROJ-136)', () => {
+  async function menue(extra: Partial<MaterialZeile>) {
+    api.ladeMaterialien.mockResolvedValue(liste([zeile(extra)]))
+    render(<MeineMaterialien />)
+    await screen.findAllByText('Haftung im Frachtrecht')
+    oeffneMenue('Haftung im Frachtrecht')
+  }
+
+  it('ersetzt bei einer Interaktiven Seite die Vorschau', async () => {
+    await menue({ format: 'seite' })
+    expect(screen.getByRole('menuitem', { name: 'Lösungen ansehen' })).not.toHaveAttribute('aria-disabled')
+    expect(screen.queryByRole('menuitem', { name: 'Vorschau ansehen' })).not.toBeInTheDocument()
+  })
+
+  it('ist bei H5P gesperrt, die Vorschau bleibt', async () => {
+    await menue({ format: 'h5p' })
+    expect(screen.getByRole('menuitem', { name: /Lösungen ansehen.*Nur bei Interaktiver Seite/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'Vorschau ansehen' })).toBeInTheDocument()
+  })
+
+  it('ist bei einer nie übernommenen eigenen Seite gesperrt', async () => {
+    await menue({ werkzeug: 'eigen', format: null, nochNichtVeroeffentlicht: true, hatDatei: false, hatVorschau: false })
+    expect(screen.getByRole('menuitem', { name: /Lösungen ansehen.*Erst Änderungen übernehmen/ })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('fehlt bei anderen Formaten', async () => {
+    await menue({ format: 'docx' })
+    expect(screen.queryByRole('menuitem', { name: /Lösungen ansehen/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Vorschau ansehen' })).toBeInTheDocument()
+  })
+})

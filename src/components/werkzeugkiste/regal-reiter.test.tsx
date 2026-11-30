@@ -279,3 +279,16 @@ describe('Regal – Moderationsschalter (PROJ-53, Paket 2)', () => {
     expect(await screen.findByLabelText('Das Regal durchsuchen')).toBeInTheDocument()
   })
 })
+
+describe('Regal – Lösungen ansehen (PROJ-136)', () => {
+  it('bietet die Lösungen nur bei Interaktiven Seiten an, bei H5P steht der Grund', async () => {
+    api.ladeRegal.mockResolvedValue(
+      liste([karte({ id: 'f1', titel: 'Als Seite', format: 'seite' }), karte({ id: 'f2', titel: 'Als H5P', format: 'h5p' })]),
+    )
+    render(<RegalReiter />)
+    await screen.findByText('Als Seite')
+    expect(screen.getAllByRole('button', { name: /Lösungen ansehen/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Lösungen ansehen: Als Seite' })).toBeInTheDocument()
+    expect(screen.getByText('Lösungen ansehen: Nur bei Interaktiver Seite')).toBeInTheDocument()
+  })
+})
