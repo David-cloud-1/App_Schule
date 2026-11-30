@@ -1,8 +1,8 @@
 # PROJ-136: Werkzeugkiste – „Lösungen ansehen“ und Lösungsdatei
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-11-29
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 
 ## Anlass
 Frage aus dem Kollegium: „Wie sehe ich die Musterlösung bei einer interaktiven Lerneinheit?“ Heute geht das nur über den Baukasten (offene Fragen einzeln öffnen) oder indem man die Einheit selbst bearbeitet.
@@ -327,3 +327,12 @@ Alle sechs Befunde sind in `loesungsblatt.py` behoben, `seite.py` ist unverände
 - **Sicherheit:** bestanden
 - **Produktionsreif:** JA nach den Regeln (kein Critical/High). Empfehlung: BUG-1 und BUG-2 vorher beheben.
 - **Vom Nutzer im Browser zu prüfen:** Drucken und Herunterladen im Fenster (Chrome, Safari, Handy), Vollbild am Handy, hell und dunkel.
+
+---
+
+## Deployment
+- **Datum:** 2026-11-30
+- **App:** https://spedilern.vercel.app, Commit `56d1742`, keine Migration
+- **Kern:** https://werkzeugkiste-kern.vercel.app, Commit `e76ade2` (Zweig `vercel-kern`, per CLI). Zum Zurückrollen: `werkzeugkiste-kern-qluzmvbcy`
+- **Geprüft:** Build „Ready“, neue Adressen ohne Anmeldung 401, Testanfrage an den Kern liefert ein Blatt
+- **Offen (Browser):** Drucken und Herunterladen im Fenster (Chrome, Safari, Handy), Vollbild am Handy, hell und dunkel
