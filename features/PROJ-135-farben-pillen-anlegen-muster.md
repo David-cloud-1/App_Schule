@@ -1,6 +1,6 @@
 # PROJ-135: Farben mit fester Bedeutung, weniger Pillen & ein Anlegen-Muster (Phase 6, Teil 1)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-11-28
 **Last Updated:** 2026-11-30
 
@@ -316,7 +316,127 @@ Keine.
 **Offen:** Blick im Browser (kein Dev-Server auf diesem Rechner), dann `/qa`.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Geprüft:** 2026-11-30, Stand `23ede41` (nicht gepusht)
+**Weg:** kompletter Code-Unterschied (96 Dateien) gelesen, Suche über alle Dateien des Bereichs, Vitest, Produktions-Build. **Kein Browser:** Dev-Server und Playwright sind auf diesem Rechner gesperrt, der Stand ist nicht deployt. Aussehen, Chrome/Firefox/Safari, 375/768/1440 px, Hell/Dunkel und Tastatur sind deshalb **nicht** am Bildschirm geprüft.
+
+### Automatische Tests
+- [x] `npm test`: 385 Dateien, 5200 Tests grün (vor den neuen QA-Tests)
+- [x] `npm run build`: erfolgreich, neue Seite `/admin/leistungsnachweise/[id]/fragen` vorhanden
+- [x] ESLint über die geänderten Dateien: 0 Fehler, 15 Warnungen. (`npm run lint` bricht ab, bekannte Altlast.)
+- [x] Neu: `src/hooks/use-leave-guard.test.tsx` (gemeinsamer Verlassen-Schutz hatte keinen eigenen Test)
+- [ ] Neu, nicht ausgeführt: `tests/PROJ-135-farben-pillen-anlegen-muster.spec.ts` (Playwright)
+
+### Akzeptanzkriterien
+| # | Kriterium | Ergebnis |
+|---|---|---|
+| A1 | Tabelle „Farbe = Bedeutung“ in DESIGN.md | ✅ |
+| A2 | Im Plan als umgesetzt vermerkt | ✅ |
+| B1 | Aktiver Menüpunkt neutral | ✅ (Code) |
+| B2 | Segment neutral, 3 : 1 | ✅ Rand gegen Fläche und gegen nicht gewählt getestet |
+| B3 | Reiter mit Linie in `ws-text` | ✅ |
+| B4 | Zähler neutral, „wartet“ orange | ✅ |
+| B5 | Zeilenaktionen nie gefüllt grün | ✅ |
+| B6 | Ausgewählte Zeilen neutral | ✅, Abweichung BUG-7 |
+| B7 | Höchstens ein grüner Knopf | ❌ BUG-1 |
+| B8 | Erfolg, Häkchen, „läuft/fertig“ bleiben grün | ✅ |
+| B9 | Rot nur bei Fehler, Löschen, Dringendem | ✅ |
+| B10 | Baukasten: Leiste unverändert, Rest folgt der Regel | ❌ BUG-2 |
+| C1 | Bereichs-Pille nur bei „Alle Bereiche“ | ✅ |
+| C2 | Detailseite: Bereich als ruhige Zeile | ✅ |
+| C3 | Fach als Kürzel, voller Name im `title` und für Screenreader | ❌ BUG-6 (nur Regal) |
+| C4 | Höchstens zwei Pillen je Zeile | ❌ BUG-4 |
+| C5 | Status-Pillen folgen der Farbregel | ✅ |
+| D1 | Titel, Datum, Status in `ws-text` | ❌ BUG-5 |
+| D2 | Regel für `ws-muted` und `ws-faint` in DESIGN.md | ✅, eine Verletzung in BUG-7 |
+| D3 | Hauptaktion nicht kleiner als Filter und Suche | ✅ (44 px im Seitenkopf) |
+| E1 | Anlegen-Regel in DESIGN.md | ✅ |
+| E2 | Alle Anlegen-Wege erfasst | ✅ |
+| E3 | Kein Dialog im Dialog | ✅ alle 48 Dateien mit Dialog oder Schublade durchsucht |
+| E4 | Liste „später“ in Spec und Plan | ✅ |
+| F1 | Wächter-Test | ✅ mit den dokumentierten Grenzen (BUG-2 und BUG-3 sieht er nicht) |
+| F2 | Kontrast-Test erweitert | ✅ |
+| F3 | `bedien-design.test.tsx` grün | ✅, `bedien-design.ts`, `globals.css` und `src/components/ui` unverändert |
+| F4 | Plan: B83, B85, B86, B87 abgehakt | ✅ |
+
+**23 von 28 erfüllt**, 5 mit Abweichung (keine davon schwer).
+
+### Grenzfälle
+- [x] Fokus-Ring und „gewählt“ unterscheidbar (Ring gegen Rand und Fläche)
+- [x] Graustufen: Fläche, Schriftstärke, Strich oder Unterstrich tragen den Zustand mit
+- [x] Seite ohne Hauptaktion: kein grüner Knopf
+- [x] Leere Liste: Aktion nur im Leerzustand (Nachweise, Übungsprüfungen, Shop, Bereiche, Vorlagen)
+- [x] Nachweis-Seite: Grün wechselt mit dem Status
+- [x] „Alle Bereiche“: Spalte hängt am Umschalter, nicht am Inhalt
+- [x] Fach ohne Kürzel: gekürzter Name mit `title`
+- [x] Vorschlag wechselt zum Import: erster Dialog schließt sich vorher
+- [x] Neue Seite: nicht im Entwurf, zu wenige Fragen, Ablehnung des Servers, Ladefehler
+- [ ] Hell, Dunkel, „Wie System“ und Druck nur über Tokens und Tests geprüft
+
+### Sicherheit
+- [x] Keine neue Schnittstelle, keine Datenbank-Änderung. Die Seite nutzt GET und PATCH `/api/admin/assessments/[id]` mit unveränderten Prüfungen; „nur im Entwurf“ gilt weiter auf dem Server.
+- [x] Seitenschutz über `mayOpenAdminPath` (Test für Lehrkraft vorhanden)
+- [x] Titel wird als Text ausgegeben, kein HTML
+- [x] Verlassen-Schutz: nur interne Ziele, `//…` wird nicht als intern behandelt (Test)
+- [x] Keine Geheimnisse im Unterschied
+
+### Bugs
+
+#### BUG-1: Nach dem Kopieren sind zwei Knöpfe grün
+- **Schwere:** Medium
+- **Ort:** Werkzeugkiste, Schritt 3 (`schritt-prompt.tsx`, `KopierKnopf`)
+- **Schritte:** „Auftrag kopieren“ klicken, 3 Sekunden warten. **Soll:** nur „Ich habe die Antwort“ ist grün. **Ist:** Der Kopierknopf springt nach 2,5 Sekunden auf Grün zurück, „Ich habe die Antwort“ bleibt ebenfalls grün. Per Test nachgewiesen.
+- **Ursache:** „Kopiert“ ist nur eine kurze Rückmeldung; die Farbe hängt daran statt am Stand des Ablaufs.
+- **Priorität:** vor dem Deploy (Hauptweg der Werkzeugkiste, verletzt die eigene Regel)
+
+#### BUG-2: „Bild hier ablegen“ ist grün auf blauer Ablegefläche
+- **Schwere:** Low
+- **Ort:** `editor-vorschau.tsx:471` (Datei über die Vorschau ziehen)
+- **Soll:** blau (Grenzfall-Tabelle). **Ist:** Rahmen blau, Etikett grün gefüllt.
+
+#### BUG-3: Grün als Schmuck oder Link ist stehen geblieben
+- **Schwere:** Low
+- **Orte:** Link „Lehrerzimmer“ (`admin-shell.tsx:138`, soll blau), Rolle (`konto-ueber-mich.tsx:194`), „Level“ (`konto-spielstand.tsx:70`), Bereichs-Kürzel (`departments/page.tsx:136`), Aktion im Änderungsprotokoll (`audit-log/page.tsx:347`), Symbole in Schnellsuche (`admin-command-palette.tsx:108`), Konto-Menü (`admin-account-menu.tsx:116`) und Wegwahl (`schritt-wegwahl.tsx:38`)
+- **Ebenso Blau:** „Aus Datei importieren“ (`exam-sets-client.tsx:514`, andere Umriss-Knöpfe sind neutral) und „Meine Frage“ (`assessment-copy-review.tsx:364`, überall sonst neutral)
+
+#### BUG-4: Nachweis-Liste zeigt bei „Alle Bereiche“ drei Pillen
+- **Schwere:** Low
+- **Schritte:** oben „Alle Bereiche“ wählen, Zeile eines geschlossenen Nachweises ansehen. **Ist:** Status, Freigabe und Bereich. **Soll:** höchstens zwei, der Bereich als Text.
+
+#### BUG-5: Datum in zwei Tabellen noch grau
+- **Schwere:** Low
+- **Orte:** `regal-moderation.tsx:187`, `link-uebersicht.tsx:132` (beide Super-Admin)
+
+#### BUG-6: Regal zeigt den langen Fachnamen statt des Kürzels
+- **Schwere:** Low
+- **Ort:** `regal-reiter.tsx:363`. Die Abfrage liefert nur `fach_name`; ein Kürzel bräuchte eine Änderung an der Datenbank-Funktion. Der Name wird gekürzt und steht im `title`.
+- **Vorschlag:** so lassen, weil das Feature keine Datenbank-Änderung vorsieht.
+
+#### BUG-7: „Gewählt“ in der Baukasten-Schublade uneinheitlich
+- **Schwere:** Low
+- **Orte:** `editor-gliederung.tsx:863`: Ein gewählter Block bekommt nur einen 2-px-Rand ohne Fläche (Kapitel und Deckblatt bekommen die Fläche), dadurch springt der Inhalt um 1 px. `bild-beschriften.tsx:531`: ausgeblendete, gewählte Markierung in `ws-faint` auf `ws-raised` (4,23 : 1 im hellen Modus, nötig 4,5 : 1).
+
+#### BUG-8: „Fragen bearbeiten“ zeigt nach einem Ladefehler weiter „Wird geladen …“
+- **Schwere:** Low
+- **Ort:** `[id]/fragen/page.tsx`, Beschreibung im Seitenkopf neben der Fehlermeldung
+
+#### BUG-9: Schnellsuche (⌘K) umgeht die Rückfrage
+- **Schwere:** Low (vorbestehend seit PROJ-133, gilt jetzt auch für „Fragen bearbeiten“)
+- **Schritte:** Auswahl ändern, ⌘K, andere Seite wählen. **Ist:** Wechsel ohne Rückfrage, die Auswahl ist weg. **Ursache:** Die Schnellsuche ruft `router.push` auf, der Schutz fängt nur Links ab.
+
+### Offene Browser-Liste (nach dem Deploy)
+1. Menü offen und eingeklappt, Segmente, Reiter in Hell und Dunkel, auch am Beamer und Handy (375 px)
+2. Tab-Taste durch Menü, Segment, Filter: grüner Ring neben neutralem „gewählt“
+3. Nachweis-Entwurf → „Fragen bearbeiten“: ändern, Zurück-Taste, „Zurück zum Nachweis“, Speichern, danach Zurück-Taste
+4. Nachweis anlegen: Zurück-Taste (der Schutz wurde umgezogen)
+5. Werkzeugkiste Schritt 3, Abwesenheiten (orange statt rot), Baukasten-Schublade und Katalog
+
+### Zusammenfassung
+- **Kriterien:** 23 von 28 erfüllt
+- **Bugs:** 9 (0 Critical, 0 High, 1 Medium, 8 Low)
+- **Sicherheit:** bestanden
+- **Production Ready:** JA nach Code-Prüfung, Browser-Blick offen
+- **Empfehlung:** BUG-1 vorher beheben, dazu in einem Zug BUG-2 bis 5, 7 und 8. BUG-6 so lassen, BUG-9 nach Wahl.
 
 ## Deployment
 _To be added by /deploy_
