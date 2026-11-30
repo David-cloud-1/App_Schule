@@ -176,6 +176,13 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 - **Hauptaktion:** Im Seitenkopf rechts, auch auf Detailseiten (Status-Aktionen). Bei leerer Liste steht sie nur im Leerzustand, nicht zusätzlich im Kopf.
 - **Tastenkürzel** über `useIsApplePlatform()` anzeigen: ⌘ auf Apple-Geräten, sonst Strg.
 
+### Anlegen (PROJ-135)
+- **Kurz = Dialog:** bis etwa 5 Felder, ein Schritt (Fach, Thema, Konto, Shop-Gegenstand).
+- **Lang = eigene Seite mit Schritten,** Vorbild „Leistungsnachweis anlegen“ (PROJ-133).
+- **Nie Dialog im Dialog.** Braucht ein Schritt einen zweiten: Schritt im selben Dialog, ausklappbarer Bereich oder eigene Seite. Erlaubt ist die Rückfrage per `AlertDialog` („Wirklich löschen?“). Wechselt ein Dialog zu einem anderen, schließt sich der erste vorher.
+- **Ausnahme:** Im Baukasten am Handy darf über der Schublade ein Auswahlfenster liegen (Katalog, Bildauswahl, Bild beschriften).
+- **Ungespeichertes** auf einer eigenen Seite fragt vor dem Verlassen nach: `useLeaveGuard` aus `src/hooks/use-leave-guard.ts`.
+
 ### Bedienmuster (PROJ-83)
 - **Auswahl mit wenigen Werten:** bis 4 Werte = `AdminSegmented` (alle Werte sichtbar, 44 px, Pfeiltasten), mehr als 4 = Dropdown. Pflicht: `ariaLabel`. Nie Pillen-Gruppen mit `aria-pressed` für eine Auswahl nachbauen.
 - **Tabs:** `AdminTabs*` aus `admin-tabs.tsx` (neutral unterstrichen, 44 px, scrollt in sich). Tabs wechseln Ansichten, Segmente wählen Werte. `ui/tabs.tsx` bleibt für die Schülerseite.

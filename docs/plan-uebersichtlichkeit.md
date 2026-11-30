@@ -129,6 +129,10 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, noch nicht deployt): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster folgt in Teil 2.
+
+**Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
+
 - **Farben mit fester Bedeutung:** Grün = Hauptaktion und Erfolg. Gewählte Segmente und aktive Menüpunkte neutral statt grün. Zeilenaktionen als Umriss-Knopf, nicht gefüllt. Rot nur für Fehler, Löschen, Dringendes.
 - **Ein Listen-Muster:** Tabelle ab Laptop, Karten am Handy; Aktionsspalte immer sichtbar (bleibt rechts stehen); höchstens 5 Spalten, der Rest in der Detailansicht.
 - **Filter:** Suche + ein Hauptfilter sichtbar, Rest hinter „Filter (n)“; aktive Filter als Hinweis „Filter aktiv – zurücksetzen“.
@@ -283,11 +287,11 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 ### Design
 | # | Befund | Ph. | |
 |---|---|---|---|
-| B83 | Grün für alles (Hauptaktion, aktiv, gewählt, Erfolg, Schalter, jede Zeile) | 6 | ☐ |
+| B83 | Grün für alles (Hauptaktion, aktiv, gewählt, Erfolg, Schalter, jede Zeile) – *PROJ-135* | 6 | ☑ |
 | B84 | Gleiche Inhalte verschieden dargestellt (Tabelle/Karten/Zeilen) | 6 | ☐ |
-| B85 | Anlegen mal Dialog, mal Seite, mal Assistent, mal Dialog im Dialog | 6 | ☐ |
-| B86 | Zu viele Pillen (Bereich in jeder Zeile, lange Fachnamen) | 6 | ☐ |
-| B87 | Wichtiges klein/grau (Fokus-Regel), Filter groß | 6 | ☐ |
+| B85 | Anlegen mal Dialog, mal Seite, mal Assistent, mal Dialog im Dialog – *PROJ-135: Regel steht, kein Dialog im Dialog mehr; lange Dialoge stehen auf „später“ (Phase 6)* | 6 | ◐ |
+| B86 | Zu viele Pillen (Bereich in jeder Zeile, lange Fachnamen) – *PROJ-135* | 6 | ☑ |
+| B87 | Wichtiges klein/grau (Fokus-Regel), Filter groß – *PROJ-135: Titel, Datum, Status lesbar, Hauptaktion nicht kleiner als Filter; Filter-Muster folgt in Teil 2* | 6 | ◐ |
 | B88 | Tabellen mit 7–8 Spalten passen nicht auf den Laptop | 6 | ☐ |
 | B89 | Schüleransicht für Lehrkräfte ohne Rahmen; Lehrkräfte in der Azubi-Rangliste | 6 | ☐ |
 

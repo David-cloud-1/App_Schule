@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -50,11 +50,10 @@ import { WizardStepReview, type SuggestMeta } from './wizard-step-review'
 import { WizardStepWhat, type DepartmentChoice } from './wizard-step-what'
 import { WizardStepWhen } from './wizard-step-when'
 import { STEP_LABELS, WizardSteps } from './wizard-steps'
+import { useLeaveGuard } from '@/hooks/use-leave-guard'
 
 const SUGGEST = '/api/admin/assessments/suggest'
 const SEARCH = '/api/admin/assessments/questions/search'
-/** Markiert in der Rückfrage „Zurück-Taste“ statt eines Links */
-const BACK = '__back__'
 const FAIL = 'Das hat nicht geklappt. Bitte versuche es erneut.'
 
 async function postJson(url: string, body: unknown) {
@@ -68,7 +67,6 @@ async function postJson(url: string, body: unknown) {
  * Seite; in der Datenbank entsteht erst mit „Entwurf speichern“ etwas.
  */
 export function AssessmentWizard() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const role = useOptionalAdminRole()
   const scopeCurrent = role?.scope?.current
@@ -116,9 +114,7 @@ export function AssessmentWizard() {
 
   const titleTouched = useRef(false)
   const durationTouched = useRef(false)
-  const done = useRef(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const [pendingHref, setPendingHref] = useState<string | null>(null)
   const now = useCallback(() => new Date(), [])
   const currentSchoolYear = useMemo(() => schoolYearFor(new Date()), [])
 
@@ -127,7 +123,7 @@ export function AssessmentWizard() {
   const dirtyLatch = useRef(false)
   if (dirtyNow) dirtyLatch.current = true
   const dirty = dirtyLatch.current
-  const sentinelPushed = useRef(false)
+  const guard = useLeaveGuard(dirty)
 
   // Bereiche laden; ein Bereich: fest, sonst der Bereich aus dem Umschalter (PROJ-130)
   useEffect(() => {
@@ -255,44 +251,6 @@ export function AssessmentWizard() {
   useEffect(() => {
     headingRef.current?.focus()
   }, [step])
-
-  // Rückfrage beim Verlassen: Schließen/Neuladen über den Browser, Seitenwechsel in der App über eigene Abfrage
-  useEffect(() => {
-    if (!dirty) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (done.current) return
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    const onClick = (e: MouseEvent) => {
-      if (done.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null
-      if (!a || a.target === '_blank' || a.hasAttribute('download')) return
-      const href = a.getAttribute('href') ?? ''
-      if (!href.startsWith('/') || href.startsWith('//')) return
-      e.preventDefault()
-      e.stopPropagation()
-      setPendingHref(href)
-    }
-    // Zurück-Taste und Wischgeste: Ein Zwischeneintrag im Verlauf fängt sie ab und fragt nach
-    if (!sentinelPushed.current) {
-      sentinelPushed.current = true
-      window.history.pushState({ nachweisNeu: true }, '', window.location.href)
-    }
-    const onPopState = () => {
-      if (done.current) return
-      window.history.pushState({ nachweisNeu: true }, '', window.location.href)
-      setPendingHref(BACK)
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    window.addEventListener('popstate', onPopState)
-    document.addEventListener('click', onClick, true)
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      window.removeEventListener('popstate', onPopState)
-      document.removeEventListener('click', onClick, true)
-    }
-  }, [dirty])
 
   // --- Vorschlag ---
   function criteria() {
@@ -508,11 +466,8 @@ export function AssessmentWizard() {
         }
         return
       }
-      done.current = true
       toast.success('Entwurf gespeichert')
-      // Den Zwischeneintrag der Zurück-Taste ersetzen statt einen weiteren Eintrag anzulegen
-      if (sentinelPushed.current) router.replace(`/admin/leistungsnachweise/${data.id}`)
-      else router.push(`/admin/leistungsnachweise/${data.id}`)
+      guard.finish(`/admin/leistungsnachweise/${data.id}`)
     } catch {
       setSaveError('Keine Verbindung. Deine Angaben sind noch da, versuche es gleich noch einmal.')
     } finally {
@@ -663,7 +618,7 @@ export function AssessmentWizard() {
         </div>
       )}
 
-      <AlertDialog open={pendingHref !== null} onOpenChange={(o) => !o && setPendingHref(null)}>
+      <AlertDialog open={guard.asking} onOpenChange={(o) => !o && guard.stay()}>
         <AlertDialogContent className="rounded-2xl border-ws-line bg-ws-surface text-ws-text">
           <AlertDialogHeader>
             <AlertDialogTitle>Angaben gehen verloren</AlertDialogTitle>
@@ -675,13 +630,7 @@ export function AssessmentWizard() {
             <AlertDialogCancel className="min-h-11 rounded-xl">Hier bleiben</AlertDialogCancel>
             <AlertDialogAction
               className="min-h-11 rounded-xl bg-ws-red text-ws-on-accent hover:bg-ws-red-hover"
-              onClick={() => {
-                done.current = true
-                const href = pendingHref
-                setPendingHref(null)
-                if (href === BACK) window.history.go(-2)
-                else if (href) router.push(href)
-              }}
+              onClick={guard.leave}
             >
               Verlassen
             </AlertDialogAction>

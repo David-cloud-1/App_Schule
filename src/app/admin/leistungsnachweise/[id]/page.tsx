@@ -57,7 +57,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { listHref } from '@/lib/assessment-list-memory'
 import { AssessmentCategoryCard } from '@/components/admin/assessment-category-card'
-import { EditAssessmentQuestionsDialog } from '@/components/admin/edit-assessment-questions-dialog'
 import { ChangeAssessmentDepartmentDialog } from '@/components/admin/change-assessment-department-dialog'
 import { AssessmentGroupsCard } from '@/components/admin/assessment-groups-card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -179,7 +178,6 @@ async function fetchResults(id: string): Promise<ResultsResponse | null> {
 export default function AssessmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
-  const [editQuestionsOpen, setEditQuestionsOpen] = useState(false)
   const [changeDepartmentOpen, setChangeDepartmentOpen] = useState(false)
   const [detail, setDetail] = useState<AssessmentDetail | null>(null)
   const [results, setResults] = useState<ResultsResponse | null>(null)
@@ -463,7 +461,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
                     key: 'questions',
                     label: 'Fragen bearbeiten',
                     icon: <ListChecks className="size-4 text-ws-muted" />,
-                    onSelect: () => setEditQuestionsOpen(true),
+                    onSelect: () => router.push(`/admin/leistungsnachweise/${id}/fragen`),
                     hidden: detail.status !== 'draft',
                     disabled: actionPending,
                   },
@@ -827,14 +825,6 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
 
       {detail.status === 'draft' && (
         <>
-          <EditAssessmentQuestionsDialog
-            open={editQuestionsOpen}
-            onOpenChange={setEditQuestionsOpen}
-            assessmentId={detail.id}
-            departmentId={detail.departmentId}
-            initialQuestionIds={(detail.draftQuestionIds ?? []).filter((qid) => !(detail.unavailableQuestionIds ?? []).includes(qid))}
-            onSaved={load}
-          />
           <ChangeAssessmentDepartmentDialog
             open={changeDepartmentOpen}
             onOpenChange={setChangeDepartmentOpen}

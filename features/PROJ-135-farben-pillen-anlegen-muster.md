@@ -221,6 +221,16 @@ Nachweis-Detailseite (Entwurf)  --[Fragen bearbeiten]-->  eigene Seite
 
 Die Liste wird beim Bau Zeile für Zeile bestätigt.
 
+**Beim Bau bestätigt (2026-11-30):** Alle Dialoge und Schubladen wurden samt eingebetteter Bausteine durchsucht. Außerhalb des Baukastens öffnete nur „Fragen bearbeiten“ weitere Dialoge. Die übrigen Treffer sind Seiten, die selbst Dialoge enthalten. Ergänzt:
+
+| Ort | Heute | Soll |
+|---|---|---|
+| Nachweis: Fragen bearbeiten | **eigene Seite (umgesetzt)** | – |
+| Nachweis: Aufgabenblatt-Import | ein Dialog mit mehreren Schritten | später: Seite mit Schritten |
+| Nachweis: Vorschlag erstellen | ein Dialog, Angaben und Vorschau | später prüfen |
+| Nachweis: eigene Frage neu | ein Dialog, wie „Frage schreiben“ | später: Seite |
+| Notenschlüssel-Vorlage, Nachweis duplizieren | kurzer Dialog | bleibt |
+
 ### Absicherung
 - **Wächter-Test** nach dem Vorbild der Wörterliste (PROJ-130): liest alle Dateien des Bereichs und schlägt fehl bei
   1. Grün an einem aktiven oder gewählten Zustand (Reiter, Segment, Menü, gewählte Zeile),
@@ -296,7 +306,14 @@ Keine.
 
 **Bewusst belassen:** „Sperren“ im Bestätigungsdialog bleibt rot (einschneidend), Ampeln der Aufgabenanalyse und Lösungsquoten, Kennfarben der Werkzeug-Gruppen und Abwesenheitsarten.
 
-**Offen:** Schritt 4.
+### Schritt 4 – gebaut am 2026-11-30
+- **Neue Seite** `/admin/leistungsnachweise/[id]/fragen`: Seitenkopf mit „Speichern“ (grün) und „Zurück zum Nachweis“, darunter der unveränderte Fragen-Baustein. Nur im Entwurf, sonst zurück zur Detailseite mit Hinweis. Rückfrage bei ungespeicherter Auswahl. `edit-assessment-questions-dialog.tsx` ist gelöscht.
+- **Lehrkraft-Zugang:** Die Adresse liegt unter `/admin/leistungsnachweise` und ist damit freigegeben (Test in `roles.test.ts`). Keine neue Schnittstelle.
+- **Gemeinsamer Verlassen-Schutz** `use-leave-guard.ts`, auch „Nachweis anlegen“ benutzt ihn jetzt.
+- **Nachgebessert (Kriterium D):** Knöpfe im Seitenkopf sind mindestens 44 px hoch, damit Filter und Suche nicht größer sind als die Hauptaktion.
+- **Dokumente:** Anlegen-Regel in DESIGN.md, Plan Phase 6 mit Liste „später“, B83 und B86 ☑, B85 und B87 ◐.
+
+**Offen:** Blick im Browser (kein Dev-Server auf diesem Rechner), dann `/qa`.
 
 ## QA Test Results
 _To be added by /qa_

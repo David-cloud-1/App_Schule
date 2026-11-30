@@ -43,7 +43,10 @@ export function AdminPageHeader({
         {description && <p className="mt-1 max-w-prose text-sm text-ws-muted">{description}</p>}
         {children && <div className="mt-3">{children}</div>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+      {/* Mindestens so hoch wie Filter und Suche darunter, damit die Hauptaktion nicht kleiner wirkt (PROJ-135) */}
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden [&>a]:min-h-11 [&>button]:min-h-11">{actions}</div>
+      )}
     </div>
   )
 }

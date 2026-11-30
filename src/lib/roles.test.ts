@@ -68,6 +68,8 @@ describe('Rollen-Übersicht (PROJ-44)', () => {
     expect(mayOpenAdminPath('teacher', '/admin/')).toBe(true)
     expect(mayOpenAdminPath('teacher', '/admin/leistungsnachweise')).toBe(true)
     expect(mayOpenAdminPath('teacher', '/admin/leistungsnachweise/a1')).toBe(true)
+    // PROJ-135: eigene Seite „Fragen bearbeiten“
+    expect(mayOpenAdminPath('teacher', '/admin/leistungsnachweise/a1/fragen')).toBe(true)
     // PROJ-48: Fragen/Fächer/Themen/Prüfungssimulation/Papierkorb/Meine Fächer
     // darf eine Lehrkraft öffnen — welche Inhalte sie darin sieht, entscheiden
     // die API-Routen über ihre Fach-Zuständigkeiten (requireContentAdmin).
