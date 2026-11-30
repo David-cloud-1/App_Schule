@@ -144,6 +144,20 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 - **Ausnahmen:** Papier-Ansichten (Druckbögen, QR-Code-Hintergrund) bleiben bewusst `bg-white text-black`.
 - Neue Tokens immer in **beiden** Modi (und im Block „Wie System“) anlegen. Der Test `src/lib/workspace-theme.test.ts` prüft die Kontraste (Text ≥ 4,5 : 1).
 
+### Farbe = Bedeutung (PROJ-135)
+| Farbe | Steht für | Nie für |
+|---|---|---|
+| **Grün** | Hauptaktion (höchstens eine je Seite, im Dialog der bestätigende Knopf), Erfolg (Toast, Häkchen, richtige Antwort, Fortschritt), Status „läuft“ und „fertig“, Schalter und Checkbox an, Tastatur-Fokus | aktiv, gewählt, Zähler, Zeilenaktionen |
+| **Neutral** (`ws-text` auf `ws-raised`, Rand `ws-muted`) | aktiver Menüpunkt, gewähltes Segment, aktiver Reiter, Filter-Pille, Auswahlkarte, Zeile mit Häkchen, Zähler, aktueller Schritt, „heute“, angeheftet | – |
+| **Blau** | Info, Links, Datei wird über ein Feld gezogen; im Baukasten die Bearbeiten-Leiste | gefüllte Knöpfe |
+| **Orange** | Warnung, „Vertretung fehlt“, „wartet auf dich“ (auch Zähler) | – |
+| **Rot** | Fehler, Löschen, wirklich Dringendes | bloße Aufmerksamkeit |
+| **Gold** | Auszeichnungen | – |
+
+- **Eine Quelle:** `src/components/admin/auswahl-optik.ts` (gewählt, aktiv, Reiter, Menüpunkt, Zähler). Neue Auswahl-Stellen benutzen diese Klassen. Der Zustand muss auch ohne Farbe erkennbar sein (Fläche, Rand, Schriftstärke, Strich).
+- **Fokus ist ein grüner Ring, „gewählt“ nie ein Ring.** Sonst überdeckt das eine das andere.
+- **Text:** Titel, Datum und Status einer Zeile in `ws-text`. `ws-muted` nur für Nebentext und Labels, `ws-faint` nur für Hinweise und Gruppentitel, nie auf `ws-raised`.
+
 ### Darstellung
 - Wählbar im Konto-Menü und in der Schnellsuche: **Hell** (Standard, warmes Beige), **Dunkel**, **Wie System**. Schrift im Bereich: Figtree (Schülerseite bleibt Inter). Gemerkt als Cookie `ws_theme`, deshalb erscheint die Seite ohne Aufblitzen.
 - Der Rahmen setzt `data-ws-theme` an `.ws-root`. Über `html:has(.ws-root…)` gelten die Werte auch für Dialoge, Menüs und Toasts.
@@ -161,7 +175,7 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 
 ### Bedienmuster (PROJ-83)
 - **Auswahl mit wenigen Werten:** bis 4 Werte = `AdminSegmented` (alle Werte sichtbar, 44 px, Pfeiltasten), mehr als 4 = Dropdown. Pflicht: `ariaLabel`. Nie Pillen-Gruppen mit `aria-pressed` für eine Auswahl nachbauen.
-- **Tabs:** `AdminTabs*` aus `admin-tabs.tsx` (grün unterstrichen, 44 px, scrollt in sich). Tabs wechseln Ansichten, Segmente wählen Werte. `ui/tabs.tsx` bleibt für die Schülerseite.
+- **Tabs:** `AdminTabs*` aus `admin-tabs.tsx` (neutral unterstrichen, 44 px, scrollt in sich). Tabs wechseln Ansichten, Segmente wählen Werte. `ui/tabs.tsx` bleibt für die Schülerseite.
 - **Zeilenaktionen:** `AdminRowActions` = ein sichtbares Bearbeiten-Symbol plus `⋯`-Menü (Verlauf, weitere Aktionen). Löschen steht im Menü ganz unten, rot, und fragt weiter per `AlertDialog`. Icons als fertiges Element übergeben, nie als Funktion (Server/Client-Grenze).
 - **Zahlen in Seitenköpfen** („N Fragen insgesamt“) erscheinen erst nach dem Laden; bis dahin „Wird geladen …“, nie „0“.
 - **Zuletzt geändert:** Bestandsinhalte mit dem Urheber „Stand bei Einführung“ zeigen die Zeile nicht.

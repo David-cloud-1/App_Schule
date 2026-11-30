@@ -85,6 +85,25 @@ describe.each([
     expect(contrast(tokens.muted, tokens.raised)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(['bg', 'surface', 'raised'])(
+    'Rand „gewählt“ (ws-muted) hebt sich auf „%s“ mit mindestens 3 : 1 ab (PROJ-135, WCAG 1.4.11)',
+    (surface) => {
+      expect(contrast(tokens.muted, tokens[surface])).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it('Rand „gewählt“ unterscheidet sich mit mindestens 3 : 1 vom Rand „nicht gewählt“', () => {
+    expect(contrast(tokens.muted, tokens.line)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('Schrift und Strich „gewählt/aktiv“ (ws-text) auf „raised“ erreichen mindestens 4,5 : 1', () => {
+    expect(contrast(tokens.text, tokens.raised)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('oranger Zähler bleibt auf dem aktiven Menüpunkt lesbar', () => {
+    expect(contrast(tokens.orange, tint(tokens.orange, tokens.raised, 0.15))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('Ränder heben sich von der Fläche ab', () => {
     expect(contrast(tokens.line, tokens.surface)).toBeGreaterThan(1.2)
   })

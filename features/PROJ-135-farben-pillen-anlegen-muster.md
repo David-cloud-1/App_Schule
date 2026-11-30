@@ -1,8 +1,8 @@
 # PROJ-135: Farben mit fester Bedeutung, weniger Pillen & ein Anlegen-Muster (Phase 6, Teil 1)
 
-## Status: Planned
+## Status: In Progress
 **Created:** 2026-11-28
-**Last Updated:** 2026-11-28
+**Last Updated:** 2026-11-30
 
 ## Worum es geht
 Phase 6 aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md), Teil 1 von 6. Heute ist im Lehrkräfte-Bereich fast alles grün: die Hauptaktion, der aktive Menüpunkt, das gewählte Segment, der aktive Reiter, die Zähler im Menü, Schalter, Erfolg und Status. Grün steht 747-mal in 148 Dateien. Eine Lehrkraft erkennt deshalb nicht, **was sie als Nächstes tun soll**. Dazu kommen Bereichs-Pillen in jeder Zeile, obwohl oben schon ein Bereich gewählt ist, und das Anlegen sieht überall anders aus (Dialog, Seite, Assistent, Dialog im Dialog).
@@ -14,7 +14,7 @@ Dieses Feature legt fest, wofür jede Farbe steht, und setzt das im ganzen Berei
 ## Entscheidungen (Nutzer, 2026-11-28)
 - **E1 – Zuschnitt:** Phase 6 wird in sechs Features geteilt: 1) Farben, Pillen und Anlegen-Muster (dieses Feature), 2) Listen und Filter, 3) Hilfe, Erste Schritte und Suche, 4) Werkzeugkiste klarer, 5) Schüleransicht für Lehrkräfte, 6) Tempo. Dieses Feature kommt zuerst, weil die anderen auf den Farbregeln aufbauen.
 - **E2 – Was grün bleibt:** die Hauptaktion, Erfolgsmeldungen, die Status „läuft“ und „fertig“, eingeschaltete Schalter und der Tastatur-Fokus. **Neutral** werden der aktive Menüpunkt, das gewählte Segment, der aktive Reiter und die Zähler im Menü.
-- **E3 – Umfang:** der ganze Bereich unter `/admin`, auch Werkzeugkiste und Baukasten. Für den Baukasten wird nur `bedien-design.ts` angepasst, damit dort weiter eine Quelle gilt.
+- **E3 – Umfang:** der ganze Bereich unter `/admin`, auch Werkzeugkiste und Baukasten. Für den Baukasten gilt **A1** (2026-11-30): Die Leiste in der Vorschau bleibt blau, Schublade und Dialoge folgen der Farbregel.
 - **E4 – Bereichs-Pille:** erscheint in Listen und Karten nur, wenn oben „Alle Bereiche“ gewählt ist.
 - **E5 – Anlegen:** Die Regel kommt in DESIGN.md, und alle Fälle von „Dialog im Dialog“ werden umgebaut. Zu lange Dialoge, die eigentlich eine Seite sein müssten, kommen auf eine Liste für später.
 
@@ -36,7 +36,7 @@ Dieses Feature legt fest, wofür jede Farbe steht, und setzt das im ganzen Berei
 ### A. Farbregel festgeschrieben
 - [ ] `docs/DESIGN.md` (Abschnitt Lehrkräfte-Bereich) bekommt eine Tabelle **„Farbe = Bedeutung“**:
   - **Grün:** Hauptaktion (höchstens eine je Seitenkopf, wie bisher), Erfolg (Toast, Häkchen), Status „läuft“ und „fertig“, Schalter an, Tastatur-Fokus.
-  - **Neutral** (`ws-text` auf `ws-raised`, Rand `ws-line`): aktiver Menüpunkt, gewähltes Segment, aktiver Reiter, Zähler, Auswahl in Listen.
+  - **Neutral** (`ws-text` auf `ws-raised`, Rand `ws-muted`): aktiver Menüpunkt, gewähltes Segment, aktiver Reiter, Zähler, Auswahl in Listen.
   - **Blau:** Info und Links.
   - **Orange:** Warnung, „Vertretung fehlt“, „wartet auf dich“.
   - **Rot:** nur Fehler, Löschen und wirklich Dringendes.
@@ -53,7 +53,7 @@ Dieses Feature legt fest, wofür jede Farbe steht, und setzt das im ganzen Berei
 - [ ] Grün gefüllt ist auf jeder Seite höchstens **ein** Knopf: die Hauptaktion. Weitere Aktionen sind `variant="outline"`. Das gilt auch in Dialogen: dort ist der bestätigende Knopf grün, „Abbrechen“ ist Umriss.
 - [ ] Erfolgsmeldungen, Häkchen und die Status „läuft“ und „fertig“ bleiben grün.
 - [ ] Rot erscheint nur bei Fehlern, beim Löschen (im `⋯`-Menü unten, im `AlertDialog`) und bei Dringendem. Wo Rot heute nur Aufmerksamkeit erzeugt, wird es orange oder neutral.
-- [ ] Baukasten: `bedien-design.ts` übernimmt die Regel. Der gewählte Block und aktive Knöpfe der Leiste sind neutral, „Fertig“ bleibt die grüne Hauptaktion. Danach laufen `npm run schreibwerk:bauen` und `npm run aufgabenwerk:bauen`.
+- [ ] Baukasten (A1): `bedien-design.ts` und die blaue Leiste bleiben unverändert. Schublade, Dialoge und Kataloge rund um die Vorschau folgen der Farbregel.
 
 ### C. Weniger Pillen (B86)
 - [ ] Die Bereichs-Pille (Spedition/Tourismus) erscheint in Listen, Tabellen und Karten nur, wenn oben „Alle Bereiche“ gewählt ist.
@@ -70,7 +70,7 @@ Dieses Feature legt fest, wofür jede Farbe steht, und setzt das im ganzen Berei
 ### E. Ein Anlegen-Muster (B85)
 - [ ] `docs/DESIGN.md` bekommt die Regel: **Kurz = Dialog** (bis etwa 5 Felder, ein Schritt). **Lang = eigene Seite mit Schritten** (wie „Leistungsnachweis anlegen“ aus PROJ-133). **Nie Dialog im Dialog.** Eine Rückfrage per `AlertDialog` (z. B. „Wirklich löschen?“) ist erlaubt.
 - [ ] Alle Anlegen-Wege im Bereich sind in einer Liste in dieser Spec erfasst (Ort, heutige Form, Soll-Form).
-- [ ] Jeder Fall, in dem ein Dialog einen zweiten Dialog öffnet (außer `AlertDialog`), ist umgebaut: Der zweite Schritt wird ein Schritt im selben Dialog, ein ausklappbarer Bereich oder eine eigene Seite.
+- [ ] Jeder Fall, in dem ein Dialog einen zweiten Dialog öffnet (außer `AlertDialog` und der Ausnahme A3), ist umgebaut: Der zweite Schritt wird ein Schritt im selben Dialog, ein ausklappbarer Bereich oder eine eigene Seite.
 - [ ] Dialoge, die nach der Regel eine Seite sein müssten (mehr als ein Schritt oder viele Felder), stehen auf der Liste „später“ in dieser Spec und im Plan. Sie werden in diesem Feature nicht umgebaut.
 
 ### F. Absicherung
@@ -111,7 +111,159 @@ Dieses Feature legt fest, wofür jede Farbe steht, und setzt das im ganzen Berei
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+**Stand:** 2026-11-30, freigegeben mit dem Start von `/frontend` (2026-11-30). Reine Oberfläche: keine Datenbank, keine neuen Schnittstellen, keine neuen Pakete.
+
+### Entscheidungen aus der Architektur (Nutzer, 2026-11-30)
+- **A1 – Baukasten-Leiste bleibt blau** (ersetzt E3 für die Vorschau). Die Bearbeiten-Leiste ist heute durchgehend blau, nicht grün. In der Vorschau heißt Blau „Bedienung“ und Grün „richtige Lösung“ (PROJ-116). `bedien-design.ts` bleibt unverändert, die Pakete werden nicht neu gebaut. Schublade, Dialoge und Kataloge rund um die Vorschau folgen der neuen Farbregel.
+- **A2 – „Fragen bearbeiten“ im Nachweis-Entwurf wird eine eigene Seite.** Das ist der eine echte Dialog im Dialog außerhalb des Baukastens.
+- **A3 – Ausnahme Baukasten am Handy:** Dort darf über der Schublade ein Auswahlfenster liegen (Katalog, Bildauswahl, Bild beschriften). Am Laptop ist die Schublade kein Fenster. Der Umbau steht auf der Liste „später“.
+
+### Bestand (gezählt am 2026-11-30)
+| Was | Ergebnis |
+|---|---|
+| Grün | 686 Stellen in 135 Dateien. Davon sind 101 nur der Fokus-Ring (bleibt) und rund 115 gefüllte Hauptknöpfe (bleiben, je Seite geprüft). |
+| Grün für „aktiv/gewählt“ | rund 25 Stellen: Menü, Segment, Reiter und etwa 20 nachgebaute Zustände |
+| Blau gefüllte Knöpfe | 7 Stellen. Sie sind eine zweite „Hauptaktion“ und fallen weg. |
+| Bereichs-Pille | `DepartmentTag` erfüllt E4 schon (Übungsprüfungen, Fragen, Papierkorb). Offen sind nur die Nachweis-Liste und die Pillen im Lehrerzimmer. |
+
+### Aufbau: wo was geändert wird
+```
+Farbregel (DESIGN.md, Tabelle „Farbe = Bedeutung“)
+|
++-- 1. Gemeinsame Bausteine            wirken sofort auf allen Seiten
+|   +-- Menü (admin-nav): aktiver Punkt, Zähler
+|   +-- Segment (admin-segmented)
+|   +-- Reiter (admin-tabs)
+|   +-- NEU: gemeinsame Auswahl-Optik  eine Quelle für „gewählt/aktiv“
+|
++-- 2. Nachgebaute Zustände            auf die gemeinsame Optik umgestellt
+|   +-- Lehrerzimmer-Filter, Kalender (heute, Filter), Nutzer-Zeilen
+|   +-- Nachweis: Fragensuche, Schrittanzeige
+|   +-- Werkzeugkiste: Einstellungen, Teilen, Regal-Filter
+|   +-- Baukasten: Katalog, Bild-Dialog, Bild beschriften
+|
++-- 3. Seite für Seite                 eine grüne Aktion, Pillen, Textfarben
+|
++-- 4. NEU: Seite „Fragen bearbeiten“  (A2)
+|
++-- 5. Wächter-Test + Kontrast-Test
+```
+
+### Gewählt und aktiv: die neutrale Optik
+**Befund:** Die Spec sah `ws-raised` mit Rand `ws-line` vor. Das erreicht nur 1,1 : 1 (Fläche) und 1,4 : 1 (Rand), die eigene Vorgabe von 3 : 1 wäre verfehlt. Lösung ohne neues Token:
+
+| Baustein | Gewählt | Nicht gewählt |
+|---|---|---|
+| Segment, Filter-Pille, Auswahlkarte | Fläche `ws-raised`, **Rand `ws-muted`** (mindestens 5 : 1), Schrift `ws-text`, halbfett | ohne Rand oder Rand `ws-line`, Schrift `ws-muted` |
+| Menüpunkt | Fläche `ws-raised`, Schrift `ws-text`, halbfett, **senkrechter Strich links in `ws-text`** | Schrift `ws-muted`, normale Stärke |
+| Reiter | Unterstrich `ws-text`, halbfett | ohne Unterstrich |
+| Zeile mit Häkchen | Fläche `ws-raised` | – |
+
+- Heute ist jeder Menüpunkt halbfett. Damit die Schriftstärke etwas sagt, werden nicht aktive Punkte normal. Im eingeklappten Menü (nur Symbole) bleiben Fläche und Strich.
+- Der Zusatz im Menü („mit Note“) steht in `ws-faint`. Das reicht auf `ws-raised` im hellen Modus nicht (4,2 : 1). Im aktiven Punkt wird er `ws-muted`.
+- Der grüne Fokus-Ring liegt außen und bleibt deutlich verschieden vom neutralen Rand.
+
+### Grenzfälle, einheitlich entschieden
+| Fall | Farbe | Warum |
+|---|---|---|
+| Häkchen in Checkboxen, Schalter an | grün | „an“ (E2). Nur die Zeile dahinter wird neutral. |
+| Schrittanzeige: aktueller Schritt | neutral | Das ist „aktiv“. |
+| Schrittanzeige: erledigter Schritt | grün mit Häkchen | Das ist „fertig“. |
+| Richtige Antwort, Fortschrittsbalken | grün | Erfolg |
+| „Heute“ im Kalender, angehefteter Beitrag | neutral | Hervorhebung, kein Erfolg |
+| Datei wird über ein Feld gezogen | blau | Hinweis |
+| Menü-Zähler: neue Hinweise | neutral | nur Info |
+| Menü-Zähler: Aufgaben, Meldungen | orange | „wartet auf dich“ (heute schon so) |
+| Punkt am eingeklappten Symbol | orange, wenn etwas wartet, sonst `ws-muted` | wie die Zähler |
+| Blau gefüllter Knopf | grün, wenn er der einzige bestätigende Knopf ist, sonst Umriss | eine Hauptaktion |
+| Bestätigen im Lösch-Dialog | rot gefüllt | Löschen |
+
+Auch Rot wird je Seite geprüft: Es bleibt bei Fehlern, beim Löschen und bei Dringendem.
+
+### Pillen
+- **Nachweis-Liste:** Klasse und Fach werden Text unter dem Titel. Pillen bleiben für Status und Freigabe. Die Bereichs-Pille läuft über `DepartmentTag`; ihre Spalte erscheint nur bei „Alle Bereiche“.
+- **Lehrerzimmer:** Bereich und Fach eines Beitrags werden eine Textzeile.
+- **Übrige Listen:** höchstens zwei Pillen. Reihenfolge: Status, dann Hinweis, was zu tun ist. Der Rest wird Text oder wandert in die Details.
+- **Fächer:** Alle Fächer haben schon ein Kürzel in den Daten. Eine gemeinsame Anzeige zeigt das Kürzel, den vollen Namen im `title` und für Screenreader.
+- **Nutzerliste:** Der Bereich ist dort eine Textspalte, keine Pille. Sie bleibt.
+
+### Neue Seite „Fragen bearbeiten“ (A2)
+```
+Nachweis-Detailseite (Entwurf)  --[Fragen bearbeiten]-->  eigene Seite
++-- Seitenkopf: Brotkrumen, Titel, "Speichern" (grün)
++-- Fragenliste mit Auswahl (heutiger Baustein, unverändert)
++-- Aktionen als Umriss: Vorschlag · Neue Frage · Aus Aufgabenblatt
+    +-- öffnen je EIN Dialog über der Seite (bestehende Dialoge)
+```
+- Alle Funktionen bleiben. Die Dialoge selbst werden nicht neu gebaut.
+- Aufruf nur im Entwurf und mit denselben Rechten wie heute. Sonst führt die Seite zur Detailseite zurück und sagt warum. Die Prüfung auf dem Server bleibt, wie sie ist.
+- Ungespeicherte Änderungen: Rückfrage vor dem Verlassen.
+- Wechselt „Vorschlag“ zum Import, schließt sich der erste Dialog, bevor der zweite aufgeht.
+- Die neue Adresse liegt unter dem Nachweis. Sie wird gegen die Freigabelisten für Lehrkräfte in `roles.ts` geprüft (bekannte Falle).
+
+### Anlegen-Wege (Liste aus Abschnitt E)
+| Ort | Heute | Soll |
+|---|---|---|
+| Leistungsnachweis anlegen | Seite mit Schritten | bleibt, Vorbild |
+| **Nachweis-Entwurf: Fragen bearbeiten** | **Dialog, öffnet 4 weitere** | **eigene Seite (dieses Feature)** |
+| Nachweis: Notenschlüssel-Vorlage im Schritt 3 | ein Dialog über der Seite | bleibt (kein Dialog im Dialog) |
+| Fragen hinzufügen | ein Dialog mit drei Wegen | bleibt, auf „später“ prüfen |
+| Frage schreiben/bearbeiten | ein Dialog, lang | später: Seite |
+| Übungsprüfung anlegen und importieren | zwei Dialoge, lang | später: Seite mit Schritten |
+| Bereich (Super-Admin) | ein Dialog, rund 10 Felder | später: Seite |
+| Abwesenheit eintragen | ein Dialog, rund 10 Felder | ruht (zurückgestellt) |
+| Konto anlegen | ein Dialog, 6 Felder | bleibt |
+| Fach, Thema, Abwesenheitsart, Shop-Gegenstand | kurzer Dialog | bleibt |
+| Sammel-Anlage Konten (CSV), Lehrerzimmer-Beitrag | Seite | bleibt |
+| Werkzeugkiste: neues Material | Seite mit Schritten | bleibt |
+| Werkzeugkiste: eigene Seite bauen, Teilen, Link | kurzer Dialog | bleibt |
+| Baukasten am Handy: Katalog, Bild | Fenster über der Schublade | Ausnahme A3, „später“ |
+
+Die Liste wird beim Bau Zeile für Zeile bestätigt.
+
+### Absicherung
+- **Wächter-Test** nach dem Vorbild der Wörterliste (PROJ-130): liest alle Dateien des Bereichs und schlägt fehl bei
+  1. Grün an einem aktiven oder gewählten Zustand (Reiter, Segment, Menü, gewählte Zeile),
+  2. Grün in einer Bedingung wie „aktiv“, „gewählt“, „aktuell“,
+  3. gefüllten blauen Knöpfen.
+  Ausnahmen (Häkchen, Schalter, richtige Antwort, Skizzen im Katalog) stehen mit Begründung in einer Liste im Test.
+- **Grenze:** „Höchstens eine grüne Aktion je Seite“ lässt sich so nicht sicher prüfen, weil sich Knöpfe je nach Zustand abwechseln. Dafür gibt es eine Seitenliste, die beim Bau und in der QA abgehakt wird.
+- **Kontrast-Test:** neu sind Rand `ws-muted` auf `ws-surface`, `ws-bg` und `ws-raised` (mindestens 3 : 1) sowie `ws-text` auf `ws-raised` (4,5 : 1).
+
+### Warum so
+- **Bausteine zuerst:** Drei Bausteine und eine gemeinsame Optik ändern den größten Teil der Seiten auf einmal. Danach bleibt nur Feinarbeit.
+- **Kein neues Token:** Die vorhandenen Farben reichen, Hell, Dunkel und „Wie System“ stimmen damit von selbst.
+- **Keine Änderung an `src/components/ui`:** Die Schülerseite bleibt unberührt.
+- **Kein Suchen-und-Ersetzen:** Grün bedeutet heute mal Erfolg, mal Auswahl. Jede Stelle wird einzeln entschieden.
+
+### Bauschritte (je ein Commit)
+1. Farbregel in DESIGN.md, gemeinsame Auswahl-Optik, Menü, Segment, Reiter, Kontrast-Test
+2. Nachgebaute Zustände in Lehrkräfte-Bereich und Werkzeugkiste, Wächter-Test
+3. Seite für Seite: eine grüne Aktion, blaue Knöpfe, Pillen, Textfarben, Rot
+4. Seite „Fragen bearbeiten“, Anlegen-Regel in DESIGN.md, Plan und Befunde nachführen
+
+Nach Schritt 1 gibt es ein Vorschaubild (Menü, Segment, Reiter in Hell und Dunkel) zur Freigabe, bevor der Rest folgt.
+
+### Risiken
+- **Breite der Änderung:** rund 135 Dateien werden durchgesehen. Gegenmittel: vier Schritte, Tests nach jedem Schritt.
+- **Tests, die Farben prüfen:** Einige bestehende Tests fragen grüne Klassen ab und werden angepasst.
+- **Optik nur im Browser beurteilbar:** Kein Dev-Server auf diesem Rechner, daher Vorschaubild und Browser-Blick nach dem Deploy.
+
+### Pakete
+Keine.
+
+## Umsetzung (Frontend)
+
+### Schritt 1 – gebaut am 2026-11-30, Vorschaubild vom Nutzer freigegeben
+- **Eine Quelle:** `src/components/admin/auswahl-optik.ts` (gewählt, aktiv, Reiter, Menüpunkt, Zähler). Menü, `AdminSegmented` und `AdminTabs` lesen daraus.
+- **Menü:** aktiver Punkt neutral mit Strich links, nicht aktive Punkte normal stark (auch Unterpunkte). Hinweise neutral, Aufgaben und Meldungen orange. Der Punkt am eingeklappten Symbol ist orange, sobald etwas wartet, sonst grau.
+- **Zusätze („mit Note“, „Super-Admin“):** im aktiven Punkt und beim Überfahren `ws-muted`, weil `ws-faint` auf `ws-raised` nur 4,2 : 1 erreicht.
+- **Nebenbei behoben:** Im Segment überschrieb der Ring des gewählten Werts den Fokus-Ring. „Gewählt“ ist jetzt ein Rand, der Fokus bleibt sichtbar.
+- **DESIGN.md:** Tabelle „Farbe = Bedeutung“, Textfarben-Regel.
+- **Tests:** `auswahl-optik.test.tsx` neu; Kontrast-Test um Rand „gewählt“, `ws-text` auf `ws-raised` und den orangen Zähler erweitert.
+- **Vorschau:** `docs/vorschau/proj135-auswahl.png` (bisher/neu, Hell/Dunkel, rechts eingeklapptes Menü; Ersatzschrift statt Figtree).
+
+**Offen:** Schritte 2 bis 4.
 
 ## QA Test Results
 _To be added by /qa_

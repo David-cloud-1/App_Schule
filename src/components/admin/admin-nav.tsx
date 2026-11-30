@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, ExternalLink, LayoutDashboard, type LucideIcon } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { MENUEPUNKT_AKTIV, ZAEHLER_NEUTRAL, ZAEHLER_WARTET } from '@/components/admin/auswahl-optik'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
 import { SidebarGroup, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar'
 import { useForumNavCounts } from '@/components/admin/use-forum-nav-counts'
@@ -177,7 +178,7 @@ function NavFold({
           <CollapsibleTrigger asChild>
             <SidebarMenuButton
               data-testid={`nav-fold-${id}`}
-              className={`${navButtonClass} ${containsActive && !open ? 'text-ws-text' : ''}`}
+              className={`${navButtonClass} ${containsActive && !open ? 'font-semibold text-ws-text' : ''}`}
             >
               <Icon className="!size-5" />
               <span>{label}</span>
@@ -204,11 +205,14 @@ function NavFold({
   )
 }
 
-const navButtonClass =
-  'h-11 gap-3 rounded-xl px-3 font-semibold text-ws-muted transition-colors duration-200 hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green data-[active=true]:bg-ws-green/15 data-[active=true]:text-ws-green lg:h-9'
+// Nicht aktive Punkte sind normal stark, damit die Schriftstärke „aktiv“ mitträgt (PROJ-135)
+const navButtonClass = `relative h-11 gap-3 rounded-xl px-3 font-normal text-ws-muted transition-colors duration-200 hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green lg:h-9 ${MENUEPUNKT_AKTIV}`
 
-const countBadgeClass =
-  'inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-ws-orange/30 bg-ws-orange/15 px-1.5 text-xs font-bold text-ws-orange group-data-[collapsible=icon]:hidden'
+const counterClass =
+  'inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-xs font-bold group-data-[collapsible=icon]:hidden'
+
+/** Aufgaben und Meldungen warten auf die Lehrkraft */
+const countBadgeClass = `${counterClass} ${ZAEHLER_WARTET}`
 
 function NavLink({
   href,
@@ -228,7 +232,7 @@ function NavLink({
   icon: LucideIcon
   active: boolean
   external?: boolean
-  /** Zähler am Eintrag (PROJ-63): neue Hinweise grün, offene Meldungen orange */
+  /** Zähler am Eintrag (PROJ-63): neue Hinweise neutral, offene Meldungen orange */
   badge?: { hints: number; reports: number }
   /** Zähler offener Aufgaben (PROJ-81), orange */
   count?: number
@@ -243,6 +247,8 @@ function NavLink({
   const countText = formatTaskBadge(count)
   const hintsText = badge ? formatForumBadge(badge.hints) : null
   const reportsText = badge ? formatForumBadge(badge.reports) : null
+  // `ws-faint` ist auf der hervorgehobenen Fläche zu schwach (4,2 : 1 im hellen Modus)
+  const quietClass = active ? 'text-ws-muted' : 'text-ws-faint group-hover/menu-item:text-ws-muted'
   const content = (
     <>
       <span className="relative flex">
@@ -251,7 +257,7 @@ function NavLink({
         {(hintsText || reportsText || countText) && (
           <span
             aria-hidden
-            className={`absolute -right-1 -top-1 hidden size-2.5 rounded-full group-data-[collapsible=icon]:block ${hintsText ? 'bg-ws-green' : 'bg-ws-orange'}`}
+            className={`absolute -right-1 -top-1 hidden size-2.5 rounded-full group-data-[collapsible=icon]:block ${reportsText || countText ? 'bg-ws-orange' : 'bg-ws-muted'}`}
           />
         )}
       </span>
@@ -259,19 +265,21 @@ function NavLink({
       {hint ? (
         <span className="grid min-w-0 text-left leading-tight group-data-[collapsible=icon]:hidden">
           <span className="truncate">{label}</span>
-          <span className="truncate text-xs font-medium text-ws-faint">{hint}</span>
+          <span className={`truncate text-xs font-normal ${quietClass}`}>{hint}</span>
         </span>
       ) : (
         <span>{label}</span>
       )}
       {tag && (
-        <span className="ml-auto shrink-0 rounded-full border border-ws-line px-1.5 text-[0.65rem] font-semibold text-ws-faint group-data-[collapsible=icon]:hidden">
+        <span
+          className={`ml-auto shrink-0 rounded-full border border-ws-line px-1.5 text-[0.65rem] font-semibold ${quietClass} group-data-[collapsible=icon]:hidden`}
+        >
           {tag}
         </span>
       )}
       {hintsText && (
         <span
-          className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-ws-green/30 bg-ws-green/15 px-1.5 text-xs font-bold text-ws-green group-data-[collapsible=icon]:hidden"
+          className={`ml-auto ${counterClass} ${ZAEHLER_NEUTRAL}`}
           title={`${badge!.hints} neue Hinweise`}
         >
           <span aria-hidden>{hintsText}</span>
@@ -280,7 +288,7 @@ function NavLink({
       )}
       {reportsText && (
         <span
-          className={`${hintsText ? '' : 'ml-auto '}inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-ws-orange/30 bg-ws-orange/15 px-1.5 text-xs font-bold text-ws-orange group-data-[collapsible=icon]:hidden`}
+          className={`${hintsText ? '' : 'ml-auto '}${countBadgeClass}`}
           title={`${badge!.reports} offene Meldungen`}
         >
           <span aria-hidden>{reportsText}</span>
@@ -307,7 +315,7 @@ function NavLink({
       asChild
       isActive={active}
       tooltip={label}
-      className={`${navButtonClass} ${hint ? '!h-auto min-h-11 py-1.5 group-data-[collapsible=icon]:!min-h-0 group-data-[collapsible=icon]:!h-8' : ''} ${indented ? 'pl-6 font-medium group-data-[collapsible=icon]:!pl-2' : ''}`}
+      className={`${navButtonClass} ${hint ? '!h-auto min-h-11 py-1.5 group-data-[collapsible=icon]:!min-h-0 group-data-[collapsible=icon]:!h-8' : ''} ${indented ? 'pl-6 group-data-[collapsible=icon]:!pl-2' : ''}`}
     >
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer" onClick={onNavigate}>
