@@ -1,5 +1,6 @@
 'use client'
 
+import { mayNavigate } from '@/hooks/use-leave-guard'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, LayoutDashboard, Monitor, Moon, Sun, Zap } from 'lucide-react'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
@@ -49,7 +50,7 @@ export default function AdminCommandPalette() {
   function go(href: string, external?: boolean) {
     setCommandOpen(false)
     if (external) window.open(href, '_blank', 'noopener,noreferrer')
-    else router.push(href)
+    else if (mayNavigate(href)) router.push(href)
   }
 
   return (
@@ -105,7 +106,7 @@ export default function AdminCommandPalette() {
                     onSelect={() => go(action.href, action.external)}
                     className={itemClass}
                   >
-                    <Zap className="!size-5 text-ws-green" />
+                    <Zap className="!size-5 text-ws-muted" />
                     <span className="flex-1 truncate">{action.label}</span>
                     {action.external && <ExternalLink className="!size-4 text-ws-faint" aria-label="öffnet in neuem Tab" />}
                   </CommandItem>

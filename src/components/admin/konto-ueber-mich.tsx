@@ -191,7 +191,7 @@ export function KontoUeberMich({ head }: { head: KontoHead }) {
     <KontoCard id="ueber-mich" icon={IdCard} title="Über mich">
       <div className="space-y-1">
         <NameHeading head={head} />
-        <p className="text-sm font-semibold text-ws-green">{roleLabel}</p>
+        <p className="text-sm font-semibold text-ws-text">{roleLabel}</p>
         <p className="max-w-prose text-sm text-ws-muted">{ROLE_DESCRIPTION[head.role]}</p>
       </div>
 

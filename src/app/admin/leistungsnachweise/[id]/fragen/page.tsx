@@ -114,7 +114,9 @@ export default function EditAssessmentQuestionsPage({ params }: { params: Promis
         description={
           entwurf
             ? `Wähle die Fragen für „${entwurf.title}“ – beim Öffnen des Nachweises werden sie festgeschrieben.`
-            : 'Wird geladen …'
+            : failed
+              ? 'Wähle die Fragen für den Leistungsnachweis.'
+              : 'Wird geladen …'
         }
         breadcrumb="Fragen bearbeiten"
         actions={

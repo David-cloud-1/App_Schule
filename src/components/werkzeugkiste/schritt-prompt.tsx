@@ -59,7 +59,10 @@ export function KopierKnopf({
   gross,
   className,
   beiKopiert,
+  erledigt,
 }: {
+  /** Der Schritt ist schon getan: bleibt Umriss, auch wenn „Kopiert“ wieder verschwunden ist (PROJ-135) */
+  erledigt?: boolean
   text: string
   label: string
   gross?: boolean
@@ -101,7 +104,7 @@ export function KopierKnopf({
           'rounded-2xl font-bold text-ws-on-accent focus-visible:ring-ws-green',
           gross ? 'min-h-14 px-8 text-base' : 'min-h-11 px-5',
           // Nach dem Kopieren ist der nächste Schritt die grüne Aktion (PROJ-135)
-          kopiert ? 'border border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised' : 'bg-ws-green hover:bg-ws-green-hover',
+          kopiert || erledigt ? 'border border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised' : 'bg-ws-green hover:bg-ws-green-hover',
           className,
         )}
       >
@@ -130,7 +133,7 @@ export function KopierKnopf({
 }
 
 /** Schritt 3 (PROJ-51): großer Kopierknopf, Zeichenzahl, „Auftrag ansehen“, drei Kurzschritte */
-export function SchrittPrompt({ prompt, beiKopiert }: { prompt: string; beiKopiert?: () => void }) {
+export function SchrittPrompt({ prompt, beiKopiert, kopiert }: { prompt: string; beiKopiert?: () => void; kopiert?: boolean }) {
   const zeichen = prompt.length.toLocaleString('de-DE')
   return (
     <div className="space-y-8">
@@ -138,7 +141,7 @@ export function SchrittPrompt({ prompt, beiKopiert }: { prompt: string; beiKopie
         data-hilfe="kopieren"
         className="flex flex-col items-center gap-3 rounded-2xl border border-ws-line bg-ws-surface px-5 py-8 text-center"
       >
-        <KopierKnopf text={prompt} label="Auftrag kopieren" gross className="w-full sm:w-auto" beiKopiert={beiKopiert} />
+        <KopierKnopf text={prompt} label="Auftrag kopieren" gross className="w-full sm:w-auto" beiKopiert={beiKopiert} erledigt={kopiert} />
         <span className="text-sm text-ws-faint">ca. {zeichen} Zeichen</span>
         <KiOeffnenLink className="w-full sm:w-auto" />
         <Collapsible className="w-full">

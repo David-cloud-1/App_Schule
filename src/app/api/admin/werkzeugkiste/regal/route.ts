@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import type { RegalFilterwerte, RegalListe } from '@/lib/werkzeugkiste-regal'
 import { REGAL_LIMIT, regalAbfrageSchema, zeileZuKarte, type RegalZeile } from '@/lib/werkzeugkiste-regal-server'
+import { createServiceClient } from '@/lib/supabase-server'
 import { fehler, ungueltig } from '@/lib/werkzeugkiste-server'
 
 /**
@@ -39,6 +40,13 @@ export async function GET(request: Request) {
 
   const zeilen = (Array.isArray(data) ? data : []) as RegalZeile[]
   const eintraege = zeilen.map(zeileZuKarte)
+  // Kürzel nur zu Fächern sichtbarer Karten nachladen (PROJ-135). Ohne Kürzel bleibt der volle Name.
+  const fachIds = [...new Set(eintraege.map((k) => k.fachId).filter((id): id is string => !!id))]
+  if (fachIds.length > 0) {
+    const { data: faecher } = await createServiceClient().from('subjects').select('id, code').in('id', fachIds)
+    const kuerzel = new Map(((faecher ?? []) as { id: string; code: string | null }[]).map((f) => [f.id, f.code]))
+    for (const k of eintraege) k.fachCode = (k.fachId && kuerzel.get(k.fachId)) || null
+  }
   const gesamt = zeilen.length > 0 ? Number(zeilen[0].gesamt) || eintraege.length : 0
 
   const antwort: RegalListe = { eintraege, gesamt, hatMehr: von + eintraege.length < gesamt }

@@ -36,6 +36,7 @@ import {
   type RegalSortierung,
 } from '@/lib/werkzeugkiste-regal'
 import { auswahlOptik } from '@/components/admin/auswahl-optik'
+import { FachKuerzel } from '@/components/admin/content-meta'
 
 const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
@@ -363,9 +364,7 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         {k.fachName && (
           <>
             <span aria-hidden>·</span>
-            <span className="max-w-full truncate" title={k.fachName}>
-              {k.fachName}
-            </span>
+            <FachKuerzel code={k.fachCode} name={k.fachName} />
           </>
         )}
         {k.mitMirGeteilt && (

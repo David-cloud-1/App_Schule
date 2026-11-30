@@ -438,5 +438,18 @@ Keine.
 - **Production Ready:** JA nach Code-Prüfung, Browser-Blick offen
 - **Empfehlung:** BUG-1 vorher beheben, dazu in einem Zug BUG-2 bis 5, 7 und 8. BUG-6 so lassen, BUG-9 nach Wahl.
 
+### Nachtrag: alle 9 Befunde behoben (2026-11-30)
+- **BUG-1:** `KopierKnopf` bekommt `erledigt`; im Schritt 3 bleibt er nach dem Kopieren Umriss. Test `schritt-prompt.kopierknopf.test.tsx`.
+- **BUG-2:** „Bild hier ablegen“ blau umrandet.
+- **BUG-3:** Link „Lehrerzimmer“ blau; Rolle, Level, Bereichs-Kürzel, Protokoll-Aktion, Symbole, „Aus Datei importieren“ und „Meine Frage“ neutral.
+- **BUG-4:** Bereich in der Nachweis-Liste ist Text.
+- **BUG-5:** Datum in Regal-Moderation und Link-Übersicht in `ws-text`.
+- **BUG-6:** Regal zeigt das Kürzel über `FachKuerzel`. Die Schnittstelle `GET /api/admin/werkzeugkiste/regal` lädt `subjects.code` zu den Fach-IDs der sichtbaren Karten nach (Dienst-Client wie in `…/regal/optionen`, nur Kürzel). Keine Datenbank-Änderung. Ohne Kürzel steht weiter der Name.
+- **BUG-7:** Gewählter Block mit Fläche und Rand wie Kapitel, ohne Sprung; ausgeblendete gewählte Markierung in `ws-muted`.
+- **BUG-8:** Nach Ladefehler kein „Wird geladen …“ mehr.
+- **BUG-9:** `mayNavigate(href)` in `use-leave-guard.ts`; die Schnellsuche fragt vor `router.push`. Gilt auch für „Nachweis anlegen“.
+
+Geprüft: `npm test` 387 Dateien, 5219 Tests grün; Build erfolgreich; ESLint 0 Fehler. Damit sind B7, B10, C3, C4 und D1 erfüllt (28 von 28 nach Code-Prüfung). Der Browser-Blick bleibt offen; zusätzlich ansehen: Regal-Karten (Kürzel) und ⌘K auf „Fragen bearbeiten“ mit geänderter Auswahl.
+
 ## Deployment
 _To be added by /deploy_

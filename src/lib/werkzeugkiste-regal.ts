@@ -34,6 +34,8 @@ export interface RegalKarte {
   format: string | null
   fachId: string | null
   fachName: string | null
+  /** Kürzel des Fachs für die Zeile (PROJ-135); fehlt, wenn es nicht nachgeladen werden konnte */
+  fachCode?: string | null
   notiz: string | null
   besitzerName: string
   vonMir: boolean

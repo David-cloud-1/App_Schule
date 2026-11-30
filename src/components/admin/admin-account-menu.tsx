@@ -113,7 +113,7 @@ export function AdminAccountMenu({ variant }: { variant: 'sidebar' | 'avatar' })
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="min-h-11 cursor-pointer rounded-lg focus:bg-ws-raised focus:text-ws-text">
           <Link href={PLAYER_VIEW_HREF}>
-            <Gamepad2 className="text-ws-green" />
+            <Gamepad2 className="text-ws-muted" />
             Als Azubi ansehen
           </Link>
         </DropdownMenuItem>

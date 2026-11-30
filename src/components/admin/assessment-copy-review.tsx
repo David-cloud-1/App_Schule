@@ -361,7 +361,7 @@ export function AssessmentCopyReview({
                       <span className="text-xs text-ws-muted">
                         {alt.rated && alt.correctRate !== null ? `${alt.correctRate} % richtig` : 'noch keine Auswertung'}
                       </span>
-                      {alt.isPrivate && <Badge className="border-0 bg-ws-blue/15 text-xs text-ws-blue">Meine Frage</Badge>}
+                      {alt.isPrivate && <Badge className="border-0 bg-ws-raised text-xs text-ws-text">Meine Frage</Badge>}
                     </div>
                   </div>
                   <Button

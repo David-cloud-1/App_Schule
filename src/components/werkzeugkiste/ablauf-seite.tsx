@@ -560,7 +560,7 @@ export function AblaufSeite({ id }: { id: string }) {
       inhalt = (
         <>
           {promptHinweis && <Hinweis ton="warnung">{promptHinweis}</Hinweis>}
-          <SchrittPrompt prompt={ablauf.prompt ?? ''} beiKopiert={() => setAuftragKopiert(true)} />
+          <SchrittPrompt prompt={ablauf.prompt ?? ''} kopiert={auftragKopiert} beiKopiert={() => setAuftragKopiert(true)} />
         </>
       )
       fuss = (

@@ -468,7 +468,7 @@ export function EditorVorschau({
                 if (dateien.length > 0) dateienRef.current?.(dateien, ziel)
               }}
             >
-              <span className="pointer-events-none flex items-center gap-2 rounded-full bg-ws-green px-4 py-1.5 text-sm font-semibold text-ws-on-accent shadow">
+              <span className="pointer-events-none flex items-center gap-2 rounded-full border border-ws-blue bg-ws-surface px-4 py-1.5 text-sm font-semibold text-ws-blue shadow">
                 <ImagePlus className="size-4" aria-hidden /> Bild hier ablegen
               </span>
             </div>

@@ -344,7 +344,7 @@ export default function AdminAuditLogPage() {
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className="border-ws-line text-ws-green text-xs"
+                        className="border-ws-line text-ws-text text-xs"
                         title={e.action_type}
                       >
                         {ACTION_LABEL.get(e.action_type) ?? e.action_type}

@@ -511,7 +511,7 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                 <Button
                   onClick={() => { resetImportDialog(); setShowImportDialog(true) }}
                   variant="outline"
-                  className="rounded-xl border-ws-blue/50 text-ws-blue hover:bg-ws-blue/10 font-semibold"
+                  className="rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text font-semibold"
                 >
                   <FileUp size={16} className="mr-2" />
                   Aus Datei importieren

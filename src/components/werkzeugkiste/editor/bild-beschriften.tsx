@@ -531,7 +531,7 @@ export function BildBeschriften({ offen, onOpenChange, pfad, marken, onFertig }:
                         className={cn(
                           'min-h-11 min-w-0 flex-1 truncate rounded-lg border px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
                           auswahl === i ? 'border-ws-muted bg-ws-raised font-semibold' : 'border-ws-line bg-ws-bg',
-                          m.aus && 'text-ws-faint',
+                          m.aus && (auswahl === i ? 'text-ws-muted' : 'text-ws-faint'),
                         )}
                       >
                         {markeKurz(liste, i)}

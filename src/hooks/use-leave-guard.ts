@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+/** Ankündigung eines Seitenwechsels ohne Link (Schnellsuche) */
+const NAVIGATE = 'ws:navigate'
+
+/**
+ * Vor `router.push` aufrufen, wenn der Wechsel nicht über einen Link läuft.
+ * `false`: Eine Seite mit ungespeicherten Angaben fragt jetzt selbst nach.
+ */
+export function mayNavigate(href: string): boolean {
+  return window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: href, cancelable: true }))
+}
+
 /** Platzhalter-Ziel für die Zurück-Taste bzw. Wischgeste */
 const BACK = '__back__'
 
@@ -45,10 +56,17 @@ export function useLeaveGuard(dirty: boolean) {
       window.history.pushState({ leaveGuard: true }, '', window.location.href)
       setPendingHref(BACK)
     }
+    const onNavigate = (e: Event) => {
+      if (released.current) return
+      e.preventDefault()
+      setPendingHref((e as CustomEvent<string>).detail)
+    }
+    window.addEventListener(NAVIGATE, onNavigate)
     window.addEventListener('beforeunload', onBeforeUnload)
     window.addEventListener('popstate', onPopState)
     document.addEventListener('click', onClick, true)
     return () => {
+      window.removeEventListener(NAVIGATE, onNavigate)
       window.removeEventListener('beforeunload', onBeforeUnload)
       window.removeEventListener('popstate', onPopState)
       document.removeEventListener('click', onClick, true)

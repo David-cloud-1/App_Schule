@@ -42,7 +42,7 @@ import { isJoinEnded } from '@/lib/graded-assessments'
 import { cn } from '@/lib/utils'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
-import { DepartmentTag, FachKuerzel } from '@/components/admin/content-meta'
+import { FachKuerzel } from '@/components/admin/content-meta'
 
 type AssessmentListItem = {
   id: string
@@ -324,10 +324,9 @@ function AssessmentsPageContent() {
                         </div>
                       )}
                     </TableCell>
+                    {/* Text statt Pille: Status und Freigabe sind schon die zwei Pillen der Zeile */}
                     {showDepartment && (
-                      <TableCell>
-                        <DepartmentTag name={a.departmentName} code={a.departmentCode} />
-                      </TableCell>
+                      <TableCell className="text-sm text-ws-text">{a.departmentName}</TableCell>
                     )}
                     <TableCell className="text-ws-muted text-sm">
                       <span className="block max-w-40 truncate" title={a.createdByName ?? undefined}>{a.createdByName ?? 'Unbekannt'}</span>

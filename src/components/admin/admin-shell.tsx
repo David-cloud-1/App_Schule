@@ -135,7 +135,7 @@ function AdminSidebar() {
           <p className="font-semibold text-ws-text">Du brauchst Hilfe?</p>
           <p>
             Frag das Kollegium im{' '}
-            <Link href={LEHRERZIMMER_HREF} className="font-semibold text-ws-green hover:underline">
+            <Link href={LEHRERZIMMER_HREF} className="font-semibold text-ws-blue hover:underline">
               Lehrerzimmer
             </Link>
             .

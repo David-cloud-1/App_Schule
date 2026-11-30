@@ -111,5 +111,6 @@ describe('Fragen bearbeiten (PROJ-135)', () => {
     seite()
     expect(await screen.findByRole('button', { name: /Erneut versuchen/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled()
+    expect(screen.queryByText('Wird geladen …')).not.toBeInTheDocument()
   })
 })

@@ -133,7 +133,7 @@ export default function AdminDepartmentsPage() {
                       <span className="block text-xs text-ws-muted">{d.appName}</span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="border-ws-line text-ws-green font-mono">
+                      <Badge variant="outline" className="border-ws-line text-ws-text font-mono">
                         {d.code}
                       </Badge>
                     </TableCell>

@@ -129,7 +129,7 @@ export function LinkUebersicht() {
                       <p className="truncate text-sm text-ws-muted">{werkzeugName(z.werkzeug)}</p>
                     </TableCell>
                     <TableCell className="whitespace-nowrap align-top text-ws-muted">{z.besitzerName}</TableCell>
-                    <TableCell className="whitespace-nowrap align-top text-ws-muted">{relativesDatum(z.erzeugtAm)}</TableCell>
+                    <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.erzeugtAm)}</TableCell>
                     <TableCell className="whitespace-nowrap align-top text-ws-muted">
                       {aufrufeText(z.aufrufe)}
                       {z.letzterAufruf ? ` · zuletzt ${relativesDatum(z.letzterAufruf)}` : ''}

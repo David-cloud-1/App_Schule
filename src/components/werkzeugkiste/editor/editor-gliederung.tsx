@@ -860,7 +860,7 @@ function BlockZeile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn('scroll-mt-24', isDragging && 'z-10 opacity-80')}
     >
-      <div className={cn(ZEILE, (gewaehlt || inMehr) && 'border-ws-muted', inMehr && 'bg-ws-raised', gewaehlt && !inMehr && 'border-2', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
+      <div className={cn(ZEILE, (gewaehlt || inMehr) && 'border-ws-muted bg-ws-raised', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
         <button
           type="button"
           ref={setActivatorNodeRef}

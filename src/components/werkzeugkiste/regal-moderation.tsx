@@ -184,7 +184,7 @@ function ZeileMitAktion({ z, onEntnehmen, onZugelassen }: { z: ModerationZeile; 
         </Badge>
       </TableCell>
       <TableCell className="whitespace-nowrap align-top text-ws-muted">{z.geladen}×</TableCell>
-      <TableCell className="whitespace-nowrap align-top text-ws-muted">{relativesDatum(z.geteiltAm)}</TableCell>
+      <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.geteiltAm)}</TableCell>
       <TableCell className="align-top">
         <div className="flex justify-end">
           {entnommen ? (

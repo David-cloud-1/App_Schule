@@ -35,7 +35,7 @@ export function WegKarte({ daten, fehler }: { daten: WegDaten | null; fehler: bo
       <h2 className="text-base font-semibold">Wie soll dein Material entstehen?</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex gap-3">
-          <Coins className="mt-0.5 size-5 shrink-0 text-ws-green" aria-hidden />
+          <Coins className="mt-0.5 size-5 shrink-0 text-ws-muted" aria-hidden />
           <div className="space-y-1 text-sm leading-relaxed">
             <p className="font-semibold">Direkt erstellen</p>
             <p className="text-ws-muted">Die App erledigt alles selbst, ohne Kopieren. Das kostet etwas.</p>

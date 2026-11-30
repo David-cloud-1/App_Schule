@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
-import { useLeaveGuard } from './use-leave-guard'
+import { mayNavigate, useLeaveGuard } from './use-leave-guard'
 
 const nav = { push: vi.fn(), replace: vi.fn() }
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))
@@ -115,6 +115,21 @@ describe('useLeaveGuard (PROJ-135)', () => {
     const { result } = renderHook(() => useLeaveGuard(false))
     act(() => result.current.finish('/ziel'))
     expect(nav.push).toHaveBeenCalledWith('/ziel')
+  })
+
+  it('hält auch Wechsel ohne Link an (Schnellsuche, BUG-9)', () => {
+    render(<Seite dirty />)
+    let darf = true
+    act(() => { darf = mayNavigate('/admin/nutzer') })
+    expect(darf).toBe(false)
+    expect(screen.getByText('fragt')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('verlassen'))
+    expect(nav.push).toHaveBeenCalledWith('/admin/nutzer')
+  })
+
+  it('lässt Wechsel ohne Link durch, solange nichts geändert ist', () => {
+    render(<Seite dirty={false} />)
+    expect(mayNavigate('/admin/nutzer')).toBe(true)
   })
 
   it('räumt beim Verlassen der Seite auf', () => {
