@@ -423,7 +423,7 @@ export function ContentQuestionPanel({
           icon={FileQuestion}
           title="Hier gibt es noch keine Fragen"
           action={
-            <Button onClick={onAdd} className="min-h-11 rounded-2xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+            <Button variant="outline" onClick={onAdd} className="min-h-11 rounded-2xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
               Fragen hinzufügen
             </Button>
           }

@@ -271,7 +271,32 @@ Keine.
 - **Wächter-Test** `auswahl-waechter.test.ts`: Grün an Zustands-Varianten und in Zustands-Bedingungen. Eine begründete Ausnahme (Katalog-Skizze) und fünf Dateien mit Häkchen oder Schalter. Gegenprobe auf dem Stand vor Schritt 2: Er schlägt an. **Grenze:** Er erkennt Bedingungen am Namen (`aktiv`, `gewaehlt`, `current` …) und sieht nur den ersten Zweig; Klassen in Nachschlage-Objekten sieht er nicht.
 - **Für Schritt 3 vorgemerkt:** Teil 3 des Wächters (gefüllte blaue Knöpfe, u. a. Fragensuche), „Vertretung fehlt“ im Kalender von Rot auf Orange (Tabelle in A).
 
-**Offen:** Schritte 3 und 4.
+### Schritt 3 – gebaut am 2026-11-30
+**Blau gefüllte Knöpfe:** keine mehr, Wächter-Test prüft es. Bestätigen-Knöpfe in Dialogen sind grün (Verschieben, Rolle ändern, Ergebnisse freigeben, Fragen extrahieren); „Einstellungen speichern“, „Hinzufügen“ in der Fragensuche und „Bayerncloud KI öffnen“ sind Umriss.
+
+**Eine grüne Aktion je Seite (durchgesehen):**
+| Seite | Grün | Umriss geworden |
+|---|---|---|
+| Lerninhalte, alle Reiter | Fragen hinzufügen | „Prüfen“ je Meldung, „In neuen Nachweis“, Leerzustand eines Themas |
+| Fragen hinzufügen (Material), Aufgabenblatt-Import | erst kopieren, dann weiter (wechselt) | der jeweils andere Knopf, „Fertig“ in der Vorschau |
+| Nachweis anlegen, Schritt 2 | Weiter, bei leerer Liste „Frage suchen“ | der jeweils andere |
+| Nachweis-Detailseite | die Aktion des Ablaufs | Fokus-Einstellungen, „Diese nehmen“ |
+| Abwesenheiten | Abwesenheit eintragen (Kopf) | Leerzustand des Zeitraums |
+| Lehrerzimmer-Beitrag | Antworten, beim Bearbeiten „Speichern“ | der jeweils andere |
+| Mein Konto | keine | E-Mail und Passwort ändern |
+| Meine Materialien | Skript hochladen | „Fortsetzen“ und „Bearbeiten“ je Zeile (war PROJ-119: grün) |
+| Werkzeugkiste, Ablauf | Hauptknopf unten bzw. „Auftrag kopieren“ | Assistent, Überarbeiten-Hilfen |
+| Übersicht, Nutzer, Übungsprüfungen, Shop, Bereiche, Notenschlüssel, Checklisten, Schulrecht | unverändert eine | – |
+
+**Pillen:** Nachweis-Liste (Klasse und Fach als Text, Bereichsspalte nur bei „Alle Bereiche“), Nachweis-Detail, Lehrerzimmer (Bereich und Fach als Text, Kategorie neutral), Fragenliste, Meldungen, Aufgabenanalyse, kopierter Nachweis, Regal, Meine Materialien (Regal-Stand als Text), Nutzer, Nutzer-Detail. Neu: `FachKuerzel`. Die Schwierigkeit ist Text (`difficulty-badge.tsx` entfällt, `difficulty-label.ts` neu).
+
+**Rot, Gold, Grün als Schmuck:** „Vertretung fehlt“ orange; „Vertretung zurücknehmen“ orange gestrichelt (war gold); Gesperrt, Entnommen und automatisch abgegeben orange; Abmelden, „gelöscht“, „schwer“, Rollen-Etikett, Symbolflächen und Avatar im Konto-Menü neutral. Geschlossene Nachweise sind neutral, orange heißt „Beitritt beendet“ oder „nicht freigegeben“. Notenschlüssel-Vorlagen haben jetzt Stift und `⋯`-Menü.
+
+**Textfarben:** Datum in Zeilen `ws-text`; `ws-faint` auf Hover- und Auswahlflächen durch `ws-muted` ersetzt.
+
+**Bewusst belassen:** „Sperren“ im Bestätigungsdialog bleibt rot (einschneidend), Ampeln der Aufgabenanalyse und Lösungsquoten, Kennfarben der Werkzeug-Gruppen und Abwesenheitsarten.
+
+**Offen:** Schritt 4.
 
 ## QA Test Results
 _To be added by /qa_

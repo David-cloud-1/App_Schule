@@ -57,9 +57,9 @@ export function KontoBeitragKarte({ section }: { section: Section<KontoBeitrag> 
                         {item.title}
                       </span>
                       {item.deleted && (
-                        <span className="shrink-0 rounded-full border border-ws-red/30 bg-ws-red/10 px-2 py-0.5 text-xs font-semibold text-ws-red">gelöscht</span>
+                        <span className="shrink-0 rounded-full border border-ws-line bg-ws-raised px-2 py-0.5 text-xs font-semibold text-ws-muted">gelöscht</span>
                       )}
-                      <span className="shrink-0 text-xs text-ws-faint">{formatRelativeTime(item.at)}</span>
+                      <span className="shrink-0 text-xs text-ws-text">{formatRelativeTime(item.at)}</span>
                     </>
                   )
                   const rowClass = 'flex min-h-11 items-center gap-3 px-3 py-2 text-sm text-ws-text'

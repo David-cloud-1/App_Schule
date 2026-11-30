@@ -125,7 +125,7 @@ export default function AdminCommandPalette() {
                       >
                         <Icon className="!size-5 text-ws-muted" />
                         <span className="flex-1 truncate">Darstellung: {WORKSPACE_THEME_LABEL[option]}</span>
-                        {theme === option && <span className="text-xs text-ws-faint">aktiv</span>}
+                        {theme === option && <span className="text-xs text-ws-muted">aktiv</span>}
                       </CommandItem>
                     )
                   })

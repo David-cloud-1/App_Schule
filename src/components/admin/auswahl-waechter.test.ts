@@ -86,6 +86,16 @@ describe('Wächter: kein Grün für „aktiv“ oder „gewählt“ (PROJ-135)',
     expect(alle).toEqual([])
   })
 
+  it('findet keine gefüllten blauen Knöpfe (zweite „Hauptaktion“)', () => {
+    const blau = dateien.flatMap((d) =>
+      [...readFileSync(join(WURZEL, d), 'utf8').matchAll(/"[^"\n]*"|'[^'\n]*'|`[^`]*`/g)]
+        .map((m) => m[0])
+        .filter((k) => /bg-ws-blue-hover/.test(k) || (/(?<![\w:-])bg-ws-blue(?![\w/-])/.test(k) && /text-ws-on-accent/.test(k)))
+        .map((k) => `${d}: ${k}`),
+    )
+    expect(blau).toEqual([])
+  })
+
   it.each([
     `'data-[active=true]:bg-ws-green/15'`,
     `'data-[state=on]:text-ws-green'`,

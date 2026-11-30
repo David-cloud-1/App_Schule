@@ -74,11 +74,9 @@ export function ForumReportsPanel({ onCount }: { onCount?: (count: number) => vo
               <span className="rounded-full border border-ws-orange/30 bg-ws-orange/15 px-2.5 py-0.5 font-semibold text-ws-orange">
                 {item.report_count} {item.report_count === 1 ? 'Meldung' : 'Meldungen'}
               </span>
-              <span className="rounded-full border border-ws-line bg-ws-raised px-2.5 py-0.5 font-semibold text-ws-muted">
-                {item.target_type === 'reply' ? 'Antwort' : 'Beitrag'}
-              </span>
               {item.is_hidden && <ForumHiddenPill />}
-              <span className="text-ws-muted">seit {formatRelativeTime(item.first_reported_at)}</span>
+              <span className="font-medium text-ws-muted">{item.target_type === 'reply' ? 'Antwort' : 'Beitrag'}</span>
+              <span className="text-ws-text">seit {formatRelativeTime(item.first_reported_at)}</span>
             </div>
 
             <p className="mt-2 text-sm text-ws-muted">

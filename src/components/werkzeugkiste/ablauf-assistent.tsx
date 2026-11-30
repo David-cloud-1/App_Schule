@@ -163,8 +163,9 @@ export function HilfeAngebot({ steuerung }: { steuerung: HilfeSteuerung }) {
       <p className="font-medium text-ws-text">Neu hier? Ich führe dich Schritt für Schritt durch.</p>
       <div className="flex gap-2">
         <Button
+          variant="outline"
           onClick={() => steuerung.beantworteAngebot('ja')}
-          className={cn(knopf, 'bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green')}
+          className={cn(knopf, 'border-ws-muted bg-ws-surface font-semibold text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green')}
         >
           Ja, bitte
         </Button>
@@ -298,7 +299,7 @@ export function HilfePanel({ steuerung, kontext }: { steuerung: HilfeSteuerung; 
             <p className="font-semibold text-ws-orange">{problem.was}</p>
             <p className="leading-relaxed text-ws-text">{problem.tun}</p>
             {problem.knopf === 'nachbesserung' && kontext.nachbesserung && (
-              <KopierKnopf text={kontext.nachbesserung} label="Nachbesserungs-Auftrag kopieren" />
+              <KopierKnopf text={kontext.nachbesserung} label="Nachbesserungs-Auftrag kopieren" className="bg-ws-surface text-ws-text ring-1 ring-ws-line hover:bg-ws-raised" />
             )}
           </div>
         ) : (
@@ -318,8 +319,9 @@ export function HilfePanel({ steuerung, kontext }: { steuerung: HilfeSteuerung; 
 
         {kannWeiter ? (
           <Button
+            variant="outline"
             onClick={weiter}
-            className="min-h-11 w-full rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green"
+            className="min-h-11 w-full rounded-xl border-ws-muted bg-transparent font-semibold text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green"
           >
             Weiter zu Schritt {weiterNr}
           </Button>

@@ -221,14 +221,14 @@ export function QuestionPicker({ questions, selectedIds, onChange, minSelection 
                     <p className="line-clamp-2 text-sm leading-snug text-ws-text" title={q.question_text}>
                       {q.question_text}
                     </p>
-                    <span className="text-xs text-ws-blue">
+                    <span className="text-xs text-ws-muted">
                       {q.difficulty}
                       {q.class_level != null && ` · Stufe ${q.class_level}`}
                       {q.subject_codes.length > 0 && ` · ${q.subject_codes.join('/')}`}
                       {q.topic && ` · ${q.topic}`}
                     </span>
                     {q.isPrivate && (
-                      <Badge className="ml-2 border-0 bg-ws-gold/15 text-ws-gold text-[10px]">Meine Frage</Badge>
+                      <Badge className="ml-2 border-0 bg-ws-raised text-ws-text text-[10px]">Meine Frage</Badge>
                     )}
                     {q.blocked && (
                       <Badge

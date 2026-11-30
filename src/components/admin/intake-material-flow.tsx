@@ -234,7 +234,8 @@ export function IntakeMaterialFlow({
               type="button"
               onClick={showPreview}
               disabled={!answered || checking}
-              className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover"
+              variant={answered ? 'default' : 'outline'}
+              className={answered ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover' : 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'}
             >
               {checking && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
               Vorschau ansehen
@@ -276,10 +277,17 @@ export function IntakeMaterialFlow({
           <ol className="space-y-6">
             <li className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ws-text">
-                <span className="flex size-6 items-center justify-center rounded-full bg-ws-green/15 text-xs text-ws-green">1</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-ws-raised text-xs text-ws-text">1</span>
                 Auftrag kopieren
               </h3>
-              <Button type="button" onClick={copyPrompt} disabled={!current || promptLoading} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+              {/* Grün ist immer nur der nächste Schritt: erst kopieren, nach dem Einfügen die Vorschau (PROJ-135) */}
+              <Button
+                type="button"
+                onClick={copyPrompt}
+                disabled={!current || promptLoading}
+                variant={answered ? 'outline' : 'default'}
+                className={answered ? 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text' : 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover'}
+              >
                 {promptLoading && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
                 Auftrag kopieren
               </Button>
@@ -317,14 +325,14 @@ export function IntakeMaterialFlow({
             </li>
             <li className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ws-text">
-                <span className="flex size-6 items-center justify-center rounded-full bg-ws-green/15 text-xs text-ws-green">2</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-ws-raised text-xs text-ws-text">2</span>
                 In deiner KI einfügen
               </h3>
               <p className="max-w-prose text-sm text-ws-muted">Zum Beispiel ChatGPT, Claude.ai oder die KI deiner Schule, kostenlos mit deinem eigenen Zugang.</p>
             </li>
             <li className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ws-text">
-                <span className="flex size-6 items-center justify-center rounded-full bg-ws-green/15 text-xs text-ws-green">3</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-ws-raised text-xs text-ws-text">3</span>
                 Antwort hier einfügen
               </h3>
               <Label htmlFor="intake-answer">Antwort der KI{parts.length > 1 ? ` (Teil ${partIndex + 1})` : ''}</Label>

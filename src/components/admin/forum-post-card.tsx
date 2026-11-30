@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { MessageSquare, ThumbsUp } from 'lucide-react'
-import { ForumCategoryPill, ForumHiddenPill, ForumMeta, ForumScopePills, ForumSolvedPill } from '@/components/admin/forum-ui'
+import { ForumCategoryPill, ForumHiddenPill, ForumMeta, ForumScopeText, ForumSolvedPill } from '@/components/admin/forum-ui'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import type { ForumListItem } from '@/lib/forum'
 import { cn } from '@/lib/utils'
 
 /** Eine Zeile der Beitragsliste (PROJ-63): ganze Karte ist der Link, Ungelesenes trägt einen Punkt. */
-export function ForumPostCard({ item }: { item: ForumListItem }) {
+export function ForumPostCard({ item, subjectCode }: { item: ForumListItem; subjectCode?: string | null }) {
   return (
     <li>
       <Link
@@ -20,14 +20,15 @@ export function ForumPostCard({ item }: { item: ForumListItem }) {
       >
         <div className="flex flex-wrap items-center gap-2">
           <ForumCategoryPill category={item.category} />
-          {item.category === 'frage' && item.is_solved && <ForumSolvedPill />}
+          {/* Höchstens zwei Pillen: „ausgeblendet“ geht vor „gelöst“ */}
+          {item.category === 'frage' && item.is_solved && !item.is_hidden && <ForumSolvedPill />}
           {item.is_hidden && <ForumHiddenPill label="von der Moderation ausgeblendet" />}
-          <ForumScopePills department={item.department_name} subject={item.subject_name} />
+          <ForumScopeText department={item.department_name} subject={item.subject_name} subjectCode={subjectCode} />
         </div>
 
         <h2 className="mt-2 flex items-center gap-2 text-base font-semibold text-ws-text sm:text-lg">
           {item.has_unread && (
-            <span className="size-2.5 shrink-0 rounded-full bg-ws-green" role="img" aria-label="Neu oder ungelesen" />
+            <span className="size-2.5 shrink-0 rounded-full bg-ws-text" role="img" aria-label="Neu oder ungelesen" />
           )}
           <span className="min-w-0 truncate" title={item.title}>{item.title}</span>
         </h2>

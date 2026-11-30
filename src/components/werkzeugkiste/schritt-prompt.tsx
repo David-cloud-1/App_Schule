@@ -19,7 +19,8 @@ export function KiOeffnenLink({ className }: { className?: string }) {
     <div className={cn('w-full space-y-3 rounded-2xl border border-ws-blue/30 bg-ws-blue/10 p-4 text-center sm:p-5', className)}>
       <Button
         asChild
-        className="min-h-14 w-full rounded-2xl bg-ws-blue px-6 text-base font-bold text-ws-on-accent hover:bg-ws-blue-hover focus-visible:ring-ws-green"
+        variant="outline"
+        className="min-h-14 w-full rounded-2xl border-2 border-ws-blue bg-ws-surface px-6 text-base font-bold text-ws-blue hover:bg-ws-raised hover:text-ws-blue focus-visible:ring-ws-green"
       >
         <a href={AIS_CHAT_URL} target="_blank" rel="noopener noreferrer">
           <ExternalLink className="mr-2 size-5" aria-hidden />
@@ -99,7 +100,8 @@ export function KopierKnopf({
         className={cn(
           'rounded-2xl font-bold text-ws-on-accent focus-visible:ring-ws-green',
           gross ? 'min-h-14 px-8 text-base' : 'min-h-11 px-5',
-          kopiert ? 'bg-ws-green-hover hover:bg-ws-green-hover' : 'bg-ws-green hover:bg-ws-green-hover',
+          // Nach dem Kopieren ist der nächste Schritt die grüne Aktion (PROJ-135)
+          kopiert ? 'border border-ws-line bg-ws-surface text-ws-text hover:bg-ws-raised' : 'bg-ws-green hover:bg-ws-green-hover',
           className,
         )}
       >

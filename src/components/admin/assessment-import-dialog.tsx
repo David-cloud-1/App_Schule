@@ -358,7 +358,8 @@ export function AssessmentImportDialog({ open, onOpenChange, departmentId, onImp
             <Button
               type="button"
               onClick={() => copy(prompt)}
-              className="min-h-11 w-full rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover"
+              variant={copied ? 'outline' : 'default'}
+              className={copied ? 'min-h-11 w-full rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text' : 'min-h-11 w-full rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover'}
             >
               {copied ? <Check size={16} className="mr-2" /> : <ClipboardCopy size={16} className="mr-2" />}
               {copied ? 'Kopiert' : 'Auftrag kopieren'}
@@ -500,7 +501,12 @@ export function AssessmentImportDialog({ open, onOpenChange, departmentId, onImp
           {step === 'prompt' && (
             <>
               <Button type="button" variant="ghost" onClick={() => setStep('material')}><ArrowLeft size={16} className="mr-1" />Zurück</Button>
-              <Button type="button" onClick={() => setStep('answer')} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+              <Button
+                type="button"
+                onClick={() => setStep('answer')}
+                variant={copied ? 'default' : 'outline'}
+                className={copied ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover' : 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'}
+              >
                 Weiter: Antwort einfügen
               </Button>
             </>

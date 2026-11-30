@@ -6,7 +6,7 @@ import { AdminRowActions } from '@/components/admin/admin-row-actions'
 import { DepartmentTag, LastChangedLine } from '@/components/admin/content-meta'
 import { QuestionAnswers } from '@/components/admin/question-answers'
 import type { AdminQuestion } from '@/components/admin/question-form-modal'
-import { DifficultyBadge } from '@/components/difficulty-badge'
+import { DIFFICULTY_LABEL } from '@/components/difficulty-label'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
@@ -65,6 +65,7 @@ export function QuestionListItem({
   onReleaseForPractice: () => void
 }) {
   const panelId = useId()
+  const departments = uniqueDepartments(q)
   const codes = Array.from(new Set(q.question_subjects.flatMap((qs) => (qs.subjects ? [qs.subjects.code] : []))))
   const short = q.question_text.slice(0, 40)
   return (
@@ -99,22 +100,27 @@ export function QuestionListItem({
               </span>
               <span aria-hidden>·</span>
               <span>{q.class_level != null ? `Stufe ${q.class_level}` : 'Alle Stufen'}</span>
-              <DifficultyBadge difficulty={q.difficulty} />
-              {!q.is_active && <span className={cn(pill, 'border-ws-line text-ws-muted')}>ausgeblendet</span>}
-              {q.assessment_only && (
+              <span aria-hidden>·</span>
+              <span>{DIFFICULTY_LABEL[q.difficulty]}</span>
+              {!q.is_active && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="font-medium text-ws-text">ausgeblendet</span>
+                </>
+              )}
+              {/* Höchstens zwei Pillen (PROJ-135): eine zur Verwendung, eine für den Bereich */}
+              {q.assessment_only && !q.is_private && (
                 <span className={cn(pill, 'border-ws-orange/30 bg-ws-orange/15 text-ws-orange')}>Nur für Nachweise</span>
               )}
               {q.is_private && (
                 <span
-                  className={cn(pill, 'border-ws-gold/30 bg-ws-gold/15 text-ws-gold')}
+                  className={cn(pill, 'border-ws-line bg-ws-raised text-ws-text')}
                   title="Private Nachweis-Frage einer Lehrkraft — kann nie für den Übungsbetrieb freigegeben werden"
                 >
                   Privat
                 </span>
               )}
-              {uniqueDepartments(q).map((d) => (
-                <DepartmentTag key={d.code} name={d.name} code={d.code} />
-              ))}
+              <DepartmentTag name={departments.map((d) => d.name).join(', ')} code={departments.map((d) => d.code).join(', ')} />
             </div>
             {!q.is_active && q.hidden_info && <p className="mt-1 text-xs text-ws-muted">{q.hidden_info}</p>}
             <div className="mt-1">

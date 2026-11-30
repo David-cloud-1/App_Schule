@@ -68,7 +68,7 @@ export const ABSENCE_TINT: Record<AbsenceColor, string> = {
 }
 
 const STATUS_STYLE: Record<SubstituteStatus, string> = {
-  open: 'border-ws-red/30 bg-ws-red/15 text-ws-red',
+  open: 'border-ws-orange/30 bg-ws-orange/15 text-ws-orange',
   entered: 'border-ws-green/30 bg-ws-green/15 text-ws-green',
   not_needed: 'border-ws-line bg-ws-raised text-ws-muted',
 }
@@ -96,12 +96,12 @@ export function SubstituteBadge({ status, className }: { status: SubstituteStatu
   )
 }
 
-/** Gelöscht, obwohl die Vertretung schon eingetragen war: gelb, Icon plus Text */
+/** Gelöscht, obwohl die Vertretung schon eingetragen war: orange gestrichelt, Icon plus Text */
 export function CancelledBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-ws-gold/30 bg-ws-gold/15 px-2.5 py-0.5 text-xs font-medium text-ws-gold',
+        'inline-flex items-center gap-1 rounded-full border border-dashed border-ws-orange/60 bg-ws-orange/15 px-2.5 py-0.5 text-xs font-medium text-ws-orange',
         className,
       )}
     >
@@ -144,9 +144,9 @@ export function AbsenceCard({
         'flex min-h-11 w-full flex-col gap-2 rounded-2xl border p-4 text-left transition-colors duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
         absence.cancelledAt
-          ? 'border-ws-gold/60 bg-ws-gold/10 hover:bg-ws-gold/15'
+          ? 'border-dashed border-ws-orange/60 bg-ws-orange/10 hover:bg-ws-orange/15'
           : absence.substituteStatus === 'open'
-            ? 'border-ws-red/50 bg-ws-red/10 hover:bg-ws-red/15'
+            ? 'border-ws-orange/50 bg-ws-orange/10 hover:bg-ws-orange/15'
             : absence.substituteStatus === 'entered'
               ? 'border-ws-green/40 bg-ws-green/10 hover:bg-ws-green/15'
               : 'border-ws-line bg-ws-surface hover:bg-ws-raised',

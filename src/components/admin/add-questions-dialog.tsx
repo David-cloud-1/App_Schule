@@ -124,7 +124,7 @@ export function AddQuestionsDialog({
                     onClick={() => setView(way)}
                     className="flex min-h-24 items-start gap-4 rounded-2xl border border-ws-line bg-ws-bg p-4 text-left transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
                   >
-                    <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-ws-green/15 text-ws-green">
+                    <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-ws-raised text-ws-text">
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="min-w-0">

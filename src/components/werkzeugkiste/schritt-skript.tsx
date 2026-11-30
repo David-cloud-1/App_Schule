@@ -67,7 +67,7 @@ export function DateiAblage({
           deaktiviert && 'pointer-events-none opacity-60',
         )}
       >
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-ws-green/15 text-ws-green">
+        <span className="flex size-14 items-center justify-center rounded-2xl bg-ws-raised text-ws-text">
           <Upload className="size-7" aria-hidden />
         </span>
         <span className="text-base font-semibold text-ws-text">Datei hierher ziehen oder auswählen</span>

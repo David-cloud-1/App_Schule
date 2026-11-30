@@ -249,7 +249,7 @@ export function KontoUeberMich({ head }: { head: KontoHead }) {
             ) : (
               <div className="flex items-center gap-2">
                 {head.kuerzel ? (
-                  <span className="rounded-full border border-ws-green/30 bg-ws-green/15 px-3 py-1 text-sm font-bold text-ws-green">{head.kuerzel}</span>
+                  <span className="rounded-full border border-ws-line bg-ws-raised px-3 py-1 text-sm font-bold text-ws-text">{head.kuerzel}</span>
                 ) : (
                   <span className="text-sm text-ws-muted">Noch keins gesetzt</span>
                 )}

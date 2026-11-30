@@ -7,18 +7,12 @@ import { FORUM_CATEGORY_LABEL, type ForumCategory } from '@/lib/forum'
 import { formatFullDateTime, formatRelativeTime } from '@/lib/forum-time'
 import { cn } from '@/lib/utils'
 import { GEWAEHLT } from '@/components/admin/auswahl-optik'
-
-/** Tönung höchstens /20 (Kontrast-Test der Lehrkräfte-Farben, docs/DESIGN.md) */
-const CATEGORY_CLASS: Record<ForumCategory, string> = {
-  tipp: 'border-ws-green/30 bg-ws-green/15 text-ws-green',
-  frage: 'border-ws-blue/30 bg-ws-blue/15 text-ws-blue',
-  idee: 'border-ws-gold/30 bg-ws-gold/15 text-ws-gold',
-}
+import { FachKuerzel } from '@/components/admin/content-meta'
 
 const pill = 'rounded-full border px-2.5 py-0.5 text-xs font-semibold'
 
 export function ForumCategoryPill({ category }: { category: ForumCategory }) {
-  return <Badge variant="outline" className={cn(pill, CATEGORY_CLASS[category])}>{FORUM_CATEGORY_LABEL[category]}</Badge>
+  return <Badge variant="outline" className={cn(pill, 'border-ws-line bg-ws-raised text-ws-text')}>{FORUM_CATEGORY_LABEL[category]}</Badge>
 }
 
 export function ForumSolvedPill() {
@@ -39,13 +33,23 @@ export function ForumHiddenPill({ label = 'ausgeblendet' }: { label?: string }) 
   )
 }
 
-export function ForumScopePills({ department, subject }: { department: string | null; subject: string | null }) {
+/** Bereich und Fach als ruhiger Text (PROJ-135); Fach als Kürzel, wenn bekannt */
+export function ForumScopeText({
+  department,
+  subject,
+  subjectCode,
+}: {
+  department: string | null
+  subject: string | null
+  subjectCode?: string | null
+}) {
   if (!department && !subject) return null
   return (
-    <>
-      {department && <Badge variant="outline" className={cn(pill, 'border-ws-line bg-ws-raised text-ws-muted')}>{department}</Badge>}
-      {subject && <Badge variant="outline" className={cn(pill, 'border-ws-line bg-ws-raised text-ws-muted')}>{subject}</Badge>}
-    </>
+    <span className="min-w-0 text-sm text-ws-muted">
+      {department}
+      {department && subject && ' · '}
+      {subject && (subjectCode ? <FachKuerzel code={subjectCode} name={subject} /> : subject)}
+    </span>
   )
 }
 

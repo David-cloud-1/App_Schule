@@ -154,12 +154,12 @@ export interface FreigabeEingabe {
 // ── Anzeige ────────────────────────────────────────────────────────────────
 
 /** Pill in der Spalte „Fürs Kollegium (Regal)“ von Meine Materialien: an / aus (PROJ-130) */
-export function regalPill(r: MaterialRegal | null | undefined): { text: string; ton: 'still' | 'gruen' | 'blau' | 'rot' } {
+export function regalPill(r: MaterialRegal | null | undefined): { text: string; ton: 'still' | 'an' | 'warnung' } {
   if (!r) return { text: 'aus', ton: 'still' }
-  if (r.entnommen) return { text: 'vom Admin aus dem Regal genommen', ton: 'rot' }
-  if (r.stufe === 'alle') return { text: 'an · alle', ton: 'gruen' }
-  if (r.stufe === 'fachbereich') return { text: 'an · Bereich', ton: 'blau' }
-  return { text: r.personen === 1 ? 'an · 1 Person' : `an · ${r.personen} Personen`, ton: 'blau' }
+  if (r.entnommen) return { text: 'vom Admin aus dem Regal genommen', ton: 'warnung' }
+  if (r.stufe === 'alle') return { text: 'an · alle', ton: 'an' }
+  if (r.stufe === 'fachbereich') return { text: 'an · Bereich', ton: 'an' }
+  return { text: r.personen === 1 ? 'an · 1 Person' : `an · ${r.personen} Personen`, ton: 'an' }
 }
 
 /** Toast nach dem Speichern */

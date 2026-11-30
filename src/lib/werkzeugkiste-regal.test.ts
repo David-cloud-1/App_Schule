@@ -34,7 +34,7 @@ describe('Regal – Hilfsfunktionen (PROJ-53)', () => {
     it('zeigt eine Entnahme durch den Admin vor allem anderen', () => {
       const p = regalPill({ stufe: 'alle', personen: 0, bereiche: 0, entnommen: true })
       expect(p.text).toBe('vom Admin aus dem Regal genommen')
-      expect(p.ton).toBe('rot')
+      expect(p.ton).toBe('warnung')
     })
   })
 

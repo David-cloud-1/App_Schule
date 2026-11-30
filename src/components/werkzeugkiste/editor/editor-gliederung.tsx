@@ -689,7 +689,7 @@ function ThemaKarte({
           <span className="truncate font-semibold" title={name}>
             {name}
           </span>
-          <span className="shrink-0 text-xs text-ws-faint">
+          <span className="shrink-0 text-xs text-ws-muted">
             {bloecke.length} {bloecke.length === 1 ? 'Element' : 'Elemente'}
           </span>
         </button>

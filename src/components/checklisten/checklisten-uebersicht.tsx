@@ -55,7 +55,7 @@ export function ChecklistenUebersicht() {
                 >
                   <span className="text-lg font-semibold text-ws-text">{liste.titel}</span>
                   <span className="text-sm text-ws-muted">{liste.beschreibung}</span>
-                  <dl className="mt-auto space-y-1 text-xs text-ws-faint">
+                  <dl className="mt-auto space-y-1 text-xs text-ws-muted">
                     <div className="flex gap-1">
                       <dt className="font-medium">Für wen:</dt>
                       <dd>{liste.fuerWen.join(', ')}</dd>

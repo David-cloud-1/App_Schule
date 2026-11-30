@@ -508,18 +508,13 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
               'text-xs border-0',
               detail.status === 'draft' && 'bg-ws-line/40 text-ws-muted',
               detail.status === 'open' && !isJoinEnded(detail.status, detail.closesAt) && 'bg-ws-green/20 text-ws-green',
-              isJoinEnded(detail.status, detail.closesAt) && 'bg-ws-orange/20 text-ws-orange',
+              detail.status === 'closed' && 'bg-ws-line/40 text-ws-muted',
+              detail.status === 'open' && isJoinEnded(detail.status, detail.closesAt) && 'bg-ws-orange/20 text-ws-orange',
             )}>
               {detail.status === 'open' && isJoinEnded(detail.status, detail.closesAt)
                 ? 'Beitritt beendet'
                 : STATUS_LABELS[detail.status]}
             </Badge>
-            {detail.departmentName && (
-              <Badge className="text-xs border-0 bg-ws-blue/15 text-ws-blue">
-                <Building2 size={11} className="mr-1" />
-                {detail.departmentName}
-              </Badge>
-            )}
             {detail.resultsReleasedAt && (
               <Badge className="bg-ws-green/20 text-ws-green border-0">
                 Ergebnisse freigegeben · {new Date(detail.resultsReleasedAt).toLocaleString('de-DE')}
@@ -527,6 +522,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
             )}
           </div>
           <p className="mt-2 text-sm text-ws-muted">
+            {detail.departmentName && <>{detail.departmentName} · </>}
             Erstellt von <span className="font-medium text-ws-text">{detail.createdByName ?? 'Unbekannt'}</span> am{' '}
             {new Date(detail.createdAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })}
             {detail.copiedFromTitle != null && <> · Kopie von „{detail.copiedFromTitle}“</>}
@@ -738,7 +734,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
                       <TableCell className="text-ws-text">{p.percent}%</TableCell>
                       <TableCell className="text-ws-text font-bold">{p.grade ?? '—'}</TableCell>
                       <TableCell className="text-ws-muted">{p.durationMinutes != null ? `${p.durationMinutes} Min.` : '—'}</TableCell>
-                      <TableCell className="text-ws-muted text-xs">
+                      <TableCell className="text-ws-text text-sm">
                         {p.submittedAt ? new Date(p.submittedAt).toLocaleString('de-DE') : 'Schreibt noch'}
                       </TableCell>
                       {showFocus && (
@@ -886,7 +882,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => runAction('release_results')}
-              className="bg-ws-blue hover:bg-ws-blue-hover text-ws-on-accent"
+              className="bg-ws-green hover:bg-ws-green-hover text-ws-on-accent"
             >
               Jetzt freigeben
             </AlertDialogAction>

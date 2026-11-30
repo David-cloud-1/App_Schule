@@ -118,7 +118,7 @@ export function MoveDepartmentDialog({
           <Button
             onClick={handleConfirm}
             disabled={submitting || !target}
-            className="bg-ws-blue hover:bg-ws-blue-hover text-ws-on-accent rounded-xl"
+            className="bg-ws-green hover:bg-ws-green-hover text-ws-on-accent rounded-xl"
           >
             {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             Verschieben

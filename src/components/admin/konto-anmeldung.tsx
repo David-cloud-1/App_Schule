@@ -13,7 +13,9 @@ import { emailChangeSchema, passwordChangeSchema, PASSWORD_MIN } from '@/lib/kon
 import type { KontoHead } from '@/lib/konto-data'
 
 const inputClass = 'min-h-11 rounded-xl border-ws-line bg-ws-bg text-ws-text focus-visible:ring-ws-green'
-const primaryButton = 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover'
+/** Zwei gleichrangige Formulare auf einer Seite ohne Hauptaktion: beide Umriss (PROJ-135) */
+const formButton =
+  'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
@@ -137,7 +139,7 @@ function EmailForm({ email, hasPassword }: { email: string; hasPassword: boolean
           {field('konto-email-neu', 'Neue E-Mail-Adresse', { type: 'email', inputMode: 'email', autoComplete: 'email', placeholder: 'neue@adresse.de', value, onChange: (e) => setValue(e.target.value) }, errors.email)}
           {field('konto-email-wiederholen', 'Neue Adresse wiederholen', { type: 'email', inputMode: 'email', autoComplete: 'off', value: confirm, onChange: (e) => setConfirm(e.target.value), onPaste: (e) => e.preventDefault() }, errors.confirmEmail)}
           {field('konto-email-passwort', 'Aktuelles Passwort', { type: 'password', autoComplete: 'current-password', value: password, onChange: (e) => setPassword(e.target.value) }, errors.currentPassword)}
-          <Button type="submit" disabled={saving} className={primaryButton}>
+          <Button type="submit" variant="outline" disabled={saving} className={formButton}>
             {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
             Adresse ändern
           </Button>
@@ -232,7 +234,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       {hasPassword && field('konto-pw-alt', 'Aktuelles Passwort', current, setCurrent, errors.currentPassword, 'current-password')}
       {field('konto-pw-neu', 'Neues Passwort', next, setNext, errors.newPassword, 'new-password', `Mindestens ${PASSWORD_MIN} Zeichen.`)}
       {field('konto-pw-wiederholen', 'Neues Passwort wiederholen', confirm, setConfirm, errors.confirmPassword, 'new-password')}
-      <Button type="submit" disabled={saving} className={primaryButton}>
+      <Button type="submit" variant="outline" disabled={saving} className={formButton}>
         {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
         {title}
       </Button>

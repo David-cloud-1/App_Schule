@@ -674,7 +674,7 @@ export default function AdminUsersPage() {
                             </span>
                           )}
                           {u.role !== 'student' && (
-                            <Badge variant="outline" className="border-ws-green/50 text-ws-green bg-ws-green/10">
+                            <Badge variant="outline" className="border-ws-line bg-ws-raised text-ws-text">
                               <ShieldCheck className="w-3 h-3 mr-1" />
                               {ROLE_LABEL[u.role]}
                             </Badge>
@@ -694,21 +694,19 @@ export default function AdminUsersPage() {
                       )}
                       <TableCell className="text-ws-text">{u.total_xp}</TableCell>
                       <TableCell className="text-ws-text">{u.current_streak}</TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-ws-muted">
+                      <TableCell className="whitespace-nowrap text-sm text-ws-text">
                         {formatDate(u.last_session_date)}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-ws-muted">
+                      <TableCell className="whitespace-nowrap text-sm text-ws-text">
                         {formatDate(u.last_sign_in_at ?? null)}
                       </TableCell>
                       <TableCell>
                         {u.banned ? (
-                          <Badge className="bg-ws-red/15 text-ws-red border-ws-red/30 hover:bg-ws-red/15">
+                          <Badge className="bg-ws-orange/15 text-ws-orange border-ws-orange/30 hover:bg-ws-orange/15">
                             Gesperrt
                           </Badge>
                         ) : (
-                          <Badge className="bg-ws-green/20 text-ws-green border-ws-green/30 hover:bg-ws-green/20">
-                            Aktiv
-                          </Badge>
+                          <span className="text-sm text-ws-text">Aktiv</span>
                         )}
                       </TableCell>
                       <TableCell className="w-px text-right">
@@ -805,7 +803,7 @@ export default function AdminUsersPage() {
                 handleRoleConfirm()
               }}
               disabled={submitting}
-              className="bg-ws-blue hover:bg-ws-blue-hover text-ws-on-accent"
+              className="bg-ws-green hover:bg-ws-green-hover text-ws-on-accent"
             >
               {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Ändern

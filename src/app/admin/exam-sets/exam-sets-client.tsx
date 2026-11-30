@@ -579,9 +579,9 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <span className="text-xs text-ws-muted">{partLabel(set.part, partsFor(set.department_id))}</span>
-                      <span className="text-xs text-ws-faint">· {set.question_ids.length} Fragen</span>
+                      <span className="text-xs text-ws-muted">· {set.question_ids.length} Fragen</span>
                       {set.duration_minutes != null && (
-                        <span className="text-xs text-ws-blue">· {set.duration_minutes} Min.</span>
+                        <span className="text-xs text-ws-muted">· {set.duration_minutes} Min.</span>
                       )}
                       <LastChangedLine by={set.last_changed_by} at={set.last_changed_at} />
                     </div>
@@ -594,7 +594,7 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                     <Button
                       size="sm"
                       variant="outline"
-                      className="rounded-lg text-xs px-3 border-ws-blue/50 text-ws-blue hover:bg-ws-blue/10"
+                      className="rounded-lg text-xs px-3 border-ws-line text-ws-text hover:bg-ws-raised"
                     >
                       <GraduationCap size={14} className="mr-1" />
                       Als Leistungsnachweis verwenden
@@ -605,12 +605,7 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                     variant="outline"
                     onClick={() => handleToggleActive(set)}
                     disabled={togglingId === set.id}
-                    className={cn(
-                      'rounded-lg text-xs px-3',
-                      set.is_active
-                        ? 'border-ws-orange/50 text-ws-orange hover:bg-ws-orange/10'
-                        : 'border-ws-green/50 text-ws-green hover:bg-ws-green/10',
-                    )}
+                    className="rounded-lg text-xs px-3 border-ws-line text-ws-text hover:bg-ws-raised"
                   >
                     {set.is_active ? <ShieldOff size={14} className="mr-1" /> : <Shield size={14} className="mr-1" />}
                     {set.is_active ? 'Zurückziehen' : 'Für Azubis freigeben'}
@@ -1017,7 +1012,7 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                 <Button
                   onClick={handleExtract}
                   disabled={!importFile || !importPart || !importName.trim()}
-                  className="rounded-xl bg-ws-blue hover:bg-ws-blue-hover text-ws-on-accent font-semibold"
+                  className="rounded-xl bg-ws-green hover:bg-ws-green-hover text-ws-on-accent font-semibold"
                 >
                   Fragen extrahieren
                 </Button>

@@ -338,7 +338,7 @@ function KatalogZeileKnopf({
     >
       <KatalogSkizze typ={z.eintraege[0].typ} alt="" className="h-6 w-10 shrink-0" />
       <span className="min-w-0 flex-1 truncate">{z.name}</span>
-      {z.arten && z.arten.length > 1 && <span className="shrink-0 text-xs font-medium text-ws-faint">{z.arten.length} Arten</span>}
+      {z.arten && z.arten.length > 1 && <span className="shrink-0 text-xs font-medium text-ws-muted">{z.arten.length} Arten</span>}
       {alleAusgewertet && (
         <span className="shrink-0 text-ws-green" title="Wird ausgewertet">
           <Check className="size-4" aria-hidden />

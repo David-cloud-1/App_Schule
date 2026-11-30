@@ -282,8 +282,8 @@ export function AssessmentCopyReview({
                 ) : (
                   <p className="text-sm font-medium text-ws-red">Frage nicht mehr verfügbar</p>
                 )}
-                <div className="flex flex-wrap gap-1.5">
-                  {row.topic && <Badge className="border-0 bg-ws-raised text-xs text-ws-text">{row.topic}</Badge>}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {row.topic && <span className="text-xs text-ws-muted">{row.topic}</span>}
                   {row.light !== 'none' && (
                     <Badge className={cn('border text-xs', LIGHT_STYLE[row.light])}>
                       {LIGHT_LABEL[row.light]}
@@ -292,9 +292,9 @@ export function AssessmentCopyReview({
                     </Badge>
                   )}
                   {row.changed && (
-                    <Badge className="border border-ws-blue/30 bg-ws-blue/15 text-xs text-ws-blue">
+                    <span className="text-xs text-ws-blue">
                       Frage geändert seit dem letzten Nachweis
-                    </Badge>
+                    </span>
                   )}
                   {row.blocked && (
                     <Badge className="border border-ws-orange/30 bg-ws-orange/15 text-xs text-ws-orange">
@@ -356,18 +356,19 @@ export function AssessmentCopyReview({
                 <li key={alt.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-ws-line p-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-sm text-ws-text" title={alt.text}>{shorten(alt.text, 200)}</p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Badge className="border-0 bg-ws-raised text-xs text-ws-text">{LEVEL_LABEL[alt.level]}</Badge>
-                      <Badge className="border-0 bg-ws-raised text-xs text-ws-muted">
+                      <span className="text-xs text-ws-muted">
                         {alt.rated && alt.correctRate !== null ? `${alt.correctRate} % richtig` : 'noch keine Auswertung'}
-                      </Badge>
+                      </span>
                       {alt.isPrivate && <Badge className="border-0 bg-ws-blue/15 text-xs text-ws-blue">Meine Frage</Badge>}
                     </div>
                   </div>
                   <Button
+                    variant="outline"
                     onClick={() => chooseReplacement(alt)}
                     disabled={working}
-                    className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover"
+                    className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
                   >
                     {working && <Loader2 className="mr-2 size-4 animate-spin" />}
                     Diese nehmen

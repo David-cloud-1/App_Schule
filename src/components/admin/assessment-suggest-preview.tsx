@@ -18,16 +18,9 @@ import { Badge } from '@/components/ui/badge'
 import type { Candidate, Level } from '@/lib/assessment-suggest'
 
 export const LEVEL_LABEL: Record<Level, string> = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' }
-/** Getönte Pills: höchstens /20, bei Rot höchstens /15 (siehe docs/DESIGN.md) */
-const LEVEL_CHIP: Record<Level, string> = {
-  leicht: 'bg-ws-green/15 text-ws-green border-ws-green/30',
-  mittel: 'bg-ws-blue/15 text-ws-blue border-ws-blue/30',
-  schwer: 'bg-ws-red/15 text-ws-red border-ws-red/30',
-}
-
 export function LevelChip({ q }: { q: Pick<Candidate, 'level' | 'rated'> }) {
   return (
-    <Badge variant="outline" className={`rounded-full px-2.5 py-0.5 text-xs ${LEVEL_CHIP[q.level]}`}>
+    <Badge variant="outline" className="rounded-full border-ws-line bg-ws-raised px-2.5 py-0.5 text-xs text-ws-text">
       {LEVEL_LABEL[q.level]}
       {!q.rated && <span className="sr-only"> (zu wenige Antworten)</span>}
     </Badge>

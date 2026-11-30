@@ -138,7 +138,7 @@ export function TrashList({ type, onChanged }: { type: TrashType; onChanged?: ()
                 <DepartmentTag name={item.department_name} code={item.department_code} />
               </div>
               <div className="text-xs text-ws-muted">
-                Gelöscht{item.deleted_by ? ` von ${item.deleted_by}` : ''} am {formatDate(item.deleted_at)}
+                Gelöscht{item.deleted_by ? ` von ${item.deleted_by}` : ''} am <span className="text-ws-text">{formatDate(item.deleted_at)}</span>
               </div>
             </div>
             <div className="flex items-center gap-2">

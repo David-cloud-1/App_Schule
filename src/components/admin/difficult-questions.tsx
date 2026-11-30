@@ -270,7 +270,7 @@ export function DifficultQuestions({
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" className="min-h-11" onClick={() => setMarked(new Set())}>Auswahl aufheben</Button>
-            <Button onClick={onNewAssessment} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+            <Button variant="outline" onClick={onNewAssessment} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
               <FilePlus2 className="size-4" aria-hidden />
               In neuen Nachweis
             </Button>
@@ -402,9 +402,7 @@ function DifficultItem({
           </Badge>
         )}
         {changedAfterAnswers(r) && r.last_changed_at && (
-          <Badge variant="outline" className="rounded-full border-ws-line text-ws-muted">
-            Seit {formatDate(r.last_changed_at)} geändert
-          </Badge>
+          <span>Seit {formatDate(r.last_changed_at)} geändert</span>
         )}
       </div>
       <div className="flex flex-wrap gap-2">

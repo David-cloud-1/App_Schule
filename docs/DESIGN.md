@@ -155,6 +155,9 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 | **Gold** | Auszeichnungen | – |
 
 - **Eine Quelle:** `src/components/admin/auswahl-optik.ts` (gewählt, aktiv, Reiter, Menüpunkt, Zähler). Neue Auswahl-Stellen benutzen diese Klassen. Der Zustand muss auch ohne Farbe erkennbar sein (Fläche, Rand, Schriftstärke, Strich).
+- **Eine grüne Aktion:** Grün gefüllt ist immer nur der nächste Schritt. Hängt er vom Stand ab (erst „Auftrag kopieren“, dann „Weiter“), wechselt das Grün mit. Aktionen in Zeilen und Listen sind Umriss.
+- **Ausnahmen:** Messwerte mit Ampel (Aufgabenanalyse, Lösungsquote) dürfen Grün, Orange und Rot zeigen. Kennfarben, die Nutzer selbst wählen oder die Gruppen unterscheiden (Abwesenheitsarten, Werkzeug-Gruppen, Avatare), sind keine Zustände.
+- **Pillen:** höchstens **zwei** je Zeile, zuerst Status, dann was zu tun ist. Alles andere ist Text. Bereich über `DepartmentTag` (nur bei „Alle Bereiche“), Fach über `FachKuerzel` (Kürzel, voller Name im `title`).
 - **Fokus ist ein grüner Ring, „gewählt“ nie ein Ring.** Sonst überdeckt das eine das andere.
 - **Text:** Titel, Datum und Status einer Zeile in `ws-text`. `ws-muted` nur für Nebentext und Labels, `ws-faint` nur für Hinweise und Gruppentitel, nie auf `ws-raised`.
 

@@ -60,7 +60,7 @@ function Count({ totals }: { totals: QuestionTotals }) {
     <span
       className={cn(
         'shrink-0 rounded-full px-2 py-0.5 text-xs font-normal tabular-nums',
-        totals.total === 0 ? 'text-ws-faint' : 'bg-ws-raised text-ws-muted',
+        totals.total === 0 ? 'text-ws-muted' : 'bg-ws-raised text-ws-muted',
       )}
       title={totals.total === 0 ? 'Keine Fragen' : formatQuestionTotals(totals)}
     >
@@ -293,7 +293,7 @@ export function ContentTree(props: ContentTreeProps) {
                   >
                     {node.label}
                   </span>
-                  {stufe && <span className="shrink-0 text-xs font-normal text-ws-faint">{stufe}</span>}
+                  {stufe && <span className="shrink-0 text-xs font-normal text-ws-muted">{stufe}</span>}
                 </span>
               )}
               {node.kind === 'subject' && !subject!.is_active && (

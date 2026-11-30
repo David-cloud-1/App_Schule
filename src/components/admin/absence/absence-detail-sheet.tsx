@@ -87,9 +87,9 @@ export function AbsenceDetailSheet({
               <div
                 className={
                   absence.cancelledAt
-                    ? 'mt-4 rounded-xl border border-ws-gold/30 bg-ws-gold/10 p-4'
+                    ? 'mt-4 rounded-xl border border-dashed border-ws-orange/60 bg-ws-orange/10 p-4'
                     : absence.substituteStatus === 'open'
-                      ? 'mt-5 rounded-xl border border-ws-red/30 bg-ws-red/15 p-4'
+                      ? 'mt-5 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-4'
                       : absence.substituteStatus === 'entered'
                         ? 'mt-5 rounded-xl border border-ws-green/30 bg-ws-green/15 p-4'
                         : 'mt-5 rounded-xl border border-ws-line bg-ws-raised p-4'

@@ -371,7 +371,7 @@ export function ContentChangesPanel() {
                   <span className="font-semibold text-ws-text">{CHANGE_LABEL[e.changeType] ?? e.changeType}</span>
                   <span className="text-ws-muted">{TYPE_LABEL[e.contentType] ?? e.contentType}</span>
                   {e.departmentName && <span className="text-ws-muted">· {e.departmentName}</span>}
-                  <span className="ml-auto text-xs text-ws-faint">{formatDate(e.createdAt)}</span>
+                  <span className="ml-auto text-xs text-ws-text">{formatDate(e.createdAt)}</span>
                 </li>
               ))}
             </ul>

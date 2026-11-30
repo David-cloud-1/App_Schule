@@ -361,12 +361,15 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
       <div className="flex flex-wrap items-center gap-2 text-sm text-ws-muted">
         <span>{kopf}</span>
         {k.fachName && (
-          <Badge className="rounded-full border border-ws-blue/30 bg-ws-blue/15 px-2.5 py-0.5 text-xs font-semibold text-ws-blue hover:bg-ws-blue/15">
-            {k.fachName}
-          </Badge>
+          <>
+            <span aria-hidden>·</span>
+            <span className="max-w-full truncate" title={k.fachName}>
+              {k.fachName}
+            </span>
+          </>
         )}
         {k.mitMirGeteilt && (
-          <Badge className="rounded-full border border-ws-green/30 bg-ws-green/15 px-2.5 py-0.5 text-xs font-semibold text-ws-green hover:bg-ws-green/15">
+          <Badge className="rounded-full border border-ws-line bg-ws-raised px-2.5 py-0.5 text-xs font-semibold text-ws-text hover:bg-ws-raised">
             <Users className="mr-1 size-3" aria-hidden />
             mit dir geteilt
           </Badge>
@@ -380,7 +383,7 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         {k.notiz && <p className="line-clamp-3 break-words text-sm leading-relaxed text-ws-muted">{k.notiz}</p>}
       </div>
 
-      <p className="text-sm text-ws-faint">
+      <p className="text-sm text-ws-text">
         {k.vonMir ? 'von dir' : `von ${k.besitzerName}`} · {relativesDatum(k.geteiltAm)} · {geladenText(k.geladen)}
       </p>
 

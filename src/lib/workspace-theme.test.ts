@@ -121,7 +121,7 @@ describe('Farb-Schicht', () => {
 
 describe('Tönungen im Lehrkräfte-Bereich', () => {
   it('überschreiten hinter gleichfarbigem Text nie die erlaubte Stärke', () => {
-    const files = [...tsxFiles('src/app/admin'), ...tsxFiles('src/components/admin'), 'src/components/difficulty-badge.tsx']
+    const files = [...tsxFiles('src/app/admin'), ...tsxFiles('src/components/admin')]
     expect(files.length).toBeGreaterThan(30)
     const tooStrong: string[] = []
     for (const file of files) {

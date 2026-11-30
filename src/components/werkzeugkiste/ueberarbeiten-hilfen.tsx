@@ -229,7 +229,8 @@ function KapitelNeu({ ablaufId, onAblauf }: { ablaufId: string; onAblauf: (a: Ab
           <Button
             disabled={beschaeftigt || !wunsch.trim()}
             onClick={() => void promptErstellen()}
-            className="min-h-11 rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green"
+            variant="outline"
+            className="min-h-11 rounded-xl border-ws-line bg-transparent font-semibold text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green"
           >
             {beschaeftigt && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
             Auftrag für dieses Kapitel erstellen
@@ -241,7 +242,7 @@ function KapitelNeu({ ablaufId, onAblauf }: { ablaufId: string; onAblauf: (a: Ab
             <li>Kopiere den Auftrag und schicke ihn an die KI.</li>
             <li>Füge die Antwort der KI unten ein. Sie darf nur dieses eine Kapitel enthalten.</li>
           </ol>
-          <KopierKnopf text={prompt} label="Auftrag kopieren" className="w-full sm:w-auto" />
+          <KopierKnopf text={prompt} label="Auftrag kopieren" className="w-full bg-ws-surface text-ws-text ring-1 ring-ws-line hover:bg-ws-raised sm:w-auto" />
           <div className="space-y-1.5">
             <Label htmlFor="wk-kapitel-antwort">Antwort der KI zum Kapitel</Label>
             <Textarea
@@ -259,7 +260,8 @@ function KapitelNeu({ ablaufId, onAblauf }: { ablaufId: string; onAblauf: (a: Ab
             <Button
               disabled={beschaeftigt || !kiAntwort.trim()}
               onClick={() => void einsetzen()}
-              className="min-h-11 rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green"
+              variant="outline"
+            className="min-h-11 rounded-xl border-ws-line bg-transparent font-semibold text-ws-text hover:bg-ws-raised hover:text-ws-text focus-visible:ring-ws-green"
             >
               {beschaeftigt && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
               Kapitel einsetzen

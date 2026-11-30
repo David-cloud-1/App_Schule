@@ -324,7 +324,7 @@ export default function AdminAuditLogPage() {
               ) : (
                 entries.map((e) => (
                   <TableRow key={e.id} className="border-ws-line hover:bg-ws-bg/40">
-                    <TableCell className="text-xs text-ws-muted">
+                    <TableCell className="text-sm text-ws-text">
                       {formatDateTime(e.created_at)}
                     </TableCell>
                     <TableCell className="text-ws-text text-sm">

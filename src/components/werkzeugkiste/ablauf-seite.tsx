@@ -426,8 +426,14 @@ export function AblaufSeite({ id }: { id: string }) {
       <span />
     )
 
-  const weiter = (label: string, onClick: () => void, gesperrt = false) => (
-    <Button onClick={onClick} disabled={beschaeftigt || gesperrt} className={HAUPTAKTION}>
+  // `neben`: solange im Inhalt ein anderer Schritt dran ist (z. B. erst kopieren), ist „Weiter“ nur Umriss (PROJ-135)
+  const weiter = (label: string, onClick: () => void, gesperrt = false, neben = false) => (
+    <Button
+      onClick={onClick}
+      disabled={beschaeftigt || gesperrt}
+      variant={neben ? 'outline' : 'default'}
+      className={neben ? `${NEBENAKTION} min-h-12 px-6 text-base font-semibold` : HAUPTAKTION}
+    >
       {beschaeftigt && <Loader2 className="mr-2 size-5 animate-spin" aria-hidden />}
       {label}
     </Button>
@@ -563,7 +569,7 @@ export function AblaufSeite({ id }: { id: string }) {
           {weiter('Ich habe die Antwort', () => {
             if (ablauf.schritt < 4) void speichereAblauf(id, { schritt: 4 }).then(({ ablauf: a }) => setAblauf(a)).catch(() => {})
             gehe(4)
-          })}
+          }, false, !auftragKopiert)}
         </>
       )
       break

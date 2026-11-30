@@ -82,19 +82,17 @@ const outlineButton =
 export function OverviewHeaderBadges({ overview }: { overview: UserOverview }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="outline" className="border-ws-green/30 bg-ws-green/15 text-ws-green">
+      <Badge variant="outline" className="border-ws-line bg-ws-raised text-ws-text">
         <ShieldCheck className="mr-1 size-3" aria-hidden />
         {ROLE_LABEL[overview.role]}
       </Badge>
       {overview.departmentName && (
-        <Badge variant="outline" className="border-ws-line text-ws-muted">
-          {overview.departmentName}
-        </Badge>
+        <span className="text-sm text-ws-muted">{overview.departmentName}</span>
       )}
       {overview.banned ? (
-        <Badge className="border-ws-red/30 bg-ws-red/15 text-ws-red hover:bg-ws-red/15">Gesperrt</Badge>
+        <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange hover:bg-ws-orange/15">Gesperrt</Badge>
       ) : (
-        <Badge className="border-ws-green/30 bg-ws-green/15 text-ws-green hover:bg-ws-green/15">Aktiv</Badge>
+        <Badge className="border-ws-line bg-ws-raised text-ws-text hover:bg-ws-raised">Aktiv</Badge>
       )}
     </div>
   )
@@ -306,7 +304,7 @@ export function BadgesCard({ state, retry }: { state: SectionState<BadgesData>; 
                   <span className="block truncate text-sm font-medium text-ws-text" title={b.name}>
                     {b.name}
                   </span>
-                  <span className="block text-xs text-ws-muted">{formatDate(b.unlockedAt)}</span>
+                  <span className="block text-xs text-ws-text">{formatDate(b.unlockedAt)}</span>
                 </span>
               </li>
             ))}
@@ -342,7 +340,7 @@ export function NachweiseCard({ state, retry }: { state: SectionState<Assessment
                   >
                     {a.title}
                   </Link>
-                  <p className="text-xs text-ws-muted">{formatDate(a.date)}</p>
+                  <p className="text-xs text-ws-text">{formatDate(a.date)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   {a.excluded ? (
@@ -430,7 +428,7 @@ export function ProtokollCard({
                         {detail}
                       </span>
                     )}
-                    <span className="ml-auto text-xs text-ws-faint">
+                    <span className="ml-auto text-xs text-ws-text">
                       {formatDateTime(e.createdAt)} · {e.adminName ?? 'Unbekannt'}
                     </span>
                   </li>

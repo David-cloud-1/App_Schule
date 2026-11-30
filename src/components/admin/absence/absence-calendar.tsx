@@ -556,7 +556,7 @@ export function AbsenceCalendar({ initialSubstitute }: { initialSubstitute?: Sub
           title="Keine Abwesenheiten in diesem Zeitraum"
           description="Sobald jemand eine Fortbildung oder Dienstreise einträgt, steht sie hier."
           action={
-            <Button onClick={() => openCreate()} disabled={!me} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+            <Button variant="outline" onClick={() => openCreate()} disabled={!me} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
               <Plus className="mr-2 size-4" aria-hidden />
               Abwesenheit eintragen
             </Button>
@@ -670,9 +670,9 @@ function Chip({ absence, day, highlighted, onOpen, showTime }: { absence: Absenc
       className={cn(
         'flex min-h-11 w-full items-center gap-1 border px-1.5 text-left text-xs font-medium sm:min-h-7',
         cancelled
-          ? 'border-ws-gold/60 bg-ws-gold/15 text-ws-gold'
+          ? 'border-dashed border-ws-orange/60 bg-ws-orange/15 text-ws-orange'
           : open
-            ? 'border-ws-red/40 bg-ws-red/15 text-ws-red'
+            ? 'border-ws-orange/40 bg-ws-orange/15 text-ws-orange'
             : entered
               ? 'border-ws-green/40 bg-ws-green/15 text-ws-green'
               : ABSENCE_TINT[absence.typeColor],

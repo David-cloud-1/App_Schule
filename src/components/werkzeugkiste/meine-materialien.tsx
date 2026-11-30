@@ -342,9 +342,9 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
                         <VonZelle z={z} />
                       </TableCell>
                       <TableCell className="whitespace-nowrap align-top">
-                        {z.art === 'material' && <RegalPill regal={z.regal} />}
+                        {z.art === 'material' && <RegalText regal={z.regal} />}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap align-top text-ws-muted">{relativesDatum(z.erstelltAm)}</TableCell>
+                      <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.erstelltAm)}</TableCell>
                       <TableCell className="align-top">
                         <div className="flex items-center justify-end gap-2">
                           <Hauptknopf z={z} />
@@ -365,7 +365,7 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
                 <li key={z.id} className="space-y-3 rounded-2xl border border-ws-line bg-ws-surface p-4">
                   <TitelZelle z={z} />
                   <p className="text-sm text-ws-muted">
-                    {werkzeugName(z.werkzeug)} · {relativesDatum(z.erstelltAm)}
+                    {werkzeugName(z.werkzeug)} · <span className="text-ws-text">{relativesDatum(z.erstelltAm)}</span>
                   </p>
                   {z.art === 'material' && (
                     <p className="flex min-w-0 gap-1 text-sm text-ws-muted">
@@ -373,7 +373,12 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
                       <VonZelle z={z} />
                     </p>
                   )}
-                  {z.art === 'material' && <RegalPill regal={z.regal} />}
+                  {z.art === 'material' && (
+                    <p className="flex min-w-0 gap-1 text-sm text-ws-muted">
+                      <span className="shrink-0">Fürs Kollegium (Regal):</span>
+                      <RegalText regal={z.regal} />
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     <Hauptknopf z={z} voll />
                     <DownloadSymbol z={z} />
@@ -449,15 +454,11 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
 }
 
 /** Spalte „Regal“: wer das Material sieht (privat · Fachbereich · alle · N Personen) */
-function RegalPill({ regal }: { regal: MaterialRegal | null | undefined }) {
+function RegalText({ regal }: { regal: MaterialRegal | null | undefined }) {
+  // Text statt Pille: höchstens zwei Pillen je Zeile (PROJ-135)
   const p = regalPill(regal)
-  const ton = {
-    still: 'border-ws-line bg-ws-raised text-ws-muted',
-    gruen: 'border-ws-green/30 bg-ws-green/15 text-ws-green',
-    blau: 'border-ws-blue/30 bg-ws-blue/15 text-ws-blue',
-    rot: 'border-ws-red/30 bg-ws-red/15 text-ws-red',
-  }[p.ton]
-  return <Badge className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold hover:bg-transparent ${ton}`}>{p.text}</Badge>
+  const ton = { still: 'text-ws-muted', an: 'text-ws-text', warnung: 'font-medium text-ws-orange' }[p.ton]
+  return <span className={`text-sm ${ton}`}>{p.text}</span>
 }
 
 /** PROJ-100: wer das Material angelegt hat – „Ich“ oder der Name (bzw. die E-Mail) aus dem Regal */
@@ -480,14 +481,14 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         {entwurf && (
-          <Badge className="rounded-full border border-ws-blue/30 bg-ws-blue/15 px-2.5 py-0.5 text-xs font-semibold text-ws-blue hover:bg-ws-blue/15">
+          <Badge className="rounded-full border border-ws-line bg-ws-raised px-2.5 py-0.5 text-xs font-semibold text-ws-muted hover:bg-ws-raised">
             Entwurf
           </Badge>
         )}
         {z.entwurfOffen && (
           <Badge
             title="Im Baukasten gibt es Änderungen, die Azubis und Kollegium noch nicht sehen"
-            className="rounded-full border border-ws-gold/30 bg-ws-gold/15 px-2.5 py-0.5 text-xs font-semibold text-ws-gold hover:bg-ws-gold/15"
+            className="rounded-full border border-ws-orange/30 bg-ws-orange/15 px-2.5 py-0.5 text-xs font-semibold text-ws-orange hover:bg-ws-orange/15"
           >
             Änderungen noch nicht übernommen
           </Badge>
@@ -495,7 +496,7 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
         {z.oeffentlich && (
           <Badge
             title={`Für Azubis (Link): an · ${z.oeffentlich.aufrufe} ${z.oeffentlich.aufrufe === 1 ? 'Aufruf' : 'Aufrufe'}`}
-            className="rounded-full border border-ws-orange/30 bg-ws-orange/15 px-2.5 py-0.5 text-xs font-semibold text-ws-orange hover:bg-ws-orange/15"
+            className="rounded-full border border-ws-green/30 bg-ws-green/15 px-2.5 py-0.5 text-xs font-semibold text-ws-green hover:bg-ws-green/15"
           >
             <Globe className="mr-1 size-3" aria-hidden />
             Für Azubis (Link): an
@@ -529,10 +530,11 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
 /** Entwurf: Fortsetzen · Material: Herunterladen (bei reinen Texten „Öffnen“) */
 function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
   const breite = voll ? 'flex-1' : ''
-  const gruen = `min-h-11 rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green ${breite}`
+  // Zeilenaktion: Umriss, nie gefüllt grün. Grün ist nur die Aktion im Seitenkopf (PROJ-135)
+  const haupt = `${NEBENAKTION} font-semibold ${breite}`
   if (z.art === 'entwurf') {
     return (
-      <Button asChild className={gruen}>
+      <Button asChild variant="outline" className={haupt}>
         <Link href={ablaufHref(z.id, z.schritt)}>
           <Play className="mr-2 size-4" aria-hidden />
           Fortsetzen
@@ -542,9 +544,9 @@ function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
     )
   }
   if (hatBaukastenAlsHaupt(z)) {
-    // PROJ-119: Der Baukasten ist die Hauptüberarbeitung – sichtbar, mit Wort, in Grün wie „Fortsetzen“
+    // PROJ-119: Der Baukasten ist die Hauptüberarbeitung – sichtbar, mit Wort, wie „Fortsetzen“
     return (
-      <Button asChild className={gruen}>
+      <Button asChild variant="outline" className={haupt}>
         <Link href={bearbeitenHref(z.id)}>
           <Blocks className="mr-2 size-4" aria-hidden />
           Bearbeiten
@@ -766,7 +768,7 @@ function ZeilenMenue({
             <ListChecks className={`size-4 ${loesungenGesperrt ? 'mt-0.5' : ''}`} aria-hidden />
             <span className="grid">
               Lösungen ansehen
-              {loesungenGesperrt && <span className="text-xs text-ws-faint">{loesungenGesperrt}</span>}
+              {loesungenGesperrt && <span className="text-xs text-ws-muted">{loesungenGesperrt}</span>}
             </span>
           </DropdownMenuItem>
         )}
@@ -784,7 +786,7 @@ function ZeilenMenue({
                 {mitBaukasten ? (
                   <span className="grid">
                     Mit KI neu erzeugen …
-                    <span className="text-xs text-ws-faint">Baut die Seite aus dem Skript neu auf</span>
+                    <span className="text-xs text-ws-muted">Baut die Seite aus dem Skript neu auf</span>
                   </span>
                 ) : (
                   'Überarbeiten'
@@ -795,7 +797,7 @@ function ZeilenMenue({
                 <PencilLine className="mt-0.5 size-4" aria-hidden />
                 <span className="grid">
                   {mitBaukasten ? 'Mit KI neu erzeugen …' : 'Überarbeiten'}
-                  <span className="text-xs text-ws-faint">{ueberarbeiten.grund}</span>
+                  <span className="text-xs text-ws-muted">{ueberarbeiten.grund}</span>
                 </span>
               </>
             )}
@@ -810,7 +812,7 @@ function ZeilenMenue({
             <Repeat className="mt-0.5 size-4" aria-hidden />
             <span className="grid">
               Gleiches Skript, anderes Werkzeug
-              {!anderes.erlaubt && <span className="text-xs text-ws-faint">{anderes.grund}</span>}
+              {!anderes.erlaubt && <span className="text-xs text-ws-muted">{anderes.grund}</span>}
             </span>
           </DropdownMenuItem>
         )}
@@ -820,14 +822,14 @@ function ZeilenMenue({
               <Share2 className="mt-0.5 size-4" aria-hidden />
               <span className="grid">
                 Fürs Kollegium (Regal) …
-                <span className="text-xs text-ws-faint">Erst Änderungen übernehmen</span>
+                <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem disabled className={`${punkt} items-start`}>
               <Globe className="mt-0.5 size-4" aria-hidden />
               <span className="grid">
                 {LINK_TEXTE.erzeugen} …
-                <span className="text-xs text-ws-faint">Erst Änderungen übernehmen</span>
+                <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>
               </span>
             </DropdownMenuItem>
           </>

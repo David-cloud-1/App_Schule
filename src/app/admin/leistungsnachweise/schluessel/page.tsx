@@ -33,6 +33,7 @@ import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/component
 import { GradingScaleEditor, validateGradingScale } from '@/components/admin/grading-scale-editor'
 import { IHK_DEFAULT_SCALE, type GradeBoundary } from '@/lib/graded-assessments'
 import { IHK_TEMPLATE, MAX_TEMPLATE_NAME_LENGTH, type GradingScaleTemplate } from '@/lib/grading-scale-templates'
+import { AdminRowActions } from '@/components/admin/admin-row-actions'
 
 const API = '/api/admin/assessments/schluessel-vorlagen'
 
@@ -205,30 +206,31 @@ export default function GradingScaleTemplatesPage() {
               <ul className="space-y-3">
                 {mine.map((t) => (
                   <li key={t.id} className="rounded-2xl border border-ws-line bg-ws-surface p-4">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2">
                       <span className="min-w-0 truncate font-semibold text-ws-text" title={t.name}>{t.name}</span>
                       {t.shared ? (
                         <Badge className="border border-ws-blue/30 bg-ws-blue/15 text-ws-blue"><Users className="mr-1 size-3" aria-hidden />geteilt</Badge>
                       ) : (
                         <Badge variant="outline" className="border-ws-line text-ws-muted"><Lock className="mr-1 size-3" aria-hidden />privat</Badge>
                       )}
+                      <div className="ml-auto shrink-0">
+                        <AdminRowActions
+                          subject={`Vorlage ${t.name}`}
+                          editIcon={<Pencil className="size-4" />}
+                          onEdit={() => openEdit(t)}
+                          items={[
+                            {
+                              key: 'share',
+                              label: t.shared ? 'Nicht mehr teilen' : 'Mit Kollegium teilen',
+                              icon: <Share2 className="text-ws-muted" />,
+                              onSelect: () => toggleShared(t),
+                            },
+                            { key: 'delete', label: 'Löschen', icon: <Trash2 />, destructive: true, onSelect: () => setToDelete(t) },
+                          ]}
+                        />
+                      </div>
                     </div>
                     <p className="mt-1 text-sm text-ws-muted">{scaleSummary(t.scale)}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button variant="outline" className="rounded-xl" onClick={() => openEdit(t)}>
-                        <Pencil className="mr-1.5 size-4" aria-hidden />Bearbeiten
-                      </Button>
-                      <Button variant="outline" className="rounded-xl" onClick={() => toggleShared(t)}>
-                        <Share2 className="mr-1.5 size-4" aria-hidden />{t.shared ? 'Nicht mehr teilen' : 'Mit Kollegium teilen'}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="rounded-xl border-ws-red/30 text-ws-red hover:bg-ws-red/10"
-                        onClick={() => setToDelete(t)}
-                      >
-                        <Trash2 className="mr-1.5 size-4" aria-hidden />Löschen
-                      </Button>
-                    </div>
                   </li>
                 ))}
               </ul>

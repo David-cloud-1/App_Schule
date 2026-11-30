@@ -292,7 +292,7 @@ function Nachlesen({ quellen }: { quellen: Rechtsquelle[] }) {
                 aktiv ? 'border-ws-muted bg-ws-raised' : 'border-ws-line bg-ws-surface'
               }`}
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-ws-green text-ws-on-accent">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-ws-raised text-ws-text">
                 <Icon className="size-6" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">

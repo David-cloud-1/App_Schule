@@ -88,7 +88,7 @@ export function FocusCell({
         </Badge>
       )}
       {focus.autoSubmitted && (
-        <Badge className="bg-ws-red/15 text-ws-red border-0">
+        <Badge className="bg-ws-orange/15 text-ws-orange border-0">
           Automatisch abgegeben (Fokus-Grenze)
         </Badge>
       )}
@@ -225,7 +225,7 @@ export function FocusDraftSettings({
     <div className="space-y-3">
       <FocusSettingsFields value={value} onChange={setValue} error={error} />
       <div className="flex justify-end">
-        <Button onClick={save} disabled={saving} size="sm" className="rounded-xl bg-ws-blue hover:bg-ws-blue-hover text-ws-on-accent">
+        <Button onClick={save} disabled={saving} size="sm" variant="outline" className="rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
           {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           Einstellungen speichern
         </Button>

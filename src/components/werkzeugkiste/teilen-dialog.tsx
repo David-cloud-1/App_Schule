@@ -204,7 +204,7 @@ function TeilenInhalt({
       ) : ladeFehler ? (
         <AdminErrorState message={ladeFehler} onRetry={() => void lade()} />
       ) : entnommen ? (
-        <div role="status" className="space-y-1 rounded-xl border border-ws-red/30 bg-ws-red/15 p-4 text-sm leading-relaxed text-ws-red">
+        <div role="status" className="space-y-1 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-4 text-sm leading-relaxed text-ws-orange">
           <p className="font-semibold">Vom Admin aus dem Regal genommen</p>
           {stand?.entnommenGrund && <p>Grund: {stand.entnommenGrund}</p>}
           <p>Das Material kann nicht erneut geteilt werden.</p>

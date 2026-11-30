@@ -48,7 +48,7 @@ export function TeacherWelcomeDialog({ initialOpen }: { initialOpen: boolean }) 
     <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : dismiss())}>
       <DialogContent className="bg-ws-surface border-ws-line text-ws-text rounded-2xl">
         <DialogHeader>
-          <span className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-ws-green/15 text-ws-green">
+          <span className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-ws-raised text-ws-text">
             <Wrench className="size-6" />
           </span>
           <DialogTitle className="text-center text-xl font-bold tracking-tight">

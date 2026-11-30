@@ -172,7 +172,7 @@ function ZeileMitAktion({ z, onEntnehmen, onZugelassen }: { z: ModerationZeile; 
         </p>
         <p className="truncate text-sm text-ws-muted">{werkzeugName(z.werkzeug)}</p>
         {entnommen && (
-          <p className="mt-1 text-sm text-ws-red" title={z.entnommenGrund ?? undefined}>
+          <p className="mt-1 text-sm text-ws-orange" title={z.entnommenGrund ?? undefined}>
             Entnommen{z.entnommenGrund ? `: ${z.entnommenGrund}` : ''}
           </p>
         )}

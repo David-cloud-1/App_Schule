@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
-import { DepartmentTag, LastChangedLine, showVersionConflict } from './content-meta'
+import { DepartmentTag, FachKuerzel, LastChangedLine, showVersionConflict } from './content-meta'
 import { TargetDepartmentField } from './target-department-field'
 import { mockViewport, renderInWorkspace } from './workspace-test-utils'
 
@@ -20,6 +20,20 @@ describe('Bereichs-Etikett (PROJ-70)', () => {
   it('entfällt, wenn nur ein Bereich gezeigt wird', () => {
     renderInWorkspace(<DepartmentTag name="Tourismus" code="TOUR" />, { scope: { current: 'd2', departments } })
     expect(screen.queryByText('Tourismus')).not.toBeInTheDocument()
+  })
+})
+
+describe('Fach als Kürzel (PROJ-135)', () => {
+  it('zeigt das Kürzel, den vollen Namen im title und für Screenreader', () => {
+    renderInWorkspace(<FachKuerzel code="BGP" name="Betriebliche Prozesse" />)
+    expect(screen.getByText('BGP')).toHaveAttribute('aria-hidden')
+    expect(screen.getByTitle('Betriebliche Prozesse')).toBeInTheDocument()
+    expect(screen.getByText('Betriebliche Prozesse')).toHaveClass('sr-only')
+  })
+
+  it('kürzt ohne Kürzel den Namen und behält ihn im title', () => {
+    renderInWorkspace(<FachKuerzel code={null} name="Betriebliche Prozesse" />)
+    expect(screen.getByTitle('Betriebliche Prozesse')).toHaveClass('truncate')
   })
 })
 

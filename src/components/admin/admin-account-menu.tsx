@@ -52,7 +52,7 @@ export function AdminAccountMenu({ variant }: { variant: 'sidebar' | 'avatar' })
   const avatar = (
     <span
       aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-ws-green/50 bg-ws-green/15 text-sm font-bold text-ws-green"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ws-muted bg-ws-raised text-sm font-bold text-ws-text"
     >
       {initial}
     </span>
@@ -101,8 +101,8 @@ export function AdminAccountMenu({ variant }: { variant: 'sidebar' | 'avatar' })
             )}
           </span>
         </DropdownMenuLabel>
-        <div className="mx-2 mb-1.5 rounded-lg border border-ws-green/30 bg-ws-green/15 px-3 py-2">
-          <span className="block text-xs font-semibold text-ws-green">{roleLabel}</span>
+        <div className="mx-2 mb-1.5 rounded-lg bg-ws-raised px-3 py-2">
+          <span className="block text-xs font-semibold text-ws-text">{roleLabel}</span>
           <span className="block text-xs leading-snug text-ws-muted">{ROLE_DESCRIPTION[role]}</span>
         </div>
         <DropdownMenuItem asChild className="min-h-11 cursor-pointer rounded-lg focus:bg-ws-raised focus:text-ws-text">
@@ -147,7 +147,7 @@ export function AdminAccountMenu({ variant }: { variant: 'sidebar' | 'avatar' })
             handleLogout()
           }}
           disabled={loggingOut}
-          className="min-h-11 cursor-pointer rounded-lg text-ws-red focus:bg-ws-red/10 focus:text-ws-red"
+          className="min-h-11 cursor-pointer rounded-lg focus:bg-ws-raised focus:text-ws-text"
         >
           {loggingOut ? <Loader2 className="animate-spin" /> : <LogOut />}
           Abmelden

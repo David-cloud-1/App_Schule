@@ -313,7 +313,7 @@ export function LehrerzimmerOverview() {
             <>
               <ul className="space-y-3" aria-label="Beiträge">
                 {items.map((item) => (
-                  <ForumPostCard key={item.id} item={item} />
+                  <ForumPostCard key={item.id} item={item} subjectCode={catalog.subjects.find((s) => s.id === item.subject_id)?.code} />
                 ))}
               </ul>
               {hasMore && (

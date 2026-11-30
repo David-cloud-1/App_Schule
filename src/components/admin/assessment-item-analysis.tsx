@@ -216,12 +216,13 @@ export function AssessmentItemAnalysis({
                   <span title={q.text}>{q.text}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {q.blocked && q.excluded && <span className="text-xs text-ws-muted">Für Nachweise gesperrt</span>}
                   {q.excluded && (
                     <Badge variant="outline" className="border-ws-line text-ws-muted">
                       Nicht gewertet
                     </Badge>
                   )}
-                  {q.blocked && (
+                  {q.blocked && !q.excluded && (
                     <Badge variant="outline" className="border-ws-line text-ws-muted">
                       Für Nachweise gesperrt
                     </Badge>

@@ -643,7 +643,9 @@ export function AssessmentWizard() {
               type="button"
               onClick={continueToWhen}
               disabled={busy || !review.canContinue}
-              className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover"
+              // Ohne Fragen ist „Frage suchen“ der nächste Schritt und allein grün (PROJ-135)
+              variant={review.canContinue ? 'default' : 'outline'}
+              className={review.canContinue ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover' : 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'}
             >
               Weiter <ArrowRight className="ml-2 size-4" aria-hidden />
             </Button>

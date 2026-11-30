@@ -111,7 +111,7 @@ export function ForumReportDialog({
             <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
               Abbrechen
             </Button>
-            <Button type="submit" disabled={busy || !reason} className="min-h-11 rounded-xl bg-ws-red text-ws-on-accent hover:bg-ws-red-hover">
+            <Button type="submit" disabled={busy || !reason} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
               {busy && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
               Melden
             </Button>

@@ -343,7 +343,7 @@ export function IntakePreview({
                           values={entry.fields}
                           onChange={(change) => patch(entry.key, { fields: { ...entry.fields!, ...change } })}
                         />
-                        <Button type="button" onClick={() => finishEdit(entry)} className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover">
+                        <Button type="button" variant="outline" onClick={() => finishEdit(entry)} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
                           Fertig
                         </Button>
                       </div>

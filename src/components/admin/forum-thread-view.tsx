@@ -35,7 +35,7 @@ import {
   ForumHelpfulButton,
   ForumHiddenPill,
   ForumMeta,
-  ForumScopePills,
+  ForumScopeText,
   ForumSolvedPill,
 } from '@/components/admin/forum-ui'
 import { refreshForumNavCounts } from '@/components/admin/use-forum-nav-counts'
@@ -373,7 +373,7 @@ export function ForumThreadView({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <ForumCategoryPill category={post.category} />
           {isQuestion && ordered.solution && <ForumSolvedPill />}
-          <ForumScopePills department={post.department_name} subject={post.subject_name} />
+          <ForumScopeText department={post.department_name} subject={post.subject_name} />
         </div>
       </AdminPageHeader>
 
@@ -450,7 +450,8 @@ export function ForumThreadView({ id }: { id: string }) {
             />
             {replyError && <p id="forum-reply-error" role="alert" className="text-sm text-ws-red">{replyError}</p>}
             <div className="flex justify-end">
-              <Button type="submit" disabled={busyKey === 'reply'} className="min-h-11 rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover">
+              {/* Wird gerade eine Antwort bearbeitet, ist deren „Speichern“ die grüne Aktion */}
+              <Button type="submit" variant={editingId ? 'outline' : 'default'} disabled={busyKey === 'reply'} className={editingId ? outlineBtn : 'min-h-11 rounded-xl bg-ws-green font-semibold text-ws-on-accent hover:bg-ws-green-hover'}>
                 {busyKey === 'reply' && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />}
                 Antworten
               </Button>

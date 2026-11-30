@@ -57,7 +57,7 @@ export function WerkzeugUebersicht({ onEigeneSeite }: { onEigeneSeite?: () => vo
                 onClick={onEigeneSeite}
                 className="flex min-h-11 w-full items-start gap-3 rounded-2xl border border-ws-line bg-ws-surface p-4 text-left transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ws-green/15 text-ws-green">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ws-raised text-ws-text">
                   <PencilRuler className="size-5" aria-hidden />
                 </span>
                 <span className="grid min-w-0 gap-0.5">

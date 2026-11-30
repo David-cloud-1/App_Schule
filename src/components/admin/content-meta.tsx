@@ -16,11 +16,31 @@ export function DepartmentTag({ name, code }: { name?: string | null; code?: str
   return (
     <Badge
       variant="outline"
-      className="border-ws-blue/30 bg-ws-blue/15 font-medium text-ws-blue"
+      className="border-ws-line bg-ws-raised font-medium text-ws-text"
       title={code ? `${name} (${code})` : name}
     >
       {name}
     </Badge>
+  )
+}
+
+/**
+ * Fach in einer Zeile (PROJ-135): Kürzel sichtbar, voller Name im `title` und
+ * für Screenreader. Ohne Kürzel der gekürzte Name.
+ */
+export function FachKuerzel({ code, name }: { code?: string | null; name: string }) {
+  if (!code || code === name) {
+    return (
+      <span className="inline-block max-w-40 truncate align-bottom" title={name}>
+        {name}
+      </span>
+    )
+  }
+  return (
+    <span title={name}>
+      <span aria-hidden>{code}</span>
+      <span className="sr-only">{name}</span>
+    </span>
   )
 }
 
@@ -43,7 +63,7 @@ export function LastChangedLine({ by, at }: { by?: string | null; at?: string | 
   if (by === LEGACY_CHANGE_LABEL) return null
   if (!by && !at) return null
   return (
-    <span className="text-xs text-ws-faint">
+    <span className="text-xs text-ws-muted">
       Zuletzt geändert{by ? ` von ${by}` : ''}
       {at ? ` am ${formatDate(at)}` : ''}
     </span>

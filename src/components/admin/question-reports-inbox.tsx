@@ -334,19 +334,17 @@ export function QuestionReportsInbox({
                       {/* Eine ruhige Zeile: Grund, Anzahl, Datum, Bearbeiter */}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ws-muted">
                         {g.reasons.map((r) => (
-                          <Badge key={r} variant="outline" className="border-ws-line text-ws-muted">
-                            {REPORT_REASON_SHORT[r]}
-                          </Badge>
+                          <span key={r}>{REPORT_REASON_SHORT[r]} ·</span>
                         ))}
-                        <span>
+                        <span className="text-ws-text">
                           {g.report_count === 1 ? '1 Meldung' : `${g.report_count} Meldungen`} · seit{' '}
                           {formatDate(g.oldest_at)}
                         </span>
                         {other && (
-                          <Badge className="border-ws-blue/30 bg-ws-blue/15 text-ws-blue">
-                            <UserCheck className="mr-1 size-3" />
+                          <span className="inline-flex items-center text-ws-blue">
+                            <UserCheck className="mr-1 size-3" aria-hidden />
                             {g.handled_by_name ?? 'Jemand'} prüft gerade
-                          </Badge>
+                          </span>
                         )}
                         {g.changed_since_report && g.status !== 'korrigiert' && (
                           <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange">
@@ -358,8 +356,9 @@ export function QuestionReportsInbox({
                     <TableCell className="text-right align-top">
                       {id && isOpenTab && (
                         <Button
+                          variant="outline"
                           onClick={() => openReview(g)}
-                          className="min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover"
+                          className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
                         >
                           Prüfen
                         </Button>

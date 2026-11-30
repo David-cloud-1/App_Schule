@@ -42,6 +42,7 @@ import { isJoinEnded } from '@/lib/graded-assessments'
 import { cn } from '@/lib/utils'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
+import { DepartmentTag, FachKuerzel } from '@/components/admin/content-meta'
 
 type AssessmentListItem = {
   id: string
@@ -62,6 +63,7 @@ type AssessmentListItem = {
   className: string | null
   subjectId: string | null
   subjectName: string | null
+  subjectCode?: string | null
   /** PROJ-46: Zielbereich */
   departmentId: string | null
   departmentName: string | null
@@ -82,7 +84,7 @@ const STATUS_LABELS: Record<AssessmentListItem['status'], string> = {
 const STATUS_STYLES: Record<AssessmentListItem['status'], string> = {
   draft: 'bg-ws-line/40 text-ws-muted',
   open: 'bg-ws-green/20 text-ws-green',
-  closed: 'bg-ws-orange/20 text-ws-orange',
+  closed: 'bg-ws-line/40 text-ws-muted',
 }
 
 function AssessmentsPageContent() {
@@ -166,7 +168,9 @@ function AssessmentsPageContent() {
 
   // Leere Liste: die Hauptaktion steht dann im Leerzustand, nicht doppelt im Seitenkopf
   const showEmpty = !failed && !loading && assessments.length === 0
-  const columnCount = 8
+  // Bereich nur, wenn oben „Alle Bereiche“ gewählt ist (PROJ-135)
+  const showDepartment = !!barScope && barScope.current === null
+  const columnCount = showDepartment ? 8 : 7
 
   return (
     <div className="space-y-6">
@@ -229,7 +233,7 @@ function AssessmentsPageContent() {
               <TableRow className="bg-ws-bg hover:bg-ws-bg border-ws-line">
                 <TableHead className="text-ws-muted">Titel</TableHead>
                 <TableHead className="text-ws-muted">Status</TableHead>
-                <TableHead className="text-ws-muted">Bereich</TableHead>
+                {showDepartment && <TableHead className="text-ws-muted">Bereich</TableHead>}
                 <TableHead className="text-ws-muted">Erstellt von</TableHead>
                 <TableHead className="text-ws-muted">Code</TableHead>
                 <TableHead className="text-ws-muted">Teilnehmer</TableHead>
@@ -243,7 +247,7 @@ function AssessmentsPageContent() {
                   <TableRow key={`sk-${i}`} className="border-ws-line">
                     <TableCell><Skeleton className="h-4 w-40" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                    {showDepartment && <TableCell><Skeleton className="h-6 w-20" /></TableCell>}
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-12" /></TableCell>
@@ -293,18 +297,18 @@ function AssessmentsPageContent() {
                         </div>
                       )}
                       {(a.className || a.subjectName) && (
-                        <div className="mt-1 flex flex-wrap gap-1.5">
-                          {a.className && (
-                            <Badge className="text-xs border-0 bg-ws-blue/15 text-ws-blue">{a.className}</Badge>
-                          )}
-                          {a.subjectName && (
-                            <Badge className="text-xs border-0 bg-ws-raised text-ws-text">{a.subjectName}</Badge>
-                          )}
+                        <div className="mt-0.5 text-sm font-normal text-ws-muted">
+                          {a.className}
+                          {a.className && a.subjectName && ' · '}
+                          {a.subjectName && <FachKuerzel code={a.subjectCode} name={a.subjectName} />}
                         </div>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge className={cn('text-xs border-0', STATUS_STYLES[isJoinEnded(a.status, a.closesAt) ? 'closed' : a.status])}>
+                      <Badge className={cn(
+                          'text-xs border-0',
+                          a.status === 'open' && isJoinEnded(a.status, a.closesAt) ? 'bg-ws-orange/20 text-ws-orange' : STATUS_STYLES[a.status],
+                        )}>
                         {a.status === 'open' && isJoinEnded(a.status, a.closesAt) ? 'Beitritt beendet' : STATUS_LABELS[a.status]}
                       </Badge>
                       {isJoinEnded(a.status, a.closesAt) && (
@@ -320,11 +324,11 @@ function AssessmentsPageContent() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>
-                      {a.departmentName && (
-                        <Badge className="text-xs border-0 bg-ws-blue/15 text-ws-blue">{a.departmentName}</Badge>
-                      )}
-                    </TableCell>
+                    {showDepartment && (
+                      <TableCell>
+                        <DepartmentTag name={a.departmentName} code={a.departmentCode} />
+                      </TableCell>
+                    )}
                     <TableCell className="text-ws-muted text-sm">
                       <span className="block max-w-40 truncate" title={a.createdByName ?? undefined}>{a.createdByName ?? 'Unbekannt'}</span>
                       {a.createdByFormer && <span className="text-ws-faint"> (ehemalig)</span>}
@@ -333,7 +337,7 @@ function AssessmentsPageContent() {
                     <TableCell className="text-ws-text text-sm">
                       {a.submittedCount}/{a.participantCount}
                     </TableCell>
-                    <TableCell className="text-ws-muted text-sm">
+                    <TableCell className="text-ws-text text-sm">
                       {new Date(a.createdAt).toLocaleDateString('de-DE')}
                     </TableCell>
                     <TableCell className="text-right">

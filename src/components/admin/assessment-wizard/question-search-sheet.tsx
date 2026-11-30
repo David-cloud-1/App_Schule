@@ -171,8 +171,8 @@ export function QuestionSearchSheet({ open, onOpenChange, departmentId, facets, 
                       </div>
                       <Button
                         type="button"
-                        variant={chosen ? 'outline' : 'default'}
-                        className={`min-h-11 shrink-0 rounded-xl ${chosen ? GEWAEHLT : 'bg-ws-blue text-ws-on-accent hover:bg-ws-blue-hover'}`}
+                        variant="outline"
+                        className={`min-h-11 shrink-0 rounded-xl ${chosen ? GEWAEHLT : 'border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'}`}
                         aria-pressed={chosen}
                         aria-label={chosen ? 'Gewählt, zum Entfernen tippen' : 'Frage hinzufügen'}
                         onClick={() => (chosen ? onRemove(h.id) : onAdd(hitToCandidate(h)))}

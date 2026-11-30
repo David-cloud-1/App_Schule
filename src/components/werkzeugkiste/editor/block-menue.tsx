@@ -185,15 +185,15 @@ export function BlockMenue({
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onKopiere}>
                 <ClipboardCopy className="mr-2 size-4" aria-hidden /> Kopieren
-                <span className="ml-auto pl-4 text-xs text-ws-faint">{mod}C</span>
+                <span className="ml-auto pl-4 text-xs text-ws-muted">{mod}C</span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={onAusschneide}>
                 <Scissors className="mr-2 size-4" aria-hidden /> Ausschneiden
-                <span className="ml-auto pl-4 text-xs text-ws-faint">{mod}X</span>
+                <span className="ml-auto pl-4 text-xs text-ws-muted">{mod}X</span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={onEinfuegen}>
                 <ClipboardPaste className="mr-2 size-4" aria-hidden /> Dahinter einfügen
-                <span className="ml-auto pl-4 text-xs text-ws-faint">{mod}V</span>
+                <span className="ml-auto pl-4 text-xs text-ws-muted">{mod}V</span>
               </DropdownMenuItem>
               {viele ? (
                 <>
