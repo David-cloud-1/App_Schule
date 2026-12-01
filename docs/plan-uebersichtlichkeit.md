@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3 ist geplant: [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7).
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), gebaut am 1.12.2026. Teil 3b ist geplant: [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7).
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 
@@ -182,7 +182,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B7 | Schnellsuche findet nur Seitennamen („Frachtbrief“, „Ex Heft“ → nichts); „krank“ → Werkzeugkiste zuerst | 6 | ☐ |
 | B8 | Übersicht: Klicks in den ersten 3–5 s wirkungslos, ohne Rückmeldung | 6 | ☐ |
 | B9 | Seitenbeschreibungen brauchen „Nicht zu verwechseln mit …“ (Zeichen für unklare Begriffe) | 2 | ☑ |
-| B10 | Keine Hilfe/„Erste Schritte“ außerhalb der Werkzeugkiste, kein gefahrloses Ausprobieren | 6 | ☐ |
+| B10 | Keine Hilfe/„Erste Schritte“ außerhalb der Werkzeugkiste, kein gefahrloses Ausprobieren – *PROJ-140* | 6 | ☑ |
 | B11 | Interne Nummer „(PROJ-48)“ sichtbar | 0 | ☑ |
 | B12 | Englisch: „Previous/Next“, Items, Opt-out, Session, Lvl – *Items, Session, Lvl im Lehrkräfte-Bereich erledigt; Schülerseite in Phase 7* | 0 / 2 | ◐ |
 
@@ -192,7 +192,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B13 | F1: 0/0 Teilnehmer bei fremden Nachweisen (Übersicht, Liste) | 0 | ☑ |
 | B14 | F2: „Nachweis beendet“ → leere Liste; abgelaufener Nachweis bleibt „Offen“/„Läuft gerade“ | 0 | ☑ |
 | B15 | F4: „Mein Konto: Alles erledigt“ vs. 3 Aufgaben auf der Übersicht | 0 | ☑ |
-| B16 | „Das kannst du als Nächstes tun“ ist feste Linkliste, nicht persönlich | 6 | ☐ |
+| B16 | „Das kannst du als Nächstes tun“ ist feste Linkliste, nicht persönlich – *PROJ-140* | 6 | ☑ |
 | B17 | „0 schreiben“ – holprige Formulierung | 0 | ☑ |
 
 ### Leistungsnachweise

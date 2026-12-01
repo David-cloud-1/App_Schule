@@ -293,6 +293,9 @@ Keine neuen.
 - **Vor dem Livegang:** Migration einspielen, dann Probe, dann veröffentlichen. Ohne Migration fehlen „Erste Schritte“ und die Nachweise in „Weitermachen“, der Start läuft normal.
 - **Nicht im Browser geprüft.** Offen bleibt Schritt 5 (Plan, DESIGN.md).
 
+### Schritt 5 – erledigt am 2026-12-01
+- `docs/DESIGN.md`: neuer Abschnitt „Hilfe und Start“. Plan: B10 und B16 abgehakt.
+
 ## QA Test Results
 **Getestet:** 2026-12-01 · Arbeitsstand (Schritte 3 und 4 noch nicht committet) · QA Engineer (AI)
 **Wie:** Code gelesen, automatische Tests, Build, nur lesende Abfragen an der Produktions-Datenbank, Vorschaubilder. **Nicht im Browser geprüft** und keine E2E-Tests (kein Dev-Server auf diesem Rechner). Chrome, Firefox, Safari und die drei Breiten sind damit offen.

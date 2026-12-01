@@ -200,6 +200,15 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 - **Ausnahme:** Im Baukasten am Handy darf über der Schublade ein Auswahlfenster liegen (Katalog, Bildauswahl, Bild beschriften).
 - **Ungespeichertes** auf einer eigenen Seite fragt vor dem Verlassen nach: `useLeaveGuard` aus `src/hooks/use-leave-guard.ts`.
 
+### Hilfe und Start (PROJ-140)
+- **Ein Hilfe-Knopf:** Den Knopf „Hilfe“ setzt `AdminPageHeader` selbst, immer Umriss, ganz rechts oben (am Handy nur „?“ neben dem Titel). Keine Seite baut einen eigenen. Seiten ohne Text haben keinen Knopf, nie ein leeres Feld. Werkzeug-Abläufe und Baukasten behalten ihre eigene Hilfe.
+- **Neue Seite:** Adresse in `src/lib/hilfe-seiten.ts`, Text in `src/lib/hilfe-texte.ts`. Teilen sich Reiter eine Adresse, nennt die Seite ihren Text über `hilfe`. Ändert sich ein Ablauf oder ein Knopfname, ändert sich der Hilfetext mit; danach `npm run hilfe:leseseite`.
+- **Aufbau der Texte:** Wozu? (1–2 Sätze) · So geht’s (2–5 Aufgaben mit höchstens 5 Schritten, je höchstens 20 Wörter) · Begriffe (0–5). Duzen, Wörterliste, keine Technik-Wörter. Knopfnamen stehen als `**Name**` und müssen wörtlich so in der Oberfläche vorkommen. Der Test `hilfe-texte.test.ts` prüft das.
+- **Das Feld** öffnet sich nie von selbst, schließt beim Seitenwechsel, liegt unter jedem Dialog und hält den Fokus nicht fest. Laptop: Feld rechts ohne Abdunkeln. Handy: Schublade von unten. Beim Schließen geht der Fokus zum Knopf zurück.
+- **Verschwindet ein Element samt Knopf** (z. B. Karte ausblenden), bekommt ein sinnvolles Ziel den Fokus, nie der Seitenanfang.
+- **Start:** Hinweise zu Abwesenheiten, Zu erledigen, Erste Schritte, Läuft gerade, Weitermachen, Meine Fächer. Karten, die nachladen, zeigen bis dahin nichts. Keine feste Linkliste und kein Begrüßungsfenster.
+- **Schrittliste:** „2 von 5 erledigt“ in Worten; erledigt = Häkchen und Vorlesetext; der nächste Schritt neutral hervorgehoben (Fläche, Strich, „Als Nächstes“). Alle Knöpfe Umriss. Geht ein Schritt noch nicht, steht der Grund da.
+
 ### Bedienmuster (PROJ-83)
 - **Auswahl mit wenigen Werten:** bis 4 Werte = `AdminSegmented` (alle Werte sichtbar, 44 px, Pfeiltasten), mehr als 4 = Dropdown. Pflicht: `ariaLabel`. Nie Pillen-Gruppen mit `aria-pressed` für eine Auswahl nachbauen.
 - **Tabs:** `AdminTabs*` aus `admin-tabs.tsx` (neutral unterstrichen, 44 px, scrollt in sich). Tabs wechseln Ansichten, Segmente wählen Werte. `ui/tabs.tsx` bleibt für die Schülerseite.
