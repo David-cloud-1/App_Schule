@@ -1,6 +1,6 @@
 # PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-11-30
 **Last Updated:** 2026-12-01
 
@@ -452,4 +452,9 @@ Alle 9 Fehler sind behoben, je mit Regressionstest (außer dem Zurück-Link im B
 **Geprüft:** 395 Testdateien, 5339 Tests grün, TypeScript ohne Fehler, Build erfolgreich. ESLint: nur der alte Fehler in `shop-items/[id]/route.test.ts`.
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-01
+- **App:** https://spedilern.vercel.app, Commit `77b16d3`, Deployment `spedilern-1jcfricfz`. Keine Migration, keine neuen Umgebungsvariablen, keine neuen Pakete.
+- **Zum Zurückrollen:** `spedilern-8d80w3xy5`
+- **Ohne Anmeldung geprüft:** Nachweis-Seite leitet zum Login; Protokoll-, Meldungs-, Material- und Nutzer-Schnittstelle antworten 401.
+- **Im Browser geprüft (Chrome, Laptop 1440 px, Hell, Super-Admin, nichts gespeichert):** Suchtext nach „Zurück“ (Nachweise) und Neuladen (Nutzer) wieder da, nie in der Adresse (A3) · Brotkrume führt in die gefilterte Liste (BUG-3) · Reiter steht in der Adresse und öffnet sich beim Aufruf (BUG-4) · `werkzeug=quatsch` zeigt die Liste statt eines Fehlers (BUG-2) · Nutzerliste ohne seitliches Scrollen. Keine Konsolenfehler nach Start der Aufzeichnung.
+- **Noch offen:** Safari am iPhone mit Filter-Schublade, Nutzerliste bei 1024 px (Aktionsspalte beim Seitwärtsscrollen; das Fenster ließ sich nicht verkleinern), Dunkel, Firefox. Vercel-Laufzeitfehler nicht abgefragt.
