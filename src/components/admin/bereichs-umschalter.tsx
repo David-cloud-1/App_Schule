@@ -68,7 +68,8 @@ export function BereichsUmschalter() {
       forgetDepartmentFilters()
       const url = new URL(window.location.href)
       if (!url.pathname.startsWith('/admin/lehrerzimmer') && dropDepartmentParams(url.searchParams)) {
-        window.history.replaceState(null, '', url.pathname + url.search)
+        // Mit dem bisherigen Verlaufseintrag: der Suchtext hängt nicht am Bereich und bleibt
+        window.history.replaceState(window.history.state, '', url.pathname + url.search)
         rememberDepartmentHint()
       }
       // Seiten halten eigenen Zustand und laden beim Öffnen neu: volles Neuladen ist am zuverlässigsten

@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { AdminTopbar, adminCrumbs, adminPageTitle } from './admin-topbar'
 import { AdminPageHeader } from './admin-page-header'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from './admin-states'
 import { mockViewport, renderInWorkspace } from './workspace-test-utils'
 import { Inbox } from 'lucide-react'
+import { saveListQuery } from '@/lib/list-memory'
 
 let mockPath = '/admin/leistungsnachweise/abc'
 vi.mock('next/navigation', () => ({ usePathname: () => mockPath }))
@@ -117,3 +118,17 @@ describe('Zustands-Bausteine (PROJ-45)', () => {
     expect(retry).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Brotkrumen „zurück zur Liste“ (QA BUG-139-3)', () => {
+  afterEach(() => sessionStorage.clear())
+
+  it('führt von der Detailseite in die gefilterte Liste', () => {
+    saveListQuery('nachweise', 'status=closed&klasse=c1')
+    renderInWorkspace(<AdminTopbar />)
+    expect(screen.getByRole('link', { name: 'Leistungsnachweise' })).toHaveAttribute(
+      'href',
+      '/admin/leistungsnachweise?klasse=c1&status=closed',
+    )
+  })
+})
+

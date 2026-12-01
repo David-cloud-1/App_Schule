@@ -1,10 +1,15 @@
 import { Suspense } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openAt } from '@/components/admin/liste/liste-test-utils'
 import AssessmentDetailPage from './page'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/admin/leistungsnachweise/a1' }))
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/components/admin/liste/liste-test-utils')).navigationMock,
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/admin/leistungsnachweise/a1',
+}))
 vi.mock('qrcode.react', () => ({ QRCodeSVG: () => <svg data-testid="qr" /> }))
 
 function detail(status: 'draft' | 'open' | 'closed', extra: Record<string, unknown> = {}) {
@@ -44,7 +49,10 @@ function openMenu() {
 }
 
 describe('Nachweis-Detailseite (PROJ-84)', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    openAt('/admin/leistungsnachweise/a1')
+  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('Entwurf: „Öffnen“ als einzige Hauptaktion, Rest im Menü, Löschen zuletzt', async () => {
@@ -94,5 +102,14 @@ describe('Nachweis-Detailseite (PROJ-84)', () => {
     expect(screen.getByText(/2026\/27 · Keine Klasse · Kein Fach/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ablage ändern' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ablage speichern/ })).toBeNull()
+  })
+
+  it('merkt den Reiter in der Adresse und öffnet ihn nach dem Neuladen wieder (QA BUG-139-4)', async () => {
+    openAt('/admin/leistungsnachweise/a1?reiter=grades')
+    stubFetch(detail('closed'))
+    await renderPage()
+    expect(screen.getByRole('tab', { name: 'Notenspiegel' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Teilnehmer' }), { button: 0 })
+    await waitFor(() => expect(window.location.search).toBe(''))
   })
 })

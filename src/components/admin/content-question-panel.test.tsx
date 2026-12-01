@@ -231,4 +231,16 @@ describe('Reiter „Fragen“ (PROJ-131)', () => {
     expect(screen.queryByLabelText('Sichtbarkeit')).not.toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toBeInTheDocument()
   })
+
+  it('nimmt eine ausgeblendete Frage, die aus der Liste fällt, aus der Auswahl (QA BUG-139-1)', async () => {
+    openAt('/admin/inhalte?sichtbarkeit=active')
+    list = { questions: [question(1), question(3)], total: 2 }
+    setup()
+    await screen.findByText('Frage Nummer 1')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alle angezeigten Fragen auswählen' }))
+    expect(screen.getByText('2 ausgewählt')).toBeInTheDocument()
+    list = { questions: [question(3)], total: 1 }
+    fireEvent.click(screen.getByRole('switch', { name: /Frage Nummer 1/ }))
+    expect(await screen.findByText('1 ausgewählt')).toBeInTheDocument()
+  })
 })

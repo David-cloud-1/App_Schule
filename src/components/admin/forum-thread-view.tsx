@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { CheckCircle2, Eye, EyeOff, Flag, Loader2, MessageSquare, MoreHorizontal, Pencil, SearchX, Trash2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Flag, Loader2, MessageSquare, MoreHorizontal, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -372,13 +372,23 @@ export function ForumThreadView({ id }: { id: string }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8">
-      <AdminPageHeader title={post.title} breadcrumb={post.title}>
-        <div className="flex flex-wrap items-center gap-2">
-          <ForumCategoryPill category={post.category} />
-          {isQuestion && ordered.solution && <ForumSolvedPill />}
-          <ForumScopeText department={post.department_name} subject={post.subject_name} />
-        </div>
-      </AdminPageHeader>
+      <div className="space-y-2">
+        {/* Am Laptop führen die Brotkrumen zurück */}
+        <Link
+          href={backHref}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-ws-muted hover:text-ws-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green lg:hidden"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Lehrerzimmer
+        </Link>
+        <AdminPageHeader title={post.title} breadcrumb={post.title}>
+          <div className="flex flex-wrap items-center gap-2">
+            <ForumCategoryPill category={post.category} />
+            {isQuestion && ordered.solution && <ForumSolvedPill />}
+            <ForumScopeText department={post.department_name} subject={post.subject_name} />
+          </div>
+        </AdminPageHeader>
+      </div>
 
       <article className={cn('rounded-2xl border bg-ws-surface px-5 py-4 sm:px-6 sm:py-5', post.is_hidden ? 'border-ws-orange/40' : 'border-ws-line')}>
         {post.is_hidden && (

@@ -434,5 +434,22 @@ Keine.
 - **Production Ready:** YES (keine kritischen oder hohen Fehler)
 - **Recommendation:** BUG-1 und BUG-2 vorher beheben (kleiner Aufwand), dann deployen und die drei Browser-Prüfungen machen
 
+### Behebung der Fehler (2026-12-01)
+Alle 9 Fehler sind behoben, je mit Regressionstest (außer dem Zurück-Link im Beitrag am Handy).
+
+| Fehler | Behebung |
+|---|---|
+| BUG-1 | Nach jedem Nachladen bleibt bei Fragen und Meldungen nur ausgewählt, was zu sehen ist (`keepVisible`) |
+| BUG-2 | Unbekannte Werte bei `werkzeug`, `inhalt`, `art`, `fach`, `person`, `wer` fallen weg; ein Fach ohne Fächerliste steht als Marke „Nur ein Fach“ da |
+| BUG-3 | Das Brotkrumen-Glied der Liste nutzt den Merker (Nachweise, Nutzer, Lehrerzimmer); der Beitrag im Lehrerzimmer hat am Handy einen Zurück-Link |
+| BUG-4 | Der Reiter steht in der Adresse (`reiter`) bei Protokoll und Nachweis |
+| BUG-5 | Bei geöffneter Person zählt die Schublade die Änderungen |
+| BUG-6 | Zeitraum ohne Treffer: „Keine Einträge zu diesen Filtern“ |
+| BUG-7 | Verschwindet die Marken-Zeile, geht der Fokus zum Hauptfilter bzw. Knopf |
+| BUG-8 | Der Suchtext bleibt beim Bereichswechsel immer erhalten (er hängt nicht am Bereich) |
+| BUG-9 | Der aktive Sortier-Knopf in geteilten Spalten nennt die Richtung für Screenreader |
+
+**Geprüft:** 395 Testdateien, 5339 Tests grün, TypeScript ohne Fehler, Build erfolgreich. ESLint: nur der alte Fehler in `shop-items/[id]/route.test.ts`.
+
 ## Deployment
 _To be added by /deploy_

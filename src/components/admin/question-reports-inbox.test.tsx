@@ -93,4 +93,15 @@ describe('QuestionReportsInbox im Reiter „Gemeldet“ (PROJ-73, PROJ-131)', ()
     await waitFor(() => expect(window.location.search).toBe('?reiter=gemeldet'))
     await screen.findByText('Alles erledigt')
   })
+
+  it('nimmt abgeschlossene Meldungen nach dem Nachladen aus der Auswahl (QA BUG-139-1)', async () => {
+    reportItems = [group({ in_trash: true }), group({ question_id: 'q2', question_text: 'Zweite Frage?' })]
+    render(<QuestionReportsInbox />)
+    await screen.findByText('Zweite Frage?')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alle auswählen' }))
+    expect(screen.getByText('2 ausgewählt')).toBeInTheDocument()
+    reportItems = [group({ question_id: 'q2', question_text: 'Zweite Frage?' })]
+    fireEvent.click(screen.getByRole('button', { name: 'Wiederherstellen' }))
+    expect(await screen.findByText('1 ausgewählt')).toBeInTheDocument()
+  })
 })

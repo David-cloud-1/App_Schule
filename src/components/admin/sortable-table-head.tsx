@@ -45,6 +45,10 @@ export function SortableTableHead<K extends string>({
               )}
             >
               {label}
+              {/* Teilen sich mehrere Sortierungen eine Spalte, sagt `aria-sort` nicht, welche gilt */}
+              {active && sorts.length > 1 && (
+                <span className="sr-only">, {dir === 'asc' ? 'aufsteigend' : 'absteigend'} sortiert</span>
+              )}
               <Icon className={cn('size-3.5', !active && 'opacity-50')} aria-hidden="true" />
             </Button>
           )

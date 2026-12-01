@@ -61,4 +61,38 @@ describe('Änderungen an Inhalten (PROJ-70, PROJ-139)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Filter aufheben: Zeitraum/ }))
     await waitFor(() => expect(screen.queryByText('Änderungen von Frau Meier')).not.toBeInTheDocument())
   })
+
+  it('übergeht unbekannte Werte aus der Adresse (QA BUG-139-2)', async () => {
+    openAt('/admin/audit-log?inhalt=toString&art=constructor&fach=quatsch')
+    render(<ContentChangesPanel />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Änderungen ansehen' }))
+    await screen.findByText('In diesem Zeitraum gibt es keine Änderungen.')
+    expect(lastChanges()).not.toContain('type=')
+    expect(lastChanges()).not.toContain('subject_id')
+  })
+
+  it('zeigt ein Fach ohne geladene Fächerliste als aufhebbare Marke (QA BUG-139-2)', async () => {
+    openAt('/admin/audit-log?fach=11111111-1111-4111-8111-111111111111')
+    render(<ContentChangesPanel />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Änderungen ansehen' }))
+    expect(await screen.findByRole('button', { name: 'Filter aufheben: Nur ein Fach' })).toBeInTheDocument()
+  })
+
+  it('nennt bei geöffneter Person die Zahl der Änderungen (QA BUG-139-5)', async () => {
+    render(<ContentChangesPanel />)
+    await screen.findByText('Frau Meier')
+    expect(screen.getByRole('status')).toHaveTextContent('1 Person')
+    fireEvent.click(screen.getByRole('button', { name: 'Änderungen ansehen' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('0 Änderungen'))
+  })
+
+  it('zeigt bei gesetztem Zeitraum ohne Treffer den einheitlichen Leerzustand (QA BUG-139-6)', async () => {
+    openAt('/admin/audit-log?tage=7')
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ people: [] }) })))
+    render(<ContentChangesPanel />)
+    await screen.findByText('Keine Einträge zu diesen Filtern')
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
+    expect(await screen.findByText('Keine Änderungen')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+  })
 })

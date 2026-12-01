@@ -96,6 +96,8 @@ const FILTER: readonly ListFilterDef[] = [
       { value: ALLE, label: 'Alle Werkzeuge' },
       ...WERKZEUGE.filter((w) => w.aktiv || w.ohneAblauf).map((w) => ({ value: w.id, label: w.name })),
     ],
+    // Die Schnittstelle lehnt unbekannte Werkzeuge ab
+    parse: (v) => (WERKZEUGE.some((w) => w.id === v) ? v : null),
   },
   {
     key: 'link',

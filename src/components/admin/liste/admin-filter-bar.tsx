@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { AdminSegmented, SEGMENTED_MAX_OPTIONS } from '@/components/admin/admin-segmented'
 import { Button } from '@/components/ui/button'
@@ -85,6 +85,9 @@ export function AdminFilterBar({
   const narrow = useIsNarrowList()
   const [open, setOpen] = useState(false)
   const marksRef = useRef<HTMLDivElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
+  /** Gesetzt, wenn gerade über die Marken-Zeile etwas aufgehoben wurde */
+  const refocus = useRef(false)
   const id = useId()
 
   const { open: openDefs, hidden } = splitFilters(defs, narrow)
@@ -129,15 +132,33 @@ export function AdminFilterBar({
     </div>
   )
 
-  function clearMark(key: string) {
-    filters.clear(key)
-    // Die Marke verschwindet: Fokus bleibt in der Zeile
+  const showMarks = marks.length > 0 || filters.query !== ''
+
+  // Verschwindet mit der letzten Marke die ganze Zeile, geht der Fokus zum Hauptfilter oder Knopf (nie auf BODY)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    if (showMarks) return
+    for (const selector of ['[role=radio][aria-checked="true"]', '[role=combobox]', 'button', 'input']) {
+      const target = controlsRef.current?.querySelector<HTMLElement>(selector)
+      if (target) return target.focus()
+    }
+  }, [marks.length, showMarks])
+
+  /** Die Marke verschwindet: Fokus bleibt in der Zeile, solange es sie gibt */
+  function keepFocus() {
+    refocus.current = true
     marksRef.current?.focus()
+  }
+
+  function clearMark(key: string) {
+    keepFocus()
+    filters.clear(key)
   }
 
   return (
     <section aria-label="Suche und Filter" className="space-y-3 print:hidden">
-      <div className={cn('flex flex-wrap gap-x-2 gap-y-3', !narrow && 'items-center gap-x-3')}>
+      <div ref={controlsRef} className={cn('flex flex-wrap gap-x-2 gap-y-3', !narrow && 'items-center gap-x-3')}>
         {search && (
           <div className={cn('relative min-w-0', narrow ? 'w-full' : 'min-w-56 max-w-md flex-1')}>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-muted" aria-hidden />
@@ -203,7 +224,7 @@ export function AdminFilterBar({
           ))}
       </div>
 
-      {(marks.length > 0 || filters.query !== '') && (
+      {showMarks && (
         <div
           ref={marksRef}
           tabIndex={-1}
@@ -237,8 +258,8 @@ export function AdminFilterBar({
               type="button"
               variant="ghost"
               onClick={() => {
+                keepFocus()
                 filters.reset()
-                marksRef.current?.focus()
               }}
               className="min-h-11 px-3 text-ws-blue hover:bg-transparent hover:text-ws-blue-hover focus-visible:ring-ws-green"
             >

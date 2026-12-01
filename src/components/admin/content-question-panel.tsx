@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { NO_TOPIC, type ClassFilter, type ContentTree, type TreeSubject, type TreeTopic } from '@/lib/content-tree'
 import type { ListFilters } from '@/hooks/use-list-filters'
-import type { ListFilterDef } from '@/lib/list-filters'
+import { keepVisible, type ListFilterDef } from '@/lib/list-filters'
 import { formatQuestionTotals, type QuestionTotals } from '@/lib/question-count'
 
 /** Muss zur Seitengröße der Fragen-Schnittstelle passen */
@@ -147,7 +147,10 @@ export function ContentQuestionPanel({
       try {
         const results = await Promise.all(Array.from({ length: count }, (_, i) => fetchPage(i + 1)))
         if (id !== requestId.current) return
-        setRows(results.flatMap((r) => r.questions))
+        const loaded = results.flatMap((r) => r.questions)
+        setRows(loaded)
+        // Was nicht mehr zu sehen ist (z. B. gerade ausgeblendet), bleibt nicht ausgewählt
+        setSelected((prev) => keepVisible(prev, loaded.map((q) => q.id)))
         setTotal(results[0].total)
       } catch {
         if (id === requestId.current) setFailed(true)

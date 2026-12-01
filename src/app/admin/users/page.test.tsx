@@ -105,6 +105,9 @@ describe('Nutzerliste – Sortieren & Inaktiv-Filter (PROJ-57)', () => {
     expect(rowNames()[0]).toBe('Anna Azubi')
     const xp = screen.getByRole('button', { name: /^XP/ }).closest('th')
     expect(xp).toHaveAttribute('aria-sort', 'descending')
+    // Zwei Sortierungen in einer Spalte: der aktive Knopf nennt sie selbst (QA BUG-139-9)
+    expect(screen.getByRole('button', { name: /^XP.*absteigend sortiert/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Streak.*sortiert/ })).not.toBeInTheDocument()
   })
 
   it('Klick auf „Name“ sortiert A→Z, zweiter Klick Z→A, und schreibt die Adresse', async () => {

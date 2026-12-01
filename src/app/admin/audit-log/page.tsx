@@ -30,7 +30,7 @@ import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
 import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { useListFilters } from '@/hooks/use-list-filters'
 import { AUDIT_ACTIONS, auditActionLabel, auditObjectLabel, isAuditAction } from '@/lib/audit-words'
-import type { ListFilterDef } from '@/lib/list-filters'
+import { parseId, type ListFilterDef } from '@/lib/list-filters'
 import { ContentChangesPanel } from '@/components/admin/content-changes-panel'
 import { auditChangeLines } from '@/components/admin/audit-details'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
@@ -65,7 +65,17 @@ const ACTION_OPTIONS = [
   ...Object.entries(AUDIT_ACTIONS).map(([value, label]) => ({ value, label })),
 ]
 
-const asId = (value: string) => (/^[0-9a-f-]{36}$/i.test(value) ? value : null)
+/** Der Reiter steht in der Adresse, damit Neuladen zu den Filtern passt (PROJ-139) */
+const TAB_DEFS: readonly ListFilterDef[] = [
+  {
+    key: 'tab',
+    param: 'reiter',
+    label: 'Reiter',
+    neutral: 'verwaltung',
+    options: [],
+    parse: (v) => (v === 'inhalte' ? v : null),
+  },
+]
 
 /**
  * Filter des Protokolls (PROJ-139): der Zeitraum ist der Hauptfilter, die
@@ -101,7 +111,7 @@ function auditFilterDefs(personLink: boolean, personName: string | null, actorNa
       options: [],
       markOnly: true,
       mark: () => (personName ? `Betrifft: ${personName}` : 'Nur eine Person'),
-      parse: asId,
+      parse: parseId,
     },
     {
       key: 'actor',
@@ -111,7 +121,7 @@ function auditFilterDefs(personLink: boolean, personName: string | null, actorNa
       options: [],
       markOnly: true,
       mark: () => (actorName ? `Nur von ${actorName}` : 'Nur eine handelnde Person'),
-      parse: asId,
+      parse: parseId,
     },
   ]
 }
@@ -129,8 +139,8 @@ function AuditLogPageContent() {
   // Namen für die Marken; sie stehen nie in der Adresse
   const [clickedActor, setClickedActor] = useState<{ id: string; name: string } | null>(null)
   const searchParams = useSearchParams()
-  const personId = asId(searchParams?.get('person') ?? '')
-  const actorId = asId(searchParams?.get('wer') ?? '')
+  const personId = parseId(searchParams?.get('person') ?? '')
+  const actorId = parseId(searchParams?.get('wer') ?? '')
   const personName = (personId && data?.entries.find((e) => e.object_id === personId)?.object_label) || null
   const actorName =
     (actorId && clickedActor?.id === actorId && clickedActor.name) ||
@@ -138,6 +148,7 @@ function AuditLogPageContent() {
     null
   const defs = useMemo(() => auditFilterDefs(personId !== null, personName, actorName), [personId, personName, actorName])
   const listFilters = useListFilters(defs)
+  const tabs = useListFilters(TAB_DEFS, { search: false })
   const { period, action, person, actor } = listFilters.values
 
   // Jede Filteränderung springt auf Seite 1
@@ -384,7 +395,7 @@ function AuditLogPageContent() {
       <AdminPageHeader title="Änderungsprotokoll" description={loading && total === 0 ? 'Wird geladen …' : `${total} ${total === 1 ? 'Eintrag' : 'Einträge'}`} />
 
       {isSuperAdmin ? (
-        <AdminTabs defaultValue="verwaltung">
+        <AdminTabs value={tabs.values.tab} onValueChange={(v) => tabs.setValue('tab', v)}>
           <AdminTabsList>
             <AdminTabsTrigger value="verwaltung">Verwaltung</AdminTabsTrigger>
             <AdminTabsTrigger value="inhalte">Inhalte &amp; Personen</AdminTabsTrigger>

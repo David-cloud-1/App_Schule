@@ -21,7 +21,7 @@ import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-state
 import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
 import { AdminFilterEmpty, AdminList } from '@/components/admin/liste/admin-list'
 import { useListFilters } from '@/hooks/use-list-filters'
-import type { ListFilterDef } from '@/lib/list-filters'
+import { keepVisible, type ListFilterDef } from '@/lib/list-filters'
 import { QuestionReportReviewDialog } from '@/components/admin/question-report-review-dialog'
 import {
   REPORT_REASONS,
@@ -131,7 +131,15 @@ export function QuestionReportsInbox({
       if (topic) params.set('topic', topic)
       const res = await fetch(`/api/admin/question-reports?${params}`, { cache: 'no-store' })
       if (!res.ok) throw new Error('load')
-      setData((await res.json()) as ListResponse)
+      const next = (await res.json()) as ListResponse
+      setData(next)
+      // Abgeschlossene Meldungen fallen aus der Auswahl
+      setSelected((prev) =>
+        keepVisible(
+          prev,
+          next.items.flatMap((g) => (g.question_id && g.status !== 'korrigiert' ? [g.question_id] : [])),
+        ),
+      )
     } catch {
       setFailed(true)
     } finally {

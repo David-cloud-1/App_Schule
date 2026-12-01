@@ -36,6 +36,17 @@ export interface ListFilterMark {
   text: string
 }
 
+/** Kennung aus der Adresse (Form 8-4-4-4-12); alles andere fällt weg */
+export const parseId = (value: string): string | null =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) ? value : null
+
+/** Auswahl auf die sichtbaren Einträge beschneiden; unverändert bleibt dasselbe Set */
+export function keepVisible(selected: Set<string>, visibleIds: Iterable<string>): Set<string> {
+  const visible = new Set(visibleIds)
+  const next = new Set(Array.from(selected).filter((id) => visible.has(id)))
+  return next.size === selected.size ? selected : next
+}
+
 export const initialOf = (def: ListFilterDef): string => def.initial ?? def.neutral
 
 export function initialValues(defs: readonly ListFilterDef[]): ListFilterValues {

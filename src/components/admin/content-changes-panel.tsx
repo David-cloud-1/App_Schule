@@ -21,7 +21,7 @@ import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/component
 import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
 import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { useListFilters } from '@/hooks/use-list-filters'
-import type { ListFilterDef } from '@/lib/list-filters'
+import { parseId, type ListFilterDef } from '@/lib/list-filters'
 
 type Person = { personId: string | null; name: string; created: number; updated: number; deleted: number; restored: number }
 type ChangeEntry = {
@@ -68,6 +68,9 @@ const CHANGE_LABEL: Record<string, string> = {
 
 type Subject = { id: string; code: string; name: string; department_id?: string }
 
+/** Nur eigene Schlüssel: `toString` und Co. sind keine Werte */
+const isKey = (labels: Record<string, string>, v: string) => Object.prototype.hasOwnProperty.call(labels, v)
+
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 
 /** Filter (PROJ-139): Zeitraum ist der Hauptfilter, die übrigen wirken auf die Änderungen einer Person */
@@ -87,7 +90,7 @@ function changeFilterDefs(subjects: readonly Subject[]): ListFilterDef[] {
       label: 'Inhaltstyp',
       neutral: 'all',
       options: [{ value: 'all', label: 'Alle Inhalte' }, ...toOptions(TYPE_LABEL)],
-      parse: (v) => (v in TYPE_LABEL ? v : null),
+      parse: (v) => (isKey(TYPE_LABEL, v) ? v : null),
     },
     {
       key: 'change',
@@ -95,7 +98,7 @@ function changeFilterDefs(subjects: readonly Subject[]): ListFilterDef[] {
       label: 'Art der Änderung',
       neutral: 'all',
       options: [{ value: 'all', label: 'Alle Arten' }, ...toOptions(CHANGE_LABEL)],
-      parse: (v) => (v in CHANGE_LABEL ? v : null),
+      parse: (v) => (isKey(CHANGE_LABEL, v) ? v : null),
     },
     {
       key: 'subject',
@@ -103,6 +106,8 @@ function changeFilterDefs(subjects: readonly Subject[]): ListFilterDef[] {
       label: 'Fach',
       neutral: 'all',
       options: [{ value: 'all', label: 'Alle Fächer' }, ...subjects.map((x) => ({ value: x.id, label: `${x.code} – ${x.name}` }))],
+      mark: (_, label) => (label ? `Fach: ${label}` : 'Nur ein Fach'),
+      parse: parseId,
     },
   ]
 }
@@ -155,6 +160,7 @@ export function ContentChangesPanel() {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
   const [entriesLoading, setEntriesLoading] = useState(false)
+  const [entriesTotal, setEntriesTotal] = useState<number | undefined>(undefined)
 
   const [preview, setPreview] = useState<RevertPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -186,6 +192,7 @@ export function ContentChangesPanel() {
     async (pageNumber: number, append: boolean) => {
       if (!person?.personId) return
       setEntriesLoading(true)
+      if (!append) setEntriesTotal(undefined)
       try {
         const { from, to } = periodRange(days)
         const params = new URLSearchParams({ person: person.personId, from, to, page: String(pageNumber) })
@@ -199,6 +206,7 @@ export function ContentChangesPanel() {
         setEntries((prev) => (append ? [...prev, ...(json.entries ?? [])] : (json.entries ?? [])))
         setPage(pageNumber)
         setTotalPages(json.totalPages ?? 0)
+        setEntriesTotal(json.total ?? 0)
       } catch {
         toast.error('Das Protokoll konnte nicht geladen werden.')
       } finally {
@@ -281,7 +289,9 @@ export function ContentChangesPanel() {
   }
 
   // Ohne geöffnete Person wirkt nur der Zeitraum, ohne Fächerliste fehlt der Fach-Filter
-  const barDefs = person ? defs.filter((d) => d.key !== 'subject' || subjects.length > 0) : defs.slice(0, 1)
+  const barDefs = person
+    ? defs.filter((d) => d.key !== 'subject' || subjects.length > 0 || subjectFilter !== 'all')
+    : defs.slice(0, 1)
   const entryFiltersSet = typeFilter !== 'all' || changeFilter !== 'all' || subjectFilter !== 'all'
 
   function resetEntryFilters() {
@@ -296,12 +306,15 @@ export function ContentChangesPanel() {
       <AdminFilterBar
         defs={barDefs}
         filters={listFilters}
-        resultCount={loading ? undefined : people.length}
-        resultNoun={['Person', 'Personen']}
+        // Bei geöffneter Person wirken die Filter auf deren Änderungen
+        resultCount={person ? entriesTotal : loading ? undefined : people.length}
+        resultNoun={person ? ['Änderung', 'Änderungen'] : ['Person', 'Personen']}
       />
 
       {loadFailed ? (
         <AdminErrorState message="Die Auswertung konnte gerade nicht geladen werden." onRetry={loadPeople} />
+      ) : !loading && people.length === 0 && days !== '30' ? (
+        <AdminFilterEmpty onReset={() => listFilters.setValue('days', '30')} />
       ) : !loading && people.length === 0 ? (
         <AdminEmptyState icon={Users} title="Keine Änderungen" description="In diesem Zeitraum hat niemand Inhalte geändert." />
       ) : (

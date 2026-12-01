@@ -75,6 +75,21 @@ describe('Bereichs-Umschalter (PROJ-130)', () => {
     replace.mockRestore()
   })
 
+  it('behält dabei den gemerkten Suchtext des Verlaufseintrags (QA BUG-139-8)', async () => {
+    window.history.replaceState({ wsSuche: 'Lager' }, '')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) }))
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, href: 'http://localhost/admin/leistungsnachweise?klasse=k%3AA', reload })
+    const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {})
+    renderInWorkspace(<BereichsUmschalter />, { role: 'teacher', scope: scope('d1') })
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Alle Bereiche' }))
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(replace).toHaveBeenCalledWith({ wsSuche: 'Lager' }, '', '/admin/leistungsnachweise')
+    replace.mockRestore()
+    sessionStorage.clear()
+  })
+
   it('nennt dem Super-Admin bei „Alle Bereiche“ den Bereich der Seiten, die nur einen zeigen', () => {
     mockPath = '/admin/shop-items'
     renderInWorkspace(<BereichsUmschalter />, { role: 'admin', scope: scope(null, { workingDepartmentId: 'd2' }) })

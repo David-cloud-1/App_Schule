@@ -8,6 +8,8 @@ import { useWorkspace } from '@/components/admin/workspace-provider'
 import { AdminAccountMenu } from '@/components/admin/admin-account-menu'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useIsApplePlatform } from '@/hooks/use-is-apple-platform'
+import { useListHref } from '@/hooks/use-list-href'
+import { LISTS } from '@/lib/list-memory'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -75,6 +77,12 @@ export function AdminTopbar() {
   const isApple = useIsApplePlatform()
   const mod = isApple ? '⌘' : 'Strg+'
   const crumbs = adminCrumbs(pathname, detailCrumb)
+  // Von einer Detailseite führt das Glied der Liste in dieselbe gefilterte Liste (PROJ-139, A4)
+  const remembered: Record<string, string> = {
+    [LISTS.nachweise.path]: useListHref('nachweise'),
+    [LISTS.nutzer.path]: useListHref('nutzer'),
+    [LISTS.lehrerzimmer.path]: useListHref('lehrerzimmer'),
+  }
   const pageTitle = adminPageTitle(crumbs)
 
   return (
@@ -104,7 +112,7 @@ export function AdminTopbar() {
               <BreadcrumbItem className="min-w-0">
                 {crumb.href ? (
                   <BreadcrumbLink asChild className="truncate hover:text-ws-text">
-                    <Link href={crumb.href} title={crumb.label}>
+                    <Link href={remembered[crumb.href] ?? crumb.href} title={crumb.label}>
                       {crumb.label}
                     </Link>
                   </BreadcrumbLink>

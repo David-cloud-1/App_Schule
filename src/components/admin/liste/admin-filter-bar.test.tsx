@@ -82,6 +82,18 @@ describe('AdminFilterBar', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it.each(['Filter aufheben: Status: a', 'Zurücksetzen'])(
+    'verschwindet mit „%s“ die Marken-Zeile, geht der Fokus zum Hauptfilter (QA BUG-139-7)',
+    async (name) => {
+      openAt('/liste?status=a')
+      render(<Seite d={[defs[0]]} />)
+      fireEvent.click(screen.getByRole('button', { name }))
+      await act(async () => { vi.advanceTimersByTime(50) })
+      expect(screen.queryByRole('group', { name: 'Aktive Filter' })).not.toBeInTheDocument()
+      expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Status' }))
+    },
+  )
+
   it('× hebt einen Filter auf und hält den Fokus in der Zeile; „Zurücksetzen“ stellt die Vorgabe her', () => {
     openAt('/liste?status=a&meine=Nur+meine&reiter=x')
     render(<Seite />)

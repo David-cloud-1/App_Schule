@@ -47,6 +47,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { listHref } from '@/lib/list-memory'
 import { useListHref } from '@/hooks/use-list-href'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { AssessmentResultsList, type AssessmentParticipant } from '@/components/admin/assessment-results-list'
 import { AssessmentCategoryCard } from '@/components/admin/assessment-category-card'
 import { ChangeAssessmentDepartmentDialog } from '@/components/admin/change-assessment-department-dialog'
@@ -67,6 +69,18 @@ import { NachweisTestlaeufe, TestlaufGruppeDialog, startTestlauf } from '@/compo
 import { ablaufInfo, beitrittInfo, formatBeitrittZeit } from '@/lib/nachweis-ablauf'
 
 type AssessmentStatus = 'draft' | 'open' | 'closed'
+
+/** Der Reiter steht in der Adresse, damit Neuladen zu den Filtern der Fragenanalyse passt (PROJ-139) */
+const TAB_DEFS: readonly ListFilterDef[] = [
+  {
+    key: 'tab',
+    param: 'reiter',
+    label: 'Reiter',
+    neutral: 'participants',
+    options: [],
+    parse: (v) => (v === 'grades' || v === 'questions' ? v : null),
+  },
+]
 
 const menuItemClass = 'min-h-11 cursor-pointer gap-2 focus:bg-ws-raised focus:text-ws-text'
 
@@ -164,6 +178,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
   // PROJ-139: aufgeklappt wird je Person
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set())
   const backHref = useListHref('nachweise')
+  const tabs = useListFilters(TAB_DEFS, { search: false })
   // PROJ-134
   const [extendOpen, setExtendOpen] = useState(false)
   const [trialGroupOpen, setTrialGroupOpen] = useState(false)
@@ -634,7 +649,7 @@ export default function AssessmentDetailPage({ params }: { params: Promise<{ id:
       )}
 
       {/* Auswertung */}
-      <AdminTabs defaultValue="participants">
+      <AdminTabs value={tabs.values.tab} onValueChange={(v) => tabs.setValue('tab', v)}>
         <AdminTabsList>
           <AdminTabsTrigger value="participants">
             Teilnehmer

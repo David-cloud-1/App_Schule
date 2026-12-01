@@ -58,6 +58,12 @@ describe('Änderungsprotokoll (PROJ-139)', () => {
     expect(screen.getByText('System')).toBeInTheDocument()
   })
 
+  it('öffnet nach dem Neuladen den Reiter aus der Adresse (QA BUG-139-4)', async () => {
+    openAt('/admin/audit-log?reiter=inhalte&tage=7')
+    seite('admin')
+    expect(await screen.findByRole('tab', { name: 'Inhalte & Personen' })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('beginnt mit den letzten 30 Tagen als Marke und hat am Laptop keinen Filter-Knopf', async () => {
     seite()
     await screen.findByText('Nutzer gesperrt')
