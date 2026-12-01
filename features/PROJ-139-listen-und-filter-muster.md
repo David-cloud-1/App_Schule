@@ -1,6 +1,6 @@
 # PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-11-30
 **Last Updated:** 2026-12-01
 
@@ -305,7 +305,134 @@ Keine.
 - **Plan:** B18, B19, B20, B37, B38, B79, B84, B87, B88 abgehakt, B74 im Teil „Filter“.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Tested:** 2026-12-01
+**Tester:** QA Engineer (AI)
+**Geprüfter Stand:** df989cc (Schritte 1 bis 4, noch nicht live)
+**Weg:** Code-Prüfung der Bausteine und jeder umgestellten Seite gegen den alten Stand (Testdateien nur in Stichproben), Tests, Build, gezielte Wegwerf-Tests für Verdachtsfälle, statische Messung der echten Bausteine in Chromium (Beispieldaten mit sehr langen Namen, 1280/1024/1000/375 px). **Kein Dev-Server und keine E2E-Tests** (der Rechner stürzt dabei ab). Firefox, Safari und die echte App mit Anmeldung sind **nicht** geprüft.
+
+### Automatische Prüfungen
+- [x] Vitest: 395 Dateien, 5327 Tests grün
+- [x] TypeScript: keine Fehler. ESLint (geänderte Ordner): 0 Fehler, 32 Warnungen
+- [x] `npm run build` erfolgreich
+- Keine neuen Dauer-Tests: Die Verhaltenstests decken die Bausteine ab. Tests zu den Fehlern unten gehören zur Behebung, sonst wäre die Suite rot. Keine neuen E2E-Tests, weil sie hier nicht laufen können.
+
+### Acceptance Criteria Status: 35 von 39 erfüllt, 4 teilweise oder nicht
+
+#### A. Regeln in DESIGN.md
+- [x] Alle 3 erfüllt („Listen“, „Filter“, Satz zu `ws-table-sticky`)
+
+#### B. Listen-Muster (7 von 8)
+- [x] Höchstens 5 Spalten; bei 928 px Inhaltsbreite (1280 px mit Seitenleiste) ohne seitliches Scrollen. Nachgemessen: Nutzer, Protokoll, Nachweise, Ergebnisse
+- [x] 1024 px mit Seitenleiste (672 px Inhalt): Tabelle scrollt in sich (31 bis 215 px). Aktionsspalte steht bündig rechts, Deckkraft 1, deckend in Hell und Dunkel, gewählt und überfahren
+- [x] Karten bei 375 und 1000 px ohne Überlauf; gleiche Angaben wie die Tabelle
+- [x] Keine Angabe verloren (jede Seite gegen den alten Stand verglichen)
+- [x] Sortieren und Mehrfachauswahl auch in Karten
+- [x] Laden, leer, Fehler
+- [ ] **Leer wegen Filter überall gleich:** nicht bei „Änderungen je Person“ (BUG-6)
+
+#### C. Filter-Muster (9 von 10)
+- [x] Hauptfilter, „Filter (n)“, zwei offene Filter am Laptop, Fenster mit Esc und Fokus, Marken, Sortierung, Bereich nur oben, nie vor leerer Liste
+- [ ] **„n anzeigen“:** falsche Zahl bei „Änderungen an Inhalten“ mit geöffneter Person (BUG-5)
+- [x] Erster Eintrag bei 375 × 667: Die erste Nachweis-Karte beginnt bei rund 490 px. Titel und Status sind zu sehen, der Code bei kurzem Titel. Bei zweizeiligem Titel plus „Kopie von“ liegt er knapp darunter (685 px)
+
+#### D. Merken (3 von 5)
+- [ ] **Neuladen stellt alles wieder her:** nicht, wenn die Filter in einem Reiter liegen, der nicht in der Adresse steht (BUG-4)
+- [x] Suchtext in keiner Adresse; „Zurück“ und `?q=` im Code und gegen Next 16.4.6 nachvollzogen. Laut Quelltext bleibt das eigene Feld beim Laden und bei „Zurück“ erhalten. **Im Browser noch nicht gesehen**
+- [x] Kein Eintrag im Verlauf
+- [ ] **Unbekannte Werte führen nicht zum Fehler:** verletzt (BUG-2)
+- [x] Bestehende Links („Nicht freigegeben“, Person im Protokoll, „Mein Konto“) gelten weiter
+
+#### E, F, G: Spalten, Filter je Seite, Protokoll
+- [x] Alle erfüllt (4 + 2 + 2). Die Wörterliste ist vollständig, Schreibweg per Typ und Migrationstest gesichert
+
+#### H. Absicherung
+- [x] Alle 5 erfüllt. Randfall: Fokus nach der letzten Marke (BUG-7)
+
+### Edge Cases
+- [ ] Filter blendet gewählte Zeilen aus: Nutzer ja, Meldungen und Fragen nicht immer (BUG-1)
+- [x] Bereich gewechselt: Filter weg, Hinweis einmal (aber BUG-8)
+- [x] (Code, Tests, Messung; Drehen nur im Code) Schmaler ziehen, Drehen, lange Texte, kein Recht auf Aktionen, zwei Tabs, Seite 1 nach Filter, Link ohne Treffer, „Zählt“ aus, Druck (Tabelle, Aktionsspalte entfällt), lange Auswahl
+- [x] Nachladen während des Schreibens klappt nichts zu
+- [x] Ladefehler bei Filterwerten: Liste lädt. Ausnahme: Scheitert die Fächerliste bei „Änderungen an Inhalten“, wirkt ein `fach` aus der Adresse ohne Marke (in BUG-2)
+
+### Security Audit Results
+- [x] Keine neue Schnittstelle, kein neues Recht. Rechteprüfung in Protokoll, Meldungen, Materialien unverändert auf dem Server
+- [x] Namen und Suchtext nicht in Adresse oder Merker; der Merker lässt beim Schreiben und Lesen nur bekannte Kürzel zu
+- [x] Werte aus der Adresse landen nur als Text im Bild (React maskiert) und werden vom Server geprüft (400 statt Datenleck). Kein XSS-Weg gefunden
+- [x] Personen-Filter im Protokoll: nur Kennung in der Adresse, Bereichsgrenze gilt weiter
+- Hinweis, kein Fehler: Bei Fragen, Materialien, Regal und Lehrerzimmer steht der Suchtext weiter in der internen Anfrage (`/api/…?q=`) und damit im Server-Protokoll, wie vorher. A3 sagt „im Server-Protokoll nicht“; das stimmt für die Seitenadresse. Die Nutzerliste (Namen, E-Mails) sucht nur im Browser
+
+### Bugs Found
+
+#### BUG-1: Auswahl enthält Zeilen, die nicht mehr zu sehen sind (Fragen, Meldungen)
+- **Severity:** Medium (bestand schon vorher, widerspricht aber dem Edge Case; per Test bestätigt)
+- **Steps:** Lerninhalte › Fragen, Sichtbarkeit „Für Azubis sichtbar“, „Alle angezeigten auswählen“, bei einer Frage den Schalter ausschalten. Die Frage verschwindet, oben steht weiter „2 ausgewählt“. „Löschen“ legt auch die unsichtbare Frage in den Papierkorb.
+- **Ebenso:** Gemeldet › zwei Zeilen wählen, eine über „Prüfen“ abschließen: weiter „2 ausgewählt“. Folgenlos, weil der Server nur offene Meldungen schließt; nur die Zahl ist falsch.
+- **Expected:** Nach jedem Nachladen bleibt nur ausgewählt, was zu sehen ist (wie bei Nutzer und Schwierig)
+- **Ort:** `content-question-panel.tsx` (`loadFirst`), `question-reports-inbox.tsx` (`load`)
+- **Priority:** Vor dem Deploy empfohlen
+
+#### BUG-2: Ungültiger Filterwert in der Adresse führt zu einem Fehler
+- **Severity:** Medium (Sackgasse, aber nur bei geänderten oder veralteten Links)
+- **Steps:** `/admin/werkzeugkiste?tab=materialien&werkzeug=quatsch` öffnen. Der Server antwortet 400. Die Seite zeigt nur „Erneut versuchen“, ohne Filterleiste: Der Filter lässt sich nicht aufheben.
+- **Ebenso (Low):** Protokoll › Inhalte: `?inhalt=toString` und `?art=constructor` gelten als bekannt (`in` statt eigener Schlüssel), `?fach=quatsch` wird ungeprüft gesendet, jeweils Fehlermeldung. Beim `fach` ohne geladene Fächerliste fehlt auch die Marke. `?wer=` und `?person=` nehmen 36 Striche an.
+- **Expected:** Unbekanntes wird ignoriert (Kriterium D4)
+- **Ort:** `meine-materialien.tsx` (`FILTER.werkzeug` ohne `parse`), `content-changes-panel.tsx`, `audit-log/page.tsx` (`asId`)
+- **Priority:** Vor dem Deploy empfohlen
+
+#### BUG-3: „Zurück zur Liste“ greift am Laptop kaum
+- **Severity:** Medium (Umweg: Zurück-Taste des Browsers)
+- **Steps:** Laptop, Nachweise filtern, Nachweis öffnen, oben in den Brotkrumen „Leistungsnachweise“ anklicken. Die Liste ist ungefiltert, und der Merker ist gelöscht. Der Zurück-Link mit Merker ist nur unter 1024 px sichtbar. Im Lehrerzimmer hat ein geöffneter Beitrag gar keinen Zurück-Link mit Merker; er steht nur bei „Beitrag nicht gefunden“, „Abbrechen“ und nach dem Löschen.
+- **Expected:** A4 gilt für Nachweise, Nutzer und Lehrerzimmer. Vorschlag: Das Brotkrumen-Glied der Liste nutzt auf Detailseiten den Merker. Bei Nutzern gibt es den Link auch am Laptop.
+- **Priority:** Nächster Schritt oder bewusst so lassen (Entscheidung)
+
+#### BUG-4: Reiter ohne Adresse verlieren beim Neuladen ihre Filteransicht
+- **Severity:** Low (Reiter bestanden schon vorher so)
+- **Steps:** Protokoll › „Inhalte & Personen“ › Letzte 7 Tage › neu laden. Es öffnet sich „Verwaltung“, `?tage=7` steht noch in der Adresse. Ebenso Nachweis › „Fragenanalyse“ (`auffaellig`, `analyse`).
+- **Priority:** Nächster Schritt
+
+#### BUG-5: Schublade bei „Änderungen an Inhalten“ zählt Personen statt Änderungen
+- **Severity:** Low
+- **Steps:** Handy, Person öffnen, „Filter“, Inhaltstyp wählen. Der Knopf „n anzeigen“ und die Ansage nennen die Zahl der Personen, obwohl die Filter auf die Änderungen einer Person wirken.
+- **Priority:** Nächster Schritt
+
+#### BUG-6: „Änderungen je Person“ zeigt bei gesetztem Zeitraum nicht den einheitlichen Leerzustand
+- **Severity:** Low
+- **Steps:** Protokoll › Inhalte, „Letzte 7 Tage“ ohne Treffer: „Keine Änderungen“ statt „Keine Einträge zu diesen Filtern“ mit „Filter zurücksetzen“
+- **Priority:** Nächster Schritt
+
+#### BUG-7: Nach dem × der letzten Marke geht der Tastatur-Fokus verloren
+- **Severity:** Low (per Test bestätigt: Fokus auf `BODY`)
+- **Steps:** Nur ein Filter gesetzt, per Tastatur × oder „Zurücksetzen“. Die Zeile mit den Marken verschwindet samt Fokus.
+- **Expected:** Fokus z. B. auf dem Hauptfilter oder dem Knopf „Filter“
+- **Priority:** Nächster Schritt
+
+#### BUG-8: Bereichswechsel löscht den Suchtext nur, wenn auch Fach oder Klasse gesetzt war
+- **Severity:** Low
+- **Steps:** Nachweise: Suche „Lager“ und Klasse wählen, Bereich wechseln: Suche weg, der Hinweis nennt nur Fach und Klasse. Ohne Klasse bleibt die Suche. Grund: `replaceState(null, …)` im Umschalter.
+- **Priority:** Nice to have
+
+#### BUG-9: Doppelte Spaltenüberschriften sagen Screenreadern nicht, welche Sortierung gilt
+- **Severity:** Low
+- **Steps:** Nutzer: „XP“ und „Streak“ teilen eine Spalte mit einem `aria-sort`. Welcher Knopf aktiv ist, zeigt nur das Pfeilsymbol (für Screenreader verborgen).
+- **Priority:** Nice to have
+
+### Regression
+- [x] `src/components/ui` und Schülerseite unberührt
+- [x] Meldungen, Nutzer-Sammelaktionen, Ergebnis-Schalter, Regal, Papierkorb, Lehrerzimmer: Wege gegen den alten Stand verglichen, keine Verschlechterung gefunden
+
+### Nach dem Deploy als Erstes im Browser prüfen
+1. Suchtext eingeben, Eintrag öffnen, „Zurück“: Text wieder da, Adresse ohne Text (A3)
+2. Dasselbe in Safari am iPhone, dazu Filter-Schublade öffnen und Auswahl treffen
+3. Nutzerliste bei 1024 px: Aktionsspalte beim Seitwärtsscrollen
+
+### Summary
+- **Acceptance Criteria:** 35/39 erfüllt
+- **Bugs Found:** 9 (0 critical, 0 high, 3 medium, 6 low)
+- **Security:** Pass
+- **Production Ready:** YES (keine kritischen oder hohen Fehler)
+- **Recommendation:** BUG-1 und BUG-2 vorher beheben (kleiner Aufwand), dann deployen und die drei Browser-Prüfungen machen
 
 ## Deployment
 _To be added by /deploy_

@@ -156,6 +156,6 @@
 | PROJ-136 | Werkzeugkiste – „Lösungen ansehen“ und Lösungsdatei | Deployed | [PROJ-136-loesungsansicht-lehrkraefte.md](PROJ-136-loesungsansicht-lehrkraefte.md) | 2026-11-29 |
 | PROJ-137 | Werkzeugkiste – Lösungen beim „Link für alle“ freigeben | Planned | [PROJ-137-loesungen-am-link-freigeben.md](PROJ-137-loesungen-am-link-freigeben.md) | 2026-11-29 |
 | PROJ-138 | Werkzeugkiste – Offene Fragen: Musterlösung erst nach Freigabe | Planned | [PROJ-138-offene-fragen-musterloesung-sperren.md](PROJ-138-offene-fragen-musterloesung-sperren.md) | 2026-11-29 |
-| PROJ-139 | Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2) | In Progress | [PROJ-139-listen-und-filter-muster.md](PROJ-139-listen-und-filter-muster.md) | 2026-11-30 |
+| PROJ-139 | Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2) | Approved | [PROJ-139-listen-und-filter-muster.md](PROJ-139-listen-und-filter-muster.md) | 2026-11-30 |
 
 ## Next Available ID: PROJ-140
