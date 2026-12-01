@@ -19,7 +19,10 @@ vi.mock('@/lib/werkzeugkiste-api', async (original) => ({
   ...api,
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('next/navigation', async () => (await import('@/components/admin/liste/liste-test-utils')).navigationMock)
 import { toast } from 'sonner'
+import { openAt } from '@/components/admin/liste/liste-test-utils'
+import { mockViewport } from '@/components/admin/workspace-test-utils'
 
 import { MeineMaterialien } from './meine-materialien'
 
@@ -67,6 +70,8 @@ function oeffneMenue(titel: string) {
 }
 
 beforeEach(() => {
+  openAt('/admin/werkzeugkiste?tab=materialien')
+  mockViewport(1440)
   api.ladeMaterialien.mockReset()
   api.loescheAblauf.mockReset()
   api.benenneMaterialUm.mockReset()
@@ -100,7 +105,8 @@ describe('Meine Materialien (PROJ-52)', () => {
     render(<MeineMaterialien onLeer={onLeer} />)
     await screen.findAllByText('Haftung im Frachtrecht')
 
-    // Desktop-Tabelle und Handy-Karten stehen beide im Dokument (CSS blendet eine aus)
+    // Es wird nur eine Form gebaut (PROJ-139): jede Angabe steht einmal da
+    expect(screen.getAllByText('Haftung im Frachtrecht')).toHaveLength(1)
     expect(screen.getAllByText('Entwurf').length).toBeGreaterThan(0)
     expect(screen.getAllByText('bei Schritt 3 · Auftrag kopieren').length).toBeGreaterThan(0)
     expect(screen.getAllByText('wird morgen gelöscht').length).toBeGreaterThan(0)
@@ -138,19 +144,19 @@ describe('Meine Materialien (PROJ-52)', () => {
     expect(await screen.findByText(/Dein Speicher ist zu 95 % voll/)).toBeInTheDocument()
   })
 
-  it('zeigt bei einer leeren Suche „Nichts gefunden“ und setzt sie zurück', async () => {
+  it('zeigt bei einer leeren Suche „Keine Einträge zu diesen Filtern“ und setzt sie zurück', async () => {
     api.ladeMaterialien.mockImplementation(async ({ suche }: { suche: string }) => (suche ? liste([]) : liste([zeile()])))
     const onLeer = vi.fn()
     render(<MeineMaterialien onLeer={onLeer} />)
     await screen.findAllByText('Haftung im Frachtrecht')
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Materialien durchsuchen' }), { target: { value: 'zzz' } })
-    expect(await screen.findByText('Nichts gefunden')).toBeInTheDocument()
+    expect(await screen.findByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
     expect(api.ladeMaterialien).toHaveBeenLastCalledWith({ suche: 'zzz', werkzeug: '', seite: 1, nurOeffentlich: false, herkunft: 'alle' })
     // Bei einer Suche ist die Ablage nicht „leer“: Die Hauptaktion bleibt im Seitenkopf
     expect(onLeer).not.toHaveBeenLastCalledWith(true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Suche zurücksetzen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
     expect((await screen.findAllByText('Haftung im Frachtrecht')).length).toBeGreaterThan(0)
   })
 
@@ -422,5 +428,36 @@ describe('Meine Materialien – Lösungen ansehen (PROJ-136)', () => {
     await menue({ format: 'docx' })
     expect(screen.queryByRole('menuitem', { name: /Lösungen ansehen/ })).not.toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Vorschau ansehen' })).toBeInTheDocument()
+  })
+})
+
+describe('Meine Materialien – Liste und Filter (PROJ-139)', () => {
+  it('zeigt am Laptop eine Tabelle mit fünf Spalten, Aktionen rechts', async () => {
+    api.ladeMaterialien.mockResolvedValue(liste([zeile()]))
+    render(<MeineMaterialien />)
+    await screen.findByRole('table', { name: 'Meine Materialien' })
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Titel', 'Werkzeug', 'Von', 'Fürs Kollegium (Regal)', 'Erstellt', 'Aktionen',
+    ])
+  })
+
+  it('zeigt am Handy Karten mit beschrifteten Angaben', async () => {
+    mockViewport(375)
+    api.ladeMaterialien.mockResolvedValue(liste([zeile()]))
+    render(<MeineMaterialien />)
+    const karte = await screen.findByRole('listitem', { name: 'Haftung im Frachtrecht' })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    for (const text of ['Werkzeug', 'Von', 'Fürs Kollegium (Regal)', 'Erstellt']) expect(within(karte).getByText(text)).toBeInTheDocument()
+    expect(within(karte).getByRole('button', { name: 'Weitere Aktionen für Haftung im Frachtrecht' })).toBeInTheDocument()
+  })
+
+  it('übernimmt Filter aus der Adresse, zeigt sie als Marke und hebt sie wieder auf', async () => {
+    openAt('/admin/werkzeugkiste?tab=materialien&herkunft=regal&link=an')
+    api.ladeMaterialien.mockResolvedValue(liste([zeile()]))
+    render(<MeineMaterialien />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeMaterialien).toHaveBeenLastCalledWith({ suche: '', werkzeug: '', seite: 1, nurOeffentlich: true, herkunft: 'regal' })
+    fireEvent.click(screen.getByRole('button', { name: 'Filter aufheben: Herkunft: Aus dem Regal' }))
+    await waitFor(() => expect(window.location.search).toBe('?tab=materialien&link=an'))
   })
 })

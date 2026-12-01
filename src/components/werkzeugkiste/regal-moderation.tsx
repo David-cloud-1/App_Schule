@@ -16,9 +16,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Label } from '@/components/ui/label'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { entnimmAusRegal, ladeModeration, lasseWiederZu, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
@@ -32,6 +32,40 @@ import {
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
 const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLER_ALLGEMEIN)
+
+const SPALTEN: AdminListColumn<ModerationZeile>[] = [
+  {
+    key: 'titel',
+    label: 'Titel',
+    role: 'title',
+    cell: (z) => (
+      <div className="max-w-xs">
+        <p className="line-clamp-2 font-semibold text-ws-text [overflow-wrap:anywhere]" title={z.titel}>
+          {z.titel}
+        </p>
+        <p className="text-sm font-normal text-ws-muted">{werkzeugName(z.werkzeug)}</p>
+        {z.entnommenAm && (
+          <p className="mt-1 line-clamp-3 text-sm font-normal text-ws-orange" title={z.entnommenGrund ?? undefined}>
+            Entnommen{z.entnommenGrund ? `: ${z.entnommenGrund}` : ''}
+          </p>
+        )}
+      </div>
+    ),
+  },
+  { key: 'besitzer', label: 'Besitzer', role: 'detail', cell: (z) => z.besitzerName },
+  {
+    key: 'stufe',
+    label: 'Sichtbar für',
+    role: 'detail',
+    cell: (z) => (
+      <Badge className="rounded-full border border-ws-blue/30 bg-ws-blue/15 px-2.5 py-0.5 text-xs font-semibold text-ws-blue hover:bg-ws-blue/15">
+        {stufeKurz(z.stufe)}
+      </Badge>
+    ),
+  },
+  { key: 'geladen', label: 'Geladen', role: 'detail', cell: (z) => `${z.geladen}×` },
+  { key: 'geteilt', label: 'Geteilt', role: 'detail', cell: (z) => relativesDatum(z.geteiltAm) },
+]
 
 /**
  * Moderationsansicht des Regals (PROJ-53, Paket 2) — nur für den Super-Admin.
@@ -100,25 +134,14 @@ export function RegalModeration() {
         unsichtbar und lässt sich nicht erneut teilen, bis du es wieder zulässt.
       </p>
 
-      <div className="ws-table-scroll ws-table-sticky overflow-hidden rounded-2xl border border-ws-line bg-ws-surface">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-ws-line bg-ws-bg hover:bg-ws-bg">
-              <TableHead className="text-ws-muted">Titel</TableHead>
-              <TableHead className="text-ws-muted">Besitzer</TableHead>
-              <TableHead className="text-ws-muted">Sichtbar für</TableHead>
-              <TableHead className="text-ws-muted">Geladen</TableHead>
-              <TableHead className="text-ws-muted">Geteilt</TableHead>
-              <TableHead className="text-right text-ws-muted">Aktion</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {liste?.eintraege.map((z) => (
-              <ZeileMitAktion key={z.id} z={z} onEntnehmen={() => setEntnehmen(z)} onZugelassen={() => void lade()} />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <AdminList
+        label="Geteilte Materialien"
+        columns={SPALTEN}
+        rows={liste?.eintraege ?? []}
+        rowKey={(z) => z.id}
+        rowLabel={(z) => z.titel}
+        actions={(z) => <ModerationAktion z={z} onEntnehmen={() => setEntnehmen(z)} onZugelassen={() => void lade()} />}
+      />
 
       {mehrFehler && (
         <p role="alert" className="text-center text-sm text-ws-red">
@@ -148,9 +171,8 @@ export function RegalModeration() {
   )
 }
 
-function ZeileMitAktion({ z, onEntnehmen, onZugelassen }: { z: ModerationZeile; onEntnehmen: () => void; onZugelassen: () => void }) {
+function ModerationAktion({ z, onEntnehmen, onZugelassen }: { z: ModerationZeile; onEntnehmen: () => void; onZugelassen: () => void }) {
   const [laeuft, setLaeuft] = useState(false)
-  const entnommen = !!z.entnommenAm
 
   async function zulassen() {
     setLaeuft(true)
@@ -164,45 +186,18 @@ function ZeileMitAktion({ z, onEntnehmen, onZugelassen }: { z: ModerationZeile; 
     }
   }
 
-  return (
-    <TableRow className="border-ws-line hover:bg-ws-bg/40">
-      <TableCell className="max-w-xs align-top">
-        <p className="truncate font-semibold text-ws-text" title={z.titel}>
-          {z.titel}
-        </p>
-        <p className="truncate text-sm text-ws-muted">{werkzeugName(z.werkzeug)}</p>
-        {entnommen && (
-          <p className="mt-1 text-sm text-ws-orange" title={z.entnommenGrund ?? undefined}>
-            Entnommen{z.entnommenGrund ? `: ${z.entnommenGrund}` : ''}
-          </p>
-        )}
-      </TableCell>
-      <TableCell className="whitespace-nowrap align-top text-ws-muted">{z.besitzerName}</TableCell>
-      <TableCell className="whitespace-nowrap align-top">
-        <Badge className="rounded-full border border-ws-blue/30 bg-ws-blue/15 px-2.5 py-0.5 text-xs font-semibold text-ws-blue hover:bg-ws-blue/15">
-          {stufeKurz(z.stufe)}
-        </Badge>
-      </TableCell>
-      <TableCell className="whitespace-nowrap align-top text-ws-muted">{z.geladen}×</TableCell>
-      <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.geteiltAm)}</TableCell>
-      <TableCell className="align-top">
-        <div className="flex justify-end">
-          {entnommen ? (
-            <Button variant="outline" onClick={() => void zulassen()} disabled={laeuft} className={NEBENAKTION}>
-              {laeuft ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Undo2 className="mr-2 size-4" aria-hidden />}
-              Wieder zulassen
-              <span className="sr-only">: {z.titel}</span>
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={onEntnehmen} className={NEBENAKTION}>
-              <RotateCcw className="mr-2 size-4" aria-hidden />
-              Aus dem Regal nehmen
-              <span className="sr-only">: {z.titel}</span>
-            </Button>
-          )}
-        </div>
-      </TableCell>
-    </TableRow>
+  return z.entnommenAm ? (
+    <Button variant="outline" onClick={() => void zulassen()} disabled={laeuft} className={NEBENAKTION}>
+      {laeuft ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Undo2 className="mr-2 size-4" aria-hidden />}
+      Wieder zulassen
+      <span className="sr-only">: {z.titel}</span>
+    </Button>
+  ) : (
+    <Button variant="outline" onClick={onEntnehmen} className={NEBENAKTION}>
+      <RotateCcw className="mr-2 size-4" aria-hidden />
+      Aus dem Regal nehmen
+      <span className="sr-only">: {z.titel}</span>
+    </Button>
   )
 }
 

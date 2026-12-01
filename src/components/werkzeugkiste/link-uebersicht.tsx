@@ -14,8 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { aufrufeText } from '@/components/werkzeugkiste/link-fuer-alle'
 import { ladeLinkUebersicht, schalteLinkAdminAb, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
@@ -24,6 +24,30 @@ import { relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
 const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLER_ALLGEMEIN)
+
+const SPALTEN: AdminListColumn<LinkAdminZeile>[] = [
+  {
+    key: 'titel',
+    label: 'Titel',
+    role: 'title',
+    cell: (z) => (
+      <div className="max-w-xs">
+        <p className="line-clamp-2 font-semibold text-ws-text [overflow-wrap:anywhere]" title={z.titel}>
+          {z.titel}
+        </p>
+        <p className="text-sm font-normal text-ws-muted">{werkzeugName(z.werkzeug)}</p>
+      </div>
+    ),
+  },
+  { key: 'besitzer', label: 'Besitzer', role: 'detail', cell: (z) => z.besitzerName },
+  { key: 'erzeugt', label: 'Erzeugt', role: 'detail', cell: (z) => relativesDatum(z.erzeugtAm) },
+  {
+    key: 'aufrufe',
+    label: 'Aufrufe',
+    role: 'detail',
+    cell: (z) => `${aufrufeText(z.aufrufe)}${z.letzterAufruf ? ` · zuletzt ${relativesDatum(z.letzterAufruf)}` : ''}`,
+  },
+]
 
 /**
  * Alle aktiven öffentlichen Links (PROJ-67) — nur für den Super-Admin. Er sieht
@@ -108,45 +132,19 @@ export function LinkUebersicht() {
         <AdminEmptyState icon={Globe} title="Keine Links für Azubis." description="Sobald eine Lehrkraft einen Link für Azubis erzeugt, erscheint er hier." />
       ) : (
         <>
-          <div className="ws-table-scroll ws-table-sticky overflow-hidden rounded-2xl border border-ws-line bg-ws-surface">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-ws-line bg-ws-bg hover:bg-ws-bg">
-                  <TableHead className="text-ws-muted">Titel</TableHead>
-                  <TableHead className="text-ws-muted">Besitzer</TableHead>
-                  <TableHead className="text-ws-muted">Erzeugt</TableHead>
-                  <TableHead className="text-ws-muted">Aufrufe</TableHead>
-                  <TableHead className="text-right text-ws-muted">Aktion</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {liste?.eintraege.map((z) => (
-                  <TableRow key={z.id} className="border-ws-line hover:bg-ws-bg/40">
-                    <TableCell className="max-w-xs align-top">
-                      <p className="truncate font-semibold text-ws-text" title={z.titel}>
-                        {z.titel}
-                      </p>
-                      <p className="truncate text-sm text-ws-muted">{werkzeugName(z.werkzeug)}</p>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap align-top text-ws-muted">{z.besitzerName}</TableCell>
-                    <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.erzeugtAm)}</TableCell>
-                    <TableCell className="whitespace-nowrap align-top text-ws-muted">
-                      {aufrufeText(z.aufrufe)}
-                      {z.letzterAufruf ? ` · zuletzt ${relativesDatum(z.letzterAufruf)}` : ''}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="flex justify-end">
-                        <Button variant="outline" onClick={() => setAbschalten(z)} className={NEBENAKTION}>
-                          {LINK_TEXTE.abschalten}
-                          <span className="sr-only">: {z.titel}</span>
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <AdminList
+            label="Links für Azubis"
+            columns={SPALTEN}
+            rows={liste?.eintraege ?? []}
+            rowKey={(z) => z.id}
+            rowLabel={(z) => z.titel}
+            actions={(z) => (
+              <Button variant="outline" onClick={() => setAbschalten(z)} className={NEBENAKTION}>
+                {LINK_TEXTE.abschalten}
+                <span className="sr-only">: {z.titel}</span>
+              </Button>
+            )}
+          />
           {mehrFehler && (
             <p role="alert" className="text-center text-sm text-ws-red">
               {mehrFehler}

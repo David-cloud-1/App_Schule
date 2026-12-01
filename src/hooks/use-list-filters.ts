@@ -31,9 +31,10 @@ function replaceEntry(search: string, params?: URLSearchParams) {
 /**
  * Filter einer Liste (PROJ-139): Werte stehen in der Adresse, der Suchtext im
  * Verlaufseintrag. „Zurück“ und Neuladen bringen beides wieder, über das Menü
- * beginnt die Seite ohne.
+ * beginnt die Seite ohne. `search: false` für Listen ohne Suchfeld: ein `?q=`
+ * in der Adresse gehört dann jemand anderem und bleibt stehen.
  */
-export function useListFilters(defs: readonly ListFilterDef[]) {
+export function useListFilters(defs: readonly ListFilterDef[], { search = true }: { search?: boolean } = {}) {
   const searchParams = useSearchParams()
   const paramString = searchParams?.toString() ?? ''
   const [query, setQueryState] = useState('')
@@ -49,6 +50,7 @@ export function useListFilters(defs: readonly ListFilterDef[]) {
 
   // Beim Öffnen und bei jedem Wechsel des Verlaufseintrags: Suchtext von dort
   useEffect(() => {
+    if (!search) return
     const params = new URLSearchParams(window.location.search)
     const legacy = params.get(LEGACY_SEARCH_PARAM)
     if (legacy !== null) {
@@ -59,7 +61,7 @@ export function useListFilters(defs: readonly ListFilterDef[]) {
     }
     // Eine Eingabe wartet noch aufs Merken: sie gilt
     if (pending.current === null) applyQuery(storedSearch())
-  }, [paramString, applyQuery])
+  }, [search, paramString, applyQuery])
 
   useEffect(
     () => () => {

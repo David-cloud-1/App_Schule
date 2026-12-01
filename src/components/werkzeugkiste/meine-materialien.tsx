@@ -18,8 +18,6 @@ import {
   PencilRuler,
   Play,
   Repeat,
-  Search,
-  SearchX,
   Share2,
   Trash2,
   Upload,
@@ -27,11 +25,8 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -45,7 +40,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
-import { AdminSegmented } from '@/components/admin/admin-segmented'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { HAUPTAKTION, NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkDialog, type LinkZiel } from '@/components/werkzeugkiste/link-fuer-alle'
 import { TeilenDialog, type TeilenZiel } from '@/components/werkzeugkiste/teilen-dialog'
@@ -84,31 +82,65 @@ import { kannLinkHaben, LINK_TEXTE, type LinkStand } from '@/lib/werkzeugkiste-l
 import { regalPill, type MaterialRegal } from '@/lib/werkzeugkiste-regal'
 import { bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 
-const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
 /** Wartezeit nach dem letzten Tippen im Suchfeld */
 const SUCH_PAUSE_MS = 300
 const ALLE = 'alle'
+
+/** Filter (PROJ-139): Werkzeug ist der Hauptfilter */
+const FILTER: readonly ListFilterDef[] = [
+  {
+    key: 'werkzeug',
+    param: 'werkzeug',
+    label: 'Werkzeug',
+    neutral: ALLE,
+    options: [
+      { value: ALLE, label: 'Alle Werkzeuge' },
+      ...WERKZEUGE.filter((w) => w.aktiv || w.ohneAblauf).map((w) => ({ value: w.id, label: w.name })),
+    ],
+  },
+  {
+    key: 'link',
+    param: 'link',
+    label: 'Azubi-Link',
+    neutral: ALLE,
+    options: [
+      { value: ALLE, label: 'Alle' },
+      { value: 'an', label: 'Nur mit Azubi-Link' },
+    ],
+    mark: () => 'Nur mit Azubi-Link',
+    parse: (v) => (v === 'an' ? v : null),
+  },
+  {
+    key: 'herkunft',
+    param: 'herkunft',
+    label: 'Herkunft',
+    neutral: ALLE,
+    options: HERKUNFT_FILTER,
+    parse: (v) => (HERKUNFT_FILTER.some((o) => o.value === v) ? v : null),
+  },
+]
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
 const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLER_ALLGEMEIN)
 
 /**
  * Reiter „Meine Materialien“ (PROJ-52, Paket 1). Zeigt Entwürfe (oben) und
- * fertige Materialien der angemeldeten Lehrkraft, mit Suche, Werkzeug-Filter
- * und „Mehr laden“ ab 50 Einträgen. Auf dem Handy wird jede Zeile zur Karte.
+ * fertige Materialien der angemeldeten Lehrkraft, mit Suche, Filtern
+ * und „Mehr laden“ ab 50 Einträgen. Unter 1024 px wird jede Zeile zur Karte.
  *
  * `onLeer` meldet der Seite, ob die Ablage ganz leer ist — dann steht die
  * Hauptaktion nur im Leerzustand und nicht zusätzlich im Seitenkopf.
  */
 export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boolean) => void; onLeereSeite?: () => void }) {
-  const [eingabe, setEingabe] = useState('')
+  const filter = useListFilters(FILTER)
+  const eingabe = filter.query
   const [suche, setSuche] = useState('')
-  const [werkzeug, setWerkzeug] = useState(ALLE)
-  /** „Nur öffentliche“ (PROJ-67): nur Materialien mit aktivem Link für alle */
-  const [nurOeffentlich, setNurOeffentlich] = useState(false)
+  const werkzeug = filter.values.werkzeug
+  /** „Nur mit Azubi-Link“ (PROJ-67): nur Materialien mit aktivem Link für alle */
+  const nurOeffentlich = filter.values.link === 'an'
   /** PROJ-100: selbst erstellt oder Kopie aus dem Regal */
-  const [herkunft, setHerkunft] = useState<HerkunftFilter>('alle')
+  const herkunft = filter.values.herkunft as HerkunftFilter
 
   const [liste, setListe] = useState<MaterialListe | null>(null)
   const [laedt, setLaedt] = useState(true)
@@ -128,9 +160,9 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
   const [linkZiel, setLinkZiel] = useState<LinkZiel | null>(null)
   const [alsSeite, setAlsSeite] = useState<MaterialZeile | null>(null)
 
-  // Suchfeld: erst nach kurzer Pause abfragen
+  // Suchfeld: erst nach kurzer Pause abfragen, ein geleertes Feld sofort
   useEffect(() => {
-    const t = setTimeout(() => setSuche(eingabe), SUCH_PAUSE_MS)
+    const t = setTimeout(() => setSuche(eingabe), eingabe === '' ? 0 : SUCH_PAUSE_MS)
     return () => clearTimeout(t)
   }, [eingabe])
 
@@ -178,14 +210,6 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
   useEffect(() => {
     onLeer?.(komplettLeer)
   }, [komplettLeer, onLeer])
-
-  function zuruecksetzen() {
-    setEingabe('')
-    setSuche('')
-    setWerkzeug(ALLE)
-    setNurOeffentlich(false)
-    setHerkunft('alle')
-  }
 
   function entferne(id: string) {
     setListe((alt) => (alt ? { ...alt, eintraege: alt.eintraege.filter((z) => z.id !== id), gesamt: Math.max(0, alt.gesamt - 1) } : alt))
@@ -245,6 +269,19 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
     )
   }
 
+  const spalten: AdminListColumn<MaterialZeile>[] = [
+    { key: 'titel', label: 'Titel', role: 'title', cell: (z) => <TitelZelle z={z} />, className: 'min-w-60' },
+    { key: 'werkzeug', label: 'Werkzeug', role: 'detail', cell: (z) => werkzeugName(z.werkzeug) },
+    { key: 'von', label: 'Von', role: 'detail', cell: (z) => (z.art === 'material' ? <VonZelle z={z} /> : null) },
+    {
+      key: 'regal',
+      label: 'Fürs Kollegium (Regal)',
+      role: 'detail',
+      cell: (z) => (z.art === 'material' ? <RegalText regal={z.regal} /> : null),
+    },
+    { key: 'erstellt', label: 'Erstellt', role: 'detail', cell: (z) => relativesDatum(z.erstelltAm) },
+  ]
+
   return (
     <div className="space-y-4">
       {speicher?.hinweis && liste && (
@@ -258,136 +295,36 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1 sm:max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-faint" aria-hidden />
-          <Input
-            type="search"
-            value={eingabe}
-            onChange={(e) => setEingabe(e.target.value)}
-            placeholder="Titel oder Skript suchen"
-            aria-label="Materialien durchsuchen"
-            maxLength={100}
-            className="min-h-11 rounded-xl border-ws-line bg-ws-surface pl-9 text-ws-text placeholder:text-ws-faint focus-visible:ring-ws-green"
-          />
-        </div>
-        <Select value={werkzeug} onValueChange={setWerkzeug}>
-          <SelectTrigger aria-label="Nach Werkzeug filtern" className={`${FELD} sm:w-56`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className={MENUE}>
-            <SelectItem value={ALLE} className="min-h-11">
-              Alle Werkzeuge
-            </SelectItem>
-            {WERKZEUGE.filter((w) => w.aktiv || w.ohneAblauf).map((w) => (
-              <SelectItem key={w.id} value={w.id} className="min-h-11">
-                {w.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Label
-          htmlFor="wk-nur-oeffentlich"
-          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-ws-line bg-ws-surface px-3 text-sm font-normal"
-        >
-          <Checkbox id="wk-nur-oeffentlich" checked={nurOeffentlich} onCheckedChange={(an) => setNurOeffentlich(an === true)} />
-          Nur mit Azubi-Link
-        </Label>
-        <AdminSegmented value={herkunft} onChange={setHerkunft} options={HERKUNFT_FILTER} ariaLabel="Nach Herkunft filtern" />
-      </div>
+      <AdminFilterBar
+        defs={FILTER}
+        filters={filter}
+        search={{ placeholder: 'Titel oder Skript suchen', label: 'Materialien durchsuchen' }}
+        resultCount={laedt ? undefined : liste?.gesamt}
+      />
 
       {fehler ? (
         <AdminErrorState message={fehler} onRetry={() => void lade()} />
-      ) : laedt ? (
-        <AdminLoadingState variant="list" rows={4} label="Materialien werden geladen …" />
-      ) : liste && liste.eintraege.length === 0 ? (
-        <AdminEmptyState
-          icon={SearchX}
-          title="Nichts gefunden"
-          description="Zu deiner Suche gibt es kein Material. Prüfe die Schreibweise oder setze die Suche zurück."
-          action={
-            <Button variant="outline" onClick={zuruecksetzen} className={`${NEBENAKTION} px-5`}>
-              Suche zurücksetzen
-            </Button>
-          }
-        />
+      ) : !laedt && liste && liste.eintraege.length === 0 ? (
+        <AdminFilterEmpty onReset={filter.reset} hint="Prüfe bei einer Suche auch die Schreibweise." />
       ) : (
         liste && (
           <>
-            <p className="sr-only" aria-live="polite">
-              {liste.gesamt} {liste.gesamt === 1 ? 'Eintrag' : 'Einträge'}
-            </p>
-
-            {/* Desktop und Tablet: Tabelle im Rahmen, erste Spalte steht */}
-            <div className="ws-table-scroll ws-table-sticky hidden overflow-hidden rounded-2xl border border-ws-line bg-ws-surface md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-ws-line bg-ws-bg hover:bg-ws-bg">
-                    <TableHead className="text-ws-muted">Titel</TableHead>
-                    <TableHead className="text-ws-muted">Werkzeug</TableHead>
-                    <TableHead className="text-ws-muted">Von</TableHead>
-                    <TableHead className="text-ws-muted">Fürs Kollegium (Regal)</TableHead>
-                    <TableHead className="text-ws-muted">Erstellt</TableHead>
-                    <TableHead className="text-right text-ws-muted">Aktionen</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {liste.eintraege.map((z) => (
-                    <TableRow key={z.id} className="border-ws-line hover:bg-ws-bg/40">
-                      <TableCell className="max-w-xs align-top">
-                        <TitelZelle z={z} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap align-top text-ws-muted">{werkzeugName(z.werkzeug)}</TableCell>
-                      <TableCell className="max-w-48 align-top">
-                        <VonZelle z={z} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap align-top">
-                        {z.art === 'material' && <RegalText regal={z.regal} />}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap align-top text-ws-text">{relativesDatum(z.erstelltAm)}</TableCell>
-                      <TableCell className="align-top">
-                        <div className="flex items-center justify-end gap-2">
-                          <Hauptknopf z={z} />
-                          <DownloadSymbol z={z} />
-                          <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
-                          <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Handy: jede Zeile eine Karte */}
-            <ul className="space-y-3 md:hidden">
-              {liste.eintraege.map((z) => (
-                <li key={z.id} className="space-y-3 rounded-2xl border border-ws-line bg-ws-surface p-4">
-                  <TitelZelle z={z} />
-                  <p className="text-sm text-ws-muted">
-                    {werkzeugName(z.werkzeug)} · <span className="text-ws-text">{relativesDatum(z.erstelltAm)}</span>
-                  </p>
-                  {z.art === 'material' && (
-                    <p className="flex min-w-0 gap-1 text-sm text-ws-muted">
-                      <span className="shrink-0">Von:</span>
-                      <VonZelle z={z} />
-                    </p>
-                  )}
-                  {z.art === 'material' && (
-                    <p className="flex min-w-0 gap-1 text-sm text-ws-muted">
-                      <span className="shrink-0">Fürs Kollegium (Regal):</span>
-                      <RegalText regal={z.regal} />
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Hauptknopf z={z} voll />
-                    <DownloadSymbol z={z} />
-                    <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
-                    <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <AdminList
+              label="Meine Materialien"
+              columns={spalten}
+              rows={liste.eintraege}
+              rowKey={(z) => z.id}
+              rowLabel={(z) => z.titel}
+              loading={laedt}
+              actions={(z) => (
+                <>
+                  <Hauptknopf z={z} />
+                  <DownloadSymbol z={z} />
+                  <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
+                  <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
+                </>
+              )}
+            />
 
             {mehrFehler && (
               <p role="alert" className="text-center text-sm text-ws-red">
@@ -463,10 +400,9 @@ function RegalText({ regal }: { regal: MaterialRegal | null | undefined }) {
 
 /** PROJ-100: wer das Material angelegt hat – „Ich“ oder der Name (bzw. die E-Mail) aus dem Regal */
 function VonZelle({ z }: { z: MaterialZeile }) {
-  if (z.art === 'entwurf') return <span className="text-ws-faint">–</span>
   const name = vonName(z)
   return (
-    <span className={`block truncate ${z.ausRegal ? 'text-ws-text' : 'text-ws-muted'}`} title={z.ausRegal ? `Aus dem Regal von ${name}` : 'Von dir erstellt'}>
+    <span className={`line-clamp-2 min-w-28 max-w-40 [overflow-wrap:anywhere] ${z.ausRegal ? 'text-ws-text' : 'text-ws-muted'}`} title={z.ausRegal ? `Aus dem Regal von ${name}` : 'Von dir erstellt'}>
       {name}
     </span>
   )
@@ -478,7 +414,7 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
   const frist = entwurf ? loeschHinweis(z.laeuftAbAm) : null
   const klein = entwurf ? entwurfStand(z.schritt) : untertitel(z)
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0 max-w-sm space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         {entwurf && (
           <Badge className="rounded-full border border-ws-line bg-ws-raised px-2.5 py-0.5 text-xs font-semibold text-ws-muted hover:bg-ws-raised">
@@ -505,33 +441,32 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
         {hatBaukastenAlsHaupt(z) ? (
           <Link
             href={bearbeitenHref(z.id)}
-            className="min-w-0 truncate rounded font-semibold text-ws-text hover:underline focus-visible:ring-2 focus-visible:ring-ws-green"
+            className="line-clamp-2 min-w-0 rounded font-semibold text-ws-text [overflow-wrap:anywhere] hover:underline focus-visible:ring-2 focus-visible:ring-ws-green"
             title={z.titel}
           >
             {z.titel}
           </Link>
         ) : (
-          <span className="min-w-0 truncate font-semibold text-ws-text" title={z.titel}>
+          <span className="line-clamp-2 min-w-0 font-semibold text-ws-text [overflow-wrap:anywhere]" title={z.titel}>
             {z.titel}
           </span>
         )}
       </div>
       {klein && (
-        <p className="truncate text-sm text-ws-muted" title={klein}>
+        <p className="line-clamp-2 text-sm font-normal text-ws-muted [overflow-wrap:anywhere]" title={klein}>
           {klein}
         </p>
       )}
       {frist && <p className="text-sm font-medium text-ws-orange">{frist}</p>}
-      {z.skriptEntfernt && !z.ausRegal && <p className="text-xs text-ws-faint">Skript entfernt</p>}
+      {z.skriptEntfernt && !z.ausRegal && <p className="text-xs font-normal text-ws-faint">Skript entfernt</p>}
     </div>
   )
 }
 
 /** Entwurf: Fortsetzen · Material: Herunterladen (bei reinen Texten „Öffnen“) */
-function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
-  const breite = voll ? 'flex-1' : ''
+function Hauptknopf({ z }: { z: MaterialZeile }) {
   // Zeilenaktion: Umriss, nie gefüllt grün. Grün ist nur die Aktion im Seitenkopf (PROJ-135)
-  const haupt = `${NEBENAKTION} font-semibold ${breite}`
+  const haupt = `${NEBENAKTION} font-semibold`
   if (z.art === 'entwurf') {
     return (
       <Button asChild variant="outline" className={haupt}>
@@ -558,7 +493,7 @@ function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
   if (z.nochNichtVeroeffentlicht) {
     // PROJ-94: Eine eigene Seite hat keinen Ablauf – statt „Öffnen“ steht nur „Bearbeiten“
     return (
-      <Button asChild variant="outline" className={`${NEBENAKTION} ${breite}`}>
+      <Button asChild variant="outline" className={NEBENAKTION}>
         <Link href={bearbeitenHref(z.id)}>
           <Blocks className="mr-2 size-4" aria-hidden />
           Bearbeiten
@@ -569,7 +504,7 @@ function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
   }
   if (!z.hatDatei) {
     return (
-      <Button asChild variant="outline" className={`${NEBENAKTION} ${breite}`}>
+      <Button asChild variant="outline" className={NEBENAKTION}>
         <Link href={ablaufHref(z.id, 5)}>
           <Eye className="mr-2 size-4" aria-hidden />
           Öffnen
@@ -579,7 +514,7 @@ function Hauptknopf({ z, voll }: { z: MaterialZeile; voll?: boolean }) {
     )
   }
   return (
-    <Button asChild variant="outline" className={`${NEBENAKTION} ${breite}`}>
+    <Button asChild variant="outline" className={NEBENAKTION}>
       <a
         href={downloadHref(z.id)}
         download

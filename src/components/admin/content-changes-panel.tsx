@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2, Undo2, Users, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,16 +16,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useOptionalAdminRole } from '@/components/admin/admin-role-provider'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 
 type Person = { personId: string | null; name: string; created: number; updated: number; deleted: number; restored: number }
 type ChangeEntry = {
@@ -70,6 +66,55 @@ const CHANGE_LABEL: Record<string, string> = {
   restored: 'Wiederhergestellt',
 }
 
+type Subject = { id: string; code: string; name: string; department_id?: string }
+
+const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
+
+/** Filter (PROJ-139): Zeitraum ist der Hauptfilter, die übrigen wirken auf die Änderungen einer Person */
+function changeFilterDefs(subjects: readonly Subject[]): ListFilterDef[] {
+  return [
+    {
+      key: 'days',
+      param: 'tage',
+      label: 'Zeitraum',
+      neutral: '30',
+      options: PERIODS,
+      parse: (v) => (PERIODS.some((p) => p.value === v) ? v : null),
+    },
+    {
+      key: 'type',
+      param: 'inhalt',
+      label: 'Inhaltstyp',
+      neutral: 'all',
+      options: [{ value: 'all', label: 'Alle Inhalte' }, ...toOptions(TYPE_LABEL)],
+      parse: (v) => (v in TYPE_LABEL ? v : null),
+    },
+    {
+      key: 'change',
+      param: 'art',
+      label: 'Art der Änderung',
+      neutral: 'all',
+      options: [{ value: 'all', label: 'Alle Arten' }, ...toOptions(CHANGE_LABEL)],
+      parse: (v) => (v in CHANGE_LABEL ? v : null),
+    },
+    {
+      key: 'subject',
+      param: 'fach',
+      label: 'Fach',
+      neutral: 'all',
+      options: [{ value: 'all', label: 'Alle Fächer' }, ...subjects.map((x) => ({ value: x.id, label: `${x.code} – ${x.name}` }))],
+    },
+  ]
+}
+
+const PEOPLE_COLUMNS: AdminListColumn<Person>[] = [
+  { key: 'person', label: 'Person', role: 'title', cell: (p) => p.name },
+  { key: 'created', label: 'Angelegt', role: 'detail', cell: (p) => p.created, className: 'tabular-nums' },
+  { key: 'updated', label: 'Geändert', role: 'detail', cell: (p) => p.updated, className: 'tabular-nums' },
+  { key: 'deleted', label: 'Gelöscht', role: 'detail', cell: (p) => p.deleted, className: 'tabular-nums' },
+  { key: 'restored', label: 'Wiederhergestellt', role: 'detail', cell: (p) => p.restored, className: 'tabular-nums' },
+]
+
 function periodRange(days: string) {
   const to = new Date()
   const from = new Date(to.getTime() - Number(days) * 24 * 60 * 60 * 1000)
@@ -88,17 +133,24 @@ function formatDate(iso: string) {
 export function ContentChangesPanel() {
   // Der Bereich kommt aus der Bereichsleiste im Seitenkopf (PROJ-70); null = Alle Bereiche
   const scopeDepartment = useOptionalAdminRole()?.scope?.current ?? null
-  const [days, setDays] = useState('30')
   const [people, setPeople] = useState<Person[]>([])
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
 
-  const [person, setPerson] = useState<Person | null>(null)
-  const [typeFilter, setTypeFilter] = useState('all')
-  const [changeFilter, setChangeFilter] = useState('all')
   const departmentFilter = scopeDepartment ?? 'all'
-  const [subjectFilter, setSubjectFilter] = useState('all')
-  const [subjects, setSubjects] = useState<{ id: string; code: string; name: string; department_id?: string }[]>([])
+  const [subjects, setSubjects] = useState<Subject[]>([])
+  const defs = useMemo(
+    () => changeFilterDefs(subjects.filter((x) => departmentFilter === 'all' || x.department_id === departmentFilter)),
+    [subjects, departmentFilter],
+  )
+  const listFilters = useListFilters(defs, { search: false })
+  const { days, type: typeFilter, change: changeFilter, subject: subjectFilter } = listFilters.values
+
+  // Ein anderer Zeitraum schließt die geöffnete Person
+  const [picked, setPicked] = useState<{ person: Person; days: string } | null>(null)
+  if (picked && picked.days !== days) setPicked(null)
+  const person = picked && picked.days === days ? picked.person : null
+  const setPerson = (next: Person | null) => setPicked(next && { person: next, days })
   const [entries, setEntries] = useState<ChangeEntry[]>([])
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
@@ -228,71 +280,50 @@ export function ContentChangesPanel() {
     }
   }
 
-  const selectClass = 'min-h-11 w-[190px] border-ws-line bg-ws-surface text-ws-text'
-  const contentClass = 'border-ws-line bg-ws-surface text-ws-text'
+  // Ohne geöffnete Person wirkt nur der Zeitraum, ohne Fächerliste fehlt der Fach-Filter
+  const barDefs = person ? defs.filter((d) => d.key !== 'subject' || subjects.length > 0) : defs.slice(0, 1)
+  const entryFiltersSet = typeFilter !== 'all' || changeFilter !== 'all' || subjectFilter !== 'all'
+
+  function resetEntryFilters() {
+    listFilters.setValue('type', 'all')
+    listFilters.setValue('change', 'all')
+    listFilters.setValue('subject', 'all')
+  }
 
   return (
     <section className="space-y-4" aria-label="Änderungen an Inhalten">
-      <div className="flex flex-wrap items-center gap-3">
-        <Select value={days} onValueChange={(v) => { setDays(v); setPerson(null) }}>
-          <SelectTrigger aria-label="Zeitraum" className={selectClass}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className={contentClass}>
-            {PERIODS.map((p) => (
-              <SelectItem key={p.value} value={p.value}>
-                {p.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-sm text-ws-muted">Änderungen an Fragen, Themen, Fächern und Übungsprüfungen je Person.</p>
-      </div>
+      <p className="text-sm text-ws-muted">Änderungen an Fragen, Themen, Fächern und Übungsprüfungen je Person.</p>
+      <AdminFilterBar
+        defs={barDefs}
+        filters={listFilters}
+        resultCount={loading ? undefined : people.length}
+        resultNoun={['Person', 'Personen']}
+      />
 
       {loadFailed ? (
         <AdminErrorState message="Die Auswertung konnte gerade nicht geladen werden." onRetry={loadPeople} />
-      ) : loading ? (
-        <AdminLoadingState variant="table" rows={4} label="Auswertung wird geladen …" />
-      ) : people.length === 0 ? (
+      ) : !loading && people.length === 0 ? (
         <AdminEmptyState icon={Users} title="Keine Änderungen" description="In diesem Zeitraum hat niemand Inhalte geändert." />
       ) : (
-        <div className="ws-table-scroll ws-table-sticky rounded-2xl border border-ws-line bg-ws-surface">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-ws-line bg-ws-bg hover:bg-ws-bg">
-                <TableHead className="text-ws-muted">Person</TableHead>
-                <TableHead className="text-right text-ws-muted">Angelegt</TableHead>
-                <TableHead className="text-right text-ws-muted">Geändert</TableHead>
-                <TableHead className="text-right text-ws-muted">Gelöscht</TableHead>
-                <TableHead className="text-right text-ws-muted">Wiederhergestellt</TableHead>
-                <TableHead className="text-right text-ws-muted">Aktion</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {people.map((p) => (
-                <TableRow key={p.personId ?? p.name} className="border-ws-line">
-                  <TableCell className="font-medium text-ws-text">{p.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.created}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.updated}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.deleted}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.restored}</TableCell>
-                  <TableCell className="text-right">
-                    {p.personId && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPerson(p)}
-                        className="min-h-11 border-ws-line text-ws-text hover:bg-ws-raised"
-                      >
-                        Änderungen ansehen
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <AdminList
+          label="Änderungen je Person"
+          columns={PEOPLE_COLUMNS}
+          rows={people}
+          rowKey={(p) => p.personId ?? p.name}
+          rowLabel={(p) => p.name}
+          loading={loading}
+          actions={(p) =>
+            p.personId && (
+              <Button
+                variant="outline"
+                onClick={() => setPerson(p)}
+                className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
+              >
+                Änderungen ansehen
+              </Button>
+            )
+          }
+        />
       )}
 
       {person && (
@@ -320,50 +351,14 @@ export function ContentChangesPanel() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger aria-label="Inhaltstyp" className={selectClass}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className={contentClass}>
-                <SelectItem value="all">Alle Inhalte</SelectItem>
-                {Object.entries(TYPE_LABEL).map(([v, l]) => (
-                  <SelectItem key={v} value={v}>{l}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={changeFilter} onValueChange={setChangeFilter}>
-              <SelectTrigger aria-label="Art der Änderung" className={selectClass}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className={contentClass}>
-                <SelectItem value="all">Alle Arten</SelectItem>
-                {Object.entries(CHANGE_LABEL).map(([v, l]) => (
-                  <SelectItem key={v} value={v}>{l}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {subjects.length > 0 && (
-              <Select value={subjectFilter} onValueChange={setSubjectFilter}>
-                <SelectTrigger aria-label="Fach" className={selectClass}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className={contentClass}>
-                  <SelectItem value="all">Alle Fächer</SelectItem>
-                  {subjects
-                    .filter((x) => departmentFilter === 'all' || x.department_id === departmentFilter)
-                    .map((x) => (
-                      <SelectItem key={x.id} value={x.id}>{x.code} – {x.name}</SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-
           {entriesLoading && entries.length === 0 ? (
             <AdminLoadingState variant="list" rows={3} label="Protokoll wird geladen …" />
           ) : entries.length === 0 ? (
-            <p className="text-sm text-ws-muted">Mit diesem Filter gibt es keine Änderungen.</p>
+            entryFiltersSet ? (
+              <AdminFilterEmpty onReset={resetEntryFilters} />
+            ) : (
+              <p className="text-sm text-ws-muted">In diesem Zeitraum gibt es keine Änderungen.</p>
+            )
           ) : (
             <ul className="divide-y divide-ws-line text-sm">
               {entries.map((e) => (

@@ -6,21 +6,43 @@ import { Edit, Plus, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
   DepartmentFormModal,
   type AdminDepartmentRow,
 } from '@/components/admin/department-form-modal'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { BEGRIFFE } from '@/lib/begriffe'
 import { AdminErrorState, AdminEmptyState } from '@/components/admin/admin-states'
+import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
+
+const COLUMNS: AdminListColumn<AdminDepartmentRow>[] = [
+  {
+    key: 'name',
+    label: 'Name',
+    role: 'title',
+    cell: (d) => (
+      <>
+        {d.name}
+        <span className="block text-xs font-normal text-ws-muted">{d.appName}</span>
+      </>
+    ),
+  },
+  {
+    key: 'code',
+    label: 'Kürzel',
+    role: 'detail',
+    cell: (d) => (
+      <Badge variant="outline" className="border-ws-line text-ws-text font-mono">
+        {d.code}
+      </Badge>
+    ),
+  },
+  {
+    key: 'domain',
+    label: 'Adresse',
+    role: 'detail',
+    cell: (d) => <span className="break-all font-mono text-xs">{d.domain ?? '—'}</span>,
+  },
+]
 
 export default function AdminDepartmentsPage() {
   const [departments, setDepartments] = useState<AdminDepartmentRow[]>([])
@@ -99,65 +121,29 @@ export default function AdminDepartmentsPage() {
           }
         />
       ) : (
-        <div className="ws-table-scroll ws-table-sticky border border-ws-line rounded-2xl overflow-hidden bg-ws-surface">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-ws-bg hover:bg-ws-bg border-ws-line">
-                <TableHead className="text-ws-muted">Name</TableHead>
-                <TableHead className="text-ws-muted">Kürzel</TableHead>
-                <TableHead className="text-ws-muted">Adresse</TableHead>
-                <TableHead className="text-right text-ws-muted">Aktionen</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 2 }).map((_, i) => (
-                  <TableRow key={`sk-${i}`} className="border-ws-line">
-                    <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-14" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-10 ml-auto" /></TableCell>
-                  </TableRow>
-                ))
-              ) : departments.length === 0 ? (
-                <TableRow className="border-ws-line">
-                  <TableCell colSpan={4} className="text-center text-ws-muted py-10">
-                    Keine Bereiche angelegt.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                departments.map((d) => (
-                  <TableRow key={d.id} className="border-ws-line hover:bg-ws-bg/40">
-                    <TableCell className="text-ws-text font-medium">
-                      {d.name}
-                      <span className="block text-xs text-ws-muted">{d.appName}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="border-ws-line text-ws-text font-mono">
-                        {d.code}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-ws-muted font-mono">
-                      {d.domain ?? '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditing(d)
-                          setFormOpen(true)
-                        }}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <AdminList
+          label={BEGRIFFE.bereiche}
+          columns={COLUMNS}
+          rows={departments}
+          rowKey={(d) => d.id}
+          rowLabel={(d) => d.name}
+          loading={loading}
+          loadingRows={2}
+          actions={(d) => (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Bearbeiten: ${d.name}`}
+              onClick={() => {
+                setEditing(d)
+                setFormOpen(true)
+              }}
+              className="size-11 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text"
+            >
+              <Edit className="size-4" aria-hidden />
+            </Button>
+          )}
+        />
       )}
 
       <DepartmentFormModal

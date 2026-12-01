@@ -279,6 +279,17 @@ Keine.
 - **Gemessen** (statisch gerendert, Beispieldaten): Alle drei Tabellen bei 928 px Inhaltsbreite (1280 px mit Seitenleiste) ohne seitliches Scrollen, Karten bei 375 px ohne Überlauf. Bilder: `docs/vorschau/proj139-schritt2-laptop.png` und `…-handy.png` (ohne Menü und Kopfzeile).
 - **Geprüft:** 393 Testdateien, 5296 Tests grün, Build erfolgreich. ESLint: 1 Fehler in `shop-items/[id]/route.test.ts`, einer von diesem Schritt nicht geänderten Datei. **Nicht** in der echten App gesehen.
 
+### Schritt 3 – gebaut am 2026-12-01
+- **Neue Liste:** Meldungen, Änderungen je Person, Meine Materialien, Regal-Moderation, Links für Azubis, Shop-Gegenstände, Bereiche. Damit baut „Meine Materialien“ nicht mehr Tabelle und Karten gleichzeitig; Karten gibt es jetzt unter 1024 px (vorher unter 768 px). Spalten wie in Abschnitt E.
+- **Meldungen:** Der Grund steht offen und in der Adresse (`grund`). Am Handy gibt es „Alle auswählen“ über den Karten. Leer wegen Filter: „Filter zurücksetzen“ hebt den Grund auf; ist nur im Baum etwas gewählt, zeigt der Knopf alle Meldungen. Beides läuft nie in einem Klick, weil sich die zwei Adress-Änderungen sonst überschreiben.
+- **Änderungen an Inhalten:** eine Filterleiste (`tage`, `inhalt`, `art`, `fach`). Ohne geöffnete Person steht nur der Zeitraum da, weil die drei anderen nur auf die Änderungen einer Person wirken. „Filter zurücksetzen“ in der leeren Personenliste lässt Zeitraum und Person stehen. Ein anderer Zeitraum schließt die Person wie bisher.
+- **Meine Materialien:** `werkzeug`, `link=an`, `herkunft` in der Adresse. Der Reiterwechsel behält sie. **Für Schritt 4:** Das Regal liegt auf derselben Seite und braucht eigene Kürzel. Kommt man mit Suchtext zurück, steht rund 0,3 s lang die ungesuchte Liste da.
+- **Shop:** Die Kategorie steht unter dem Namen, neben dem Schalter steht „Aktiv“ oder „Inaktiv“. Die Bearbeiten-Knöpfe in Shop und Bereichen sind 44 px groß und beschriftet.
+- **Sammel-Anlage:** Die Vorschau bleibt eine Tabelle. Die Zeilennummer steht jetzt unter dem Namen, damit die Namensspalte vorn steht und beim Scrollen stehen bleibt. Die Ergebnisliste „Angelegte Konten“ nutzt die neue Liste.
+- **Baustein ergänzt:** `useListFilters(defs, { search: false })` für Listen ohne Suchfeld. Sonst hätte „Gemeldet“ dem Reiter „Fragen“ das `?q=` aus der Adresse genommen.
+- **Gemessen** (statisch gerendert, Beispieldaten): alle 7 Tabellen bei 928 px ohne seitliches Scrollen, Karten bei Handybreite ohne Überlauf. Die CSV-Tabellen wurden nicht gemessen. Bilder: `docs/vorschau/proj139-schritt3-laptop.png` und `…-handy.png` (ohne Menü und Kopfzeile; das Handybild endet vor Shop und Bereichen).
+- **Geprüft:** 394 Testdateien, 5305 Tests grün (nach der letzten Spaltenbreite die 104 Dateien des Bereichs erneut), Build erfolgreich. ESLint: nur der alte Fehler in `shop-items/[id]/route.test.ts`. **Nicht** in der echten App gesehen.
+
 ## QA Test Results
 _To be added by /qa_
 

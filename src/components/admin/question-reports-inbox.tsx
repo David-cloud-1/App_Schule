@@ -6,9 +6,7 @@ import { CheckCircle2, Eye, Flag, Loader2, UserCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AdminTabs, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +17,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty, AdminList } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { QuestionReportReviewDialog } from '@/components/admin/question-report-review-dialog'
 import {
   REPORT_REASONS,
@@ -57,6 +59,18 @@ interface ListResponse {
 
 const CLAIM_HINT_HOURS = 24
 
+/** Der Grund steht offen (PROJ-139); Fach und Thema wählt der Baum */
+const REPORT_FILTERS: readonly ListFilterDef[] = [
+  {
+    key: 'reason',
+    param: 'grund',
+    label: 'Grund',
+    neutral: 'alle',
+    options: [{ value: 'alle', label: 'Alle Gründe' }, ...REPORT_REASONS.map((r) => ({ value: r, label: REPORT_REASON_LABEL[r] }))],
+    parse: (v) => ((REPORT_REASONS as readonly string[]).includes(v) ? v : null),
+  },
+]
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
@@ -87,10 +101,17 @@ export function QuestionReportsInbox({
   onChanged?: () => void
 } = {}) {
   const [tab, setTab] = useState<TabValue>('offen')
-  const [reason, setReason] = useState<'alle' | ReportReason>('alle')
+  // Kein Suchfeld: das `q` auf „Lerninhalte“ gehört dem Reiter „Fragen“
+  const listFilters = useListFilters(REPORT_FILTERS, { search: false })
+  const { reason } = listFilters.values
   const subject = restriction?.subjectId
   const topic = restriction?.topicId
-  const [page, setPage] = useState(1)
+  // Jede Filteränderung und jede neue Auswahl im Baum: wieder auf Seite 1
+  const filterKey = [reason, subject, topic].join('|')
+  const [paging, setPaging] = useState({ key: filterKey, page: 1 })
+  if (paging.key !== filterKey) setPaging({ key: filterKey, page: 1 })
+  const page = paging.key === filterKey ? paging.page : 1
+  const setPage = (next: number) => setPaging({ key: filterKey, page: next })
   const [data, setData] = useState<ListResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -125,11 +146,6 @@ export function QuestionReportsInbox({
   useEffect(() => {
     setSelected(new Set())
   }, [tab, reason, subject, topic, page])
-
-  // Neue Auswahl im Baum: wieder auf Seite 1
-  useEffect(() => {
-    setPage(1)
-  }, [subject, topic])
 
   /** Prüf-Dialog öffnen (PROJ-82). Im Reiter „Offen“ als Durchlauf über alle offenen Zeilen der Seite. */
   function openReview(g: Group) {
@@ -172,12 +188,47 @@ export function QuestionReportsInbox({
   const selectable = useMemo(() => items.filter((g) => g.question_id && g.status !== 'korrigiert'), [items])
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   const isOpenTab = tab === 'offen'
-  const filtersActive = reason !== 'alle' || !!restriction
+  const reasonSet = reason !== 'alle'
+  const filtersActive = reasonSet || !!restriction
+  // Ganz ohne Einschränkung und leer: keine Filterleiste vor der leeren Liste
+  const nothingThere = !loading && !failed && !!data && items.length === 0 && !filtersActive
 
   function claimedByOther(g: Group): boolean {
     if (!g.claimed_at || g.claimed_by_me || g.status !== 'in_pruefung') return false
     return Date.now() - new Date(g.claimed_at).getTime() < CLAIM_HINT_HOURS * 3_600_000
   }
+
+  function toggle(id: string, on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  const showAllButton = (
+    <Button
+      variant="outline"
+      onClick={onShowAll}
+      className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
+    >
+      Alle Meldungen zeigen
+    </Button>
+  )
+
+  const selectAll = (
+    <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 text-sm text-ws-muted">
+      <Checkbox
+        aria-label="Alle auswählen"
+        checked={selectable.length > 0 && selected.size === selectable.length}
+        onCheckedChange={(checked) =>
+          setSelected(checked ? new Set(selectable.map((g) => g.question_id as string)) : new Set())
+        }
+      />
+      <span className="lg:sr-only">Alle auswählen</span>
+    </label>
+  )
 
   const reviewGroup = review ? items.find((g) => g.question_id === review.queue[review.index]) : undefined
   const reviewClaimedBy =
@@ -192,13 +243,7 @@ export function QuestionReportsInbox({
           <p className="text-sm text-ws-text">
             Nur Meldungen zu <span className="font-semibold">{restriction.label}</span>
           </p>
-          <Button
-            variant="outline"
-            onClick={onShowAll}
-            className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
-          >
-            Alle Meldungen zeigen
-          </Button>
+          {showAllButton}
         </div>
       )}
       <div className="flex flex-col gap-3">
@@ -217,27 +262,14 @@ export function QuestionReportsInbox({
           </AdminTabsList>
         </AdminTabs>
 
-        <div className="flex flex-wrap gap-2">
-          <Select
-            value={reason}
-            onValueChange={(v) => {
-              setReason(v as 'alle' | ReportReason)
-              setPage(1)
-            }}
-          >
-            <SelectTrigger className="min-h-11 w-full sm:w-56" aria-label="Grund filtern">
-              <SelectValue placeholder="Grund" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="alle">Alle Gründe</SelectItem>
-              {REPORT_REASONS.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {REPORT_REASON_LABEL[r]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {!nothingThere && (
+          <AdminFilterBar
+            defs={REPORT_FILTERS}
+            filters={listFilters}
+            resultCount={loading || !data ? undefined : data.total}
+            resultNoun={['gemeldete Frage', 'gemeldete Fragen']}
+          />
+        )}
       </div>
 
       {isOpenTab && selected.size > 0 && (
@@ -253,133 +285,79 @@ export function QuestionReportsInbox({
         </div>
       )}
 
-      {loading && !data ? (
-        <AdminLoadingState variant="table" rows={5} />
-      ) : failed ? (
+      {failed ? (
         <AdminErrorState onRetry={() => void load()} />
-      ) : items.length === 0 ? (
-        <AdminEmptyState
-          icon={isOpenTab ? CheckCircle2 : Flag}
-          title={filtersActive ? 'Keine passenden Meldungen' : isOpenTab ? 'Alles erledigt' : 'Hier ist nichts'}
-          description={
-            filtersActive
-              ? 'Zu dieser Auswahl gibt es keine Meldungen. Zeige alle Meldungen oder nimm den Filter heraus.'
-              : isOpenTab
+      ) : data && !loading && items.length === 0 ? (
+        filtersActive ? (
+          // Filter und Baum schreiben beide in die Adresse: nie beides in einem Klick
+          <AdminFilterEmpty
+            onReset={reasonSet ? listFilters.reset : () => onShowAll?.()}
+            extra={reasonSet && restriction ? showAllButton : undefined}
+          />
+        ) : (
+          <AdminEmptyState
+            icon={isOpenTab ? CheckCircle2 : Flag}
+            title={isOpenTab ? 'Alles erledigt' : 'Hier ist nichts'}
+            description={
+              isOpenTab
                 ? 'Keine offenen Meldungen. Azubis melden Fragen direkt nach dem Beantworten.'
                 : 'In dieser Ansicht gibt es keine Einträge.'
-          }
-        />
+            }
+          />
+        )
       ) : (
-        <div className="ws-table-scroll rounded-2xl border border-ws-line bg-ws-surface">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-ws-line hover:bg-transparent">
-                {isOpenTab && (
-                  <TableHead className="w-12">
-                    <Checkbox
-                      aria-label="Alle auswählen"
-                      checked={selectable.length > 0 && selected.size === selectable.length}
-                      onCheckedChange={(checked) =>
-                        setSelected(checked ? new Set(selectable.map((g) => g.question_id as string)) : new Set())
-                      }
-                    />
-                  </TableHead>
-                )}
-                <TableHead className="text-ws-muted">Gemeldete Frage</TableHead>
-                <TableHead className="w-px text-right text-ws-muted">
-                  <span className="sr-only">Aktion</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((g) => {
-                const id = g.question_id
-                const other = claimedByOther(g)
-                return (
-                  <TableRow key={rowKey(g)} className="border-ws-line">
-                    {isOpenTab && (
-                      <TableCell className="align-top">
-                        {id && (
+        <AdminList
+          label="Gemeldete Fragen"
+          rows={items}
+          rowKey={rowKey}
+          rowLabel={(g) => g.question_text}
+          loading={!data}
+          loadingRows={5}
+          isSelected={(g) => !!g.question_id && selected.has(g.question_id)}
+          leading={
+            isOpenTab
+              ? {
+                  head: selectAll,
+                  cell: (g) => {
+                    const id = g.question_id
+                    return (
+                      id && (
+                        <label className="flex size-11 cursor-pointer items-center justify-center">
                           <Checkbox
                             aria-label="Zeile auswählen"
                             checked={selected.has(id)}
-                            onCheckedChange={(checked) =>
-                              setSelected((prev) => {
-                                const next = new Set(prev)
-                                if (checked) next.add(id)
-                                else next.delete(id)
-                                return next
-                              })
-                            }
+                            onCheckedChange={(checked) => toggle(id, checked === true)}
                           />
-                        )}
-                      </TableCell>
-                    )}
-                    <TableCell className="max-w-xl whitespace-normal">
-                      {g.in_trash && id && (
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange">Frage liegt im Papierkorb</Badge>
-                          <Button
-                            variant="outline"
-                            onClick={() => void restore(id)}
-                            className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
-                          >
-                            Wiederherstellen
-                          </Button>
-                        </div>
-                      )}
-                      <p className="line-clamp-2 text-sm font-medium text-ws-text" title={g.question_text}>
-                        {g.question_text}
-                      </p>
-                      {/* Eine ruhige Zeile: Grund, Anzahl, Datum, Bearbeiter */}
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ws-muted">
-                        {g.reasons.map((r) => (
-                          <span key={r}>{REPORT_REASON_SHORT[r]} ·</span>
-                        ))}
-                        <span className="text-ws-text">
-                          {g.report_count === 1 ? '1 Meldung' : `${g.report_count} Meldungen`} · seit{' '}
-                          {formatDate(g.oldest_at)}
-                        </span>
-                        {other && (
-                          <span className="inline-flex items-center text-ws-blue">
-                            <UserCheck className="mr-1 size-3" aria-hidden />
-                            {g.handled_by_name ?? 'Jemand'} prüft gerade
-                          </span>
-                        )}
-                        {g.changed_since_report && g.status !== 'korrigiert' && (
-                          <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange">
-                            Seit der Meldung geändert
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right align-top">
-                      {id && isOpenTab && (
-                        <Button
-                          variant="outline"
-                          onClick={() => openReview(g)}
-                          className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
-                        >
-                          Prüfen
-                        </Button>
-                      )}
-                      {id && !isOpenTab && (
-                        <Button
-                          variant="outline"
-                          onClick={() => openReview(g)}
-                          className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
-                        >
-                          <Eye className="mr-1.5 size-4" />
-                          Ansehen
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                        </label>
+                      )
+                    )
+                  },
+                }
+              : undefined
+          }
+          columns={[
+            {
+              key: 'question',
+              label: 'Gemeldete Frage',
+              role: 'title',
+              cell: (g) => (
+                <ReportCell group={g} claimedByOther={claimedByOther(g)} onRestore={(id) => void restore(id)} />
+              ),
+            },
+          ]}
+          actions={(g) =>
+            g.question_id && (
+              <Button
+                variant="outline"
+                onClick={() => openReview(g)}
+                className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
+              >
+                {!isOpenTab && <Eye className="mr-1.5 size-4" aria-hidden />}
+                {isOpenTab ? 'Prüfen' : 'Ansehen'}
+              </Button>
+            )
+          }
+        />
       )}
 
       {data && totalPages > 1 && (
@@ -387,7 +365,7 @@ export function QuestionReportsInbox({
           <Button
             variant="outline"
             disabled={page <= 1 || loading}
-            onClick={() => setPage((p) => p - 1)}
+            onClick={() => setPage(page - 1)}
             className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
           >
             Zurück
@@ -398,7 +376,7 @@ export function QuestionReportsInbox({
           <Button
             variant="outline"
             disabled={page >= totalPages || loading}
-            onClick={() => setPage((p) => p + 1)}
+            onClick={() => setPage(page + 1)}
             className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
           >
             Weiter
@@ -428,6 +406,55 @@ export function QuestionReportsInbox({
           void load()
         }}
       />
+    </div>
+  )
+}
+
+/** Fragetext mit einer ruhigen Zeile darunter: Grund, Anzahl, Datum, Bearbeiter */
+function ReportCell({
+  group: g,
+  claimedByOther: other,
+  onRestore,
+}: {
+  group: Group
+  claimedByOther: boolean
+  onRestore: (questionId: string) => void
+}) {
+  const id = g.question_id
+  return (
+    <div className="max-w-3xl whitespace-normal">
+      {g.in_trash && id && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange">Frage liegt im Papierkorb</Badge>
+          <Button
+            variant="outline"
+            onClick={() => onRestore(id)}
+            className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
+          >
+            Wiederherstellen
+          </Button>
+        </div>
+      )}
+      <p className="line-clamp-2 text-sm font-medium text-ws-text [overflow-wrap:anywhere]" title={g.question_text}>
+        {g.question_text}
+      </p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-ws-muted">
+        {g.reasons.map((r) => (
+          <span key={r}>{REPORT_REASON_SHORT[r]} ·</span>
+        ))}
+        <span className="text-ws-text">
+          {g.report_count === 1 ? '1 Meldung' : `${g.report_count} Meldungen`} · seit {formatDate(g.oldest_at)}
+        </span>
+        {other && (
+          <span className="inline-flex items-center text-ws-blue">
+            <UserCheck className="mr-1 size-3" aria-hidden />
+            {g.handled_by_name ?? 'Jemand'} prüft gerade
+          </span>
+        )}
+        {g.changed_since_report && g.status !== 'korrigiert' && (
+          <Badge className="border-ws-orange/30 bg-ws-orange/15 text-ws-orange">Seit der Meldung geändert</Badge>
+        )}
+      </div>
     </div>
   )
 }

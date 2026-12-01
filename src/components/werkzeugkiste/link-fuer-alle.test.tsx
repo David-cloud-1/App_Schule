@@ -20,7 +20,9 @@ vi.mock('@/lib/werkzeugkiste-api', async (original) => ({
   ...api,
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('next/navigation', async () => (await import('@/components/admin/liste/liste-test-utils')).navigationMock)
 import { toast } from 'sonner'
+import { openAt } from '@/components/admin/liste/liste-test-utils'
 import { WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 
 import { LinkDialog, LinkFeld } from './link-fuer-alle'
@@ -45,6 +47,7 @@ const ADRESSE = `${window.location.origin}/s/${CODE}`
 let schreiben: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
+  openAt('/admin/werkzeugkiste?tab=materialien')
   Object.values(api).forEach((f) => f.mockReset())
   api.ladeLink.mockResolvedValue({ link: null })
   api.ladeFreigabe.mockResolvedValue({ freigabe: null })
@@ -217,7 +220,7 @@ describe('Meine Materialien (PROJ-67)', () => {
     api.ladeMaterialien.mockResolvedValue(liste([zeile({ oeffentlich: { aufrufe: 3 } }), zeile({ id: 'm2', titel: 'Privat' })]))
     render(<MeineMaterialien />)
     expect((await screen.findAllByText('Für Azubis (Link): an')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Für Azubis (Link): an')).toHaveLength(2) // Tabelle und Karte derselben Zeile, nicht die zweite
+    expect(screen.getAllByText('Für Azubis (Link): an')).toHaveLength(1) // nur die erste Zeile
   })
 
   it('bietet den Link im Menü nur bei Interaktiver Seite an', async () => {
@@ -242,7 +245,8 @@ describe('Meine Materialien (PROJ-67)', () => {
     api.ladeMaterialien.mockResolvedValue(liste([zeile({ oeffentlich: { aufrufe: 0 } })]))
     render(<MeineMaterialien />)
     await screen.findAllByText('Haftung')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Nur mit Azubi-Link' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Nur mit Azubi-Link' }))
     await waitFor(() => expect(api.ladeMaterialien).toHaveBeenLastCalledWith({ suche: '', werkzeug: '', seite: 1, nurOeffentlich: true, herkunft: 'alle' }))
   })
 

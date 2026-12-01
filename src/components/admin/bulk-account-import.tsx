@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { AccessSlipsPrint } from '@/components/admin/access-slips'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
 import {
@@ -82,6 +83,18 @@ const STATUS_STYLE: Record<RowStatus, { label: string; className: string }> = {
   warning: { label: 'Warnung', className: 'border-ws-orange/30 bg-ws-orange/15 text-ws-orange' },
   error: { label: 'Fehler', className: 'border-ws-red/30 bg-ws-red/15 text-ws-red' },
 }
+
+const CREATED_COLUMNS: AdminListColumn<CreatedRow>[] = [
+  { key: 'name', label: 'Name', role: 'title', cell: (a) => <span className="[overflow-wrap:anywhere]">{a.name}</span> },
+  { key: 'email', label: 'E-Mail', role: 'detail', cell: (a) => <span className="[overflow-wrap:anywhere]">{a.email}</span> },
+  { key: 'department', label: 'Bereich', role: 'detail', cell: (a) => a.departmentName ?? '–' },
+  {
+    key: 'password',
+    label: 'Start-Passwort',
+    role: 'detail',
+    cell: (a) => <span className="break-all font-mono font-semibold">{a.password}</span>,
+  },
+]
 
 function StatusBadge({ status }: { status: RowStatus }) {
   const { label, className } = STATUS_STYLE[status]
@@ -565,11 +578,11 @@ export function BulkAccountImport() {
             </p>
           )}
 
-          <div className="ws-table-scroll rounded-2xl border border-ws-line bg-ws-surface">
+          {/* Vorschau der Datei: bleibt eine Tabelle, die Namensspalte steht (PROJ-139) */}
+          <div className="ws-table-scroll ws-table-sticky rounded-2xl border border-ws-line bg-ws-surface">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Zeile</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>E-Mail</TableHead>
                   <TableHead>Bereich</TableHead>
@@ -581,9 +594,11 @@ export function BulkAccountImport() {
               <TableBody>
                 {preview.map((row) => (
                   <TableRow key={row.line}>
-                    <TableCell className="text-ws-muted">{row.line}</TableCell>
-                    <TableCell className="max-w-48 truncate" title={row.name}>
-                      {row.name || '–'}
+                    <TableCell className="max-w-40">
+                      <span className="line-clamp-2 [overflow-wrap:anywhere]" title={row.name}>
+                        {row.name || '–'}
+                      </span>
+                      <span className="block text-xs text-ws-muted">Zeile {row.line}</span>
                     </TableCell>
                     <TableCell className="max-w-56 truncate" title={row.email}>
                       {row.email || '–'}
@@ -670,32 +685,13 @@ export function BulkAccountImport() {
           </div>
 
           {created.length > 0 && (
-            <div className="ws-table-scroll rounded-2xl border border-ws-line bg-ws-surface">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>E-Mail</TableHead>
-                    <TableHead>Bereich</TableHead>
-                    <TableHead>Start-Passwort</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {created.map((a) => (
-                    <TableRow key={a.line}>
-                      <TableCell className="max-w-48 truncate" title={a.name}>
-                        {a.name}
-                      </TableCell>
-                      <TableCell className="max-w-56 truncate" title={a.email}>
-                        {a.email}
-                      </TableCell>
-                      <TableCell>{a.departmentName ?? '–'}</TableCell>
-                      <TableCell className="font-mono font-semibold">{a.password}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <AdminList
+              label="Angelegte Konten"
+              columns={CREATED_COLUMNS}
+              rows={created}
+              rowKey={(a) => String(a.line)}
+              rowLabel={(a) => a.name}
+            />
           )}
 
           {failed.length > 0 && (
