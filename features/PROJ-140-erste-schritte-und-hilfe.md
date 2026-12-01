@@ -1,6 +1,6 @@
 # PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 
@@ -386,4 +386,9 @@ Geprüft: `tsc` und `build` ohne Fehler, ESLint der geänderten Dateien 0 Fehler
 **Ergebnis:** 29 von 30 Kriterien bestanden, 1 offen (Gegenlesen). 0 Critical, 0 High, 0 Medium, 1 Low offen (BUG-5). **Bereit für den Livegang: ja.**
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-01
+- **App:** https://spedilern.vercel.app, Commit `809af24`, Deployment `spedilern-eggiai44m`. Migration vorher eingespielt, keine neuen Umgebungsvariablen, keine neuen Pakete.
+- **Zum Zurückrollen:** `spedilern-gq6dmdx74` (die Datenbank kann bleiben, sie ist nur ergänzt)
+- **Ohne Anmeldung geprüft:** Start und Lerninhalte leiten zum Login; beide neuen Schnittstellen (auch `POST`) antworten 401.
+- **Im Browser geprüft (Chrome, 1100 px breit, Hell, Super-Admin, nichts gespeichert):** „Hilfe“ im Seitenkopf, Feld öffnet mit Start-Text und schließt mit Esc, „Weitermachen“ zeigt vier eigene Einträge mit Art und Zeit, keine Karte „Erste Schritte“ für den Super-Admin. Keine Konsolenfehler nach Start der Aufzeichnung.
+- **Noch offen:** „Erste Schritte“ mit einem Lehrkraft-Konto (Häkchen, Ausblenden, Wieder einblenden), Handy-Schublade mit Wischen, ab 1280 px, Dunkel, Safari, Firefox. Gegenlesen von Start-Text und den zwei Sätzen aus BUG-1. BUG-5 (Low).
