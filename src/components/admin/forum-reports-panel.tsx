@@ -96,7 +96,7 @@ export function ForumReportsPanel({ onCount }: { onCount?: (count: number) => vo
               </ul>
             )}
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
               <Button asChild variant="outline" className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
                 <Link href={`${LEHRERZIMMER_HREF}/${item.post_id}`}>Ansehen</Link>
               </Button>

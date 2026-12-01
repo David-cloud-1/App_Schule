@@ -137,9 +137,9 @@ export function AdminFilterBar({
 
   return (
     <section aria-label="Suche und Filter" className="space-y-3 print:hidden">
-      <div className={cn('flex gap-3', narrow ? 'flex-wrap' : 'items-center')}>
+      <div className={cn('flex flex-wrap gap-x-2 gap-y-3', !narrow && 'items-center gap-x-3')}>
         {search && (
-          <div className={cn('relative min-w-0', narrow ? 'w-full' : 'max-w-md flex-1')}>
+          <div className={cn('relative min-w-0', narrow ? 'w-full' : 'min-w-56 max-w-md flex-1')}>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-muted" aria-hidden />
             <Input
               type="search"
@@ -158,7 +158,7 @@ export function AdminFilterBar({
             def={d}
             value={filters.values[d.key] ?? initialOf(d)}
             onChange={(v) => filters.setValue(d.key, v)}
-            className={cn('min-w-0', narrow ? '[&[role=combobox]]:flex-1' : 'shrink-0 [&[role=combobox]]:w-52')}
+            className={cn('min-w-0', narrow ? '[&>[role=radio]]:px-3 [&[role=combobox]]:flex-1' : 'shrink-0 [&[role=combobox]]:w-52')}
           />
         ))}
         {hasPanel &&

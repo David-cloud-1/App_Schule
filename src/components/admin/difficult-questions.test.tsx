@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DifficultQuestions } from './difficult-questions'
+import { openAt } from './liste/liste-test-utils'
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/navigation', async () => ({
+  ...(await import('./liste/liste-test-utils')).navigationMock,
+  useRouter: () => ({ push }),
+}))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
 vi.mock('@/components/department-provider', () => ({ useClassLevelOptions: () => [] }))
 
@@ -20,6 +24,7 @@ let urls: string[] = []
 
 beforeEach(() => {
   urls = []
+  openAt('/admin/inhalte?reiter=schwierig')
   push.mockClear()
   window.sessionStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -156,5 +161,31 @@ describe('Reiter „Schwierig“: In neuen Nachweis (PROJ-133, E4)', () => {
     fireEvent.click(screen.getByRole('button', { name: /In neuen Nachweis/ }))
     expect(await screen.findByText('Die Fragen gehören zu mehreren Bereichen')).toBeInTheDocument()
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it('hält Ansicht und Zeitraum in der Adresse und lässt einen gemerkten Suchtext stehen (PROJ-139)', async () => {
+    openAt('/admin/inhalte?reiter=schwierig&zeitraum=30', { wsSuche: 'Fracht' })
+    render(<DifficultQuestions />)
+    await screen.findByText('Was ist ein Frachtbrief?')
+    expect(urls[0]).toContain('days=30')
+    fireEvent.click(screen.getByRole('radio', { name: 'Themen' }))
+    expect(window.location.search).toBe('?reiter=schwierig&ansicht=themen&zeitraum=30')
+    expect((window.history.state as Record<string, unknown>).wsSuche).toBe('Fracht')
+  })
+
+  it('leer wegen Zeitraum: „Filter zurücksetzen“ zeigt wieder alles', async () => {
+    openAt('/admin/inhalte?reiter=schwierig&zeitraum=90')
+    render(<DifficultQuestions restriction={{ subjectId: 'weg', label: 'X' }} />)
+    expect(await screen.findByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
+    expect(await screen.findByText('Noch keine Auswertung')).toBeInTheDocument()
+  })
+
+  it('wirft markierte Fragen aus der Auswahl, wenn der Baum sie ausblendet', async () => {
+    const { rerender } = render(<DifficultQuestions />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Halb gewusst/ }))
+    expect(screen.getByText('1 Frage markiert')).toBeInTheDocument()
+    rerender(<DifficultQuestions restriction={{ subjectId: 's1', label: 'X' }} />)
+    await waitFor(() => expect(screen.queryByText('1 Frage markiert')).not.toBeInTheDocument())
   })
 })

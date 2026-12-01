@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { FileQuestion, Search, SearchX } from 'lucide-react'
-import { AdminSegmented } from '@/components/admin/admin-segmented'
+import { FileQuestion } from 'lucide-react'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty } from '@/components/admin/liste/admin-list'
 import { ContentHistorySheet } from '@/components/admin/content-history-sheet'
 import { showVersionConflict } from '@/components/admin/content-meta'
 import { QuestionBulkBar, type BulkChange } from '@/components/admin/question-bulk-bar'
@@ -13,7 +14,6 @@ import { QuestionListItem, type ListQuestion } from '@/components/admin/question
 import { useClassLevelOptions } from '@/components/department-provider'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { NO_TOPIC, type ClassFilter, type ContentTree, type TreeSubject, type TreeTopic } from '@/lib/content-tree'
+import type { ListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { formatQuestionTotals, type QuestionTotals } from '@/lib/question-count'
 
 /** Muss zur Seitengröße der Fragen-Schnittstelle passen */
@@ -32,22 +34,23 @@ export const LIST_PAGE_SIZE = 25
 const BULK_CHUNK = 200
 const UNDO_MS = 7000
 
-export type StatusFilter = 'all' | 'active' | 'inactive'
-
-const STATUS_OPTIONS = [
-  { value: 'all', label: 'Alle Fragen' },
-  { value: 'active', label: 'Für Azubis sichtbar' },
-  { value: 'inactive', label: 'Ausgeblendet' },
-] as const
-
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(t)
-  }, [value, delay])
-  return debounced
-}
+/** Sichtbarkeit ist der Hauptfilter (PROJ-139); Fach, Thema und Stufe wählt der Baum */
+export const QUESTION_FILTERS: readonly ListFilterDef[] = [
+  {
+    key: 'status',
+    param: 'sichtbarkeit',
+    label: 'Sichtbarkeit',
+    neutral: 'all',
+    options: [
+      { value: 'all', label: 'Alle Fragen' },
+      { value: 'active', label: 'Für Azubis sichtbar' },
+      { value: 'inactive', label: 'Ausgeblendet' },
+    ],
+    mark: (v) => (v === 'inactive' ? 'Ausgeblendet' : 'Für Azubis sichtbar'),
+    parse: (v) => (v === 'active' || v === 'inactive' ? v : null),
+  },
+]
+const NO_FILTERS: readonly ListFilterDef[] = []
 
 type ListData = { questions: ListQuestion[]; total: number }
 
@@ -63,8 +66,7 @@ export function ContentQuestionPanel({
   tree,
   totals,
   subjects,
-  initialSearch = '',
-  onSearchChange,
+  filters,
   reloadKey = 0,
   onAdd,
   onChanged,
@@ -76,9 +78,8 @@ export function ContentQuestionPanel({
   /** Zahlen der Auswahl aus dem Baum — dieselben wie links (B35) */
   totals: QuestionTotals
   subjects: AdminSubject[]
-  initialSearch?: string
-  /** Gibt den (verzögerten) Suchbegriff weiter, damit er in der Adresse steht und eine Baum-Auswahl ihn nicht löscht */
-  onSearchChange?: (value: string) => void
+  /** Suche und Sichtbarkeit gehören der Seite: Eine Auswahl im Baum löscht sie nicht */
+  filters: ListFilters
   /** Hochzählen lädt die Liste neu (z. B. nach „Fragen hinzufügen“) */
   reloadKey?: number
   onAdd: () => void
@@ -91,9 +92,6 @@ export function ContentQuestionPanel({
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [search, setSearch] = useState(initialSearch)
-  const debouncedSearch = useDebounced(search.trim(), 300)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<ListQuestion | null>(null)
@@ -108,20 +106,17 @@ export function ContentQuestionPanel({
 
   const topicKey = topic === null ? '' : topic === NO_TOPIC ? NO_TOPIC : topic.id
   const topicName = topic === null ? null : topic === NO_TOPIC ? 'Ohne Thema' : topic.name
-  const searching = debouncedSearch !== ''
-  const searchSyncedRef = useRef(initialSearch.trim())
-  useEffect(() => {
-    if (debouncedSearch === searchSyncedRef.current) return
-    searchSyncedRef.current = debouncedSearch
-    onSearchChange?.(debouncedSearch)
-  }, [debouncedSearch, onSearchChange])
+  const { status } = filters.values
+  // `null`: der Suchtext ist noch nicht bekannt
+  const searchTerm = filters.searchTerm === null ? null : filters.searchTerm.trim()
+  const searching = !!searchTerm
   const filtered = searching || status !== 'all'
 
   const buildParams = useCallback(
     (page: number) => {
       const params = new URLSearchParams({ page: String(page), status })
       // Eine Suche läuft über alle Fächer des Bereichs, nicht nur über die Auswahl
-      if (debouncedSearch) params.set('q', debouncedSearch)
+      if (searchTerm) params.set('q', searchTerm)
       else {
         if (subject) params.set('subject_id', subject.id)
         if (topicKey === NO_TOPIC) params.set('missing_topic', 'true')
@@ -130,7 +125,7 @@ export function ContentQuestionPanel({
       if (klasse !== 'all') params.set('class_level', String(klasse))
       return params
     },
-    [subject, topicKey, klasse, status, debouncedSearch],
+    [subject, topicKey, klasse, status, searchTerm],
   )
 
   const fetchPage = useCallback(
@@ -165,6 +160,7 @@ export function ContentQuestionPanel({
 
   // Neue Auswahl, neuer Filter oder neue Suche: wieder von vorn, Auswahl leeren
   useEffect(() => {
+    if (searchTerm === null) return
     pagesRef.current = 1
     setPages(1)
     setSelected(new Set())
@@ -172,7 +168,7 @@ export function ContentQuestionPanel({
     setRows([])
     setTotal(null)
     loadFirst(1, false)
-  }, [loadFirst])
+  }, [loadFirst, searchTerm])
 
   const reloadRef = useRef(reloadKey)
   useEffect(() => {
@@ -358,11 +354,6 @@ export function ContentQuestionPanel({
     headline = formatQuestionTotals(totals)
   }
 
-  function resetFilters() {
-    setSearch('')
-    setStatus('all')
-  }
-
   return (
     <section aria-label="Fragen" className="min-w-0 space-y-4">
       <div className="min-w-0">
@@ -374,24 +365,14 @@ export function ContentQuestionPanel({
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-faint" aria-hidden />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Frage oder Antwort suchen"
-            aria-label="Frage oder Antwort suchen"
-            className="min-h-11 rounded-xl border-ws-line bg-ws-surface pl-9 text-ws-text focus-visible:ring-ws-green"
-          />
-        </div>
-        <AdminSegmented value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Sichtbarkeit" />
-      </div>
-      {filtered && (
-        <Button variant="ghost" onClick={resetFilters} className="-ml-2 min-h-11 text-ws-blue hover:text-ws-blue-hover">
-          Suche und Filter zurücksetzen
-        </Button>
-      )}
+      <AdminFilterBar
+        // Ohne Einträge gibt es nichts zu filtern; die Suche geht über alle Fächer und bleibt
+        defs={hasNothing && !filtered ? NO_FILTERS : QUESTION_FILTERS}
+        filters={filters}
+        search={{ placeholder: 'Frage oder Antwort suchen', label: 'Frage oder Antwort suchen' }}
+        resultCount={loading ? undefined : (total ?? undefined)}
+        resultNoun={['Frage', 'Fragen']}
+      />
 
       {selected.size > 0 && (
         <QuestionBulkBar
@@ -411,12 +392,11 @@ export function ContentQuestionPanel({
       {failed ? (
         <AdminErrorState message="Die Fragen konnten gerade nicht geladen werden." onRetry={() => loadFirst(pagesRef.current, false)} />
       ) : loading && rows.length === 0 ? (
-        <AdminLoadingState variant="table" rows={5} label="Fragen werden geladen" />
+        <AdminLoadingState variant="list" rows={5} label="Fragen werden geladen" />
       ) : hasNothing && filtered ? (
-        <AdminEmptyState
-          icon={SearchX}
-          title="Keine Frage gefunden"
-          description="Prüfe die Schreibweise oder suche nach einem kürzeren Wort."
+        <AdminFilterEmpty
+          onReset={filters.reset}
+          hint={searching ? 'Prüfe die Schreibweise oder suche nach einem kürzeren Wort.' : undefined}
         />
       ) : hasNothing ? (
         <AdminEmptyState

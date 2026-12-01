@@ -65,6 +65,11 @@ export function AdminList<T>({
 }) {
   const narrow = useIsNarrowList()
 
+  // Fällt beim Bauen und in jedem Test auf; in der App bleibt die Liste benutzbar
+  if (process.env.NODE_ENV !== 'production' && columns.length > MAX_COLUMNS) {
+    throw new Error(`AdminList „${label}“: höchstens ${MAX_COLUMNS} Spalten, es sind ${columns.length}.`)
+  }
+
   if (loading) return <AdminLoadingState variant={narrow ? 'list' : 'table'} rows={loadingRows} />
 
   if (narrow) {

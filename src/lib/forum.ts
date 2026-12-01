@@ -225,9 +225,6 @@ export interface ForumTrashItem {
   deleted_at: string
 }
 
-/** Filter der Übersicht, wie sie in der Adresszeile stehen */
-export const FORUM_FILTER_KEYS = ['category', 'department_id', 'subject_id', 'only_open', 'mine', 'q', 'sort'] as const
-
 /** Zähler fürs Seitenleisten-Badge: neue Hinweise (Beiträge + Antworten) und, nur für Admins, Meldungen */
 export function forumNavTotals(counts: ForumNavCounts | null): { hints: number; reports: number } {
   if (!counts) return { hints: 0, reports: 0 }

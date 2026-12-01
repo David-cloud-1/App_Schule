@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Copy, Download, ListChecks, Loader2, Search, SearchX, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
+import { Copy, Download, ListChecks, Loader2, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -16,14 +16,17 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkUebersicht } from '@/components/werkzeugkiste/link-uebersicht'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { RegalModeration } from '@/components/werkzeugkiste/regal-moderation'
-import { ablaufHref, findeWerkzeug } from '@/lib/werkzeugkiste'
+import { ablaufHref, findeWerkzeug, WERKZEUGE } from '@/lib/werkzeugkiste'
 import { baukastenWeg, bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 import { CODE_SCHON_KOPIERT, ladeRegal, ladeRegalDatei, passeAn, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { formatName, relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
@@ -38,10 +41,40 @@ import {
 import { auswahlOptik } from '@/components/admin/auswahl-optik'
 import { FachKuerzel } from '@/components/admin/content-meta'
 
-const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
+const FELD = 'h-11 rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
-const SUCH_PAUSE_MS = 300
-const ALLE = ''
+const ALLE = 'alle'
+const SORT_PARAM = 'regal-sort'
+const FACH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+/**
+ * Filter (PROJ-139). Eigene Kürzel: „Meine Materialien“ liegt auf derselben
+ * Seite, und das Regal hängt nicht am Bereichs-Umschalter. Zur Wahl steht nur,
+ * was im Regal vorkommt.
+ */
+function regalFilter(filter: RegalFilterwerte | null): readonly ListFilterDef[] {
+  return [
+    {
+      key: 'fach',
+      param: 'regal-fach',
+      label: 'Fach',
+      neutral: ALLE,
+      options: [{ value: ALLE, label: 'Alle Fächer' }, ...(filter?.faecher ?? []).map((f) => ({ value: f.id, label: f.name }))],
+      parse: (v) => (FACH_ID.test(v) ? v : null),
+    },
+    {
+      key: 'werkzeug',
+      param: 'regal-werkzeug',
+      label: 'Werkzeug',
+      neutral: ALLE,
+      options: [{ value: ALLE, label: 'Alle Werkzeuge' }, ...(filter?.werkzeuge ?? []).map((w) => ({ value: w, label: werkzeugName(w) }))],
+      mark: (v) => `Werkzeug: ${werkzeugName(v)}`,
+      parse: (v) => (WERKZEUGE.some((w) => w.id === v) ? v : null),
+    },
+  ]
+}
+/** Für die Adresse zählen nur Kürzel und Prüfung, nicht die Werte */
+const ADRESS_FILTER = regalFilter(null)
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
 const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLER_ALLGEMEIN)
@@ -49,17 +82,18 @@ const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLE
 /**
  * Reiter „Regal des Kollegiums“ (PROJ-53): alles, was die angemeldete
  * Lehrkraft sehen darf (eigener Fachbereich, alle Lehrkräfte, namentlich
- * freigegeben, dazu die eigenen geteilten Materialien). Filter als Chips,
+ * freigegeben, dazu die eigenen geteilten Materialien). Filterleiste mit
  * Suche, Sortierung, 3 Spalten auf dem Desktop, 1 auf dem Handy, ab 30
  * Einträgen „Mehr laden“. Zu sehen sind nur schmale Karten — Skript und
  * Antwort liefert der Server nie.
  */
 export function RegalReiter() {
-  const [eingabe, setEingabe] = useState('')
-  const [suche, setSuche] = useState('')
-  const [fach, setFach] = useState(ALLE)
-  const [werkzeug, setWerkzeug] = useState(ALLE)
-  const [sortierung, setSortierung] = useState<RegalSortierung>('neueste')
+  const filters = useListFilters(ADRESS_FILTER)
+  const suche = filters.searchTerm
+  const fach = filters.values.fach === ALLE ? '' : filters.values.fach
+  const werkzeug = filters.values.werkzeug === ALLE ? '' : filters.values.werkzeug
+  const sortierung: RegalSortierung =
+    new URLSearchParams(filters.paramString).get(SORT_PARAM) === 'geladen' ? 'geladen' : 'neueste'
 
   const [liste, setListe] = useState<RegalListe | null>(null)
   const [filter, setFilter] = useState<RegalFilterwerte | null>(null)
@@ -73,12 +107,8 @@ export function RegalReiter() {
   /** Verwirft Antworten veralteter Abfragen (schnelles Tippen, Filterwechsel) */
   const abfrageNr = useRef(0)
 
-  useEffect(() => {
-    const t = setTimeout(() => setSuche(eingabe), SUCH_PAUSE_MS)
-    return () => clearTimeout(t)
-  }, [eingabe])
-
   const lade = useCallback(async () => {
+    if (suche === null) return
     const nr = ++abfrageNr.current
     seite.current = 1
     setLaedt(true)
@@ -103,6 +133,7 @@ export function RegalReiter() {
   }, [lade])
 
   async function ladeMehr() {
+    if (suche === null) return
     const nr = abfrageNr.current
     setLadtMehr(true)
     setMehrFehler(null)
@@ -118,14 +149,21 @@ export function RegalReiter() {
     }
   }
 
-  function zuruecksetzen() {
-    setEingabe('')
-    setSuche('')
-    setFach(ALLE)
-    setWerkzeug(ALLE)
+  function sortiere(neu: RegalSortierung) {
+    filters.setParams((params) => {
+      if (neu === 'neueste') params.delete(SORT_PARAM)
+      else params.set(SORT_PARAM, neu)
+      return params
+    })
   }
 
-  const gefiltert = suche.trim() !== '' || fach !== ALLE || werkzeug !== ALLE
+  // Ein Filter ohne Werte fehlt; ein gesetzter bleibt sichtbar und aufhebbar
+  const leisteFilter = useMemo(
+    () => regalFilter(filter).filter((d) => d.options.length > 1 || filters.values[d.key] !== ALLE),
+    [filter, filters.values],
+  )
+
+  const gefiltert = !!suche?.trim() || fach !== '' || werkzeug !== ''
   const komplettLeer = !laedt && !fehler && !!liste && liste.eintraege.length === 0 && !gefiltert
 
   const umschalter = istModerator && (
@@ -182,81 +220,41 @@ export function RegalReiter() {
     )
   }
 
-  const hatFilter = !!filter && (filter.faecher.length > 0 || filter.werkzeuge.length > 0)
-
   return (
     <div className="space-y-4">
       {umschalter}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1 sm:max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-faint" aria-hidden />
-          <Input
-            type="search"
-            value={eingabe}
-            onChange={(e) => setEingabe(e.target.value)}
-            placeholder="Titel oder Notiz suchen"
-            aria-label="Das Regal durchsuchen"
-            maxLength={SUCHE_MAX}
-            className="min-h-11 rounded-xl border-ws-line bg-ws-surface pl-9 text-ws-text placeholder:text-ws-faint focus-visible:ring-ws-green"
-          />
-        </div>
-        <Select value={sortierung} onValueChange={(s) => setSortierung(s as RegalSortierung)}>
-          <SelectTrigger aria-label="Sortierung" className={`${FELD} sm:w-56`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className={MENUE}>
-            <SelectItem value="neueste" className="min-h-11">
-              Neueste zuerst
-            </SelectItem>
-            <SelectItem value="geladen" className="min-h-11">
-              Am häufigsten geladen
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {hatFilter && filter && (
-        <div className="space-y-2">
-          {filter.faecher.length > 0 && (
-            <ChipReihe
-              titel="Fach"
-              wert={fach}
-              setWert={setFach}
-              optionen={filter.faecher.map((f) => ({ id: f.id, label: f.name }))}
-            />
-          )}
-          {filter.werkzeuge.length > 0 && (
-            <ChipReihe
-              titel="Werkzeug"
-              wert={werkzeug}
-              setWert={setWerkzeug}
-              optionen={filter.werkzeuge.map((w) => ({ id: w, label: werkzeugName(w) }))}
-            />
-          )}
-        </div>
-      )}
+      <AdminFilterBar
+        defs={leisteFilter}
+        filters={filters}
+        search={{ placeholder: 'Titel oder Notiz suchen', label: 'Das Regal durchsuchen', maxLength: SUCHE_MAX }}
+        resultCount={laedt ? undefined : liste?.gesamt}
+        resultNoun={['Material im Regal', 'Materialien im Regal']}
+        sort={
+          <Select value={sortierung} onValueChange={(s) => sortiere(s as RegalSortierung)}>
+            <SelectTrigger aria-label="Sortierung" className={FELD}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className={MENUE}>
+              <SelectItem value="neueste" className="min-h-11">
+                Neueste zuerst
+              </SelectItem>
+              <SelectItem value="geladen" className="min-h-11">
+                Am häufigsten geladen
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        }
+      />
 
       {fehler ? (
         <AdminErrorState message={fehler} onRetry={() => void lade()} />
       ) : laedt ? (
         <AdminLoadingState variant="cards" rows={3} label="Das Regal wird geladen …" />
       ) : liste && liste.eintraege.length === 0 ? (
-        <AdminEmptyState
-          icon={SearchX}
-          title="Nichts gefunden"
-          description="Dazu gibt es kein Material im Regal. Prüfe die Schreibweise oder setze Suche und Filter zurück."
-          action={
-            <Button variant="outline" onClick={zuruecksetzen} className={`${NEBENAKTION} px-5`}>
-              Zurücksetzen
-            </Button>
-          }
-        />
+        <AdminFilterEmpty onReset={filters.reset} hint="Prüfe bei einer Suche auch die Schreibweise." />
       ) : (
         liste && (
           <>
-            <p className="sr-only" aria-live="polite">
-              {liste.gesamt} {liste.gesamt === 1 ? 'Material' : 'Materialien'} im Regal
-            </p>
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {liste.eintraege.map((k) => (
                 <li key={k.id} className="flex">
@@ -280,39 +278,6 @@ export function RegalReiter() {
           </>
         )
       )}
-    </div>
-  )
-}
-
-/** Eine Reihe Filter-Chips mit „Alle“ vorn; genau einer ist gewählt */
-function ChipReihe({
-  titel,
-  wert,
-  setWert,
-  optionen,
-}: {
-  titel: string
-  wert: string
-  setWert: (neu: string) => void
-  optionen: { id: string; label: string }[]
-}) {
-  const chip = (aktiv: boolean) =>
-    `min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green ${
-      auswahlOptik(aktiv)
-    }`
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-20 shrink-0 text-sm text-ws-faint">{titel}</span>
-      <div role="group" aria-label={`Nach ${titel} filtern`} className="flex gap-2 overflow-x-auto pb-1">
-        <button type="button" aria-pressed={wert === ALLE} onClick={() => setWert(ALLE)} className={chip(wert === ALLE)}>
-          Alle
-        </button>
-        {optionen.map((o) => (
-          <button key={o.id} type="button" aria-pressed={wert === o.id} onClick={() => setWert(o.id)} className={chip(wert === o.id)}>
-            {o.label}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }
@@ -396,7 +361,7 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         k.format === 'h5p' && <p className="text-xs text-ws-faint">Lösungen ansehen: Nur bei Interaktiver Seite</p>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {k.hatDatei ? (
           <Button variant="outline" onClick={() => void herunterladen()} disabled={laedt || kopiert} className={`${NEBENAKTION} flex-1`}>
             {laedt ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Download className="mr-2 size-4" aria-hidden />}

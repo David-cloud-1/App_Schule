@@ -9,6 +9,11 @@ export const LISTS = {
     allowed: ['sj', 'klasse', 'fach', 'status', 'meine', 'bereich'],
   },
   nutzer: { path: '/admin/users', key: 'nutzer-liste-filter', allowed: ['rolle', 'aktiv', 'sort', 'dir'] },
+  lehrerzimmer: {
+    path: '/admin/lehrerzimmer',
+    key: 'lehrerzimmer-liste-filter',
+    allowed: ['category', 'department_id', 'subject_id', 'only_open', 'mine', 'sort'],
+  },
 } as const
 
 export type ListName = keyof typeof LISTS

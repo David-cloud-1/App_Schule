@@ -21,10 +21,13 @@ import { groupByDepartment, MAX_HANDOFF_QUESTIONS, writeHandoff } from '@/lib/as
 import { Progress } from '@/components/ui/progress'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterEmpty } from '@/components/admin/liste/admin-list'
 import { QuestionAnswers } from '@/components/admin/question-answers'
 import { QuestionFormModal, type AdminSubject } from '@/components/admin/question-form-modal'
 import type { ListQuestion } from '@/components/admin/question-list-item'
 import type { ListRestriction } from '@/components/admin/question-reports-inbox'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import type { ClassFilter } from '@/lib/content-tree'
 import {
   changedAfterAnswers,
@@ -55,6 +58,26 @@ const DAY_OPTIONS = [
   { value: '90', label: '90 Tage' },
   { value: '30', label: '30 Tage' },
 ] as const
+
+/** Beides steht offen und in der Adresse; die Segmente zeigen den Wert, Marken braucht es nicht (PROJ-139) */
+const HARD_FILTERS: readonly ListFilterDef[] = [
+  {
+    key: 'view',
+    param: 'ansicht',
+    label: 'Ansicht',
+    neutral: 'fragen',
+    options: VIEW_OPTIONS,
+    parse: (v) => (VIEW_OPTIONS.some((o) => o.value === v) ? v : null),
+  },
+  {
+    key: 'days',
+    param: 'zeitraum',
+    label: 'Zeitraum',
+    neutral: 'all',
+    options: DAY_OPTIONS,
+    parse: (v) => (DAY_OPTIONS.some((o) => o.value === v) ? v : null),
+  },
+]
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -105,8 +128,9 @@ export function DifficultQuestions({
   topicIds?: ReadonlySet<string>
   onChanged?: () => void
 } = {}) {
-  const [view, setView] = useState<View>('fragen')
-  const [days, setDays] = useState<Days>('all')
+  const { values, setValue } = useListFilters(HARD_FILTERS, { search: false })
+  const view = values.view as View
+  const days = values.days as Days
   const [data, setData] = useState<DifficultyRow[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -157,6 +181,15 @@ export function DifficultQuestions({
   const ranked = useMemo(() => dedupe(rankQuestions(rows, HARD_MIN_ATTEMPTS).ranked), [rows])
   const topics = useMemo(() => rankTopics(rows, HARD_MIN_ATTEMPTS).ranked, [rows])
 
+  // Was Baum oder Zeitraum ausblenden, fällt aus der Auswahl und kommt nicht zurück
+  useEffect(() => {
+    if (loading || failed) return
+    setMarked((cur) => {
+      const kept = ranked.filter((r) => cur.has(r.question_id)).map((r) => r.question_id)
+      return kept.length === cur.size ? cur : new Set(kept)
+    })
+  }, [ranked, loading, failed])
+
   function toggleMark(id: string) {
     if (!marked.has(id) && marked.size >= MAX_HANDOFF_QUESTIONS) {
       toast.error(`Du kannst höchstens ${MAX_HANDOFF_QUESTIONS} Fragen markieren.`)
@@ -180,6 +213,7 @@ export function DifficultQuestions({
 
   function onNewAssessment() {
     const chosen = ranked.filter((r) => marked.has(r.question_id))
+    if (chosen.length === 0) return
     const groups = groupByDepartment(chosen)
     if (groups.size > 1) return setChooseDepartment(groups)
     const [[dept, ids]] = [...groups.entries()]
@@ -215,20 +249,27 @@ export function DifficultQuestions({
         Fragen, die Azubis am häufigsten falsch beantworten. Gezählt werden Fragen ab {HARD_MIN_ATTEMPTS} Antworten.
       </p>
       <div className="flex flex-wrap gap-3">
-        <AdminSegmented value={view} onChange={setView} options={VIEW_OPTIONS} ariaLabel="Ansicht" />
-        <AdminSegmented value={days} onChange={setDays} options={DAY_OPTIONS} ariaLabel="Zeitraum" />
+        <AdminSegmented value={view} onChange={(v) => setValue('view', v)} options={VIEW_OPTIONS} ariaLabel="Ansicht" />
+        <AdminSegmented value={days} onChange={(v) => setValue('days', v)} options={DAY_OPTIONS} ariaLabel="Zeitraum" />
       </div>
 
       {loading && !data ? (
-        <AdminLoadingState variant="table" rows={6} />
+        <AdminLoadingState variant="list" rows={6} />
       ) : failed ? (
         <AdminErrorState onRetry={() => void load()} />
       ) : (view === 'fragen' ? ranked.length : topics.length) === 0 ? (
-        <AdminEmptyState
-          icon={BarChart3}
-          title="Noch keine Auswertung"
-          description={`Hier erscheint etwas, sobald ${view === 'fragen' ? 'eine Frage' : 'ein Thema'} dieser Auswahl ${HARD_MIN_ATTEMPTS} Antworten hat.`}
-        />
+        days !== 'all' ? (
+          <AdminFilterEmpty
+            onReset={() => setValue('days', 'all')}
+            hint={`In diesem Zeitraum hat ${view === 'fragen' ? 'keine Frage' : 'kein Thema'} dieser Auswahl ${HARD_MIN_ATTEMPTS} Antworten.`}
+          />
+        ) : (
+          <AdminEmptyState
+            icon={BarChart3}
+            title="Noch keine Auswertung"
+            description={`Hier erscheint etwas, sobald ${view === 'fragen' ? 'eine Frage' : 'ein Thema'} dieser Auswahl ${HARD_MIN_ATTEMPTS} Antworten hat.`}
+          />
+        )
       ) : view === 'themen' ? (
         <TopicList topics={topics} topicIds={topicIds} onOpen={onShowInTopic} />
       ) : (
@@ -382,40 +423,43 @@ function DifficultItem({
       </button>
       </div>
       <RateBar correct={r.correct} attempts={r.attempts} />
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ws-muted">
-        <span>
-          {code} › {r.topic_id ? (r.topic_name ?? 'Ohne Thema') : 'Ohne Thema'}
-        </span>
-        {r.top_wrong_option_text && (
-          <span className="max-w-full truncate" title={r.top_wrong_option_text}>
-            Häufigste falsche Antwort ({share} %): {r.top_wrong_option_text}
+      {/* Aktionen rechts, am Handy unten (PROJ-139) */}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-2 text-xs text-ws-muted">
+          <span>
+            {code} › {r.topic_id ? (r.topic_name ?? 'Ohne Thema') : 'Ohne Thema'}
           </span>
-        )}
-        {needsAnswerCheck(r) && (
-          <Badge variant="outline" className="rounded-full border-ws-orange/30 bg-ws-orange/15 text-ws-orange">
-            Antwort prüfen
-          </Badge>
-        )}
-        {r.open_reports > 0 && (
-          <Badge variant="outline" className="rounded-full border-ws-line text-ws-muted">
-            {r.open_reports === 1 ? '1 offene Meldung' : `${r.open_reports} offene Meldungen`}
-          </Badge>
-        )}
-        {changedAfterAnswers(r) && r.last_changed_at && (
-          <span>Seit {formatDate(r.last_changed_at)} geändert</span>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onEdit} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised">
-          <Pencil className="size-4" aria-hidden />
-          Bearbeiten
-        </Button>
-        {canShowTopic && (
-          <Button variant="outline" onClick={onShowInTopic} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised">
-            <FolderOpen className="size-4" aria-hidden />
-            Im Thema zeigen
+          {r.top_wrong_option_text && (
+            <span className="max-w-full truncate" title={r.top_wrong_option_text}>
+              Häufigste falsche Antwort ({share} %): {r.top_wrong_option_text}
+            </span>
+          )}
+          {needsAnswerCheck(r) && (
+            <Badge variant="outline" className="rounded-full border-ws-orange/30 bg-ws-orange/15 text-ws-orange">
+              Antwort prüfen
+            </Badge>
+          )}
+          {r.open_reports > 0 && (
+            <Badge variant="outline" className="rounded-full border-ws-line text-ws-muted">
+              {r.open_reports === 1 ? '1 offene Meldung' : `${r.open_reports} offene Meldungen`}
+            </Badge>
+          )}
+          {changedAfterAnswers(r) && r.last_changed_at && (
+            <span>Seit {formatDate(r.last_changed_at)} geändert</span>
+          )}
+        </div>
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={onEdit} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised">
+            <Pencil className="size-4" aria-hidden />
+            Bearbeiten
           </Button>
-        )}
+          {canShowTopic && (
+            <Button variant="outline" onClick={onShowInTopic} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised">
+              <FolderOpen className="size-4" aria-hidden />
+              Im Thema zeigen
+            </Button>
+          )}
+        </div>
       </div>
       {expanded && (
         <div id={panelId}>
@@ -452,11 +496,13 @@ function TopicList({
             <p className="text-xs text-ws-muted">
               {t.subject_name} · {t.questionsWithAnswers} von {t.questions} Fragen beantwortet
             </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:shrink-0 sm:justify-end">
+            <RateBar correct={t.correct} attempts={t.attempts} />
             {onOpen && t.key !== NO_TOPIC_KEY && t.topic_id && (!topicIds || topicIds.has(t.topic_id)) && (
               <TopicOpenButton onClick={() => onOpen(t.subject_id, t.topic_id!)} name={t.name} />
             )}
           </div>
-          <RateBar correct={t.correct} attempts={t.attempts} />
         </li>
       ))}
     </ul>
@@ -465,7 +511,7 @@ function TopicList({
 
 function TopicOpenButton({ onClick, name }: { onClick: () => void; name: string }) {
   return (
-    <Button variant="ghost" onClick={onClick} aria-label={`Im Thema zeigen: ${name}`} className="-ml-3 min-h-11 text-ws-blue hover:text-ws-blue-hover">
+    <Button variant="ghost" onClick={onClick} aria-label={`Im Thema zeigen: ${name}`} className="ml-auto min-h-11 text-ws-blue hover:bg-transparent hover:text-ws-blue-hover">
       Im Thema zeigen
     </Button>
   )

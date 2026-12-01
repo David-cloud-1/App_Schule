@@ -8,12 +8,13 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { ContentTree } from '@/components/admin/content-tree'
-import { ContentQuestionPanel } from '@/components/admin/content-question-panel'
+import { ContentQuestionPanel, QUESTION_FILTERS } from '@/components/admin/content-question-panel'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
 import { QuestionReportsInbox, type ListRestriction } from '@/components/admin/question-reports-inbox'
 import { DifficultQuestions } from '@/components/admin/difficult-questions'
 import { TrashList } from '@/components/admin/trash-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { searchState, useListFilters } from '@/hooks/use-list-filters'
 import { cn } from '@/lib/utils'
 import { ContentHistorySheet, type ContentType } from '@/components/admin/content-history-sheet'
 import { SubjectFormModal } from '@/components/admin/subject-form-modal'
@@ -131,7 +132,9 @@ function InhaltePageContent() {
   const topicParam = searchParams.get('thema')
   const klasse = parseKlasse(searchParams.get('klasse'))
   const tab = parseTab(searchParams.get('reiter'))
-  const searchTerm = searchParams.get('q') ?? ''
+  // Suche und Filter des Reiters „Fragen“. Der Suchtext steht im Verlaufseintrag, nie in der Adresse (PROJ-139)
+  const questionFilters = useListFilters(QUESTION_FILTERS)
+  const { query, setQuery } = questionFilters
 
   const [tree, setTree] = useState<ContentTreeData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -203,20 +206,24 @@ function InhaltePageContent() {
   )
 
   const navigate = useCallback(
-    (updates: Record<string, string | null>, mode: 'push' | 'replace') => {
+    (updates: Record<string, string | null>, mode: 'push' | 'replace', keepSearch = true) => {
       const params = new URLSearchParams(searchParams.toString())
       for (const [key, value] of Object.entries(updates)) {
         if (value == null) params.delete(key)
         else params.set(key, value)
       }
+      params.delete('q')
       const qs = params.toString()
       const url = qs ? `${pathname}?${qs}` : pathname
+      // Der Suchtext zieht in den neuen Verlaufseintrag mit um
+      const state = searchState(keepSearch ? query : '')
       // Nur die Adresse ändern, ohne Server-Rundreise (Next.js gleicht useSearchParams ab).
       // router.replace kostete im Browser je Klick ca. 0,5 s.
-      if (mode === 'push') window.history.pushState(null, '', url)
-      else window.history.replaceState(null, '', url)
+      if (mode === 'push') window.history.pushState(state, '', url)
+      else window.history.replaceState(state, '', url)
+      if (!keepSearch) setQuery('')
     },
-    [pathname, searchParams],
+    [pathname, searchParams, query, setQuery],
   )
 
   // Adresse zeigt auf etwas, das es nicht (mehr) gibt: still auf das nächste Vorhandene zurückfallen
@@ -283,18 +290,14 @@ function InhaltePageContent() {
     navigate({ fach: subject?.id ?? null, thema: topicId }, 'push')
   }
 
-  function changeSearch(value: string) {
-    navigate({ q: value === '' ? null : value }, 'replace')
-  }
-
   function changeTab(next: Tab) {
     navigate({ reiter: next === 'fragen' ? null : next }, 'push')
   }
 
-  /** Aus „Schwierig“: Thema im Baum wählen und zum Reiter „Fragen“ wechseln */
+  /** Aus „Schwierig“ und nach dem Hinzufügen: Thema im Baum wählen, Reiter „Fragen“ ohne Suche und Filter zeigen */
   function showInTopic(subjectId: string, topicId: string) {
     setExpanded((prev) => new Set(prev).add(`s:${subjectId}`))
-    navigate({ fach: subjectId, thema: topicId, reiter: null }, 'push')
+    navigate({ fach: subjectId, thema: topicId, reiter: null, sichtbarkeit: null }, 'push', false)
   }
 
   function showAll() {
@@ -623,8 +626,7 @@ function InhaltePageContent() {
                   klasse={klasse}
                   tree={tree}
                   totals={selectionTotals(tree, selection, klasse)}
-                  initialSearch={searchTerm}
-                  onSearchChange={changeSearch}
+                  filters={questionFilters}
                   reloadKey={reloadKey}
                   onAdd={() => {
                     setAddWay(null)

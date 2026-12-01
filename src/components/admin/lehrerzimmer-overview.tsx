@@ -2,28 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Loader2, MessagesSquare, Plus, Search, SearchX, Trash2 } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { Loader2, MessagesSquare, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { AdminTabs, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TrashDialog } from '@/components/admin/trash-dialog'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
+import { AdminFilterEmpty } from '@/components/admin/liste/admin-list'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
 import { ForumPostCard } from '@/components/admin/forum-post-card'
 import { ForumReportsPanel } from '@/components/admin/forum-reports-panel'
 import { refreshForumNavCounts, useForumNavCounts } from '@/components/admin/use-forum-nav-counts'
-import { useForumCatalog } from '@/components/admin/use-forum-catalog'
+import { useForumCatalog, type ForumCatalog } from '@/components/admin/use-forum-catalog'
+import { useListFilters, type ListFilters } from '@/hooks/use-list-filters'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import {
   FORUM_CATEGORIES,
   FORUM_CATEGORY_LABEL,
-  FORUM_FILTER_KEYS,
   FORUM_SORTS,
   FORUM_SORT_LABEL,
   listQuerySchema,
@@ -31,39 +29,110 @@ import {
   type ForumSort,
 } from '@/lib/forum'
 import { forumJson, forumRequest } from '@/lib/forum-client'
-import { GEWAEHLT_STATE_ON } from '@/components/admin/auswahl-optik'
+import type { ListFilterDef } from '@/lib/list-filters'
+import { saveListQuery } from '@/lib/list-memory'
 
 const ALL = 'all'
-const triggerClass = 'h-11 w-full rounded-xl border-ws-line bg-ws-surface text-ws-text'
+const triggerClass = 'h-11 w-full rounded-xl border-ws-line bg-ws-surface text-ws-text focus:ring-ws-green'
 const contentClass = 'border-ws-line bg-ws-surface text-ws-text'
-const chipClass =
-  `min-h-11 rounded-full border border-ws-line px-4 text-ws-muted hover:bg-ws-raised hover:text-ws-text ${GEWAEHLT_STATE_ON}`
+const SEARCH_MAX = 100
 
-/** Übersicht des Lehrerzimmers (PROJ-63): Filter und Suche stehen in der Adresszeile. */
+const validId = (v: string) => (listQuerySchema.shape.department_id.safeParse(v).success ? v : null)
+const flag = (v: string) => (v === '1' || v === 'true' ? '1' : null)
+
+/**
+ * Filter (PROJ-139): Kategorie ist der Hauptfilter. Der Bereich bleibt hier ein
+ * Filter, weil das Lehrerzimmer nicht am Umschalter hängt.
+ */
+function forumFilters(catalog: ForumCatalog | null, departmentId: string): readonly ListFilterDef[] {
+  const subjects = (catalog?.subjects ?? []).filter((s) => departmentId === ALL || s.department_id === departmentId)
+  // Solange die Namen fehlen, ist der Wert nicht „weg“
+  const nameOr = (label: string) => (_: string, option: string | undefined) =>
+    option ? `${label}: ${option}` : catalog?.subjects.length ? `${label}: nicht mehr vorhanden` : label
+  return [
+    {
+      key: 'category',
+      param: 'category',
+      label: 'Kategorie',
+      neutral: ALL,
+      options: [{ value: ALL, label: 'Alle' }, ...FORUM_CATEGORIES.map((c) => ({ value: c, label: FORUM_CATEGORY_LABEL[c] }))],
+      parse: (v) => ((FORUM_CATEGORIES as readonly string[]).includes(v) ? v : null),
+    },
+    {
+      key: 'department_id',
+      param: 'department_id',
+      label: 'Bereich',
+      neutral: ALL,
+      options: [{ value: ALL, label: 'Alle Bereiche' }, ...(catalog?.departments ?? []).map((d) => ({ value: d.id, label: d.name }))],
+      mark: nameOr('Bereich'),
+      parse: validId,
+    },
+    {
+      key: 'subject_id',
+      param: 'subject_id',
+      label: 'Fach',
+      neutral: ALL,
+      options: [{ value: ALL, label: 'Alle Fächer' }, ...subjects.map((s) => ({ value: s.id, label: s.name }))],
+      mark: nameOr('Fach'),
+      parse: validId,
+    },
+    {
+      key: 'only_open',
+      param: 'only_open',
+      label: 'Fragen',
+      neutral: ALL,
+      options: [
+        { value: ALL, label: 'Alle' },
+        { value: '1', label: 'Nur offene Fragen' },
+      ],
+      mark: () => 'Nur offene Fragen',
+      parse: flag,
+    },
+    {
+      key: 'mine',
+      param: 'mine',
+      label: 'Von wem',
+      neutral: ALL,
+      options: [
+        { value: ALL, label: 'Alle' },
+        { value: '1', label: 'Meine Beiträge' },
+      ],
+      mark: () => 'Meine Beiträge',
+      parse: flag,
+    },
+  ]
+}
+/** Für die Adresse zählen nur Kürzel und Prüfung, nicht die Werte */
+const ADDRESS_FILTERS = forumFilters(null, ALL)
+
+/** Übersicht des Lehrerzimmers (PROJ-63): Filter stehen in der Adresszeile, der Suchtext nie. */
 export function LehrerzimmerOverview() {
-  const router = useRouter()
   const pathname = usePathname()
-  const params = useSearchParams()
+  const listFilters = useListFilters(ADDRESS_FILTERS)
+  const { values, searchTerm, paramString, setParams } = listFilters
   const { role } = useAdminRole()
   const isModerator = role === 'admin' || role === 'department_admin'
   const catalog = useForumCatalog()
   const nav = useForumNavCounts(pathname)
 
+  const params = useMemo(() => new URLSearchParams(paramString), [paramString])
   const view = isModerator && params.get('ansicht') === 'gemeldet' ? 'reports' : 'all'
-  const filters = useMemo(() => {
-    const entries = Object.fromEntries(FORUM_FILTER_KEYS.map((k) => [k, params.get(k) ?? undefined]))
-    const parsed = listQuerySchema.safeParse(entries)
-    return parsed.success ? parsed.data : listQuerySchema.parse({})
-  }, [params])
-  const hasFilters = !!(filters.category || filters.department_id || filters.subject_id || filters.only_open || filters.mine || filters.q)
+  const sortParam = params.get('sort')
+  const sort: ForumSort = FORUM_SORTS.find((s) => s === sortParam) ?? 'activity'
+  const q = searchTerm?.trim() ?? ''
+  const hasFilters = listFilters.filterParams !== '' || q !== ''
+  const ready = searchTerm !== null
   const queryString = useMemo(() => {
-    const qs = new URLSearchParams()
-    for (const k of FORUM_FILTER_KEYS) {
-      const v = params.get(k)
-      if (v) qs.set(k, v)
-    }
+    const qs = new URLSearchParams(listFilters.filterParams)
+    if (sort !== 'activity') qs.set('sort', sort)
+    if (q) qs.set('q', q)
     return qs.toString()
-  }, [params])
+  }, [listFilters.filterParams, sort, q])
+
+  // Für „Zurück“ aus einem Beitrag (A4): nie der Suchtext
+  useEffect(() => {
+    saveListQuery('lehrerzimmer', paramString)
+  }, [paramString])
 
   const [items, setItems] = useState<ForumListItem[]>([])
   const [hasMore, setHasMore] = useState(false)
@@ -76,21 +145,17 @@ export function LehrerzimmerOverview() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('papierkorb') === '1') setTrashOpen(true)
   }, [])
-  const [searchText, setSearchText] = useState(filters.q ?? '')
   const requestId = useRef(0)
   const visited = useRef(false)
 
-  const setParams = useCallback(
-    (patch: Record<string, string | null>) => {
-      const next = new URLSearchParams(params.toString())
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === '') next.delete(k)
-        else next.set(k, v)
-      }
-      const qs = next.toString()
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-    },
-    [params, pathname, router],
+  const setParam = useCallback(
+    (key: string, value: string | null) =>
+      setParams((current) => {
+        if (value === null) current.delete(key)
+        else current.set(key, value)
+        return current
+      }),
+    [setParams],
   )
 
   const load = useCallback(async () => {
@@ -111,8 +176,8 @@ export function LehrerzimmerOverview() {
   }, [queryString])
 
   useEffect(() => {
-    if (view === 'all') void load()
-  }, [load, view])
+    if (view === 'all' && ready) void load()
+  }, [load, view, ready])
 
   // Der Besuch der Übersicht setzt „neue Beiträge“ in der Seitenleiste zurück
   useEffect(() => {
@@ -120,14 +185,6 @@ export function LehrerzimmerOverview() {
     visited.current = true
     void forumRequest('/api/admin/lehrerzimmer/visit', forumJson('POST')).then(() => refreshForumNavCounts())
   }, [loading, failed, view])
-
-  // Suche erst nach kurzer Tipp-Pause in die Adresse schreiben
-  useEffect(() => {
-    const trimmed = searchText.trim()
-    if (trimmed === (filters.q ?? '')) return
-    const t = setTimeout(() => setParams({ q: trimmed || null }), 300)
-    return () => clearTimeout(t)
-  }, [searchText, filters.q, setParams])
 
   async function loadMore() {
     setLoadingMore(true)
@@ -143,14 +200,21 @@ export function LehrerzimmerOverview() {
     setHasMore(res.data.hasMore)
   }
 
-  function resetFilters() {
-    setSearchText('')
-    setParams(Object.fromEntries(FORUM_FILTER_KEYS.map((k) => [k, null])))
-  }
-
-  const subjectsOfDepartment = catalog.subjects.filter(
-    (s) => !filters.department_id || s.department_id === filters.department_id,
+  // Ein Filter ohne Werte (Katalog nicht geladen) fehlt; ein gesetzter bleibt sichtbar und aufhebbar
+  const barDefs = useMemo(
+    () => forumFilters(catalog, values.department_id).filter((d) => d.options.length > 1 || values[d.key] !== ALL),
+    [catalog, values],
   )
+  // Ein anderer Bereich: ein Fach, das nicht dazugehört, fällt weg
+  const barFilters: ListFilters = {
+    ...listFilters,
+    setValue: (key, value) => {
+      listFilters.setValue(key, value)
+      if (key !== 'department_id' || value === ALL || values.subject_id === ALL) return
+      const subject = catalog.subjects.find((s) => s.id === values.subject_id)
+      if (subject?.department_id !== value) listFilters.setValue('subject_id', ALL)
+    },
+  }
   const isEmptyForum = view === 'all' && !loading && !failed && items.length === 0 && !hasFilters
   const reportsLabel = reportsCount ?? nav.reports
 
@@ -192,7 +256,7 @@ export function LehrerzimmerOverview() {
       />
 
       {isModerator && (
-        <AdminTabs value={view} onValueChange={(v) => setParams({ ansicht: v === 'reports' ? 'gemeldet' : null })}>
+        <AdminTabs value={view} onValueChange={(v) => setParam('ansicht', v === 'reports' ? 'gemeldet' : null)}>
           <AdminTabsList>
             <AdminTabsTrigger value="all">Alle Beiträge</AdminTabsTrigger>
             <AdminTabsTrigger value="reports">
@@ -206,87 +270,25 @@ export function LehrerzimmerOverview() {
         <ForumReportsPanel onCount={setReportsCount} />
       ) : (
         <>
-          <section aria-label="Filter" className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem_11rem]">
-              <div className="relative sm:col-span-2 lg:col-span-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ws-muted" aria-hidden />
-                <Input
-                  type="search"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Beiträge durchsuchen"
-                  aria-label="Beiträge durchsuchen"
-                  title="Titel, Text und Antworten durchsuchen"
-                  maxLength={100}
-                  className="h-11 rounded-xl border-ws-line bg-ws-surface pl-9 text-ws-text"
-                />
-              </div>
-
-              <Select
-                value={filters.department_id ?? ALL}
-                onValueChange={(v) => setParams({ department_id: v === ALL ? null : v, subject_id: null })}
-              >
-                <SelectTrigger className={triggerClass} aria-label="Bereich"><SelectValue /></SelectTrigger>
-                <SelectContent className={contentClass}>
-                  <SelectItem value={ALL}>Alle Bereiche</SelectItem>
-                  {catalog.departments.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={filters.subject_id ?? ALL}
-                onValueChange={(v) => setParams({ subject_id: v === ALL ? null : v })}
-              >
-                <SelectTrigger className={triggerClass} aria-label="Fach"><SelectValue /></SelectTrigger>
-                <SelectContent className={contentClass}>
-                  <SelectItem value={ALL}>Alle Fächer</SelectItem>
-                  {subjectsOfDepartment.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={filters.sort}
-                onValueChange={(v) => setParams({ sort: v === 'activity' ? null : (v as ForumSort) })}
-              >
-                <SelectTrigger className={`${triggerClass} sm:col-span-2 lg:col-span-1`} aria-label="Sortierung"><SelectValue /></SelectTrigger>
-                <SelectContent className={contentClass}>
-                  {FORUM_SORTS.map((s) => (
-                    <SelectItem key={s} value={s}>{FORUM_SORT_LABEL[s]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-              <ToggleGroup
-                type="single"
-                value={filters.category ?? ALL}
-                onValueChange={(v) => setParams({ category: !v || v === ALL ? null : v })}
-                className="flex flex-wrap justify-start gap-2"
-                aria-label="Kategorie"
-              >
-                <ToggleGroupItem value={ALL} className={chipClass}>Alle</ToggleGroupItem>
-                {FORUM_CATEGORIES.map((c) => (
-                  <ToggleGroupItem key={c} value={c} className={chipClass}>{FORUM_CATEGORY_LABEL[c]}</ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-
-              <div className="flex flex-wrap gap-x-5">
-                <Label htmlFor="forum-only-open" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ws-text">
-                  <Switch id="forum-only-open" checked={filters.only_open} onCheckedChange={(v) => setParams({ only_open: v ? '1' : null })} />
-                  Nur offene Fragen
-                </Label>
-                <Label htmlFor="forum-mine" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ws-text">
-                  <Switch id="forum-mine" checked={filters.mine} onCheckedChange={(v) => setParams({ mine: v ? '1' : null })} />
-                  Meine Beiträge
-                </Label>
-              </div>
-            </div>
-          </section>
+          {!isEmptyForum && (
+            <AdminFilterBar
+              defs={barDefs}
+              filters={barFilters}
+              search={{ placeholder: 'Beiträge durchsuchen', label: 'Beiträge durchsuchen', maxLength: SEARCH_MAX }}
+              resultCount={loading || failed || hasMore ? undefined : items.length}
+              resultNoun={['Beitrag', 'Beiträge']}
+              sort={
+                <Select value={sort} onValueChange={(v) => setParam('sort', v === 'activity' ? null : v)}>
+                  <SelectTrigger className={triggerClass} aria-label="Sortierung"><SelectValue /></SelectTrigger>
+                  <SelectContent className={contentClass}>
+                    {FORUM_SORTS.map((s) => (
+                      <SelectItem key={s} value={s} className="min-h-11">{FORUM_SORT_LABEL[s]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              }
+            />
+          )}
 
           {failed ? (
             <AdminErrorState message="Die Beiträge konnten gerade nicht geladen werden." onRetry={load} />
@@ -300,15 +302,7 @@ export function LehrerzimmerOverview() {
               action={newPostButton}
             />
           ) : items.length === 0 ? (
-            <AdminEmptyState
-              icon={SearchX}
-              title="Keine Beiträge passen zu den Filtern"
-              action={
-                <Button variant="outline" onClick={resetFilters} className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
-                  Filter zurücksetzen
-                </Button>
-              }
-            />
+            <AdminFilterEmpty onReset={listFilters.reset} hint="Prüfe bei einer Suche auch die Schreibweise." />
           ) : (
             <>
               <ul className="space-y-3" aria-label="Beiträge">

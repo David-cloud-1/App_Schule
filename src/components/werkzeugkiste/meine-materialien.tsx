@@ -83,8 +83,6 @@ import { regalPill, type MaterialRegal } from '@/lib/werkzeugkiste-regal'
 import { bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
-/** Wartezeit nach dem letzten Tippen im Suchfeld */
-const SUCH_PAUSE_MS = 300
 const ALLE = 'alle'
 
 /** Filter (PROJ-139): Werkzeug ist der Hauptfilter */
@@ -134,8 +132,7 @@ const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLE
  */
 export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boolean) => void; onLeereSeite?: () => void }) {
   const filter = useListFilters(FILTER)
-  const eingabe = filter.query
-  const [suche, setSuche] = useState('')
+  const suche = filter.searchTerm
   const werkzeug = filter.values.werkzeug
   /** „Nur mit Azubi-Link“ (PROJ-67): nur Materialien mit aktivem Link für alle */
   const nurOeffentlich = filter.values.link === 'an'
@@ -160,13 +157,8 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
   const [linkZiel, setLinkZiel] = useState<LinkZiel | null>(null)
   const [alsSeite, setAlsSeite] = useState<MaterialZeile | null>(null)
 
-  // Suchfeld: erst nach kurzer Pause abfragen, ein geleertes Feld sofort
-  useEffect(() => {
-    const t = setTimeout(() => setSuche(eingabe), eingabe === '' ? 0 : SUCH_PAUSE_MS)
-    return () => clearTimeout(t)
-  }, [eingabe])
-
   const lade = useCallback(async () => {
+    if (suche === null) return
     const nr = ++abfrageNr.current
     seite.current = 1
     setLaedt(true)
@@ -189,6 +181,7 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
   }, [lade])
 
   async function ladeMehr() {
+    if (suche === null) return
     const nr = abfrageNr.current
     setLadtMehr(true)
     setMehrFehler(null)
@@ -204,7 +197,7 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
     }
   }
 
-  const gefiltert = suche.trim() !== '' || werkzeug !== ALLE || nurOeffentlich || herkunft !== 'alle'
+  const gefiltert = !!suche?.trim() || werkzeug !== ALLE || nurOeffentlich || herkunft !== 'alle'
   const komplettLeer = !laedt && !fehler && !!liste && liste.eintraege.length === 0 && !gefiltert
 
   useEffect(() => {

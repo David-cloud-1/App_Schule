@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { ContentQuestionPanel } from './content-question-panel'
+import { ContentQuestionPanel, QUESTION_FILTERS } from './content-question-panel'
+import { openAt } from './liste/liste-test-utils'
+import { mockViewport } from './workspace-test-utils'
+import { useListFilters } from '@/hooks/use-list-filters'
 import { buildContentTree } from '@/lib/content-tree'
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
+vi.mock('next/navigation', async () => (await import('./liste/liste-test-utils')).navigationMock)
 vi.mock('sonner', () => ({ toast: toastMock }))
 vi.mock('@/components/department-provider', () => ({
   useClassLevelOptions: () => [{ value: '10', label: 'Stufe 10' }],
@@ -46,6 +50,8 @@ let patchStatus = 200
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockViewport(1440)
+  openAt('/admin/inhalte')
   calls = []
   patchStatus = 200
   list = { questions: [question(1), question(2, { is_active: false, hidden_info: 'Ausgeblendet von Anna Huber am 27.11.' })], total: 30 }
@@ -62,8 +68,15 @@ beforeEach(() => {
   }) as typeof fetch
 })
 
-function setup(over: Partial<Parameters<typeof ContentQuestionPanel>[0]> = {}) {
-  const props: Parameters<typeof ContentQuestionPanel>[0] = {
+type Props = Omit<Parameters<typeof ContentQuestionPanel>[0], 'filters'>
+
+/** Wie die Seite: Suche und Filter gehören ihr */
+function Seite(props: Props) {
+  return <ContentQuestionPanel {...props} filters={useListFilters(QUESTION_FILTERS)} />
+}
+
+function setup(over: Partial<Props> = {}) {
+  const props: Props = {
     subject: tree.departments[0].subjects[0],
     topic: tree.departments[0].subjects[0].topics[0],
     klasse: 'all',
@@ -74,7 +87,7 @@ function setup(over: Partial<Parameters<typeof ContentQuestionPanel>[0]> = {}) {
     onChanged: vi.fn(),
     ...over,
   }
-  render(<ContentQuestionPanel {...props} />)
+  render(<Seite {...props} />)
   return props
 }
 
@@ -146,14 +159,14 @@ describe('Reiter „Fragen“ (PROJ-131)', () => {
   it('sucht in allen Fächern, nennt die Treffer und setzt zurück', async () => {
     setup()
     await screen.findByText('Frage Nummer 1')
-    fireEvent.change(screen.getByRole('textbox', { name: 'Frage oder Antwort suchen' }), { target: { value: 'Fracht' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Frage oder Antwort suchen' }), { target: { value: 'Fracht' } })
     expect(await screen.findByText('30 Treffer')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Suche in allen Fächern' })).toBeInTheDocument()
     const last = listCalls().at(-1)!.url
     expect(last).toContain('q=Fracht')
     expect(last).not.toContain('topic_id')
     expect(last).not.toContain('subject_id')
-    fireEvent.click(screen.getByRole('button', { name: 'Suche und Filter zurücksetzen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }))
     await waitFor(() => expect(screen.getByText('30 Fragen, davon 3 ausgeblendet')).toBeInTheDocument())
   })
 
@@ -174,8 +187,10 @@ describe('Reiter „Fragen“ (PROJ-131)', () => {
     expect(await screen.findByText('Hier gibt es noch keine Fragen')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Fragen hinzufügen' }))
     expect(props.onAdd).toHaveBeenCalled()
-    fireEvent.change(screen.getByRole('textbox', { name: 'Frage oder Antwort suchen' }), { target: { value: 'xyz' } })
-    expect(await screen.findByText('Keine Frage gefunden')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Frage oder Antwort suchen' }), { target: { value: 'xyz' } })
+    expect(await screen.findByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
+    expect(await screen.findByText('Hier gibt es noch keine Fragen')).toBeInTheDocument()
   })
 
   it('fragt beim Ausblenden der Auswahl mit der Zahl nach und ändert dann gesammelt (E4)', async () => {
@@ -189,5 +204,31 @@ describe('Reiter „Fragen“ (PROJ-131)', () => {
     await waitFor(() => expect(patches()).toHaveLength(1))
     expect(patches()[0].url).toBe('/api/admin/questions/bulk')
     expect(JSON.parse(String(patches()[0].init!.body))).toEqual({ ids: ['q1', 'q2'], is_active: false })
+  })
+
+  it('merkt die Suche im Verlaufseintrag, nie in der Adresse, und lädt beim Zurückkommen gleich gesucht (PROJ-139)', async () => {
+    openAt('/admin/inhalte', { wsSuche: 'Fracht' })
+    setup()
+    await screen.findByText('Frage Nummer 1')
+    expect(listCalls().every((c) => c.url.includes('q=Fracht'))).toBe(true)
+    expect(window.location.search).toBe('')
+  })
+
+  it('zeigt die Sichtbarkeit aus der Adresse als Marke und hebt sie auf (PROJ-139)', async () => {
+    openAt('/admin/inhalte?fach=s1&sichtbarkeit=inactive')
+    setup()
+    await screen.findByText('Frage Nummer 1')
+    expect(listCalls()[0].url).toContain('status=inactive')
+    fireEvent.click(screen.getByRole('button', { name: 'Filter aufheben: Ausgeblendet' }))
+    expect(window.location.search).toBe('?fach=s1')
+    await waitFor(() => expect(listCalls().at(-1)!.url).toContain('status=all'))
+  })
+
+  it('zeigt vor einer leeren Auswahl keinen Filter, die Suche bleibt (PROJ-139)', async () => {
+    list = { questions: [], total: 0 }
+    setup()
+    await screen.findByText('Hier gibt es noch keine Fragen')
+    expect(screen.queryByLabelText('Sichtbarkeit')).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toBeInTheDocument()
   })
 })

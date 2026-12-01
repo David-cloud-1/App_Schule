@@ -560,7 +560,9 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
               {/* Auf schmalen Bildschirmen rutschen die Aktionen unter den Namen */}
               <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <button
-                  className="min-w-[14rem] flex-1 text-left flex items-center gap-3"
+                  type="button"
+                  aria-expanded={expandedSet === set.id}
+                  className="flex min-h-11 min-w-[14rem] flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
                   onClick={() => setExpandedSet(expandedSet === set.id ? null : set.id)}
                 >
                   <div>
@@ -589,23 +591,21 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
                   {expandedSet === set.id ? <ChevronUp size={16} className="text-ws-muted ml-auto" /> : <ChevronDown size={16} className="text-ws-muted ml-auto" />}
                 </button>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   <Link href={`/admin/leistungsnachweise/neu?set=${set.id}`}>
                     <Button
-                      size="sm"
                       variant="outline"
-                      className="rounded-lg text-xs px-3 border-ws-line text-ws-text hover:bg-ws-raised"
+                      className="min-h-11 rounded-xl border-ws-line px-3 text-ws-text hover:bg-ws-raised"
                     >
                       <GraduationCap size={14} className="mr-1" />
                       Als Leistungsnachweis verwenden
                     </Button>
                   </Link>
                   <Button
-                    size="sm"
                     variant="outline"
                     onClick={() => handleToggleActive(set)}
                     disabled={togglingId === set.id}
-                    className="rounded-lg text-xs px-3 border-ws-line text-ws-text hover:bg-ws-raised"
+                    className="min-h-11 rounded-xl border-ws-line px-3 text-ws-text hover:bg-ws-raised"
                   >
                     {set.is_active ? <ShieldOff size={14} className="mr-1" /> : <Shield size={14} className="mr-1" />}
                     {set.is_active ? 'Zurückziehen' : 'Für Azubis freigeben'}

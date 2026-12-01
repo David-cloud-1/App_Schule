@@ -79,84 +79,87 @@ export function QuestionListItem({
             className="border-ws-line"
           />
         </label>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start">
-          <div className="min-w-0 flex-1">
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={expanded ? panelId : undefined}
-              onClick={onToggleExpanded}
-              className="flex min-h-11 w-full items-start gap-2 rounded-lg py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
-            >
-              <span className="min-w-0 flex-1 whitespace-pre-line break-words text-ws-text">{q.question_text}</span>
-              <ChevronDown
-                className={cn('mt-1 size-4 shrink-0 text-ws-muted transition-transform duration-200', expanded && 'rotate-180')}
-                aria-hidden
-              />
-            </button>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ws-muted">
-              <span>
-                {codes.join(', ') || 'Ohne Fach'} › {q.topics?.name ?? 'Ohne Thema'}
-              </span>
-              <span aria-hidden>·</span>
-              <span>{q.class_level != null ? `Stufe ${q.class_level}` : 'Alle Stufen'}</span>
-              <span aria-hidden>·</span>
-              <span>{DIFFICULTY_LABEL[q.difficulty]}</span>
-              {!q.is_active && (
-                <>
-                  <span aria-hidden>·</span>
-                  <span className="font-medium text-ws-text">ausgeblendet</span>
-                </>
-              )}
-              {/* Höchstens zwei Pillen (PROJ-135): eine zur Verwendung, eine für den Bereich */}
-              {q.assessment_only && !q.is_private && (
-                <span className={cn(pill, 'border-ws-orange/30 bg-ws-orange/15 text-ws-orange')}>Nur für Nachweise</span>
-              )}
-              {q.is_private && (
-                <span
-                  className={cn(pill, 'border-ws-line bg-ws-raised text-ws-text')}
-                  title="Private Nachweis-Frage einer Lehrkraft — kann nie für den Übungsbetrieb freigegeben werden"
-                >
-                  Privat
+        {/* Fragetext in voller Breite (B38), darunter Angaben und rechts die Aktionen (B37) */}
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={expanded ? panelId : undefined}
+            onClick={onToggleExpanded}
+            className="flex min-h-11 w-full items-start gap-2 rounded-lg py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+          >
+            <span className="min-w-0 flex-1 whitespace-pre-line break-words text-ws-text">{q.question_text}</span>
+            <ChevronDown
+              className={cn('mt-1 size-4 shrink-0 text-ws-muted transition-transform duration-200', expanded && 'rotate-180')}
+              aria-hidden
+            />
+          </button>
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+            <div className="min-w-0 flex-1 basis-56">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ws-muted">
+                <span>
+                  {codes.join(', ') || 'Ohne Fach'} › {q.topics?.name ?? 'Ohne Thema'}
                 </span>
-              )}
-              <DepartmentTag name={departments.map((d) => d.name).join(', ')} code={departments.map((d) => d.code).join(', ')} />
+                <span aria-hidden>·</span>
+                <span>{q.class_level != null ? `Stufe ${q.class_level}` : 'Alle Stufen'}</span>
+                <span aria-hidden>·</span>
+                <span>{DIFFICULTY_LABEL[q.difficulty]}</span>
+                {!q.is_active && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="font-medium text-ws-text">ausgeblendet</span>
+                  </>
+                )}
+                {/* Höchstens zwei Pillen (PROJ-135): eine zur Verwendung, eine für den Bereich */}
+                {q.assessment_only && !q.is_private && (
+                  <span className={cn(pill, 'border-ws-orange/30 bg-ws-orange/15 text-ws-orange')}>Nur für Nachweise</span>
+                )}
+                {q.is_private && (
+                  <span
+                    className={cn(pill, 'border-ws-line bg-ws-raised text-ws-text')}
+                    title="Private Nachweis-Frage einer Lehrkraft — kann nie für den Übungsbetrieb freigegeben werden"
+                  >
+                    Privat
+                  </span>
+                )}
+                <DepartmentTag name={departments.map((d) => d.name).join(', ')} code={departments.map((d) => d.code).join(', ')} />
+              </div>
+              {!q.is_active && q.hidden_info && <p className="mt-1 text-xs text-ws-muted">{q.hidden_info}</p>}
+              <div className="mt-1">
+                <LastChangedLine by={q.last_changed_by} at={q.last_changed_at} />
+              </div>
             </div>
-            {!q.is_active && q.hidden_info && <p className="mt-1 text-xs text-ws-muted">{q.hidden_info}</p>}
-            <div className="mt-1">
-              <LastChangedLine by={q.last_changed_by} at={q.last_changed_at} />
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ws-muted">
-              <Switch
-                checked={q.is_active}
-                onCheckedChange={onToggleVisible}
-                aria-label={`Für Azubis sichtbar: ${short}`}
-              />
-              Für Azubis sichtbar
-            </label>
-            <div className="flex items-center gap-1">
-              {q.assessment_only && !q.is_private && (
-                <Button
-                  variant="outline"
-                  onClick={onReleaseForPractice}
-                  className="min-h-11 rounded-xl border-ws-line text-ws-text hover:bg-ws-raised"
-                  title="Frage auch im Quiz und in den Übungsmodi anzeigen"
-                >
-                  Für Übung freigeben
-                </Button>
-              )}
-              <AdminRowActions
-                subject={`Frage ${short}`}
-                editIcon={<Pencil className="size-4" />}
-                onEdit={onEdit}
-                items={[
-                  { key: 'history', label: 'Verlauf', icon: <History className="text-ws-muted" />, onSelect: onHistory },
-                  { key: 'duplicate', label: 'Duplizieren', icon: <Copy className="text-ws-muted" />, onSelect: onDuplicate },
-                  { key: 'delete', label: 'Löschen', icon: <Trash2 />, destructive: true, onSelect: onDelete },
-                ]}
-              />
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ws-muted">
+                <Switch
+                  checked={q.is_active}
+                  onCheckedChange={onToggleVisible}
+                  aria-label={`Für Azubis sichtbar: ${short}`}
+                />
+                Für Azubis sichtbar
+              </label>
+              <div className="flex items-center gap-1">
+                {q.assessment_only && !q.is_private && (
+                  <Button
+                    variant="outline"
+                    onClick={onReleaseForPractice}
+                    className="min-h-11 rounded-xl border-ws-line text-ws-text hover:bg-ws-raised"
+                    title="Frage auch im Quiz und in den Übungsmodi anzeigen"
+                  >
+                    Für Übung freigeben
+                  </Button>
+                )}
+                <AdminRowActions
+                  subject={`Frage ${short}`}
+                  editIcon={<Pencil className="size-4" />}
+                  onEdit={onEdit}
+                  items={[
+                    { key: 'history', label: 'Verlauf', icon: <History className="text-ws-muted" />, onSelect: onHistory },
+                    { key: 'duplicate', label: 'Duplizieren', icon: <Copy className="text-ws-muted" />, onSelect: onDuplicate },
+                    { key: 'delete', label: 'Löschen', icon: <Trash2 />, destructive: true, onSelect: onDelete },
+                  ]}
+                />
+              </div>
             </div>
           </div>
         </div>

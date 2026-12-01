@@ -16,9 +16,12 @@ vi.mock('@/lib/werkzeugkiste-api', async (original) => ({
   ...api,
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('next/navigation', async () => (await import('@/components/admin/liste/liste-test-utils')).navigationMock)
 import { toast } from 'sonner'
 import { WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 
+import { openAt } from '@/components/admin/liste/liste-test-utils'
+import { mockViewport, resizeViewport } from '@/components/admin/workspace-test-utils'
 import { RegalReiter } from './regal-reiter'
 
 // Radix (Auswahlliste) misst Größen per ResizeObserver, den jsdom nicht kennt
@@ -56,6 +59,8 @@ function liste(eintraege: RegalKarte[], extra: Partial<RegalListe> = {}): RegalL
 }
 
 beforeEach(() => {
+  mockViewport(1440)
+  openAt('/admin/werkzeugkiste?tab=regal')
   api.ladeRegal.mockReset()
   api.ladeRegalDatei.mockReset().mockResolvedValue(undefined)
   api.passeAn.mockReset()
@@ -118,40 +123,71 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
     expect(screen.getByText(/besteht nur aus Texten/)).toBeInTheDocument()
   })
 
-  it('zeigt Filter-Chips nur für Werte, die im Regal vorkommen, und filtert beim Klick', async () => {
-    api.ladeRegal.mockResolvedValue(
-      liste([karte()], { filter: { faecher: [{ id: 'fa1', name: 'Recht' }], werkzeuge: ['skript'] } }),
-    )
-    render(<RegalReiter />)
-    const fachGruppe = await screen.findByRole('group', { name: 'Nach Fach filtern' })
-    expect(within(fachGruppe).getByRole('button', { name: 'Alle' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('group', { name: 'Nach Werkzeug filtern' })).toBeInTheDocument()
+  const FACH = '11111111-1111-4111-8111-111111111111'
+  const marken = () => screen.queryAllByRole('button', { name: /^Filter aufheben/ }).map((b) => b.getAttribute('aria-label')!.replace('Filter aufheben: ', ''))
 
-    fireEvent.click(within(fachGruppe).getByRole('button', { name: 'Recht' }))
-    await waitFor(() => expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ fach: 'fa1', seite: 1 })))
-    expect(within(fachGruppe).getByRole('button', { name: 'Recht' })).toHaveAttribute('aria-pressed', 'true')
+  it('bietet Filter nur für Werte an, die im Regal vorkommen', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte()], { filter: { faecher: [{ id: FACH, name: 'Recht' }], werkzeuge: [] } }))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(screen.getByLabelText('Fach')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Werkzeug')).not.toBeInTheDocument()
   })
 
-  it('blendet Filterreihen ohne Werte aus', async () => {
+  it('liest Filter und Sortierung aus der Adresse, zeigt Marken und hebt sie auf (PROJ-139)', async () => {
+    openAt(`/admin/werkzeugkiste?tab=regal&werkzeug=quiz&regal-fach=${FACH}&regal-sort=geladen`)
+    api.ladeRegal.mockResolvedValue(liste([karte()], { filter: { faecher: [{ id: FACH, name: 'Recht' }], werkzeuge: ['skript'] } }))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ fach: FACH, werkzeug: '', sortierung: 'geladen' }))
+    expect(marken()).toEqual(['Fach: Recht'])
+    fireEvent.click(screen.getByRole('button', { name: 'Filter aufheben: Fach: Recht' }))
+    await waitFor(() => expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ fach: '' })))
+    // Die Filter von „Meine Materialien“ und die Sortierung bleiben
+    expect(window.location.search).toBe('?tab=regal&werkzeug=quiz&regal-sort=geladen')
+  })
+
+  it('übergeht Unsinn in der Adresse', async () => {
+    openAt('/admin/werkzeugkiste?tab=regal&regal-fach=quatsch&regal-werkzeug=quatsch&regal-sort=quatsch')
     api.ladeRegal.mockResolvedValue(liste([karte()]))
     render(<RegalReiter />)
     await screen.findByText('Haftung im Frachtrecht')
-    expect(screen.queryByRole('group', { name: 'Nach Fach filtern' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Nach Werkzeug filtern' })).not.toBeInTheDocument()
+    expect(api.ladeRegal).toHaveBeenLastCalledWith({ suche: '', fach: '', werkzeug: '', sortierung: 'neueste', seite: 1 })
   })
 
-  it('sucht nach kurzer Pause und zeigt „Nichts gefunden“ mit Zurücksetzen', async () => {
+  it('Laptop: Sortieren im Fenster; Handy: auch das Werkzeug in der Schublade', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte()], { filter: { faecher: [{ id: FACH, name: 'Recht' }], werkzeuge: ['skript'] } }))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(screen.getByLabelText('Werkzeug')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Sortierung')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(screen.getByLabelText('Sortierung')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    resizeViewport(375)
+    expect(screen.queryByLabelText('Werkzeug')).not.toBeInTheDocument()
+  })
+
+  it('kommt mit Suchtext zurück, ohne vorher ungesucht zu laden', async () => {
+    openAt('/admin/werkzeugkiste?tab=regal', { wsSuche: 'Zoll' })
+    api.ladeRegal.mockResolvedValue(liste([karte()]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeRegal.mock.calls.every(([a]) => a.suche === 'Zoll')).toBe(true)
+  })
+
+  it('sucht nach kurzer Pause und zeigt „leer wegen Filter“ mit Zurücksetzen', async () => {
     api.ladeRegal.mockResolvedValueOnce(liste([karte()]))
     render(<RegalReiter />)
     await screen.findByText('Haftung im Frachtrecht')
 
     api.ladeRegal.mockResolvedValue(liste([]))
     fireEvent.change(screen.getByLabelText('Das Regal durchsuchen'), { target: { value: 'Zoll' } })
-    expect(await screen.findByText('Nichts gefunden')).toBeInTheDocument()
+    expect(await screen.findByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
     expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ suche: 'Zoll' }))
 
     api.ladeRegal.mockResolvedValue(liste([karte()]))
-    fireEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
     expect(await screen.findByText('Haftung im Frachtrecht')).toBeInTheDocument()
     expect(screen.getByLabelText('Das Regal durchsuchen')).toHaveValue('')
   })

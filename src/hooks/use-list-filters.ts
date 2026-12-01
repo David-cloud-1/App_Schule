@@ -8,10 +8,14 @@ const SEARCH_STATE = 'wsSuche'
 const LEGACY_SEARCH_PARAM = 'q'
 const SEARCH_DELAY = 300
 
-function storedSearch(): string {
+/** Suchtext des aktuellen Verlaufseintrags */
+export function storedSearch(): string {
   const value = (window.history.state as Record<string, unknown> | null)?.[SEARCH_STATE]
   return typeof value === 'string' ? value : ''
 }
+
+/** Angaben für einen neuen Verlaufseintrag, der den Suchtext behalten soll */
+export const searchState = (search: string): Record<string, string> => (search ? { [SEARCH_STATE]: search } : {})
 
 /**
  * Ersetzt den Verlaufseintrag (nie ein neuer). Das Objekt enthält bewusst nur
@@ -22,7 +26,7 @@ function replaceEntry(search: string, params?: URLSearchParams) {
   const qs = params?.toString()
   const url = params ? `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}` : undefined
   try {
-    window.history.replaceState(search ? { [SEARCH_STATE]: search } : {}, '', url)
+    window.history.replaceState(searchState(search), '', url)
   } catch {
     // Safari bremst sehr viele Änderungen in kurzer Zeit: dann fehlt nur das Merken
   }
@@ -32,12 +36,18 @@ function replaceEntry(search: string, params?: URLSearchParams) {
  * Filter einer Liste (PROJ-139): Werte stehen in der Adresse, der Suchtext im
  * Verlaufseintrag. „Zurück“ und Neuladen bringen beides wieder, über das Menü
  * beginnt die Seite ohne. `search: false` für Listen ohne Suchfeld: ein `?q=`
- * in der Adresse gehört dann jemand anderem und bleibt stehen.
+ * in der Adresse und ein gemerkter Suchtext gehören dann jemand anderem und
+ * bleiben stehen.
+ *
+ * `query` ist der Text im Suchfeld, `searchTerm` der, mit dem die Liste lädt:
+ * nach einer Tipp-Pause, geleert sofort. `null` = noch nicht bekannt (die Seite
+ * wartet dann mit dem Laden, statt erst die ungesuchte Liste zu zeigen).
  */
 export function useListFilters(defs: readonly ListFilterDef[], { search = true }: { search?: boolean } = {}) {
   const searchParams = useSearchParams()
   const paramString = searchParams?.toString() ?? ''
   const [query, setQueryState] = useState('')
+  const [searchTerm, setSearchTerm] = useState<string | null>(search ? null : '')
   const queryRef = useRef('')
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -48,6 +58,9 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
     setQueryState(next)
   }, [])
 
+  /** Text, der gemerkt wird; ohne Suchfeld bleibt der fremde stehen */
+  const keptSearch = useCallback(() => (search ? queryRef.current : storedSearch()), [search])
+
   // Beim Öffnen und bei jedem Wechsel des Verlaufseintrags: Suchtext von dort
   useEffect(() => {
     if (!search) return
@@ -56,11 +69,15 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
     if (legacy !== null) {
       params.delete(LEGACY_SEARCH_PARAM)
       applyQuery(legacy)
+      setSearchTerm(legacy)
       replaceEntry(legacy, params)
       return
     }
     // Eine Eingabe wartet noch aufs Merken: sie gilt
-    if (pending.current === null) applyQuery(storedSearch())
+    if (pending.current === null) {
+      applyQuery(storedSearch())
+      setSearchTerm(storedSearch())
+    }
   }, [search, paramString, applyQuery])
 
   useEffect(
@@ -78,9 +95,10 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
   const setValues = useCallback(
     (next: ListFilterValues) => {
       stopPending()
-      replaceEntry(queryRef.current, writeFilters(defs, next, new URLSearchParams(window.location.search)))
+      if (search) setSearchTerm(queryRef.current)
+      replaceEntry(keptSearch(), writeFilters(defs, next, new URLSearchParams(window.location.search)))
     },
-    [defs],
+    [defs, keptSearch, search],
   )
 
   // Von der Adresse ausgehen: zwei schnelle Änderungen überschreiben sich sonst gegenseitig
@@ -93,8 +111,10 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
     (next: string) => {
       applyQuery(next)
       stopPending()
+      if (next === '') setSearchTerm('')
       pending.current = setTimeout(() => {
         pending.current = null
+        setSearchTerm(queryRef.current)
         replaceEntry(queryRef.current)
       }, SEARCH_DELAY)
     },
@@ -112,20 +132,21 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
 
   /** Alles auf Vorgabe, auch die Suche */
   const reset = useCallback(() => {
-    applyQuery('')
+    if (search) applyQuery('')
     setValues(initialValues(defs))
-  }, [applyQuery, defs, setValues])
+  }, [applyQuery, defs, search, setValues])
 
   /** Weitere Angaben in die Adresse schreiben, die keine Filter sind (Sortierung) */
   const setParams = useCallback((change: (current: URLSearchParams) => URLSearchParams) => {
     stopPending()
-    replaceEntry(queryRef.current, change(new URLSearchParams(window.location.search)))
-  }, [])
+    if (search) setSearchTerm(queryRef.current)
+    replaceEntry(keptSearch(), change(new URLSearchParams(window.location.search)))
+  }, [keptSearch, search])
 
   /** Gesetzte Filter als Adress-Angaben (ohne Suchtext), z. B. für „Zurück zur Liste“ */
   const filterParams = useMemo(() => writeFilters(defs, values, new URLSearchParams()).toString(), [defs, values])
 
-  return { values, query, paramString, setValue, setParams, setQuery, clear, reset, filterParams }
+  return { values, query, searchTerm, paramString, setValue, setParams, setQuery, clear, reset, filterParams }
 }
 
 export type ListFilters = ReturnType<typeof useListFilters>

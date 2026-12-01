@@ -5,18 +5,15 @@ import { AdminNav } from './admin-nav'
 import { LehrerzimmerOverview } from './lehrerzimmer-overview'
 import { ForumThreadView } from './forum-thread-view'
 import { ForumPostForm } from './forum-post-form'
+import { openAt } from './liste/liste-test-utils'
+import { listHref } from '@/lib/list-memory'
 import type { ForumListItem, ForumThread } from '@/lib/forum'
 import type { TeacherRole } from '@/lib/roles'
 
-// ── Next-Navigation: Adresse als veränderlicher Zustand ───────────────────
-let mockPath = '/admin/lehrerzimmer'
-let mockSearch = ''
 const push = vi.fn()
-const replace = vi.fn()
-vi.mock('next/navigation', () => ({
-  usePathname: () => mockPath,
-  useSearchParams: () => new URLSearchParams(mockSearch),
-  useRouter: () => ({ push, replace }),
+vi.mock('next/navigation', async () => ({
+  ...(await import('./liste/liste-test-utils')).navigationMock,
+  useRouter: () => ({ push, replace: vi.fn() }),
 }))
 
 const POST_ID = '11111111-1111-4111-8111-111111111111'
@@ -84,10 +81,9 @@ function wrap(ui: React.ReactNode, role: TeacherRole = 'teacher') {
 
 beforeEach(() => {
   mockViewport(1280)
-  mockPath = '/admin/lehrerzimmer'
-  mockSearch = ''
+  openAt('/admin/lehrerzimmer')
+  window.sessionStorage.clear()
   push.mockClear()
-  replace.mockClear()
   window.localStorage.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -163,7 +159,7 @@ describe('Übersicht', () => {
   })
 
   it('unterscheidet „keine Treffer“ von „leer“ und setzt die Filter zurück', async () => {
-    mockSearch = 'category=idee&mine=1'
+    openAt('/admin/lehrerzimmer?category=idee&mine=1&sort=helpful')
     stubFetch({
       '/api/admin/lehrerzimmer/catalog': () => ({ body: CATALOG }),
       '/api/admin/lehrerzimmer/nav-counts': () => ({ body: NAV0 }),
@@ -171,13 +167,82 @@ describe('Übersicht', () => {
       '/api/admin/lehrerzimmer/posts': () => ({ body: { items: [], hasMore: false } }),
     })
     wrap(<LehrerzimmerOverview />)
-    expect(await screen.findByText('Keine Beiträge passen zu den Filtern')).toBeInTheDocument()
+    expect(await screen.findByText('Keine Einträge zu diesen Filtern')).toBeInTheDocument()
     // Die Filter kamen aus der Adresse und gingen an die Schnittstelle
     expect(calls.find((c) => c.url.startsWith('/api/admin/lehrerzimmer/posts'))?.url).toContain('category=idee')
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
-    expect(replace).toHaveBeenCalled()
-    expect(replace.mock.calls.at(-1)?.[0]).not.toContain('category')
-    expect(replace.mock.calls.at(-1)?.[0]).not.toContain('mine')
+    // Die Sortierung ist kein Filter und bleibt
+    expect(window.location.search).toBe('?sort=helpful')
+  })
+
+  describe('Filter (PROJ-139)', () => {
+    const routes = (catalog: unknown = CATALOG): Routes => ({
+      '/api/admin/lehrerzimmer/catalog': () => (catalog ? { body: catalog } : { status: 500, body: {} }),
+      '/api/admin/lehrerzimmer/nav-counts': () => ({ body: NAV0 }),
+      '/api/admin/lehrerzimmer/visit': () => ({ body: { ok: true } }),
+      '/api/admin/lehrerzimmer/posts': () => ({ body: { items: [item()], hasMore: false } }),
+    })
+    const marken = () => screen.queryAllByRole('button', { name: /^Filter aufheben/ }).map((b) => b.getAttribute('aria-label')!.replace('Filter aufheben: ', ''))
+    const posts = () => calls.filter((c) => c.url.startsWith('/api/admin/lehrerzimmer/posts')).map((c) => c.url)
+
+    it('zeigt nur die Kategorie offen, der Rest steht hinter „Filter (n)“ mit Marken', async () => {
+      openAt(`/admin/lehrerzimmer?department_id=${DEPT}&subject_id=${SUBJ}&only_open=true`)
+      stubFetch(routes())
+      wrap(<LehrerzimmerOverview />)
+      await screen.findByText('Wie erkläre ich Incoterms?')
+      expect(screen.getByLabelText('Kategorie')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Filter (3)' })).toBeInTheDocument()
+      await waitFor(() => expect(marken()).toEqual(['Bereich: Spedition', 'Fach: BGP', 'Nur offene Fragen']))
+      expect(posts()[0]).toContain('only_open=1')
+      fireEvent.click(screen.getByRole('button', { name: 'Filter (3)' }))
+      const fenster = screen.getByRole('dialog', { name: 'Filter' })
+      expect(within(fenster).getByLabelText('Sortierung')).toBeInTheDocument()
+      fireEvent.click(within(fenster).getByRole('radio', { name: 'Meine Beiträge' }))
+      expect(window.location.search).toContain('mine=1')
+    })
+
+    it('merkt die Filter für „Zurück“, nie den Suchtext', async () => {
+      openAt('/admin/lehrerzimmer?category=tipp&q=Frau+Muster')
+      stubFetch(routes())
+      wrap(<LehrerzimmerOverview />)
+      await screen.findByText('Wie erkläre ich Incoterms?')
+      expect(window.location.search).toBe('?category=tipp')
+      expect(screen.getByRole('searchbox')).toHaveValue('Frau Muster')
+      expect(posts().at(-1)).toContain('q=Frau+Muster')
+      expect(posts()).toHaveLength(1)
+      expect(listHref('lehrerzimmer')).toBe('/admin/lehrerzimmer?category=tipp')
+    })
+
+    it('lässt ohne Katalog Bereich und Fach weg, die Liste lädt trotzdem', async () => {
+      stubFetch(routes(null))
+      wrap(<LehrerzimmerOverview />)
+      await screen.findByText('Wie erkläre ich Incoterms?')
+      fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
+      const fenster = screen.getByRole('dialog', { name: 'Filter' })
+      expect(within(fenster).queryByText('Bereich')).not.toBeInTheDocument()
+      expect(within(fenster).queryByText('Fach')).not.toBeInTheDocument()
+    })
+
+    it('ein anderer Bereich hebt ein fremdes Fach auf', async () => {
+      const D2 = '66666666-6666-4666-8666-666666666666'
+      openAt(`/admin/lehrerzimmer?subject_id=${SUBJ}`)
+      stubFetch(routes({ ...CATALOG, departments: [{ ...CATALOG.departments[0], name: 'S' }, { id: D2, name: 'T', code: 'T' }] }))
+      wrap(<LehrerzimmerOverview />)
+      await waitFor(() => expect(marken()).toEqual(['Fach: BGP']))
+      fireEvent.click(screen.getByRole('button', { name: 'Filter (1)' }))
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Filter' })).getByRole('radio', { name: 'T' }))
+      await waitFor(() => expect(marken()).toEqual(['Bereich: T']))
+      expect(window.location.search).toBe(`?department_id=${D2}`)
+    })
+
+    it('übergeht Unsinn in der Adresse', async () => {
+      openAt('/admin/lehrerzimmer?category=quatsch&department_id=1&sort=quatsch')
+      stubFetch(routes())
+      wrap(<LehrerzimmerOverview />)
+      await screen.findByText('Wie erkläre ich Incoterms?')
+      expect(posts()[0]).toBe('/api/admin/lehrerzimmer/posts')
+      expect(marken()).toEqual([])
+    })
   })
 
   it('lädt mit „Mehr laden“ die nächsten Beiträge nach', async () => {

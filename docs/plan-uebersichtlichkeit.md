@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (In Progress).
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (gebaut am 1.12.2026, QA und Deploy offen).
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 
@@ -198,9 +198,9 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 ### Leistungsnachweise
 | # | Befund | Ph. | |
 |---|---|---|---|
-| B18 | 6 Filter vor 2 Einträgen; am Handy ein ganzer Bildschirm | 6 | ☐ |
-| B19 | Code am Handy außerhalb des Bildschirms (Tabelle statt Karten) | 6 | ☐ |
-| B20 | Spalten „Zielbereich“ (immer gleich) und „Teilnehmer 1/1“ (Bedeutung unklar) | 6 | ☐ |
+| B18 | 6 Filter vor 2 Einträgen; am Handy ein ganzer Bildschirm – *PROJ-139* | 6 | ☑ |
+| B19 | Code am Handy außerhalb des Bildschirms (Tabelle statt Karten) – *PROJ-139* | 6 | ☑ |
+| B20 | Spalten „Zielbereich“ (immer gleich) und „Teilnehmer 1/1“ (Bedeutung unklar) – *PROJ-139* | 6 | ☑ |
 | B21 | Platzhalter „Titel oder Code such“ abgeschnitten | 0 | ☑ |
 | B22 | Anlegen: ein Riesendialog, 3.355 Fragen auf einmal (≈40.000 Elemente, 6.710 Kästchen), „Alle angezeigten wählen“ markiert alle | 4 | ☐ |
 | B23 | Zwei konkurrierende Startwege (Vorschlag vs. Startauswahl aus Prüfungssimulation); Vorschlag als Dialog im Dialog | 4 | ☐ |
@@ -221,8 +221,8 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B34 | Fragen an 5 Orten (Inhalte, Fragen, Fächer, Themen, Fragen aus Material) + Gemeldet/Schwierig getrennt – *„Fragen aus Material“ bleibt bis PROJ-132 eine eigene Seite* | 3 | ◐ |
 | B35 | Zahlen widersprechen sich (BGP 834 vs. 736) | 3 | ☑ |
 | B36 | Fragen-Seite: Suchfeld am Laptop zerdrückt | 0 | ☑ |
-| B37 | Bearbeiten/⋯ erst nach Seitwärtsscrollen (Fragen, Inhalte-Status-Spalte) | 6 | ☐ |
-| B38 | Fragetext auf 3 Zeilen gekürzt, schmale Spalte | 6 | ☐ |
+| B37 | Bearbeiten/⋯ erst nach Seitwärtsscrollen (Fragen, Inhalte-Status-Spalte) – *PROJ-139* | 6 | ☑ |
+| B38 | Fragetext auf 3 Zeilen gekürzt, schmale Spalte – *PROJ-139* | 6 | ☑ |
 | B39 | Blättern: 417 Seiten, Anzeige nur 1–5, Englisch – *Englisch erledigt; Blättern in Phase 3* | 0 / 3 | ☑ |
 | B40 | Schalter Aktiv/Inaktiv wirkt sofort, ohne Rückfrage; Grund für „Inaktiv“ unklar | 3 | ☑ |
 | B41 | Fach-Schalter (Fächer-Seite) deaktiviert ein ganzes Fach mit einem Klick | 3 | ☑ |
@@ -270,7 +270,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | # | Befund | Ph. | |
 |---|---|---|---|
 | B73 | Neuer Beitrag: Kategorie-Karten zu niedrig, Text ragt über den Rahmen | 0 | ☑ |
-| B74 | 7 Filter; eigener zweiter Papierkorb | 6 / 3 | ☐ |
+| B74 | 7 Filter; eigener zweiter Papierkorb – *PROJ-139: Filter erledigt; zweiter Papierkorb offen* | 6 / 3 | ◐ |
 | B75 | Checklisten: „Angefangen: 0 von 7“, obwohl nichts angefangen | 0 | ☑ |
 | B76 | Schulrecht und Checklisten getrennt, obwohl beides Nachschlagen | 2 | ☑ |
 
@@ -279,7 +279,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 |---|---|---|---|
 | B77 | F3: Streak veraltet in Nutzerliste/Detail | 0 | ☑ |
 | B78 | Nutzer ohne Namen („—“), keine Klasse sichtbar/filterbar | 5 | ☐ |
-| B79 | Änderungsprotokoll: Rohcodes „user.name_set“, „Objekt-Typ: user“ | 6 | ☐ |
+| B79 | Änderungsprotokoll: Rohcodes „user.name_set“, „Objekt-Typ: user“ – *PROJ-139* | 6 | ☑ |
 | B80 | Prüfungssimulation: Zeilenknöpfe „Leistungsnachweis“/„Aktivieren“ unklar; kein Hinweis, dass nichts aktiv ist (F5) | 0 / 2 | ☑ |
 | B81 | Fachbereich-Einstellungen: „Zusatzhinweise für den Fragen-Prompt“ – Fachwort | 2 | ☑ |
 | B82 | Testdaten in der Live-App („Test“, „Ex“, „Test_Eintrag1“) | 7 | ☐ |
@@ -288,11 +288,11 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | # | Befund | Ph. | |
 |---|---|---|---|
 | B83 | Grün für alles (Hauptaktion, aktiv, gewählt, Erfolg, Schalter, jede Zeile) – *PROJ-135* | 6 | ☑ |
-| B84 | Gleiche Inhalte verschieden dargestellt (Tabelle/Karten/Zeilen) | 6 | ☐ |
+| B84 | Gleiche Inhalte verschieden dargestellt (Tabelle/Karten/Zeilen) – *PROJ-139* | 6 | ☑ |
 | B85 | Anlegen mal Dialog, mal Seite, mal Assistent, mal Dialog im Dialog – *PROJ-135: Regel steht, kein Dialog im Dialog mehr; lange Dialoge stehen auf „später“ (Phase 6)* | 6 | ◐ |
 | B86 | Zu viele Pillen (Bereich in jeder Zeile, lange Fachnamen) – *PROJ-135* | 6 | ☑ |
-| B87 | Wichtiges klein/grau (Fokus-Regel), Filter groß – *PROJ-135: Titel, Datum, Status lesbar, Hauptaktion nicht kleiner als Filter; Filter-Muster folgt in Teil 2* | 6 | ◐ |
-| B88 | Tabellen mit 7–8 Spalten passen nicht auf den Laptop | 6 | ☐ |
+| B87 | Wichtiges klein/grau (Fokus-Regel), Filter groß – *PROJ-135: Titel, Datum, Status lesbar, Hauptaktion nicht kleiner als Filter; Filter-Muster: PROJ-139* | 6 | ☑ |
+| B88 | Tabellen mit 7–8 Spalten passen nicht auf den Laptop – *PROJ-139* | 6 | ☑ |
 | B89 | Schüleransicht für Lehrkräfte ohne Rahmen; Lehrkräfte in der Azubi-Rangliste | 6 | ☐ |
 
 ### Schülerseite

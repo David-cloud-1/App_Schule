@@ -141,7 +141,7 @@ export function TrashList({ type, onChanged }: { type: TrashType; onChanged?: ()
                 Gelöscht{item.deleted_by ? ` von ${item.deleted_by}` : ''} am <span className="text-ws-text">{formatDate(item.deleted_at)}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <Button
                 variant="outline"
                 disabled={busyId === item.id}

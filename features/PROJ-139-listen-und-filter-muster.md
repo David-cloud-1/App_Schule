@@ -2,7 +2,7 @@
 
 ## Status: In Progress
 **Created:** 2026-11-30
-**Last Updated:** 2026-11-30
+**Last Updated:** 2026-12-01
 
 ## Worum es geht
 Phase 6 aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md), Teil 2 von 6. Listen sehen im Lehrkräfte-Bereich überall anders aus: 13 Tabellen, 6 davon mit mehr als 5 Inhaltsspalten. Am Handy scrollt man fast überall seitlich, nur „Meine Materialien“ hat Karten. Vor den Einträgen stehen bis zu 6 Filter, beim Nachweis am Handy ein ganzer Bildschirm. Ob ein Filter gesetzt ist, merkt man oft erst an fehlenden Einträgen.
@@ -289,6 +289,20 @@ Keine.
 - **Baustein ergänzt:** `useListFilters(defs, { search: false })` für Listen ohne Suchfeld. Sonst hätte „Gemeldet“ dem Reiter „Fragen“ das `?q=` aus der Adresse genommen.
 - **Gemessen** (statisch gerendert, Beispieldaten): alle 7 Tabellen bei 928 px ohne seitliches Scrollen, Karten bei Handybreite ohne Überlauf. Die CSV-Tabellen wurden nicht gemessen. Bilder: `docs/vorschau/proj139-schritt3-laptop.png` und `…-handy.png` (ohne Menü und Kopfzeile; das Handybild endet vor Shop und Bereichen).
 - **Geprüft:** 394 Testdateien, 5305 Tests grün (nach der letzten Spaltenbreite die 104 Dateien des Bereichs erneut), Build erfolgreich. ESLint: nur der alte Fehler in `shop-items/[id]/route.test.ts`. **Nicht** in der echten App gesehen.
+
+### Schritt 4 – gebaut am 2026-12-01 (letzter Bauschritt)
+- **Lerninhalte, Fragen:** Filterleiste mit Sichtbarkeit (`sichtbarkeit`). Suche und Filter gehören jetzt der Seite und bleiben bei einer Auswahl im Baum erhalten; der Suchtext zieht in den neuen Verlaufseintrag mit um. „Im Thema zeigen“ und „Fragen hinzufügen“ springen ohne Suche und Filter ins Thema, sonst wären die Fragen dort nicht zu sehen. Vor einer leeren Auswahl steht nur die Suche (sie geht über alle Fächer).
+- **Regal:** Fach und Werkzeug als Auswahl, Sortieren im Fenster. Eigene Kürzel (`regal-fach`, `regal-werkzeug`, `regal-sort`), weil „Meine Materialien“ auf derselben Seite liegt und das Regal nicht am Bereichs-Umschalter hängt.
+- **Lehrerzimmer:** Kategorie als Segment, der Rest hinter „Filter (n)“. Die alten Kürzel gelten weiter, `?q=` wird übernommen und entfernt. Ein anderer Bereich hebt ein fremdes Fach auf. Merker „Zurück“ (A4) für die Zurück-Links, „Abbrechen“ beim neuen Beitrag und nach dem Löschen.
+- **Schwierig und Aufgabenanalyse:** bleiben offen wie bisher, stehen jetzt in der Adresse (`ansicht`, `zeitraum`, `auffaellig`, `analyse`) und zeigen „leer wegen Filter“ einheitlich. Markierte Fragen, die Baum oder Zeitraum ausblendet, fallen aus der Auswahl. Vorher zählten sie weiter mit, und „In neuen Nachweis“ konnte dann abstürzen.
+- **Zeilenlisten:** Fragetext in voller Breite (B38), Aktionen darunter rechts (B37). Ebenso rechts: Schwierig, Papierkorb, Forum-Meldungen, Aufgabenanalyse, Notenschlüssel, Übungsprüfungen (dort jetzt 44 px, Aufklappen mit `aria-expanded`).
+- **Bausteine ergänzt:** `searchTerm` (Suchtext nach der Tipp-Pause, `null` = noch nicht bekannt). Damit lädt eine Liste beim Zurückkommen sofort gesucht; das Flackern in „Meine Materialien“ aus Schritt 3 ist weg. Eine Liste ohne Suchfeld (`search: false`) löscht einen gemerkten Suchtext nicht mehr. Die Filterleiste bricht um, statt das Suchfeld zu zerdrücken.
+- **Wächter-Test** `liste-waechter.test.ts`: Tabellen nur über `AdminList`, höchstens 5 Spalten, keine nachgebaute Filterleiste, kein Suchtext in der Adresse; Ausnahmen mit Grund, veraltete Ausnahmen schlagen fehl. Am alten Stand von Regal, Lehrerzimmer und Fragen schlägt die Filterleisten-Regel an. `AdminList` bricht außerhalb der Produktion bei mehr als 5 Spalten ab.
+- **Fund am Messbild, behoben:** Im Regal ragten die zwei Knöpfe je Karte bei drei Spalten über den Rand (gab es schon vorher).
+- **Abweichung:** „Sichtbarkeit“ ist jetzt ein Dropdown statt eines Segments (zu lange Wörter, Regel aus Schritt 1). Die Ansicht „Regal / Moderation“ bleibt, wie sie ist.
+- **Gemessen** (statisch gerendert, Beispieldaten): Lehrerzimmer, Fragen, Schwierig und Regal ohne seitlichen Überlauf bei 375 px sowie am Laptop mit 928 px (Fragen und Schwierig mit 560 px neben dem Baum). Lehrerzimmer bei 375 px ohne Filter: erster Beitrag endet bei 574 px, mit 56 px Kopfzeile also rund 630 px von 667. Bilder: `docs/vorschau/proj139-schritt4-laptop.png` und `…-handy.png`. Nicht gemessen: Papierkorb, Forum-Meldungen, Aufgabenanalyse, Notenschlüssel, Übungsprüfungen, 1024 bis 1279 px.
+- **Geprüft:** 395 Testdateien, 5327 Tests grün, Build erfolgreich. ESLint: nur der alte Fehler in `shop-items/[id]/route.test.ts`. **Nicht** in der echten App gesehen; nach dem Deploy zuerst Suchtext und „Zurück“ prüfen (A3).
+- **Plan:** B18, B19, B20, B37, B38, B79, B84, B87, B88 abgehakt, B74 im Teil „Filter“.
 
 ## QA Test Results
 _To be added by /qa_

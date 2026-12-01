@@ -26,14 +26,22 @@ const tree = buildContentTree({
 
 let urls: string[] = []
 let pushed: string[] = []
+let states: unknown[] = []
 
 beforeEach(() => {
   nav.query = ''
   urls = []
   pushed = []
+  states = []
   vi.clearAllMocks()
-  vi.spyOn(window.history, 'pushState').mockImplementation((_s, _t, url) => void pushed.push(String(url)))
-  vi.spyOn(window.history, 'replaceState').mockImplementation((_s, _t, url) => void pushed.push(String(url)))
+  vi.spyOn(window.history, 'pushState').mockImplementation((s, _t, url) => {
+    pushed.push(String(url))
+    states.push(s)
+  })
+  vi.spyOn(window.history, 'replaceState').mockImplementation((s, _t, url) => {
+    pushed.push(String(url))
+    states.push(s)
+  })
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     urls.push(url)
     const json = url.startsWith('/api/admin/content-tree')
@@ -93,5 +101,15 @@ describe('Lerninhalte-Seite (PROJ-131)', () => {
     expect(bar).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(bar)
     expect(bar).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('nimmt den Suchtext in den neuen Verlaufseintrag mit, nie in die Adresse (PROJ-139)', async () => {
+    render(<InhaltePage />)
+    await screen.findByRole('tree')
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'Fracht' } })
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Schwierig/ }))
+    expect(pushed.at(-1)).toBe('/admin/inhalte?reiter=schwierig')
+    expect(states.at(-1)).toEqual({ wsSuche: 'Fracht' })
+    expect(pushed.join('')).not.toContain('Fracht')
   })
 })

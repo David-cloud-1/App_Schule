@@ -14,6 +14,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { ForumEditor } from '@/components/admin/forum-editor'
 import { useForumCatalog } from '@/components/admin/use-forum-catalog'
+import { useListHref } from '@/hooks/use-list-href'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import {
   FORUM_CATEGORIES,
@@ -77,6 +78,7 @@ function writeDraft(draft: Draft | null) {
 /** Beitrag schreiben oder bearbeiten (PROJ-63). Ein Entwurf wird lokal gemerkt. */
 export function ForumPostForm({ postId }: { postId?: string }) {
   const router = useRouter()
+  const listBack = useListHref('lehrerzimmer')
   const catalog = useForumCatalog()
   const editing = !!postId
 
@@ -234,7 +236,7 @@ export function ForumPostForm({ postId }: { postId?: string }) {
   }
 
   const heading = editing ? 'Beitrag bearbeiten' : 'Neuer Beitrag'
-  const backHref = editing ? `${LEHRERZIMMER_HREF}/${postId}` : LEHRERZIMMER_HREF
+  const backHref = editing ? `${LEHRERZIMMER_HREF}/${postId}` : listBack
   const triggerClass = 'h-11 w-full rounded-xl border-ws-line bg-ws-bg text-ws-text'
   const contentClass = 'border-ws-line bg-ws-surface text-ws-text'
 
@@ -252,7 +254,7 @@ export function ForumPostForm({ postId }: { postId?: string }) {
         <AdminPageHeader title={heading} breadcrumb={heading} />
         <AdminErrorState message={loadError} />
         <Button asChild variant="outline" className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text">
-          <Link href={LEHRERZIMMER_HREF}>Zurück zum Lehrerzimmer</Link>
+          <Link href={listBack}>Zurück zum Lehrerzimmer</Link>
         </Button>
       </div>
     )

@@ -39,7 +39,9 @@ import {
   ForumSolvedPill,
 } from '@/components/admin/forum-ui'
 import { refreshForumNavCounts } from '@/components/admin/use-forum-nav-counts'
+import { useListHref } from '@/hooks/use-list-href'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
+import { listHref } from '@/lib/list-memory'
 import { FORUM_LIMITS, type ForumReply, type ForumThread } from '@/lib/forum'
 import { forumJson, forumRequest } from '@/lib/forum-client'
 import { cn } from '@/lib/utils'
@@ -112,6 +114,7 @@ function ItemMenu({
 /** Beitrag mit Antworten (PROJ-63): Hilfreich, Lösung, Bearbeiten, Löschen, Melden, Ausblenden. */
 export function ForumThreadView({ id }: { id: string }) {
   const router = useRouter()
+  const backHref = useListHref('lehrerzimmer')
   const { role } = useAdminRole()
   const moderator = role === 'admin' || role === 'department_admin'
 
@@ -230,7 +233,7 @@ export function ForumThreadView({ id }: { id: string }) {
         return
       }
       toast.success('Beitrag gelöscht. Im Papierkorb kannst du ihn 30 Tage lang zurückholen.')
-      router.push(LEHRERZIMMER_HREF)
+      router.push(listHref('lehrerzimmer'))
       return
     }
     await act(`delete:${target.id}`, `${API}/replies/${target.id}`, forumJson('DELETE'), 'Antwort gelöscht')
@@ -265,7 +268,7 @@ export function ForumThreadView({ id }: { id: string }) {
             description="Er wurde gelöscht oder ist nicht sichtbar."
             action={
               <Button asChild variant="outline" className={outlineBtn}>
-                <Link href={LEHRERZIMMER_HREF}>Zurück zum Lehrerzimmer</Link>
+                <Link href={backHref}>Zurück zum Lehrerzimmer</Link>
               </Button>
             }
           />

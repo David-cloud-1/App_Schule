@@ -154,4 +154,16 @@ describe('AdminFilterBar', () => {
     expect(suche()).toHaveValue('')
     expect(state().wsSuche).toBeUndefined()
   })
+
+  it('eine Liste ohne Suchfeld lässt einen gemerkten Suchtext stehen', () => {
+    function Ohne() {
+      const filters = useListFilters(defs, { search: false })
+      return <AdminFilterBar defs={defs} filters={filters} />
+    }
+    openAt('/liste?status=a', { wsSuche: 'Luft' })
+    render(<Ohne />)
+    fireEvent.click(screen.getByRole('button', { name: 'Zurücksetzen' }))
+    expect(window.location.search).toBe('')
+    expect(state().wsSuche).toBe('Luft')
+  })
 })

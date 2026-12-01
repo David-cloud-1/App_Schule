@@ -20,6 +20,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminFilterEmpty } from '@/components/admin/liste/admin-list'
+import { useListFilters } from '@/hooks/use-list-filters'
+import type { ListFilterDef } from '@/lib/list-filters'
 import { ANALYSIS_REASON_HINT, type AnalysisLight, type ItemAnalysis } from '@/lib/assessment-analysis'
 import { cn } from '@/lib/utils'
 
@@ -55,6 +58,33 @@ const LIGHT_STYLE: Record<AnalysisLight, string> = {
   none: 'border-ws-line bg-ws-raised text-ws-muted',
 }
 
+const SORT_OPTIONS = [
+  { value: 'light', label: 'Nach Ampel' },
+  { value: 'rate', label: 'Nach Lösungsquote' },
+  { value: 'discrimination', label: 'Nach Trennschärfe' },
+  { value: 'position', label: 'Nach Position' },
+] as const
+
+/** Beides steht offen und in der Adresse (PROJ-139). Eigene Kürzel: die Seite zeigt auch andere Listen. */
+const ANALYSIS_FILTERS: readonly ListFilterDef[] = [
+  {
+    key: 'conspicuous',
+    param: 'auffaellig',
+    label: 'Auffällig',
+    neutral: 'alle',
+    options: [{ value: '1', label: 'Nur auffällige' }],
+    parse: (v) => (v === '1' ? v : null),
+  },
+  {
+    key: 'sort',
+    param: 'analyse',
+    label: 'Sortierung',
+    neutral: 'light',
+    options: SORT_OPTIONS,
+    parse: (v) => (SORT_OPTIONS.some((o) => o.value === v) ? v : null),
+  },
+]
+
 type Pending =
   | { kind: 'exclude'; item: Item }
   | { kind: 'include'; item: Item }
@@ -77,8 +107,9 @@ export function AssessmentItemAnalysis({
   const [data, setData] = useState<AnalysisResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
-  const [onlyConspicuous, setOnlyConspicuous] = useState(false)
-  const [sort, setSort] = useState<SortKey>('light')
+  const { values, setValue } = useListFilters(ANALYSIS_FILTERS, { search: false })
+  const onlyConspicuous = values.conspicuous === '1'
+  const sort = values.sort as SortKey
   const [pending, setPending] = useState<Pending | null>(null)
   const [working, setWorking] = useState(false)
 
@@ -182,27 +213,28 @@ export function AssessmentItemAnalysis({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-h-11 items-center gap-2">
-            <Switch id="only-conspicuous" checked={onlyConspicuous} onCheckedChange={setOnlyConspicuous} />
+            <Switch id="only-conspicuous" checked={onlyConspicuous} onCheckedChange={(on) => setValue('conspicuous', on ? '1' : 'alle')} />
             <Label htmlFor="only-conspicuous" className="text-sm">
               Nur auffällige
             </Label>
           </div>
-          <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+          <Select value={sort} onValueChange={(v) => setValue('sort', v)}>
             <SelectTrigger className="min-h-11 w-52" aria-label="Sortierung">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="light">Nach Ampel</SelectItem>
-              <SelectItem value="rate">Nach Lösungsquote</SelectItem>
-              <SelectItem value="discrimination">Nach Trennschärfe</SelectItem>
-              <SelectItem value="position">Nach Position</SelectItem>
+              {SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value} className="min-h-11">
+                  {o.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <AdminEmptyState icon={CheckCircle2} title="Nichts Auffälliges" description="Alle Fragen sind unauffällig." />
+        <AdminFilterEmpty onReset={() => setValue('conspicuous', 'alle')} hint="Alle Fragen sind unauffällig." />
       ) : (
         <ul className="space-y-3">
           {items.map((q) => (
@@ -306,7 +338,7 @@ export function AssessmentItemAnalysis({
                 ))}
               </ul>
 
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
                 {q.excluded ? (
                   <Button
                     variant="outline"

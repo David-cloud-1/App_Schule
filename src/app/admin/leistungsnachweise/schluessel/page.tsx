@@ -248,8 +248,8 @@ export default function GradingScaleTemplatesPage() {
                       {t.ownerName && <span className="text-sm text-ws-muted">von {t.ownerName}</span>}
                     </div>
                     <p className="mt-1 text-sm text-ws-muted">{scaleSummary(t.scale)}</p>
-                    <div className="mt-3">
-                      <Button variant="outline" className="rounded-xl" onClick={() => copy(t)}>
+                    <div className="mt-3 flex justify-end">
+                      <Button variant="outline" className="min-h-11 rounded-xl" onClick={() => copy(t)}>
                         <Copy className="mr-1.5 size-4" aria-hidden />Als eigene Kopie speichern
                       </Button>
                     </div>
