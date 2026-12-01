@@ -1,6 +1,6 @@
 # PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a)
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 
@@ -360,7 +360,7 @@ Alle 13 durchgesehen, kein Fehler. Beim gelöschten Eintrag zeigt die Nachweis-S
 - **Fehler:** 4 (0 Critical, 0 High, 1 Medium, 3 Low) · **Sicherheit:** keine Befunde
 - **Bereit für den Livegang: noch nicht.** Kein Fehler blockiert, es fehlen aber: BUG-1, Bauschritt 5, Gegenlesen des Start-Texts. Danach genügt eine kurze Nachprüfung. Browser-Durchgang (Laptop und Handy) nach dem Livegang.
 
-### Behoben am 2026-12-01 (Nachprüfung durch QA steht aus)
+### Behoben am 2026-12-01 (nachgeprüft, siehe unten)
 | Fehler | Lösung |
 |---|---|
 | BUG-1 | Der Server meldet mit `testlaufHindernis`, warum kein Testlauf geht. Nur geschlossene Nachweise: gesperrt mit „Bei geschlossenen Nachweisen geht kein Testlauf. Lege einen neuen an.“ Nur Entwürfe ohne Fragen (gleiche Ursache): Der Knopf führt zum Entwurf, dazu „Dein Nachweis braucht zuerst mindestens eine Frage.“ „Lege erst einen Nachweis an.“ steht nur noch, wenn es keinen eigenen gibt. |
@@ -369,6 +369,21 @@ Alle 13 durchgesehen, kein Fehler. Beim gelöschten Eintrag zeigt die Nachweis-S
 | BUG-4 | Notiz zu Schritt 4 berichtigt. Code und Datenbank unverändert, keine neue Migration. |
 
 Geprüft: `tsc` und `build` ohne Fehler, ESLint der geänderten Dateien 0 Fehler (2 Warnungen aus bestehendem Code), Gesamtlauf 5506 von 5506 grün. Nicht im Browser geprüft.
+
+### Nachprüfung am 2026-12-01 (Commit `3bf2c81`)
+**Wie:** Code gelesen, Tests, Build, eine lesende Abfrage an der Produktions-Datenbank. Nicht im Browser geprüft, keine E2E-Tests (kein Dev-Server auf diesem Rechner). Geprüft hat dieselbe Sitzung, die die Fehler behoben hat.
+- [x] BUG-1, BUG-2, BUG-3: behoben, je mit Test. BUG-4: Notiz stimmt mit der Datenbank überein.
+- [x] Bauschritt 5: DESIGN.md ergänzt, B10 und B16 abgehakt (Kriterium E erfüllt).
+- [x] `tsc`, `build` ohne Fehler, ESLint 0 Fehler, 5506 von 5506 Tests grün, Leseseite aktuell.
+- [x] Produktion: Tabelle mit Zeilenschutz (3 Regeln), `anon` ohne Rechte, beide Trigger aktiv, `last_edited_at` Pflicht. Alte Schnittstelle und Begrüßungsfenster ohne Reste im Code.
+- [x] Sicherheit: Die neue Abfrage zu Schritt 4 ist ebenfalls auf das eigene Konto begrenzt. Keine Befunde.
+- [ ] Offen: Ob der Nutzer den Start-Text und die zwei Sätze aus BUG-1 gegengelesen hat, ist nicht bestätigt. Livegang vom Nutzer beauftragt.
+
+#### BUG-5: Eine hängende Meldung hält die Karte zurück
+- **Schwere:** Low (aus dem Code abgeleitet, Folge der Lösung zu BUG-2)
+- **Schritte:** Lerninhalte öffnen, die Verbindung bleibt ohne Fehler hängen, zurück auf den Start. Die Karte erscheint erst, wenn die Anfrage endet. Nie ein falscher Stand; der übrige Start ist nicht betroffen.
+
+**Ergebnis:** 29 von 30 Kriterien bestanden, 1 offen (Gegenlesen). 0 Critical, 0 High, 0 Medium, 1 Low offen (BUG-5). **Bereit für den Livegang: ja.**
 
 ## Deployment
 _To be added by /deploy_
