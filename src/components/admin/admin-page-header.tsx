@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useOptionalWorkspace } from '@/components/admin/workspace-provider'
 import { HilfeKnopf } from '@/components/admin/hilfe/hilfe-knopf'
-import { hilfeIdFuer } from '@/lib/hilfe-seiten'
+import { hilfeIdFuer, type HilfeId } from '@/lib/hilfe-seiten'
 import { cn } from '@/lib/utils'
 
 /**
@@ -25,12 +25,15 @@ export function AdminPageHeader({
   description,
   actions,
   breadcrumb,
+  hilfe,
   children,
 }: {
   title: React.ReactNode
   description?: React.ReactNode
   actions?: React.ReactNode
   breadcrumb?: string | null
+  /** Nur wenn die Adresse nicht reicht: welche Hilfe gilt (PROJ-140, Reiter der Werkzeugkiste) */
+  hilfe?: HilfeId
   /** Zusätzliche Zeile unter der Beschreibung, z. B. Kennzahlen oder Status-Badges */
   children?: React.ReactNode
 }) {
@@ -43,8 +46,15 @@ export function AdminPageHeader({
     return () => setDetailCrumb(null)
   }, [breadcrumb, setDetailCrumb])
 
+  const setHilfeDerSeite = workspace?.setHilfeDerSeite
+  useEffect(() => {
+    if (!setHilfeDerSeite || !hilfe) return
+    setHilfeDerSeite(hilfe)
+    return () => setHilfeDerSeite(null)
+  }, [hilfe, setHilfeDerSeite])
+
   const pathname = usePathname() ?? ''
-  const hatHilfe = !!workspace && hilfeIdFuer(pathname) !== null
+  const hatHilfe = !!workspace && (hilfe ?? hilfeIdFuer(pathname)) !== null
 
   return (
     <div

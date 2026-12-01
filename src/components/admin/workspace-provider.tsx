@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import type { HilfeId } from '@/lib/hilfe-seiten'
 import { saveWorkspaceTheme, type WorkspaceTheme } from '@/lib/workspace-theme'
 
 /**
@@ -21,6 +22,9 @@ interface WorkspaceContextValue {
   /** PROJ-140: Adresse, auf der die Hilfe geöffnet wurde; `null` = zu */
   hilfePfad: string | null
   setHilfePfad: (pfad: string | null) => void
+  /** PROJ-140: Hilfe, die die Seite selbst nennt (Reiter der Werkzeugkiste); `null` = nach der Adresse */
+  hilfeDerSeite: HilfeId | null
+  setHilfeDerSeite: (id: HilfeId | null) => void
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
@@ -37,6 +41,7 @@ export function WorkspaceProvider({
   const [commandOpen, setCommandOpenState] = useState(false)
   const [commandLoaded, setCommandLoaded] = useState(false)
   const [hilfePfad, setHilfePfad] = useState<string | null>(null)
+  const [hilfeDerSeite, setHilfeDerSeite] = useState<HilfeId | null>(null)
 
   const setTheme = useCallback((next: WorkspaceTheme) => {
     setThemeState(next)
@@ -49,8 +54,20 @@ export function WorkspaceProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ theme, setTheme, detailCrumb, setDetailCrumb, commandOpen, setCommandOpen, commandLoaded, hilfePfad, setHilfePfad }),
-    [theme, setTheme, detailCrumb, commandOpen, setCommandOpen, commandLoaded, hilfePfad],
+    () => ({
+      theme,
+      setTheme,
+      detailCrumb,
+      setDetailCrumb,
+      commandOpen,
+      setCommandOpen,
+      commandLoaded,
+      hilfePfad,
+      setHilfePfad,
+      hilfeDerSeite,
+      setHilfeDerSeite,
+    }),
+    [theme, setTheme, detailCrumb, commandOpen, setCommandOpen, commandLoaded, hilfePfad, hilfeDerSeite],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>

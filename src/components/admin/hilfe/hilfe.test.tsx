@@ -4,7 +4,6 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { HilfeFeld } from '@/components/admin/hilfe/hilfe-feld'
 import { mockViewport, renderInWorkspace } from '@/components/admin/workspace-test-utils'
-import { hilfeIdFuer } from '@/lib/hilfe-seiten'
 
 let pfad = '/admin'
 vi.mock('next/navigation', () => ({
@@ -48,21 +47,6 @@ describe('Hilfe „?“ (PROJ-140)', () => {
     mockViewport(1440)
   })
   afterEach(cleanup)
-
-  it('kennt die Seiten mit Text und lässt alle anderen ohne Knopf', () => {
-    expect(hilfeIdFuer('/admin')).toBe('start')
-    expect(hilfeIdFuer('/admin/leistungsnachweise/abc')).toBe('nachweis-detail')
-    expect(hilfeIdFuer('/admin/leistungsnachweise/abc/fragen')).toBe('nachweis-detail')
-    for (const ohne of [
-      '/admin/leistungsnachweise/abc/druck/klasse',
-      '/admin/leistungsnachweise/neu',
-      '/admin/leistungsnachweise/schluessel',
-      '/admin/departments',
-      '/admin/gibtsnicht',
-    ]) {
-      expect(hilfeIdFuer(ohne), ohne).toBeNull()
-    }
-  })
 
   it('zeigt ohne Text keinen Knopf', () => {
     pfad = '/admin/departments'
@@ -144,5 +128,26 @@ describe('Hilfe „?“ (PROJ-140)', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     wische(100, 220)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('folgt in der Werkzeugkiste dem Reiter, auch wenn das Feld schon offen ist', async () => {
+    pfad = '/admin/werkzeugkiste'
+    function Reiter() {
+      const [reiter, setReiter] = useState<'werkzeuge' | 'regal'>('werkzeuge')
+      return (
+        <>
+          <AdminPageHeader title="Werkzeugkiste" hilfe={reiter} />
+          <button type="button" onClick={() => setReiter('regal')}>
+            zum Regal
+          </button>
+          <HilfeFeld />
+        </>
+      )
+    }
+    renderInWorkspace(<Reiter />)
+    fireEvent.click(knopf())
+    expect(await screen.findByText('Werkzeugkiste: Werkzeuge')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'zum Regal' }))
+    expect(await screen.findByText('Werkzeugkiste: Regal des Kollegiums')).toBeInTheDocument()
   })
 })

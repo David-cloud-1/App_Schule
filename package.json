@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "schreibwerk:bauen": "node scripts/werkzeugkiste/schreibwerk-bauen.mjs",
+    "hilfe:leseseite": "node scripts/hilfe-leseseite.mjs",
     "aufgabenwerk:bauen": "node scripts/werkzeugkiste/aufgabenwerk-bauen.mjs",
     "test": "NODE_OPTIONS=--max-old-space-size=4096 vitest run",
     "test:watch": "NODE_OPTIONS=--max-old-space-size=4096 vitest",

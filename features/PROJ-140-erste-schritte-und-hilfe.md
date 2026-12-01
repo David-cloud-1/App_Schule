@@ -252,6 +252,15 @@ Keine neuen.
 - **Geprüft:** `tsc`, ESLint (geänderte Dateien) und `build` ohne Fehler, 10 neue Tests. Gesamtlauf: 5348 grün, 1 wackeliger Test (`bulk-account-import`, „warnt beim Neuladen“), allein dreimal 20/20 grün. **Nicht im Browser geprüft.**
 - **Noch offen:** Werkzeugkiste je Reiter (T5) und die übrigen Texte (Schritt 2), „Erste Schritte wieder einblenden“ in der Hilfe der Startseite (Schritt 3). Der Start-Text wird in Schritt 3 an den neuen Start angepasst.
 
+### Schritt 2 – gebaut am 2026-12-01, Gegenlesen durch den Nutzer offen
+- **Gebaut:** 21 Hilfetexte für alle Seiten aus Abschnitt C. Die Beiträge im Lehrerzimmer (auch Schreiben und Bearbeiten), die einzelne Checkliste und die Fragen eines Nachweises erben. Seiten nur für den Super-Admin, Druckansichten, Abläufe, Baukasten und Aktennotiz haben keinen Text.
+- **Werkzeugkiste (T5):** Die Seite nennt ihren Reiter über `hilfe` am `AdminPageHeader`. Ein offenes Feld folgt dem Reiterwechsel.
+- **Tests:** `src/lib/hilfe-texte.test.ts` prüft Seiten, Längen und Anzahlen, Wörterliste, Technik-Wörter und jeden gekennzeichneten Namen. Die Wörterliste (`begriffe.test.ts`) liest die Datei jetzt auch. Die Text-Hilfen der drei Wächter liegen gemeinsam in `src/test/sichtbare-texte.ts`.
+- **Grenze des Knopf-Tests:** Er prüft, dass ein Name irgendwo in der Oberfläche steht, nicht auf welcher Seite. Die Zuordnung zur richtigen Seite ist einmal von Hand geprüft. Zeichen wie ⋯ und der Stift sind Symbole und nicht gekennzeichnet.
+- **Leseseite:** `docs/vorschau/proj140-hilfetexte.html`, neu erzeugen mit `npm run hilfe:leseseite`.
+- **Texte je Rolle:** Es gibt eine Fassung für alle. Sie beschreibt, was die Rolle Lehrkraft sieht; was nur der Super-Admin darf, ist so benannt.
+- **Fund (nicht geändert):** Beim Löschen einer Übungsprüfung sagt die Rückfrage, sie werde dauerhaft gelöscht. Tatsächlich kommt sie in den Papierkorb. Die Hilfe beschreibt das tatsächliche Verhalten.
+
 ## QA Test Results
 _To be added by /qa_
 

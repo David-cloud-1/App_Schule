@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { sichtbareTexte } from './begriffe.test'
+import { sichtbareTexte } from '@/test/sichtbare-texte'
 
 /**
  * Wächter (PROJ-132): Auf dem Weg „Fragen hinzufügen“ sehen Lehrkräfte keine

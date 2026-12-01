@@ -9,16 +9,24 @@ import { useWorkspace } from '@/components/admin/workspace-provider'
 import { fokusAufHilfeKnopf } from '@/components/admin/hilfe/hilfe-knopf'
 import { HilfeInhalt } from '@/components/admin/hilfe/hilfe-inhalt'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { hilfeIdFuer } from '@/lib/hilfe-seiten'
+import { hilfeIdFuer, type HilfeId } from '@/lib/hilfe-seiten'
 
 /** Ab so vielen Pixeln nach unten gewischt schließt die Schublade */
 const WISCHEN_AB = 60
+
+/** Hilfe dieser Seite: was die Seite selbst nennt, sonst nach der Adresse */
+function useHilfeId(): HilfeId | null {
+  const { hilfeDerSeite } = useWorkspace()
+  const pathname = usePathname()
+  return hilfeDerSeite ?? hilfeIdFuer(pathname ?? '')
+}
 
 /** Ist die Hilfe auf dieser Seite offen? Der Rahmen rückt dann ab 1280 px den Inhalt zur Seite. */
 export function useHilfeOffen(): boolean {
   const { hilfePfad } = useWorkspace()
   const pathname = usePathname()
-  return hilfePfad !== null && hilfePfad === pathname && hilfeIdFuer(pathname) !== null
+  const id = useHilfeId()
+  return hilfePfad !== null && hilfePfad === pathname && id !== null
 }
 
 function Schliessen({ onClick }: { onClick: () => void }) {
@@ -46,7 +54,7 @@ export function HilfeFeld() {
   const pathname = usePathname()
   const mobil = useIsMobile()
   const offen = useHilfeOffen()
-  const id = hilfeIdFuer(pathname ?? '')
+  const id = useHilfeId()
   const kopf = useRef<HTMLHeadingElement>(null)
   /** Nur wenn die Lehrkraft selbst schließt, geht der Fokus zum Knopf zurück */
   const vonHand = useRef(false)

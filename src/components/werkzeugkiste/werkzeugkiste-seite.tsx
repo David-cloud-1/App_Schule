@@ -47,6 +47,7 @@ export function WerkzeugkisteSeite() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Werkzeugkiste"
+        hilfe={reiter}
         description="Aus einem Skript Unterrichtsmaterial machen – kostenlos, mit der KI deiner Wahl."
         actions={
           hauptaktionZeigen ? (
