@@ -5,8 +5,8 @@ import { saveWorkspaceTheme, type WorkspaceTheme } from '@/lib/workspace-theme'
 
 /**
  * Gemeinsamer Zustand des Lehrkräfte-Rahmens (PROJ-45): Darstellung
- * (hell/dunkel/System), der letzte Teil der Brotkrumen auf Detailseiten und
- * ob die Schnellsuche offen ist.
+ * (hell/dunkel/System), der letzte Teil der Brotkrumen auf Detailseiten, ob
+ * die Schnellsuche offen ist und auf welcher Seite die Hilfe offen ist (PROJ-140).
  */
 interface WorkspaceContextValue {
   theme: WorkspaceTheme
@@ -18,6 +18,9 @@ interface WorkspaceContextValue {
   setCommandOpen: (open: boolean) => void
   /** Wurde die Schnellsuche schon einmal geöffnet? Erst dann wird sie nachgeladen. */
   commandLoaded: boolean
+  /** PROJ-140: Adresse, auf der die Hilfe geöffnet wurde; `null` = zu */
+  hilfePfad: string | null
+  setHilfePfad: (pfad: string | null) => void
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
@@ -33,6 +36,7 @@ export function WorkspaceProvider({
   const [detailCrumb, setDetailCrumb] = useState<string | null>(null)
   const [commandOpen, setCommandOpenState] = useState(false)
   const [commandLoaded, setCommandLoaded] = useState(false)
+  const [hilfePfad, setHilfePfad] = useState<string | null>(null)
 
   const setTheme = useCallback((next: WorkspaceTheme) => {
     setThemeState(next)
@@ -45,8 +49,8 @@ export function WorkspaceProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ theme, setTheme, detailCrumb, setDetailCrumb, commandOpen, setCommandOpen, commandLoaded }),
-    [theme, setTheme, detailCrumb, commandOpen, setCommandOpen, commandLoaded],
+    () => ({ theme, setTheme, detailCrumb, setDetailCrumb, commandOpen, setCommandOpen, commandLoaded, hilfePfad, setHilfePfad }),
+    [theme, setTheme, detailCrumb, commandOpen, setCommandOpen, commandLoaded, hilfePfad],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>

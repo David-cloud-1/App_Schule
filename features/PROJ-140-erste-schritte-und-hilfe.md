@@ -1,6 +1,6 @@
 # PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 
@@ -240,6 +240,17 @@ Beide kommen in die Freigabeliste für Lehrkräfte; der vorhandene Wächter-Test
 
 ### Pakete
 Keine neuen.
+
+## Implementation Notes (Frontend)
+
+### Schritt 1 – gebaut am 2026-12-01, Vorschaubild zur Freigabe
+- **Gebaut:** Knopf „Hilfe“ im gemeinsamen Seitenkopf, Feld rechts (ab 1024 px) bzw. Schublade von unten, zwei Mustertexte (Start, Nachweis-Detailseite; die Fragen eines Nachweises erben sie).
+- **Dateien:** `src/lib/hilfe-seiten.ts` (Adresse → Text, immer geladen), `src/lib/hilfe-texte.ts` (nur Text, erst beim ersten Öffnen geladen), `src/components/admin/hilfe/` (Knopf, Feld, Inhalt, Tests). Der offene Zustand liegt im `WorkspaceProvider` (Adresse, auf der geöffnet wurde).
+- **Seitenkopf:** Nur Seiten mit Hilfetext bekommen den neuen Aufbau, dort dürfen die Aktionen umbrechen. Alle anderen Seiten sind unverändert.
+- **Nebenbei:** Der Druck-Innenabstand im Rahmen heißt jetzt `print:!p-0`, sonst hätte der neue Abstand neben dem Feld beim Drucken gewonnen.
+- **Vorschau:** `docs/vorschau/proj140-hilfe.png` (echte Bausteine, Beispieldaten; Menü und Kopfzeile sind Platzhalter). 375 px ohne Überlauf. Bei 1024 px bricht ein sehr langer Titel neben zwei Aktionen auf fünf Zeilen um.
+- **Geprüft:** `tsc`, ESLint (geänderte Dateien) und `build` ohne Fehler, 10 neue Tests. Gesamtlauf: 5348 grün, 1 wackeliger Test (`bulk-account-import`, „warnt beim Neuladen“), allein dreimal 20/20 grün. **Nicht im Browser geprüft.**
+- **Noch offen:** Werkzeugkiste je Reiter (T5) und die übrigen Texte (Schritt 2), „Erste Schritte wieder einblenden“ in der Hilfe der Startseite (Schritt 3). Der Start-Text wird in Schritt 3 an den neuen Start angepasst.
 
 ## QA Test Results
 _To be added by /qa_

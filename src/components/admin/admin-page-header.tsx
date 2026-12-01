@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import { useOptionalWorkspace } from '@/components/admin/workspace-provider'
+import { HilfeKnopf } from '@/components/admin/hilfe/hilfe-knopf'
+import { hilfeIdFuer } from '@/lib/hilfe-seiten'
+import { cn } from '@/lib/utils'
 
 /**
  * Einheitlicher Seitenkopf im Lehrkräfte-Bereich (PROJ-45): Titel, optional
@@ -12,6 +16,9 @@ import { useOptionalWorkspace } from '@/components/admin/workspace-provider'
  * (z. B. den Titel des Nachweises) — sonst nicht angeben.
  *
  * Den Bereich wählt man nur oben im Menü (PROJ-130), der Seitenkopf nennt ihn nicht.
+ *
+ * Hat die Seite einen Hilfetext (PROJ-140), setzt der Kopf selbst den Knopf
+ * „Hilfe“ ganz rechts oben: am Handy neben den Titel, die Aktionen darunter.
  */
 export function AdminPageHeader({
   title,
@@ -36,17 +43,37 @@ export function AdminPageHeader({
     return () => setDetailCrumb(null)
   }, [breadcrumb, setDetailCrumb])
 
+  const pathname = usePathname() ?? ''
+  const hatHilfe = !!workspace && hilfeIdFuer(pathname) !== null
+
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
+    <div
+      className={cn(
+        'sm:flex-row sm:items-start sm:justify-between',
+        hatHilfe
+          ? 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 sm:flex sm:gap-4'
+          : 'flex flex-col gap-4',
+      )}
+    >
+      <div className={cn('min-w-0', hatHilfe && 'sm:min-w-[14rem] sm:flex-1')}>
         <h1 className="break-words text-2xl font-bold tracking-tight text-ws-text">{title}</h1>
         {description && <p className="mt-1 max-w-prose text-sm text-ws-muted">{description}</p>}
         {children && <div className="mt-3">{children}</div>}
       </div>
       {/* Mindestens so hoch wie Filter und Suche darunter, damit die Hauptaktion nicht kleiner wirkt (PROJ-135) */}
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden [&>a]:min-h-11 [&>button]:min-h-11">{actions}</div>
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-2 print:hidden [&>a]:min-h-11 [&>button]:min-h-11',
+            // Mit Hilfe und offenem Feld wird es eng: Dann brechen die Aktionen um, statt den Titel zu quetschen
+            hatHilfe ? 'col-span-2 row-start-2 min-w-0 sm:justify-end' : 'shrink-0',
+          )}
+        >
+          {actions}
+        </div>
       )}
+      {/* Am Handy neben dem Titel, ab 640 px hinter den Aktionen */}
+      {hatHilfe && <HilfeKnopf pfad={pathname} className="col-start-2 row-start-1" />}
     </div>
   )
 }

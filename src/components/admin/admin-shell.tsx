@@ -11,6 +11,8 @@ import { AdminTopbar } from '@/components/admin/admin-topbar'
 import { AdminAccountMenu } from '@/components/admin/admin-account-menu'
 import { BereichsUmschalter } from '@/components/admin/bereichs-umschalter'
 import { WorkspaceProvider, useWorkspace } from '@/components/admin/workspace-provider'
+import { HilfeFeld, useHilfeOffen } from '@/components/admin/hilfe/hilfe-feld'
+import { cn } from '@/lib/utils'
 import {
   Sidebar,
   SidebarContent,
@@ -56,6 +58,7 @@ export function AdminShell({
 function WorkspaceFrame({ sidebarOpen, children }: { sidebarOpen: boolean; children: React.ReactNode }) {
   const { theme, commandOpen, setCommandOpen, commandLoaded } = useWorkspace()
   const pathname = usePathname()
+  const hilfeOffen = useHilfeOffen()
 
   // Nach einem Bereichswechsel (PROJ-139, A5). Hier und nicht im Umschalter: Der liegt am Handy
   // in der geschlossenen Schublade. Erst im nächsten Takt, dann steht der Toaster.
@@ -117,12 +120,17 @@ function WorkspaceFrame({ sidebarOpen, children }: { sidebarOpen: boolean; child
           <div
             id="ws-main"
             tabIndex={-1}
-            className="mx-auto w-full min-w-0 max-w-screen-2xl flex-1 overflow-x-clip px-4 py-6 outline-none sm:px-6 lg:px-8 print:max-w-none print:overflow-visible print:p-0"
+            className={cn(
+              'mx-auto w-full min-w-0 max-w-screen-2xl flex-1 overflow-x-clip px-4 py-6 outline-none sm:px-6 lg:px-8 print:max-w-none print:overflow-visible print:!p-0',
+              // PROJ-140: Ab 1280 px rückt der Inhalt neben das Hilfe-Feld, darunter liegt es darüber
+              hilfeOffen && 'xl:pr-[22rem]',
+            )}
           >
             {children}
           </div>
         </SidebarInset>
       </SidebarProvider>
+      <HilfeFeld />
       {commandLoaded && <AdminCommandPalette />}
       {/* Toasts folgen der gewählten Darstellung */}
       <Toaster theme={theme} />
