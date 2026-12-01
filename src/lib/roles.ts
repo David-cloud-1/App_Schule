@@ -199,6 +199,9 @@ export const TEACHER_API_PATH_PREFIXES: readonly string[] = [
   '/api/admin/departments',
   // PROJ-122: Checklisten (requireTeacherOrAdmin; Durchläufe und Haken per Zeilenregel nur im eigenen Konto)
   '/api/admin/checklisten',
+  // PROJ-140: Start — „Erste Schritte“ (eigene Zeile per Zeilenregel) und „Weitermachen“ (nur eigene Sachen)
+  '/api/admin/erste-schritte',
+  '/api/admin/weitermachen',
 ]
 
 export function teacherMayCallApiPath(pathname: string): boolean {

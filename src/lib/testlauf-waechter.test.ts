@@ -46,6 +46,11 @@ describe('Testläufe zählen nicht als Übungsprüfung (PROJ-134)', () => {
     }
   })
 
+  it('der Start eines Testlaufs wird erst nach dem Anlegen gemerkt (PROJ-140, T2)', () => {
+    const text = readFileSync(join(SRC, 'app/api/admin/assessments/[id]/testlauf/route.ts'), 'utf8')
+    expect(text).toMatch(/if \(error \|\| !session\)[\s\S]*await merkeSchritt\(auth, 'ausprobieren'\)\s*return NextResponse\.json\(\{ sessionId/)
+  })
+
   it('die Datenbank-Sperre für assessment_id und trial_assessment_id liegt als Migration vor', () => {
     const sql = readFileSync(join(SRC, '..', 'supabase/migrations/20261127_proj134_qa_sitzungs_sperre.sql'), 'utf8')
     expect(sql).toMatch(/BEFORE INSERT OR UPDATE ON exam_sessions/)

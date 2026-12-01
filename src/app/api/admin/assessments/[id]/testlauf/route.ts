@@ -4,6 +4,7 @@ import { requireTeacherOrAdmin, actorNameOf } from '../../../_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
 import { applyGroupOrder, buildGroupOrders, isGroupOrders, newMixSeed, type GroupLabel, type MixQuestion } from '@/lib/assessment-groups'
 import { shuffle } from '@/lib/graded-assessments'
+import { merkeSchritt } from '@/lib/erste-schritte-server'
 
 // PROJ-134: „Als Azubi ausprobieren“. Ein Testlauf ist eine eigene Sitzung der
 // Lehrkraft mit trial_assessment_id. assessment_id bleibt leer, deshalb findet ihn
@@ -130,6 +131,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     console.error('[POST testlauf]', error?.message)
     return NextResponse.json({ error: 'Der Testlauf konnte nicht gestartet werden.' }, { status: 500 })
   }
+  // PROJ-140 (T2): Testläufe verschwinden nach 30 Tagen, deshalb sofort merken. Scheitert nie laut.
+  await merkeSchritt(auth, 'ausprobieren')
   return NextResponse.json({ sessionId: session.id })
 }
 

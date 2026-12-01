@@ -1,6 +1,6 @@
 # PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a)
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-01
 
@@ -252,7 +252,7 @@ Keine neuen.
 - **Geprüft:** `tsc`, ESLint (geänderte Dateien) und `build` ohne Fehler, 10 neue Tests. Gesamtlauf: 5348 grün, 1 wackeliger Test (`bulk-account-import`, „warnt beim Neuladen“), allein dreimal 20/20 grün. **Nicht im Browser geprüft.**
 - **Noch offen:** Werkzeugkiste je Reiter (T5) und die übrigen Texte (Schritt 2), „Erste Schritte wieder einblenden“ in der Hilfe der Startseite (Schritt 3). Der Start-Text wird in Schritt 3 an den neuen Start angepasst.
 
-### Schritt 2 – gebaut am 2026-12-01, Gegenlesen durch den Nutzer offen
+### Schritt 2 – gebaut am 2026-12-01, vom Nutzer freigegeben
 - **Gebaut:** 21 Hilfetexte für alle Seiten aus Abschnitt C. Die Beiträge im Lehrerzimmer (auch Schreiben und Bearbeiten), die einzelne Checkliste und die Fragen eines Nachweises erben. Seiten nur für den Super-Admin, Druckansichten, Abläufe, Baukasten und Aktennotiz haben keinen Text.
 - **Werkzeugkiste (T5):** Die Seite nennt ihren Reiter über `hilfe` am `AdminPageHeader`. Ein offenes Feld folgt dem Reiterwechsel.
 - **Tests:** `src/lib/hilfe-texte.test.ts` prüft Seiten, Längen und Anzahlen, Wörterliste, Technik-Wörter und jeden gekennzeichneten Namen. Die Wörterliste (`begriffe.test.ts`) liest die Datei jetzt auch. Die Text-Hilfen der drei Wächter liegen gemeinsam in `src/test/sichtbare-texte.ts`.
@@ -261,8 +261,111 @@ Keine neuen.
 - **Texte je Rolle:** Es gibt eine Fassung für alle. Sie beschreibt, was die Rolle Lehrkraft sieht; was nur der Super-Admin darf, ist so benannt.
 - **Fund (nicht geändert):** Beim Löschen einer Übungsprüfung sagt die Rückfrage, sie werde dauerhaft gelöscht. Tatsächlich kommt sie in den Papierkorb. Die Hilfe beschreibt das tatsächliche Verhalten.
 
+### Schritt 3 – gebaut am 2026-12-01, Vorschaubild zur Freigabe
+- **Gebaut:** „Erste Schritte“ (unter „Zu erledigen“) und „Weitermachen“ (unter „Läuft gerade“). Die feste Linkliste samt `ADMIN_HOME_ACTIONS` ist weg, ebenso Begrüßungsfenster und `/api/profile/teacher-welcome` (T10; das Feld im Profil bleibt stehen).
+- **Hilfe auf dem Start:** „Erste Schritte wieder einblenden“ erscheint nur, wenn die Karte ausgeblendet ist, nie für den Super-Admin. Der Start-Text beschreibt jetzt den neuen Start.
+- **„Fragen ansehen“ (T2):** Die Lerninhalte melden ihr Öffnen einmal je geladener App; nach einem Fehlschlag beim nächsten Öffnen erneut.
+- **Vorschau:** `docs/vorschau/proj140-start.png` (echte Bausteine, Beispieldaten, ohne Menü und Kopfzeile; 375, 1440 hell, 1440 dunkel mit „Geschafft!“). Am Bild gefunden und behoben: Die Trennlinien-Farbe überschrieb den Strich am nächsten Schritt; am Handy standen die Knöpfe nicht bündig.
+- **Nicht im Browser geprüft.** Ohne Schritt 4 gibt es beide Schnittstellen noch nicht, die Karten fehlen dann. Erst Schritt 4 macht sie sichtbar.
+
+**Vorgabe für das Backend (Schritt 4)** – Typen und Prüfung stehen in `src/lib/erste-schritte.ts` und `src/lib/weitermachen.ts`:
+
+| Aufruf | Inhalt |
+|---|---|
+| `GET /api/admin/erste-schritte` | `{ ausgeblendet, schritte: [{ id, erledigt }], testlaufNachweisId }`; `faecher` nur für die Rolle Lehrkraft; `testlaufNachweisId` = neuester eigener Nachweis, bei dem ein Testlauf geht, sonst der neueste ungeschlossene ohne Fragen, sonst `null`; `testlaufHindernis` = `null`, `'geschlossen'` oder `'ohne-fragen'` (BUG-1) |
+| `POST /api/admin/erste-schritte` | `{ aktion: 'ausblenden' \| 'einblenden' \| 'fragen-angesehen' }` |
+| `GET /api/admin/weitermachen` | `{ eintraege: [{ art, id, titel, zuletzt, href }] }`; `art` = `nachweis`, `ablauf`, `seite` oder `checkliste`; höchstens 4; `href` beginnt mit `/admin/` |
+
+- Beim Super-Admin fragt die Oberfläche „Erste Schritte“ nicht an; die Schnittstelle muss ihn trotzdem abweisen.
+- Hat noch niemand eine Zeile und ist alles erledigt, liefert `GET` `ausgeblendet: true` (Tabelle „Wann die Karte erscheint“).
+
+## Implementation Notes (Backend)
+
+### Schritt 4 – gebaut am 2026-12-01, Migration eingespielt, Probe bestanden
+- **Datenbank:** `supabase/migrations/20261201_proj140_erste_schritte.sql` (Rückweg daneben): Tabelle `erste_schritte` und `graded_assessments.last_edited_at`. Probe: `supabase/tests/proj140_erste_schritte_probe.sql`.
+- **Bleibt abgehakt (A3):** Ein Datenbank-Trigger behält den ersten Zeitpunkt. Auch zwei Geräte oder ein direkter Zugriff können einen Schritt nicht leeren.
+- **Zuletzt bearbeitet (T3):** Ein Trigger setzt den Zeitpunkt, von Hand geht es nicht. Nicht als Bearbeiten zählen: Ansehen der Auswertung, Beitritte, Konto der Ersteller gelöscht, Vorlage einer Kopie gelöscht. Als Bearbeiten zählen dagegen das automatische Schließen (es ändert den Status; ohne Folge, weil „Weitermachen“ nur Entwürfe zeigt) und das Löschen eines Fachs (seine Nachweise verlieren das Fach, Entwürfe rücken dadurch in „Weitermachen“ nach oben).
+- **Schnittstellen:** `GET`/`POST /api/admin/erste-schritte`, `GET /api/admin/weitermachen`, beide in der Freigabeliste (`roles.ts`). Logik in `src/lib/erste-schritte-server.ts` und `src/lib/weitermachen-server.ts`.
+- **Testlauf (T2):** Der Start merkt „Als Azubi ausprobieren“. Scheitert das, startet der Testlauf trotzdem.
+- **Über die Vorgabe hinaus:** Meldet eine Lehrkraft einen Schritt, bevor sie den Start je geöffnet hat, läuft der volle Abgleich. Sonst sähe eine Bestandslehrkraft, die schon alles erledigt hat, doch „Geschafft!“.
+- **Auslegung „Fächer“:** Auch ein Eintrag nur für einen Bereich (ohne Fach) zählt, weil es in Bereichen ohne Fächer nichts anderes gibt.
+- **Bereich bei „Weitermachen“:** aus der Bereichsleiste, wie bei „Zu erledigen“.
+- **Vor dem Livegang:** Migration einspielen, dann Probe, dann veröffentlichen. Ohne Migration fehlen „Erste Schritte“ und die Nachweise in „Weitermachen“, der Start läuft normal.
+- **Nicht im Browser geprüft.** Offen bleibt Schritt 5 (Plan, DESIGN.md).
+
 ## QA Test Results
-_To be added by /qa_
+**Getestet:** 2026-12-01 · Arbeitsstand (Schritte 3 und 4 noch nicht committet) · QA Engineer (AI)
+**Wie:** Code gelesen, automatische Tests, Build, nur lesende Abfragen an der Produktions-Datenbank, Vorschaubilder. **Nicht im Browser geprüft** und keine E2E-Tests (kein Dev-Server auf diesem Rechner). Chrome, Firefox, Safari und die drei Breiten sind damit offen.
+
+### Kriterien
+| Abschnitt | Ergebnis |
+|---|---|
+| A. Erste Schritte (11) | 10 bestanden, 1 mit Fehler (Schritt 4, BUG-1). „Stand nach Rückkehr aktuell“ bestanden, mit Randfall BUG-2 |
+| B. Weitermachen (6) | 6 bestanden |
+| C. Hilfe (8) | 8 bestanden (Code, Tests, Vorschaubild) |
+| D. Texte (3) | 2 bestanden, 1 offen: Der Start-Text wurde nach deiner Freigabe geändert und braucht noch einmal dein Gegenlesen |
+| E. Absicherung (2) | 1 bestanden, 1 offen: B10 und B16 sind im Plan noch nicht abgehakt (Bauschritt 5, ebenso DESIGN.md) |
+
+**Gesamt: 27 von 30 bestanden, 1 mit Fehler, 2 offen.**
+
+### Edge Cases
+Alle 13 durchgesehen, kein Fehler. Beim gelöschten Eintrag zeigt die Nachweis-Seite wie bisher „konnte gerade nicht geladen werden“ statt „nicht gefunden“ (bestand vorher). Zusätzlich gefunden: BUG-1 bis BUG-4.
+
+### Datenbank (Produktion, nur gelesen)
+- [x] **Die Migration ist eingespielt.** Tabelle, Zeilenschutz, Rechte (`anon` keine, `authenticated` lesen/anlegen/ändern), Löschen mit dem Konto, beide Trigger: wie in der Datei.
+- [x] Beide vorhandenen Nachweise haben `last_edited_at` = Anlegedatum; beide Trigger sind aktiv; keine Reste der Probe.
+- [x] Spalten und Verknüpfungen, die die neuen Schnittstellen abfragen, gibt es; die Verbindung Nachweis → Übungsprüfung ist eindeutig.
+- [x] **Probe** vom Nutzer ausgeführt (2026-12-01): T1–T9 alle wie erwartet, alles zurückgerollt.
+- Derzeit 20 Lehrkräfte, keine hat alles erledigt. Alle 20 sehen die Karte.
+
+### Sicherheit
+- [x] Ohne Anmeldung 401, Azubi 403, Super-Admin bei „Erste Schritte“ 403
+- [x] Nur Eigenes: Zeilenschutz und zusätzlich Bedingung auf das eigene Konto in jeder Abfrage, auch beim Super-Admin
+- [x] Von außen nur drei Aktionen (`strict`), keine Schritte frei setzbar über die Schnittstelle. Direkt an der Datenbank kann eine Lehrkraft nur ihre eigenen Häkchen setzen (harmlos)
+- [x] Keine Inhalte, kein Prompt und keine technischen Fehlertexte in den Antworten; `no-store`
+- [x] Ziele in „Weitermachen“ nur unter `/admin/`; Titel werden als Text ausgegeben (kein XSS)
+- Keine Mengenbegrenzung an `POST`. Unkritisch: höchstens eine Zeile je Konto.
+
+### Automatische Tests
+- `tsc` und `build` ohne Fehler; ESLint für die geänderten Dateien 0 Fehler, 17 Warnungen (auch aus bestehendem Code).
+- Gesamtlauf: 5497 grün, 1 rot: `baukasten-editor.test.tsx`, „Wechsel zu ‚Ausprobieren‘ vor dem Neubau“ (20 s Zeitgrenze). Einzeln zweimal grün. Nicht von PROJ-140 berührt (wackelig). Ein Lauf der ganzen Datei allein hing länger als 5 Minuten und wurde abgebrochen; Ursache nicht untersucht.
+- Die 9 Testdateien zu PROJ-140 und Umfeld allein: 291 grün. Neue Unit-Tests waren nicht nötig.
+- Leseseite der Hilfetexte ist aktuell. `proj140-start.png` zeigt am nächsten Schritt noch einen hellen Zusatzrand, den der Code nicht mehr hat.
+
+### Fehler
+#### BUG-1: Schritt 4 sagt „Lege erst einen Nachweis an“, obwohl es einen gibt
+- **Schwere:** Medium
+- **Schritte:** Lehrkraft hat nur geschlossene Nachweise → Start. Schritt 3 ist abgehakt, Schritt 4 gesperrt mit „Lege erst einen Nachweis an.“
+- **Erwartet:** Ein passender Satz („Dein Nachweis ist geschlossen. Lege einen neuen an.“). Laut Kriterium ist der Schritt nur gesperrt, solange es keinen eigenen Nachweis gibt.
+- **Betroffen:** In der Produktion sind derzeit alle Nachweise geschlossen, es trifft also vom ersten Tag an eine Lehrkraft. Ursache: `src/lib/erste-schritte.ts`, `schrittZeilen`.
+- **Priorität:** vor dem Livegang
+
+#### BUG-2: „Fragen ansehen“ kann bei sehr schneller Rückkehr noch offen sein
+- **Schwere:** Low (aus dem Code abgeleitet, nicht nachgestellt)
+- **Schritte:** Lerninhalte öffnen und sofort zurück auf den Start, bevor die Meldung gespeichert ist. Das Häkchen erscheint erst beim nächsten Neulesen.
+- **Ursache:** Die Meldung läuft nicht durch die Warteschlange, auf die der Start wartet, und löst danach kein Neulesen aus (`use-erste-schritte.ts`).
+
+#### BUG-3: Fokus geht nach „Ausblenden“ und „Schließen“ verloren
+- **Schwere:** Low
+- **Schritte:** Karte mit der Tastatur ausblenden. Der Knopf verschwindet, der Fokus springt an den Seitenanfang.
+
+#### BUG-4: Automatisches Schließen zählt doch als Bearbeiten
+- **Schwere:** Low, ohne sichtbare Folge („Weitermachen“ zeigt nur Entwürfe)
+- **Ursache:** Beim automatischen Schließen ändert sich auch `status`; ausgenommen ist nur `auto_closed_at`. Die Notiz zu Schritt 4 behauptet das Gegenteil. Notiz berichtigen genügt. Ebenso: Wird ein Fach gelöscht, gelten seine Entwürfe als gerade bearbeitet.
+
+### Ergebnis
+- **Fehler:** 4 (0 Critical, 0 High, 1 Medium, 3 Low) · **Sicherheit:** keine Befunde
+- **Bereit für den Livegang: noch nicht.** Kein Fehler blockiert, es fehlen aber: BUG-1, Bauschritt 5, Gegenlesen des Start-Texts. Danach genügt eine kurze Nachprüfung. Browser-Durchgang (Laptop und Handy) nach dem Livegang.
+
+### Behoben am 2026-12-01 (Nachprüfung durch QA steht aus)
+| Fehler | Lösung |
+|---|---|
+| BUG-1 | Der Server meldet mit `testlaufHindernis`, warum kein Testlauf geht. Nur geschlossene Nachweise: gesperrt mit „Bei geschlossenen Nachweisen geht kein Testlauf. Lege einen neuen an.“ Nur Entwürfe ohne Fragen (gleiche Ursache): Der Knopf führt zum Entwurf, dazu „Dein Nachweis braucht zuerst mindestens eine Frage.“ „Lege erst einen Nachweis an.“ steht nur noch, wenn es keinen eigenen gibt. |
+| BUG-2 | Die Meldung läuft durch dieselbe Warteschlange wie „Ausblenden“. Der Start liest erst danach, eine schon offene Karte liest neu. |
+| BUG-3 | Nach „Ausblenden“ und „Schließen“ liegt der Fokus auf dem Knopf „Hilfe“. Dort holt man die Karte zurück. |
+| BUG-4 | Notiz zu Schritt 4 berichtigt. Code und Datenbank unverändert, keine neue Migration. |
+
+Geprüft: `tsc` und `build` ohne Fehler, ESLint der geänderten Dateien 0 Fehler (2 Warnungen aus bestehendem Code), Gesamtlauf 5506 von 5506 grün. Nicht im Browser geprüft.
 
 ## Deployment
 _To be added by /deploy_

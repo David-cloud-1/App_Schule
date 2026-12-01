@@ -169,7 +169,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-137: Werkzeugkiste – Lösungen beim „Link für alle“ freigeben | Planned |
 | P1 | PROJ-138: Werkzeugkiste – Offene Fragen: Musterlösung erst nach Freigabe | Planned |
 | P1 | PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2) | Deployed |
-| P1 | PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a) | In Progress |
+| P1 | PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a) | In Review |
 | P1 | PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b) | Planned |
 
 ## Success Metrics
