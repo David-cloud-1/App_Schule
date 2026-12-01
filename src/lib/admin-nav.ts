@@ -4,12 +4,10 @@ import {
   CalendarDays,
   Building2,
   ClipboardList,
-  FileText,
   GraduationCap,
   Library,
   ListChecks,
   MessagesSquare,
-  Plus,
   Scale,
   ScrollText,
   Settings,
@@ -452,58 +450,4 @@ export function adminCommandActionsFor(role: TeacherRole): AdminCommandAction[] 
     if (action.teacherOnly && role !== 'teacher') return false
     return !action.requiresHref || visible.has(action.requiresHref)
   })
-}
-
-/**
- * Schnellaktionen der Startseite: Verben statt einer zweiten Kopie der
- * Navigation. Wie in der Schnellsuche nur, wenn die Rolle die Zielseite sieht.
- */
-export interface AdminHomeAction {
-  id: string
-  label: string
-  description: string
-  href: string
-  icon: LucideIcon
-  external?: boolean
-  requiresHref: string
-}
-
-export const ADMIN_HOME_ACTIONS: AdminHomeAction[] = [
-  {
-    id: 'neuer-nachweis',
-    label: 'Neuer Leistungsnachweis',
-    description: 'Test anlegen und den Code an die Klasse geben',
-    href: '/admin/leistungsnachweise?neu=1',
-    icon: Plus,
-    requiresHref: '/admin/leistungsnachweise',
-  },
-  {
-    id: 'fragen',
-    label: 'Fragen durchsuchen',
-    description: 'Lernfragen finden, prüfen und verbessern',
-    href: CONTENT_HREF,
-    icon: FileText,
-    requiresHref: CONTENT_HREF,
-  },
-  {
-    id: 'nutzer',
-    label: 'Azubis verwalten',
-    description: 'Konten, Rollen und Aktivität',
-    href: '/admin/users',
-    icon: Users,
-    requiresHref: '/admin/users',
-  },
-  {
-    id: 'werkzeugkiste',
-    label: 'Werkzeugkiste öffnen',
-    description: 'Aus einem Skript Unterrichtsmaterial machen',
-    href: WERKZEUGKISTE_HREF,
-    icon: Wrench,
-    requiresHref: WERKZEUGKISTE_HREF,
-  },
-]
-
-export function adminHomeActionsFor(role: TeacherRole): AdminHomeAction[] {
-  const visible = new Set(adminPagesFor(role).map((item) => item.href))
-  return ADMIN_HOME_ACTIONS.filter((action) => visible.has(action.requiresHref))
 }

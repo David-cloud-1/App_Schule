@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, ExternalLink, Info, Plus } from 'lucide-react'
+import { ChevronRight, Info, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { isAssessmentRunning } from '@/lib/graded-assessments'
 import { formatQuestionTotals } from '@/lib/question-count'
 import { useAdminRole } from '@/components/admin/admin-role-provider'
-import { adminHomeActionsFor } from '@/lib/admin-nav'
 import { BLOCKED_PAGE_MESSAGE, BLOCKED_PARAM, SUPER_ADMIN_ONLY_MESSAGE } from '@/lib/roles'
-import { TeacherWelcomeDialog } from '@/components/admin/teacher-welcome-dialog'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminLoadingState } from '@/components/admin/admin-states'
 import { AdminTasksCard } from '@/components/admin/admin-tasks-card'
+import { ErsteSchritteCard } from '@/components/admin/erste-schritte-card'
+import { WeitermachenCard } from '@/components/admin/weitermachen-card'
 import { CalendarNoticesCard } from '@/components/admin/absence/calendar-notices-card'
 
 type MySubjectTile = {
@@ -94,8 +94,9 @@ function useRunningAssessments(): { data: RunningAssessment[] | null | 'error'; 
 }
 
 /**
- * Startseite des Lehrkräfte-Bereichs: was gerade läuft (offene Nachweise mit
- * Live-Stand), dann Schnellaktionen — keine zweite Kopie der Navigation.
+ * Startseite des Lehrkräfte-Bereichs: was wartet, die ersten Schritte, was
+ * gerade läuft (offene Nachweise mit Live-Stand) und woran man zuletzt war
+ * (PROJ-140). Keine zweite Kopie der Navigation.
  */
 export function AdminHome({
   blocked = false,
@@ -105,8 +106,7 @@ export function AdminHome({
   /** Wer die gesperrte Seite verwaltet: Bereichs-Admin (PROJ-49) oder nur der Super-Admin (PROJ-59) */
   blockedBy?: 'admin' | 'super'
 }) {
-  const { role, displayName, showTeacherWelcome } = useAdminRole()
-  const actions = adminHomeActionsFor(role)
+  const { role, displayName } = useAdminRole()
   const mySubjects = useMySubjectTiles(role === 'teacher')
   const running = useRunningAssessments()
 
@@ -121,8 +121,6 @@ export function AdminHome({
   }, [blocked])
 
   const name = greetingName(displayName)
-  const primary = actions.find((a) => a.id === 'neuer-nachweis')
-  const others = actions.filter((a) => a.id !== 'neuer-nachweis')
 
   return (
     <div className="mx-auto max-w-3xl space-y-10">
@@ -130,17 +128,15 @@ export function AdminHome({
         title={name ? `Hallo, ${name}` : 'Hallo'}
         description="Hier siehst du, was gerade läuft, und kommst schnell zu deinen nächsten Aufgaben."
         actions={
-          primary && (
-            <Button
-              asChild
-              className="min-h-11 rounded-xl bg-ws-green px-5 font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green"
-            >
-              <Link href={primary.href}>
-                <Plus className="size-5" aria-hidden />
-                {primary.label}
-              </Link>
-            </Button>
-          )
+          <Button
+            asChild
+            className="min-h-11 rounded-xl bg-ws-green px-5 font-semibold text-ws-on-accent hover:bg-ws-green-hover focus-visible:ring-ws-green"
+          >
+            <Link href="/admin/leistungsnachweise?neu=1">
+              <Plus className="size-5" aria-hidden />
+              Neuer Leistungsnachweis
+            </Link>
+          </Button>
         }
       />
 
@@ -170,6 +166,9 @@ export function AdminHome({
 
       {/* PROJ-81: was gerade auf dich wartet */}
       <AdminTasksCard />
+
+      {/* PROJ-140: haken sich selbst ab */}
+      <ErsteSchritteCard />
 
       <section aria-labelledby="home-running" className="space-y-3">
         <h2 id="home-running" className={sectionTitle}>
@@ -226,46 +225,8 @@ export function AdminHome({
         )}
       </section>
 
-      {others.length > 0 && (
-        <section aria-labelledby="home-actions" className="space-y-3">
-          <h2 id="home-actions" className={sectionTitle}>
-            Das kannst du als Nächstes tun
-          </h2>
-          <ul className={listBox}>
-            {others.map((action) => {
-              const content = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-ws-text">{action.label}</span>
-                    <span className="block text-sm text-ws-muted">{action.description}</span>
-                  </span>
-                  {action.external ? (
-                    <ExternalLink className="size-4 shrink-0 text-ws-muted" aria-label="öffnet in neuem Tab" />
-                  ) : (
-                    <ChevronRight
-                      className="size-5 shrink-0 text-ws-muted transition-transform duration-200 group-hover:translate-x-0.5"
-                      aria-hidden
-                    />
-                  )}
-                </>
-              )
-              return (
-                <li key={action.id}>
-                  {action.external ? (
-                    <a href={action.href} target="_blank" rel="noopener noreferrer" className={rowLink}>
-                      {content}
-                    </a>
-                  ) : (
-                    <Link href={action.href} className={rowLink}>
-                      {content}
-                    </Link>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
+      {/* PROJ-140: eigene angefangene Sachen */}
+      <WeitermachenCard />
 
       {mySubjects.length > 0 && (
         <section aria-labelledby="home-subjects" className="space-y-3">
@@ -294,8 +255,6 @@ export function AdminHome({
           </ul>
         </section>
       )}
-
-      {role === 'teacher' && showTeacherWelcome && <TeacherWelcomeDialog initialOpen />}
     </div>
   )
 }

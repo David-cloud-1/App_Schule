@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { ErsteSchritteEinblenden } from '@/components/admin/erste-schritte-einblenden'
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import type { HilfeId } from '@/lib/hilfe-seiten'
 import type { HilfeText } from '@/lib/hilfe-texte'
@@ -51,7 +52,7 @@ function MitKnopfnamen({ text }: { text: string }) {
 const abschnitt = 'text-sm font-semibold text-ws-muted'
 
 /** Aufbau immer gleich: Wozu? · So geht’s · Begriffe · Weitere Hilfe */
-export function HilfeInhalt({ id }: { id: HilfeId }) {
+export function HilfeInhalt({ id, onSchliessen }: { id: HilfeId; onSchliessen: () => void }) {
   const { text, nochmal } = useHilfeText(id)
 
   if (text === null) return <AdminLoadingState variant="list" rows={3} />
@@ -103,6 +104,8 @@ export function HilfeInhalt({ id }: { id: HilfeId }) {
           </dl>
         </section>
       )}
+
+      {id === 'start' && <ErsteSchritteEinblenden onEingeblendet={onSchliessen} />}
 
       <p className="border-t border-ws-line pt-3 text-sm text-ws-muted">
         Weitere Hilfe:{' '}

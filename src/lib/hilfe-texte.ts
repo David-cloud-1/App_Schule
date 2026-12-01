@@ -32,7 +32,7 @@ export interface HilfeText {
 export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
   start: {
     titel: 'Start',
-    wozu: 'Hier siehst du, was auf dich wartet und welche Leistungsnachweise gerade laufen. Von hier startest du deine nächste Aufgabe.',
+    wozu: 'Hier siehst du, was auf dich wartet und woran du zuletzt gearbeitet hast. Von hier startest du deine nächste Aufgabe.',
     aufgaben: [
       {
         titel: 'Einen Leistungsnachweis anlegen',
@@ -44,18 +44,28 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
-        titel: 'Sehen, was zu tun ist',
+        titel: 'Sehen, was gerade ansteht',
         schritte: [
-          'Schau unter **Zu erledigen**.',
+          'Unter **Zu erledigen** steht, was auf dich wartet.',
           'Wähle eine Zeile. Du landest gleich an der richtigen Stelle.',
+          'Unter **Läuft gerade** siehst du, wie viele noch schreiben und wie viele abgegeben haben.',
         ],
       },
       {
-        titel: 'Einen laufenden Nachweis verfolgen',
+        titel: 'Dort weitermachen, wo du aufgehört hast',
         schritte: [
-          'Schau unter **Läuft gerade**.',
-          'Dort siehst du, wie viele noch schreiben und wie viele abgegeben haben.',
-          'Wähle den Nachweis, um ihn zu öffnen.',
+          'Unter **Weitermachen** stehen deine letzten angefangenen Sachen.',
+          'Wähle eine Zeile, um sie fertig zu machen.',
+          'Hast du nichts Angefangenes, fehlt dieser Abschnitt.',
+        ],
+      },
+      {
+        titel: 'Die ersten Schritte gehen',
+        schritte: [
+          'Unter **Erste Schritte** siehst du, was du schon ausprobiert hast.',
+          'Die Häkchen setzen sich von selbst.',
+          'Mit **Ausblenden** verschwindet die Karte auf allen deinen Geräten.',
+          'Zurück holst du sie unten in dieser Hilfe mit **Erste Schritte wieder einblenden**.',
         ],
       },
       {

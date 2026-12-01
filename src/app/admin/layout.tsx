@@ -27,7 +27,7 @@ export default async function AdminLayout({
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, display_name, teacher_welcome_seen, department_id')
+    .select('role, display_name, department_id')
     .eq('id', user.id)
     .single()
 
@@ -38,8 +38,6 @@ export default async function AdminLayout({
   const role = profile.role
 
   const isSuperAdmin = role === 'admin'
-  // Einmaliger Willkommens-Hinweis nach der Freischaltung als Lehrkraft; gemerkt am Konto
-  const showTeacherWelcome = role === 'teacher' && !profile.teacher_welcome_seen
   const displayName = profile.display_name ?? user.email ?? ''
 
   let subjectCount: number | undefined
@@ -79,7 +77,7 @@ export default async function AdminLayout({
   const scope = { current: current?.[0] ?? null, departments, workingDepartmentId }
 
   return (
-    <AdminRoleProvider value={{ role, isSuperAdmin, displayName, email: user.email ?? '', showTeacherWelcome, subjectCount, scope }}>
+    <AdminRoleProvider value={{ role, isSuperAdmin, displayName, email: user.email ?? '', subjectCount, scope }}>
       <AdminShell initialTheme={initialTheme} sidebarOpen={sidebarOpen}>
         {children}
       </AdminShell>

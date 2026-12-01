@@ -22,6 +22,7 @@ import { TopicNameDialog } from '@/components/admin/topic-name-dialog'
 import { showVersionConflict } from '@/components/admin/content-meta'
 import type { AdminSubject } from '@/components/admin/question-form-modal'
 import { AddQuestionsDialog, type AddWay } from '@/components/admin/add-questions-dialog'
+import { useMeldeFragenAngesehen } from '@/components/admin/use-erste-schritte'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -125,6 +126,8 @@ export default function InhaltePage() {
 }
 
 function InhaltePageContent() {
+  // PROJ-140: Schritt „Fragen ansehen“ der ersten Schritte
+  useMeldeFragenAngesehen()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 

@@ -3,7 +3,6 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { AdminNav } from './admin-nav'
 import { AdminHome } from './admin-home'
-import { resetTeacherWelcomeForTests } from './teacher-welcome-dialog'
 import { mockViewport, renderInWorkspace } from './workspace-test-utils'
 import type { TeacherRole } from '@/lib/roles'
 
@@ -15,12 +14,11 @@ beforeEach(() => mockViewport(1280))
 function wrap(
   ui: ReactNode,
   isSuperAdmin: boolean,
-  extra: { role?: TeacherRole; showTeacherWelcome?: boolean} = {},
+  extra: { role?: TeacherRole } = {},
 ) {
   const role = extra.role ?? (isSuperAdmin ? 'admin' : 'department_admin')
   return renderInWorkspace(ui, {
     role,
-    showTeacherWelcome: extra.showTeacherWelcome,
   })
 }
 
@@ -152,12 +150,7 @@ describe('AdminHome (PROJ-40)', () => {
     expect(screen.getByRole('heading', { name: 'Hallo, Frau Muster' })).toBeInTheDocument()
     expect(await screen.findByText('Gerade läuft kein Leistungsnachweis.')).toBeInTheDocument()
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual([
-      '/admin/leistungsnachweise?neu=1',
-      '/admin/inhalte',
-      '/admin/users',
-      '/admin/werkzeugkiste',
-    ])
+    expect(hrefs).toEqual(['/admin/leistungsnachweise?neu=1'])
   })
 
   it('zeigt laufende Leistungsnachweise mit Live-Stand, Entwürfe und geschlossene nicht', async () => {
@@ -174,19 +167,9 @@ describe('AdminHome (PROJ-40)', () => {
     expect(link).toHaveTextContent('2 abgegeben')
     expect(screen.queryByRole('link', { name: /Entwurf|Alt/ })).not.toBeInTheDocument()
   })
-
-  it('öffnet die Werkzeugkiste im selben Tab als Seite der App (PROJ-51)', () => {
-    stubAssessments([])
-    wrap(<AdminHome />, false)
-    const link = screen.getByRole('link', { name: /Werkzeugkiste/ })
-    expect(link).toHaveAttribute('href', '/admin/werkzeugkiste')
-    expect(link).not.toHaveAttribute('target')
-  })
 })
 
 describe('Lehrkräfte-Bereich für die Rolle „Lehrkraft“ (PROJ-44)', () => {
-  beforeEach(() => resetTeacherWelcomeForTests())
-
   it('zeigt auf der Startseite keinen Hinweis, Fächer einzutragen (PROJ-70: Inhalte stehen allen offen)', () => {
     stubAssessments([])
     wrap(<AdminHome />, false, { role: 'teacher' })
@@ -195,51 +178,15 @@ describe('Lehrkräfte-Bereich für die Rolle „Lehrkraft“ (PROJ-44)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('zeigt einer Lehrkraft mit Fach Nachweis-, Fragen- und Werkzeugkiste-Aktion ohne Fach-Hinweis', async () => {
+  it('hat auf der Startseite keine feste Linkliste mehr, nur die Hauptaktion (PROJ-140)', async () => {
     stubAssessments([])
     wrap(<AdminHome />, false, { role: 'teacher' })
     await screen.findByText('Gerade läuft kein Leistungsnachweis.')
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
       '/admin/leistungsnachweise?neu=1',
-      '/admin/inhalte',
-      '/admin/users',
-      '/admin/werkzeugkiste',
     ])
+    expect(screen.queryByText('Das kannst du als Nächstes tun')).not.toBeInTheDocument()
     expect(screen.queryByText(/Trag deine Fächer ein/)).not.toBeInTheDocument()
     vi.unstubAllGlobals()
-  })
-
-  it('zeigt den Willkommens-Hinweis nur, wenn er noch nicht gesehen wurde', () => {
-    const { unmount } = wrap(<AdminHome />, false, { role: 'teacher', showTeacherWelcome: false })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    unmount()
-    wrap(<AdminHome />, false, { role: 'teacher', showTeacherWelcome: true })
-    expect(screen.getByRole('dialog', { name: 'Willkommen im Lehrkräfte-Bereich' })).toBeInTheDocument()
-  })
-
-  it('merkt sich das Schließen des Willkommens-Hinweises am Konto', () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
-    vi.stubGlobal('fetch', fetchMock)
-    wrap(<AdminHome />, false, { role: 'teacher', showTeacherWelcome: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Später' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/api/profile/teacher-welcome', { method: 'POST' })
-    vi.unstubAllGlobals()
-  })
-
-  it('zeigt den Hinweis nach dem Schließen nicht wieder, wenn die Übersicht neu aufgebaut wird (BUG-2)', () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
-    const first = wrap(<AdminHome />, false, { role: 'teacher', showTeacherWelcome: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Später' }))
-    first.unmount()
-    // z. B. „Zurück“ im Browser oder Klick auf „Übersicht“: der Server-Wert ist noch „nicht gesehen“
-    wrap(<AdminHome />, false, { role: 'teacher', showTeacherWelcome: true })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    vi.unstubAllGlobals()
-  })
-
-  it('zeigt Bereichs-Admins keinen Willkommens-Hinweis für Lehrkräfte', () => {
-    wrap(<AdminHome />, false, { role: 'department_admin', showTeacherWelcome: true })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

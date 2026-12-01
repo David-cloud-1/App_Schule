@@ -128,7 +128,7 @@ export function HilfeFeld() {
           </div>
           <SheetDescription className="sr-only">Wozu die Seite da ist und wie die häufigsten Aufgaben gehen</SheetDescription>
           <div ref={rollbereich} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-1">
-            {offen && id && <HilfeInhalt id={id} />}
+            {offen && id && <HilfeInhalt id={id} onSchliessen={schliessen} />}
           </div>
         </SheetContent>
       </Sheet>
@@ -149,7 +149,7 @@ export function HilfeFeld() {
         <Schliessen onClick={schliessen} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-1">
-        <HilfeInhalt id={id} />
+        <HilfeInhalt id={id} onSchliessen={schliessen} />
       </div>
     </aside>
   )

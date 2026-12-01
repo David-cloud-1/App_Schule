@@ -46,13 +46,11 @@ export function renderInWorkspace(
     role = 'department_admin',
     theme = 'dark',
     withSidebar = true,
-    showTeacherWelcome,
     scope,
   }: {
     role?: TeacherRole
     theme?: WorkspaceTheme
     withSidebar?: boolean
-    showTeacherWelcome?: boolean
     scope?: AdminRoleContextValue['scope']
   } = {},
 ) {
@@ -65,8 +63,7 @@ export function renderInWorkspace(
           isSuperAdmin: role === 'admin',
           displayName: 'Frau Muster',
           email: 'muster@schule.de',
-          showTeacherWelcome,
-                scope,
+          scope,
         }}
       >
         <WorkspaceProvider initialTheme={theme}>{content}</WorkspaceProvider>

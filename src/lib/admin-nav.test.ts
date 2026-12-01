@@ -4,7 +4,6 @@ import {
   ADMIN_HOME_HREF,
   ADMIN_NAV_GROUPS,
   adminCommandActionsFor,
-  adminHomeActionsFor,
   adminPagesFor,
   adminNavMatch,
   teacherRoleLabel,
@@ -94,14 +93,6 @@ describe('Admin-Navigation (PROJ-40/130)', () => {
       expect(adminPagesFor(role).map((p) => p.href)).not.toContain('/admin/ai-generator')
     }
     expect(adminNavMatch('/admin/ai-generator')).toBeNull()
-  })
-
-  it('bietet auf der Startseite nur Schnellaktionen für sichtbare Seiten', () => {
-    const ids = (role: 'teacher' | 'department_admin') =>
-      adminHomeActionsFor(role).map((a) => a.id)
-    // PROJ-127: „Fragen aus Material“ nur noch für den Super-Admin, „Nutzer“ für alle Lehrkräfte
-    expect(ids('department_admin')).toEqual(['neuer-nachweis', 'fragen', 'nutzer', 'werkzeugkiste'])
-    expect(ids('teacher')).toEqual(['neuer-nachweis', 'fragen', 'nutzer', 'werkzeugkiste'])
   })
 
   it('markiert Unterseiten als aktiv, die Übersicht nur auf /admin', () => {

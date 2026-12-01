@@ -15,8 +15,6 @@ export interface AdminRoleContextValue {
   displayName?: string
   /** E-Mail fürs Konto-Menü (PROJ-45) */
   email?: string
-  /** Einmaliger Willkommens-Hinweis für frisch freigeschaltete Lehrkräfte (PROJ-44) */
-  showTeacherWelcome?: boolean
   /** Anzahl eingetragener Fächer einer Lehrkraft, fürs Konto-Menü (PROJ-49) */
   subjectCount?: number
   /** Bereichs-Umschalter (PROJ-70/130): welcher Bereich gewählt ist (`null` = alle) und welche es gibt */
