@@ -94,6 +94,28 @@ describe('Lerninhalte-Seite (PROJ-131)', () => {
     expect(pushed).toContain('/admin/inhalte')
   })
 
+  it('lädt die Fragen der Adresse, ohne auf den Baum zu warten (PROJ-145)', async () => {
+    nav.query = 'fach=s1&thema=t1'
+    const antworten = globalThis.fetch
+    let liefereBaum = () => {}
+    const warten = new Promise<void>((resolve) => (liefereBaum = resolve))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.startsWith('/api/admin/content-tree')) await warten
+      return antworten(url)
+    }))
+    render(<InhaltePage />)
+    const liste = () => urls.filter((u) => u.startsWith('/api/admin/questions?'))
+    await waitFor(() => expect(liste()).toHaveLength(1))
+    expect(liste()[0]).toContain('subject_id=s1')
+    expect(liste()[0]).toContain('topic_id=t1')
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument()
+    liefereBaum()
+    await screen.findByRole('tree')
+    expect(await screen.findByRole('heading', { name: 'LOP › Lagerlogistik' })).toBeInTheDocument()
+    // Der Baum bestätigt die Auswahl: kein zweiter Abruf
+    expect(liste()).toHaveLength(1)
+  })
+
   it('hat am Handy eine einklappbare Leiste mit der Auswahl', async () => {
     nav.query = 'fach=s1&thema=t1'
     render(<InhaltePage />)

@@ -205,6 +205,15 @@ _Nach dem Deploy messen._
 - Karten auf dem Start unverändert.
 - Test `seiten-ladeansicht.test.tsx`; alle Tests und Build grün.
 
+### Stufe 3 (2026-12-02)
+- Die Fragenliste liest Fach und Thema vorab aus der Adresse und lädt gleichzeitig mit dem Baum. Bestätigt der Baum die Auswahl, gibt es keinen zweiten Abruf; sonst wird die Liste verworfen (anderer Schlüssel).
+- Bis der Baum da ist: Skeleton im Baum, Überschrift „Fragen“ bzw. „Alle Fächer“, Zahlen „Wird geladen …“. Gemeldet und Schwierig zeigen so lange Skeleton-Zeilen.
+- Ausnahme: Beim alten Lesezeichen `?subject=<Kürzel>` wartet die Liste weiter auf den Baum.
+- Scheitert nur der Baum, steht der Fehler mit „Erneut versuchen“ an seiner Stelle; die Fragen bleiben bedienbar.
+- Die Liste hängt nur noch an der Fach-ID, nicht am Fach-Objekt: Ein neu geladener Baum setzt sie nicht mehr auf die ersten 25 zurück. Nach Änderungen an Fach oder Thema lädt die Seite die Zeilen ausdrücklich neu.
+- Bereichswechsel: Der Umschalter lädt die ganze Seite neu, alte Antworten können nicht erscheinen.
+- Alle 5.696 Tests und der Build grün.
+
 ## Implementation Notes (Backend)
 
 ### Stufe 2 und schnellere Lese-Regeln (2026-12-02)
@@ -217,9 +226,10 @@ _Nach dem Deploy messen._
 - **Fragen-Abruf** (`GET /api/admin/questions`): Lösungsschlüssel, „Zuletzt geändert“ und „Ausgeblendet von“ laufen gleichzeitig statt nacheinander.
 - Tests: `question-count-server.test.ts` (Summen ergeben denselben Baum wie Einzelzeilen, Rückweg, Fehler). Alle Tests grün (ein bekannt wackliger Baukasten-Test lief einzeln durch), Build grün.
 
+- Migration eingespielt, Probe ok (2026-12-02).
+
 ### Offen
-- Migration einspielen, dann Probe.
-- Frontend Stufe 3 (Fragenliste startet ohne Baum), danach Nachher-Messung. Stufe 4 nur, wenn das Ziel dann noch verfehlt wird.
+- Deploy, dann Nachher-Messung. Stufe 4 nur, wenn das Ziel dann noch verfehlt wird.
 
 ## QA Test Results
 _To be added by /qa_

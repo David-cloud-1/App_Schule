@@ -25,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { NO_TOPIC, type ClassFilter, type ContentTree, type TreeSubject, type TreeTopic } from '@/lib/content-tree'
+import { NO_TOPIC, type ClassFilter, type ContentTree } from '@/lib/content-tree'
 import type { ListFilters } from '@/hooks/use-list-filters'
 import { keepVisible, type ListFilterDef } from '@/lib/list-filters'
 import { formatQuestionTotals, type QuestionTotals } from '@/lib/question-count'
@@ -75,12 +75,14 @@ export function ContentQuestionPanel({
   focusKey = 0,
   onFocusDone,
 }: {
-  subject: TreeSubject | null
-  topic: TreeTopic | typeof NO_TOPIC | null
+  /** Solange der Baum lädt, sind nur die IDs aus der Adresse bekannt (PROJ-145) */
+  subject: { id: string; code?: string } | null
+  topic: { id: string; name?: string } | typeof NO_TOPIC | null
   klasse: ClassFilter
-  tree: ContentTree
+  /** `null`, solange der Baum lädt; die Fragen laden trotzdem schon */
+  tree: ContentTree | null
   /** Zahlen der Auswahl aus dem Baum — dieselben wie links (B35) */
-  totals: QuestionTotals
+  totals: QuestionTotals | null
   subjects: AdminSubject[]
   /** Suche und Sichtbarkeit gehören der Seite: Eine Auswahl im Baum löscht sie nicht */
   filters: ListFilters
@@ -116,6 +118,7 @@ export function ContentQuestionPanel({
 
   const topicKey = topic === null ? '' : topic === NO_TOPIC ? NO_TOPIC : topic.id
   const topicName = topic === null ? null : topic === NO_TOPIC ? 'Ohne Thema' : topic.name
+  const subjectId = subject?.id
   const { status } = filters.values
   // `null`: der Suchtext ist noch nicht bekannt
   const searchTerm = filters.searchTerm === null ? null : filters.searchTerm.trim()
@@ -132,14 +135,14 @@ export function ContentQuestionPanel({
       // Eine Suche läuft über alle Fächer des Bereichs, nicht nur über die Auswahl
       if (searchTerm) params.set('q', searchTerm)
       else {
-        if (subject) params.set('subject_id', subject.id)
+        if (subjectId) params.set('subject_id', subjectId)
         if (topicKey === NO_TOPIC) params.set('missing_topic', 'true')
         else if (topicKey) params.set('topic_id', topicKey)
       }
       if (klasse !== 'all') params.set('class_level', String(klasse))
       return params
     },
-    [subject, topicKey, klasse, status, searchTerm],
+    [subjectId, topicKey, klasse, status, searchTerm],
   )
 
   const fetchPage = useCallback(
@@ -368,26 +371,31 @@ export function ContentQuestionPanel({
 
   const topicOptions = useMemo(
     () =>
-      tree.departments.flatMap((d) =>
+      (tree?.departments ?? []).flatMap((d) =>
         d.subjects.flatMap((s) => s.topics.map((t) => ({ id: t.id, label: `${s.code} › ${t.name}` }))),
       ),
     [tree],
   )
   const subjectOptions = subjects.map((s) => ({
     id: s.id,
-    label: tree.departments.length > 1 && s.department_name ? `${s.code} (${s.department_name})` : s.code,
+    label: (tree?.departments.length ?? 0) > 1 && s.department_name ? `${s.code} (${s.department_name})` : s.code,
   }))
 
   const selectionName = searching
     ? 'Suche in allen Fächern'
     : !subject
       ? 'Alle Fächer'
-      : topicName
+      : !subject.code
+        ? 'Fragen'
+        : topicName
         ? `${subject.code} › ${topicName}`
         : subject.code
   const allShownSelected = rows.length > 0 && rows.every((r) => selected.has(r.id))
   const remaining = total == null ? 0 : Math.max(0, total - rows.length)
   const hasNothing = !loading && !failed && total === 0
+  // Vor dem Baum zeigt eine ungültige Adresse keinen Fehler: Die Seite korrigiert sie gleich
+  const showError = failed && !!tree
+  const waiting = (loading && rows.length === 0) || (!tree && (failed || hasNothing))
 
   let headline: string
   if (filtered) {
@@ -396,7 +404,7 @@ export function ContentQuestionPanel({
         ? 'Wird geladen …'
         : `${total.toLocaleString('de-DE')} Treffer`
   } else {
-    headline = formatQuestionTotals(totals)
+    headline = totals ? formatQuestionTotals(totals) : 'Wird geladen …'
   }
 
   return (
@@ -434,9 +442,9 @@ export function ContentQuestionPanel({
         />
       )}
 
-      {failed ? (
+      {showError ? (
         <AdminErrorState message="Die Fragen konnten gerade nicht geladen werden." onRetry={() => loadFirst(pagesRef.current, false)} />
-      ) : loading && rows.length === 0 ? (
+      ) : waiting ? (
         <AdminLoadingState variant="list" rows={5} label="Fragen werden geladen" />
       ) : hasNothing && filtered ? (
         <AdminFilterEmpty

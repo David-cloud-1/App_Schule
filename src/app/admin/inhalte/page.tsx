@@ -6,13 +6,12 @@ import { toast } from 'sonner'
 import { AlertTriangle, ChevronDown, Download, FolderPlus, FolderTree, MoreHorizontal, Plus } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
-import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
+import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { ContentTree } from '@/components/admin/content-tree'
 import {
   INHALTE_BESCHREIBUNG,
   INHALTE_TITEL,
   InhalteLadeansicht,
-  InhalteSkeleton,
 } from '@/components/admin/inhalte-ladeansicht'
 import { ContentQuestionPanel, QUESTION_FILTERS } from '@/components/admin/content-question-panel'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
@@ -161,7 +160,6 @@ function InhaltePageContent() {
   const vergissFokus = useCallback(() => setFokus(null), [])
 
   const [tree, setTree] = useState<ContentTreeData | null>(null)
-  const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [editingSubject, setEditingSubject] = useState<TreeSubject | null>(null)
@@ -193,8 +191,6 @@ function InhaltePageContent() {
       setFailed(false)
     } catch {
       setFailed(true)
-    } finally {
-      setLoading(false)
     }
   }, [])
 
@@ -218,6 +214,12 @@ function InhaltePageContent() {
   useEffect(() => {
     loadCounts()
   }, [loadCounts])
+
+  /** Nach Änderungen an Fach oder Thema: Baum neu und die Zeilen der Liste mit den neuen Namen */
+  const reloadContent = useCallback(() => {
+    setReloadKey((k) => k + 1)
+    loadTree()
+  }, [loadTree])
 
   const refreshAll = useCallback(() => {
     loadTree()
@@ -360,7 +362,7 @@ function InhaltePageContent() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         if (showVersionConflict(res, data, () => setHistory({ type: 'subject', id: subject.id, title: subject.name }))) {
-          loadTree()
+          reloadContent()
           return
         }
         toast.error(data?.error ?? 'Status konnte nicht geändert werden.')
@@ -370,7 +372,7 @@ function InhaltePageContent() {
         next ? `${subject.code} ist wieder für Azubis sichtbar.` : `${subject.code} ist für Azubis ausgeblendet.`,
       )
       setHideTarget(null)
-      loadTree()
+      reloadContent()
     } catch {
       toast.error('Netzwerkfehler')
     }
@@ -419,7 +421,7 @@ function InhaltePageContent() {
         if (!isCreate) {
           const topic = topicDialog.topic
           if (showVersionConflict(res, data, () => setHistory({ type: 'topic', id: topic.id, title: topic.name }))) {
-            loadTree()
+            reloadContent()
             setTopicDialog(null)
             return null
           }
@@ -430,7 +432,7 @@ function InhaltePageContent() {
       if (isCreate && data?.topic?.id) {
         setExpanded((prev) => new Set(prev).add(`s:${topicDialog.subject.id}`))
       }
-      loadTree()
+      reloadContent()
       return null
     } catch {
       return 'Netzwerkfehler. Bitte versuche es erneut.'
@@ -478,6 +480,20 @@ function InhaltePageContent() {
           topicId: selection.kind === 'topic' ? selection.topic.id : selection.kind === 'notopic' ? NO_TOPIC : undefined,
           label: selectionLabel(selection),
         }
+  // PROJ-145: Die Liste wartet nicht auf den Baum, sondern liest die Auswahl vorab aus der Adresse.
+  // Passt sie nicht zum Baum, wechselt der Schlüssel und die vorab geladene Liste wird verworfen.
+  const listSubjectId = tree ? (selectedSubject?.id ?? null) : subjectParam
+  const listTopicId = !tree
+    ? subjectParam
+      ? topicParam
+      : null
+    : selection?.kind === 'topic'
+      ? selection.topic.id
+      : selection?.kind === 'notopic'
+        ? NO_TOPIC
+        : null
+  // Das alte Lesezeichen `?subject=<Kürzel>` lässt sich erst mit dem Baum übersetzen
+  const showList = !!selection || (!tree && legacySubject == null)
   const subjectCodes = useMemo(
     () => Object.fromEntries((tree?.departments ?? []).flatMap((d) => d.subjects.map((s) => [s.id, s.code]))),
     [tree],
@@ -536,16 +552,7 @@ function InhaltePageContent() {
         }
       />
 
-      {failed && !tree ? (
-        <AdminErrorState
-          onRetry={() => {
-            setLoading(true)
-            loadTree()
-          }}
-        />
-      ) : loading || !tree ? (
-        <InhalteSkeleton />
-      ) : isEmptyTree ? (
+      {isEmptyTree ? (
         <AdminEmptyState
           icon={FolderTree}
           title="In diesem Bereich gibt es noch keine Fächer."
@@ -572,7 +579,7 @@ function InhaltePageContent() {
             >
               <span className="min-w-0 truncate">
                 Fach und Thema:{' '}
-                <span className="font-semibold">{selection ? selectionLabel(selection) : 'Alle Fächer'}</span>
+                <span className="font-semibold">{selection ? selectionLabel(selection) : 'Wird geladen …'}</span>
               </span>
               <ChevronDown
                 className={cn('size-4 shrink-0 transition-transform duration-200', treeOpen && 'rotate-180')}
@@ -580,41 +587,54 @@ function InhaltePageContent() {
               />
             </Button>
             <div id="lerninhalte-baum" className={cn('mt-2 lg:mt-0 lg:block', !treeOpen && 'hidden')}>
-              <div className="overflow-hidden rounded-2xl border border-ws-line bg-ws-surface">
-                <div className="border-b border-ws-line p-3">
-                  <p className="mb-2 text-xs font-medium text-ws-muted">Stufe</p>
-                  <AdminSegmented
-                    value={(klasse === 'all' ? 'all' : String(klasse)) as ClassParam}
-                    onChange={changeKlasse}
-                    options={CLASS_OPTIONS}
-                    ariaLabel="Stufe"
-                  />
-                </div>
-                <div className="max-h-[70vh] overflow-y-auto">
-                  <ContentTree
-                    tree={tree}
-                    klasse={klasse}
-                    selected={{
-                      subjectId: selectedSubject?.id ?? null,
-                      topicId:
-                        selection?.kind === 'topic' ? selection.topic.id : selection?.kind === 'notopic' ? NO_TOPIC : null,
+              {!tree ? (
+                failed ? (
+                  <AdminErrorState
+                    onRetry={() => {
+                      setFailed(false)
+                      loadTree()
                     }}
-                    expanded={expanded}
-                    onToggle={toggleKey}
-                    onSelectAll={() => select(null, null)}
-                    onSelectSubject={(s) => select(s, null)}
-                    onSelectTopic={(s, topicId) => select(s, topicId)}
-                    onEditSubject={setEditingSubject}
-                    onToggleSubjectActive={askToggleSubject}
-                    onCreateTopic={(subject) => setTopicDialog({ mode: 'create', subject })}
-                    onSubjectHistory={(s) => setHistory({ type: 'subject', id: s.id, title: s.name })}
-                    onRenameTopic={(subject, topic) => setTopicDialog({ mode: 'rename', subject, topic })}
-                    onTopicHistory={(t) => setHistory({ type: 'topic', id: t.id, title: t.name })}
-                    onDeleteTopic={(subject, topic) => setDeleteTarget({ subject, topic })}
                   />
+                ) : (
+                  <AdminLoadingState variant="list" rows={6} label="Baum wird geladen" />
+                )
+              ) : (
+                <div className="overflow-hidden rounded-2xl border border-ws-line bg-ws-surface">
+                  <div className="border-b border-ws-line p-3">
+                    <p className="mb-2 text-xs font-medium text-ws-muted">Stufe</p>
+                    <AdminSegmented
+                      value={(klasse === 'all' ? 'all' : String(klasse)) as ClassParam}
+                      onChange={changeKlasse}
+                      options={CLASS_OPTIONS}
+                      ariaLabel="Stufe"
+                    />
+                  </div>
+                  <div className="max-h-[70vh] overflow-y-auto">
+                    <ContentTree
+                      tree={tree}
+                      klasse={klasse}
+                      selected={{
+                        subjectId: selectedSubject?.id ?? null,
+                        topicId:
+                          selection?.kind === 'topic' ? selection.topic.id : selection?.kind === 'notopic' ? NO_TOPIC : null,
+                      }}
+                      expanded={expanded}
+                      onToggle={toggleKey}
+                      onSelectAll={() => select(null, null)}
+                      onSelectSubject={(s) => select(s, null)}
+                      onSelectTopic={(s, topicId) => select(s, topicId)}
+                      onEditSubject={setEditingSubject}
+                      onToggleSubjectActive={askToggleSubject}
+                      onCreateTopic={(subject) => setTopicDialog({ mode: 'create', subject })}
+                      onSubjectHistory={(s) => setHistory({ type: 'subject', id: s.id, title: s.name })}
+                      onRenameTopic={(subject, topic) => setTopicDialog({ mode: 'rename', subject, topic })}
+                      onTopicHistory={(t) => setHistory({ type: 'topic', id: t.id, title: t.name })}
+                      onDeleteTopic={(subject, topic) => setDeleteTarget({ subject, topic })}
+                    />
+                  </div>
                 </div>
-              </div>
-              {failed && (
+              )}
+              {failed && tree && (
                 <p role="alert" className="mt-2 text-sm text-ws-red">
                   Der Baum konnte nicht aktualisiert werden.{' '}
                   <button type="button" className="underline" onClick={loadTree}>
@@ -640,14 +660,22 @@ function InhaltePageContent() {
             </AdminTabsList>
 
             <AdminTabsContent value="fragen" className="mt-4">
-              {selection && (
+              {showList ? (
                 <ContentQuestionPanel
-                  key={`${selectedSubject?.id ?? 'alle'}:${selection.kind === 'topic' ? selection.topic.id : selection.kind === 'notopic' ? NO_TOPIC : ''}`}
-                  subject={selectedSubject}
-                  topic={selection.kind === 'topic' ? selection.topic : selection.kind === 'notopic' ? NO_TOPIC : null}
+                  key={`${listSubjectId ?? 'alle'}:${listTopicId ?? ''}`}
+                  subject={selectedSubject ?? (listSubjectId ? { id: listSubjectId } : null)}
+                  topic={
+                    listTopicId === NO_TOPIC
+                      ? NO_TOPIC
+                      : selection?.kind === 'topic'
+                        ? selection.topic
+                        : listTopicId
+                          ? { id: listTopicId }
+                          : null
+                  }
                   klasse={klasse}
                   tree={tree}
-                  totals={selectionTotals(tree, selection, klasse)}
+                  totals={tree && selection ? selectionTotals(tree, selection, klasse) : null}
                   filters={questionFilters}
                   focusId={fokus?.id ?? null}
                   focusKey={fokus?.n ?? 0}
@@ -660,24 +688,34 @@ function InhaltePageContent() {
                   subjects={subjectsForForm}
                   onChanged={refreshAll}
                 />
+              ) : (
+                <AdminLoadingState variant="list" rows={5} label="Fragen werden geladen" />
               )}
             </AdminTabsContent>
 
             <AdminTabsContent value="gemeldet" className="mt-4">
-              <QuestionReportsInbox restriction={restriction} onShowAll={showAll} onChanged={refreshAll} />
+              {tree ? (
+                <QuestionReportsInbox restriction={restriction} onShowAll={showAll} onChanged={refreshAll} />
+              ) : (
+                <AdminLoadingState variant="list" rows={5} />
+              )}
             </AdminTabsContent>
 
             <AdminTabsContent value="schwierig" className="mt-4">
-              <DifficultQuestions
-                klasse={klasse}
-                restriction={restriction}
-                onShowAll={showAll}
-                onShowInTopic={showInTopic}
-                subjects={subjectsForForm}
-                subjectCodes={subjectCodes}
-                topicIds={topicIds}
-                onChanged={refreshAll}
-              />
+              {tree ? (
+                <DifficultQuestions
+                  klasse={klasse}
+                  restriction={restriction}
+                  onShowAll={showAll}
+                  onShowInTopic={showInTopic}
+                  subjects={subjectsForForm}
+                  subjectCodes={subjectCodes}
+                  topicIds={topicIds}
+                  onChanged={refreshAll}
+                />
+              ) : (
+                <AdminLoadingState variant="list" rows={5} />
+              )}
             </AdminTabsContent>
 
             <AdminTabsContent value="papierkorb" className="mt-4 space-y-3">
@@ -724,7 +762,7 @@ function InhaltePageContent() {
         open={editingSubject !== null}
         onOpenChange={(o) => !o && setEditingSubject(null)}
         subject={editingSubject}
-        onSuccess={loadTree}
+        onSuccess={reloadContent}
         onOpenHistory={() => {
           if (editingSubject) setHistory({ type: 'subject', id: editingSubject.id, title: editingSubject.name })
         }}
@@ -802,7 +840,7 @@ function InhaltePageContent() {
           contentType={history.type}
           contentId={history.id}
           title={history.title}
-          onRestored={loadTree}
+          onRestored={reloadContent}
         />
       )}
     </div>
