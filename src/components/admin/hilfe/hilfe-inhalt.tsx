@@ -8,6 +8,7 @@ import { ErsteSchritteEinblenden } from '@/components/admin/erste-schritte-einbl
 import { LEHRERZIMMER_HREF } from '@/lib/admin-nav'
 import type { HilfeId } from '@/lib/hilfe-seiten'
 import type { HilfeText } from '@/lib/hilfe-texte'
+import { KiWegEinblenden } from '@/components/werkzeugkiste/ki-weg-einblenden'
 
 /** Lädt den Text erst beim ersten Öffnen (T9), nie mit der Seite */
 function useHilfeText(id: HilfeId) {
@@ -106,6 +107,8 @@ export function HilfeInhalt({ id, onSchliessen }: { id: HilfeId; onSchliessen: (
       )}
 
       {id === 'start' && <ErsteSchritteEinblenden onEingeblendet={onSchliessen} />}
+
+      {id === 'werkzeuge' && <KiWegEinblenden onEingeblendet={onSchliessen} />}
 
       <p className="border-t border-ws-line pt-3 text-sm text-ws-muted">
         Weitere Hilfe:{' '}

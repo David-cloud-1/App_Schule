@@ -15,7 +15,7 @@ import {
   feldSetzen,
   feldSichtbar,
   findeWerkzeug,
-  WERKZEUGE,
+  FERTIGE_WERKZEUGE,
   type AblaufEinstellungen,
   type EinstellungsFeld,
 } from '@/lib/werkzeugkiste'
@@ -80,11 +80,10 @@ export function SchrittEinstellungen({
             <SelectValue />
           </SelectTrigger>
           <SelectContent className={MENUE}>
-            {WERKZEUGE.map((w) => (
-              <SelectItem key={w.id} value={w.id} disabled={!w.aktiv || (w.eingabe ?? 'skript') !== eingabe} className="min-h-11">
+            {FERTIGE_WERKZEUGE.map((w) => (
+              <SelectItem key={w.id} value={w.id} disabled={(w.eingabe ?? 'skript') !== eingabe} className="min-h-11">
                 {w.name}
-                {!w.aktiv && <span className="ml-2 text-xs text-ws-faint">kommt bald</span>}
-                {w.aktiv && (w.eingabe ?? 'skript') !== eingabe && (
+                {(w.eingabe ?? 'skript') !== eingabe && (
                   <span className="ml-2 text-xs text-ws-faint">{w.eingabe === 'video' ? 'braucht ein Transkript' : 'braucht ein Skript'}</span>
                 )}
               </SelectItem>

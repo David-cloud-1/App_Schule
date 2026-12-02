@@ -8,7 +8,7 @@ import { feldStandards } from '@/lib/werkzeugkiste'
 import type { AblaufPruefung } from '@/lib/werkzeugkiste'
 
 describe('Werkzeug-Übersicht (PROJ-51)', () => {
-  it('zeigt vier Gruppen, die freigeschalteten Werkzeuge als Link, den Rest als „kommt bald“', () => {
+  it('zeigt vier Gruppen, nur fertige Werkzeuge als Link, nie „kommt bald“', () => {
     render(<WerkzeugUebersicht />)
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Selbstlernen',
@@ -20,7 +20,8 @@ describe('Werkzeug-Übersicht (PROJ-51)', () => {
     expect(links.map((l) => l.getAttribute('href'))).toEqual(
       ['skript', 'kreativ', 'differenzierung', 'kahoot', 'moodle', 'learningapps', 'youtube', 'arbeitsblatt', 'lernsituation', 'pruefung', 'lied'].map((w) => `/admin/werkzeugkiste/neu?werkzeug=${w}`),
     )
-    expect(screen.getAllByText('kommt bald')).toHaveLength(1)
+    expect(screen.queryByText('kommt bald')).toBeNull()
+    expect(screen.queryByText('Podcast')).toBeNull()
   })
 })
 

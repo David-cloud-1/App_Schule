@@ -20,7 +20,7 @@ import {
   Repeat,
   Share2,
   Trash2,
-  Upload,
+  Plus,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -49,7 +49,7 @@ import { LinkDialog, type LinkZiel } from '@/components/werkzeugkiste/link-fuer-
 import { TeilenDialog, type TeilenZiel } from '@/components/werkzeugkiste/teilen-dialog'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { VorschauDialog } from '@/components/werkzeugkiste/vorschau-dialog'
-import { ablaufHref, EIGENE_SEITE, neuerAblaufHref, WERKZEUGE } from '@/lib/werkzeugkiste'
+import { ablaufHref, EIGENE_SEITE, WERKZEUGE } from '@/lib/werkzeugkiste'
 import {
   antwortHref,
   benenneMaterialUm,
@@ -132,7 +132,16 @@ const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLE
  * `onLeer` meldet der Seite, ob die Ablage ganz leer ist — dann steht die
  * Hauptaktion nur im Leerzustand und nicht zusätzlich im Seitenkopf.
  */
-export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boolean) => void; onLeereSeite?: () => void }) {
+export function MeineMaterialien({
+  onLeer,
+  onLeereSeite,
+  onNeuesMaterial,
+}: {
+  onLeer?: (leer: boolean) => void
+  onLeereSeite?: () => void
+  /** PROJ-142: wechselt zum Reiter „Werkzeuge“ */
+  onNeuesMaterial?: () => void
+}) {
   const filter = useListFilters(FILTER)
   const suche = filter.searchTerm
   const werkzeug = filter.values.werkzeug
@@ -246,11 +255,9 @@ export function MeineMaterialien({ onLeer, onLeereSeite }: { onLeer?: (leer: boo
         description="Lade ein Skript hoch oder baue eine Seite selbst. Dein fertiges Material landet danach automatisch hier."
         action={
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button asChild className={HAUPTAKTION}>
-              <Link href={neuerAblaufHref()}>
-                <Upload className="mr-2 size-5" aria-hidden />
-                Skript hochladen
-              </Link>
+            <Button onClick={onNeuesMaterial} className={HAUPTAKTION}>
+              <Plus className="mr-2 size-5" aria-hidden />
+              Neues Material
             </Button>
             {onLeereSeite && (
               <Button variant="outline" onClick={onLeereSeite} className={`${NEBENAKTION} px-5`}>

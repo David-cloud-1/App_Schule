@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7), live seit 2.12.2026. Teil 4a ist [PROJ-142](../features/PROJ-142-werkzeugkiste-einstieg.md) Werkzeugkiste: klarer Einstieg und KI-Weg erklärt (B51–B54, Planned); Teil 4b (Materialien und Regal: B56, B57, B59, B61) folgt.
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7), live seit 2.12.2026. Teil 4a ist [PROJ-142](../features/PROJ-142-werkzeugkiste-einstieg.md) Werkzeugkiste: klarer Einstieg und KI-Weg erklärt (B51–B54, gebaut am 2.12.2026, noch nicht live); Teil 4b (Materialien und Regal: B56, B57, B59, B61) folgt.
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 
@@ -239,10 +239,10 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 ### Werkzeugkiste & Baukasten
 | # | Befund | Ph. | |
 |---|---|---|---|
-| B51 | KI-Weg (kopieren → fremde KI → zurück) nirgends erklärt | 6 | ☐ |
-| B52 | „Skript hochladen“ als Hauptknopf und Werkzeug-Kacheln: unklar, was zuerst | 6 | ☐ |
-| B53 | „Podcast – kommt bald“ gleichrangig zwischen fertigen Werkzeugen | 6 | ☐ |
-| B54 | Assistent-Hilfe schiebt das Upload-Feld aus dem Bild | 6 | ☐ |
+| B51 | KI-Weg (kopieren → fremde KI → zurück) nirgends erklärt | 6 | ☑ |
+| B52 | „Skript hochladen“ als Hauptknopf und Werkzeug-Kacheln: unklar, was zuerst | 6 | ☑ |
+| B53 | „Podcast – kommt bald“ gleichrangig zwischen fertigen Werkzeugen | 6 | ☑ |
+| B54 | Assistent-Hilfe schiebt das Upload-Feld aus dem Bild | 6 | ☑ |
 | B55 | Schritte „Prompt“/„Antwort“ als Fachwörter | 2 | ☑ |
 | B56 | Meine Materialien: „Bearbeiten“ am Laptop nur nach Seitwärtsscrollen; am Handy (Karten) besser | 6 | ☐ |
 | B57 | Suchfeld „Titel“ winzig | 6 | ☐ |

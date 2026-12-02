@@ -10,6 +10,8 @@ import {
   type Werkzeug,
   type WerkzeugGruppe,
 } from '@/lib/werkzeugkiste'
+import { useHinweis } from '@/components/admin/use-hinweis'
+import { KiWegKarte } from '@/components/werkzeugkiste/ki-weg-karte'
 
 /** Ausgeschriebene Klassen je Gruppenfarbe — Tailwind findet nur vollständige Namen */
 const KACHEL_FARBE: Record<WerkzeugGruppe['farbe'], string> = {
@@ -20,18 +22,29 @@ const KACHEL_FARBE: Record<WerkzeugGruppe['farbe'], string> = {
 }
 
 /**
- * Reiter „Werkzeuge“ (PROJ-51): zwölf Werkzeuge in vier Gruppen. Ein Klick
- * startet den Ablauf mit vorgewähltem Werkzeug; noch nicht freigeschaltete
- * Werkzeuge stehen ruhig als „kommt bald“ da.
+ * Reiter „Werkzeuge“ (PROJ-51, PROJ-142): die Erklärung zum KI-Weg, darunter die
+ * fertigen Werkzeuge in Gruppen. Ein Klick startet den Ablauf mit diesem Werkzeug.
  */
 export function WerkzeugUebersicht({ onEigeneSeite }: { onEigeneSeite?: () => void }) {
+  const kiWeg = useHinweis('werkzeugkiste-ki-weg')
+  const gruppen = WERKZEUG_GRUPPEN.filter((g) => werkzeugeDerGruppe(g.id).length > 0)
+
+  function blendeAus() {
+    kiWeg.blendeAus()
+    // Der Knopf verschwindet mit der Karte, der Fokus geht zur ersten Gruppe
+    document.getElementById(`gruppe-${gruppen[0].id}`)?.focus()
+  }
+
   return (
     <div className="space-y-8">
-      {WERKZEUG_GRUPPEN.map((gruppe) => (
+      {kiWeg.ausgeblendet === false && <KiWegKarte onAusblenden={blendeAus} />}
+      <p className="text-ws-text">Wähle, was du machen willst. Danach lädst du dein Skript hoch.</p>
+      {gruppen.map((gruppe) => (
         <section key={gruppe.id} aria-labelledby={`gruppe-${gruppe.id}`} className="space-y-3">
           <h2
             id={`gruppe-${gruppe.id}`}
-            className="text-xs font-semibold uppercase tracking-wider text-ws-faint"
+            tabIndex={-1}
+            className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ws-green text-xs font-semibold uppercase tracking-wider text-ws-faint"
           >
             {gruppe.label}
           </h2>
@@ -75,49 +88,18 @@ export function WerkzeugUebersicht({ onEigeneSeite }: { onEigeneSeite?: () => vo
 
 function WerkzeugKarte({ werkzeug, farbe }: { werkzeug: Werkzeug; farbe: string }) {
   const Icon = werkzeug.icon
-  const inhalt = (
-    <>
-      <span
-        className={cn(
-          'flex size-10 shrink-0 items-center justify-center rounded-xl',
-          werkzeug.aktiv ? farbe : 'bg-ws-raised text-ws-faint',
-        )}
-      >
-        <Icon className="size-5" aria-hidden />
-      </span>
-      <span className="grid min-w-0 gap-0.5">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className={cn('font-semibold', werkzeug.aktiv ? 'text-ws-text' : 'text-ws-muted')}>
-            {werkzeug.name}
-          </span>
-          {!werkzeug.aktiv && (
-            <span className="rounded-full border border-ws-line px-2 py-0.5 text-xs text-ws-faint">kommt bald</span>
-          )}
-        </span>
-        <span className="text-sm text-ws-muted">{werkzeug.beschreibung}</span>
-      </span>
-    </>
-  )
-
-  const basis = 'flex min-h-11 w-full items-start gap-3 rounded-2xl border border-ws-line bg-ws-surface p-4 text-left'
-
-  if (!werkzeug.aktiv) {
-    return (
-      <div className={cn(basis, 'opacity-80')} aria-disabled="true">
-        {inhalt}
-      </div>
-    )
-  }
-
   return (
     <Link
       href={neuerAblaufHref(werkzeug.id)}
-      className={cn(
-        basis,
-        'transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
-      )}
+      className="flex min-h-11 w-full items-start gap-3 rounded-2xl border border-ws-line bg-ws-surface p-4 text-left transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
     >
-      {inhalt}
+      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', farbe)}>
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="font-semibold text-ws-text">{werkzeug.name}</span>
+        <span className="text-sm text-ws-muted">{werkzeug.beschreibung}</span>
+      </span>
     </Link>
   )
 }

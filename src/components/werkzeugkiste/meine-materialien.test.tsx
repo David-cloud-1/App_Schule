@@ -90,7 +90,7 @@ describe('Meine Materialien (PROJ-52)', () => {
     const onLeer = vi.fn()
     render(<MeineMaterialien onLeer={onLeer} />)
     expect(await screen.findByText('Noch kein Material erstellt.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Skript hochladen/ })).toHaveAttribute('href', '/admin/werkzeugkiste/neu')
+    expect(screen.getByRole('button', { name: 'Neues Material' })).toBeInTheDocument()
     await waitFor(() => expect(onLeer).toHaveBeenLastCalledWith(true))
   })
 

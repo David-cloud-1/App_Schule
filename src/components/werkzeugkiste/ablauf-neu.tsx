@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { findeWerkzeug, ablaufHref, pruefeTranskript, pruefeVideoLink, STANDARD_WERKZEUG, type Werkzeug } from '@/lib/werkzeugkiste'
+import { findeWerkzeug, ablaufHref, pruefeTranskript, pruefeVideoLink, WERKZEUGKISTE_HREF, type Werkzeug } from '@/lib/werkzeugkiste'
 import { ladeHoch, legeAblaufAn, legeVideoAblaufAn, lieseSkriptEin, loescheAblauf, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { AblaufRahmen, HAUPTAKTION, NEBENAKTION, SchliessenKnopf } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { DateiAblage, Hinweis, HochladeFortschritt } from '@/components/werkzeugkiste/schritt-skript'
@@ -25,9 +26,28 @@ const ABBRECHEN = {
  * weiter zur Adresse des Ablaufs, wo die Kennzahlen stehen.
  */
 export function AblaufNeu({ werkzeugParam }: { werkzeugParam: string | null }) {
-  const vorgabe = findeWerkzeug(werkzeugParam)
-  const werkzeug = vorgabe?.aktiv ? vorgabe : findeWerkzeug(STANDARD_WERKZEUG)!
+  const router = useRouter()
+  const gewaehlt = findeWerkzeug(werkzeugParam)
+  const werkzeug = gewaehlt?.aktiv ? gewaehlt : null
+
+  // PROJ-142: ohne fertiges Werkzeug (alter Link, Lesezeichen) zurück zur Auswahl, keine stille Vorgabe
+  useEffect(() => {
+    if (!werkzeug) router.replace(WERKZEUGKISTE_HREF)
+  }, [werkzeug, router])
+
+  if (!werkzeug) return null
   return werkzeug.eingabe === 'video' ? <VideoNeu werkzeug={werkzeug} /> : <SkriptNeu werkzeug={werkzeug} />
+}
+
+function AnderesWerkzeug() {
+  return (
+    <Link
+      href={WERKZEUGKISTE_HREF}
+      className="inline-flex min-h-11 items-center rounded-xl text-sm font-semibold text-ws-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+    >
+      Anderes Werkzeug wählen
+    </Link>
+  )
 }
 
 /**
@@ -78,6 +98,7 @@ function VideoNeu({ werkzeug }: { werkzeug: Werkzeug }) {
         </>
       }
     >
+      {!sendet && <AnderesWerkzeug />}
       <VideoEingabe url={url} setUrl={setUrl} transkript={transkript} setTranskript={setTranskript} deaktiviert={sendet} />
       {fehler && (
         <div role="alert">
@@ -179,6 +200,7 @@ function SkriptNeu({ werkzeug }: { werkzeug: Werkzeug }) {
         </>
       }
     >
+      {phase === 'wahl' && <AnderesWerkzeug />}
       {phase === 'wahl' && <DateiAblage onDatei={starte} beiFehler={setDateiFehler} />}
       {phase === 'wahl' && (
         <p className="text-sm text-ws-faint">Bitte keine Schülerdaten im Skript – nur Unterrichtsmaterial.</p>

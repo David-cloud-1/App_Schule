@@ -101,8 +101,6 @@ export function AblaufRahmen({
           className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-6 outline-none sm:px-6 sm:py-8"
         >
           <Fortschritt schritt={schritt} erreicht={erreicht} direkt={direkt} schritte={schritte} />
-          {hilfe && <HilfeAngebot steuerung={hilfe.steuerung} />}
-          {hilfe && <HilfePanel steuerung={hilfe.steuerung} kontext={hilfe.kontext} />}
 
           <div className="space-y-2">
             <h1 ref={ueberschrift} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none sm:text-3xl">
@@ -121,6 +119,10 @@ export function AblaufRahmen({
               {fuss}
             </div>
           )}
+
+          {/* PROJ-142: unter 1280 px nach dem Inhalt, damit das Upload-Feld oben steht; ab 1280 px Seitenfeld */}
+          {hilfe && <HilfeAngebot steuerung={hilfe.steuerung} />}
+          {hilfe && <HilfePanel steuerung={hilfe.steuerung} kontext={hilfe.kontext} />}
         </main>
       </div>
     </div>

@@ -192,8 +192,8 @@ export function klickeWeiter(): boolean {
 
 /**
  * Der Assistent selbst: ab 1280 px ein Seitenfeld rechts, das die Formularspalte
- * nach links schiebt; darunter eine Karte im Seitenfluss direkt unter dem
- * Fortschritt. Er liegt nie über dem Formular, also verdeckt er auch keinen
+ * nach links schiebt; darunter eine Karte im Seitenfluss unter dem Inhalt
+ * des Schritts (PROJ-142). Er liegt nie über dem Formular, also verdeckt er auch keinen
  * Knopf. Er ist kein Dialog.
  */
 export function HilfePanel({ steuerung, kontext }: { steuerung: HilfeSteuerung; kontext: HilfeKontext }) {
@@ -205,10 +205,17 @@ export function HilfePanel({ steuerung, kontext }: { steuerung: HilfeSteuerung; 
 
   // Fokus: beim Öffnen in den Assistenten, beim Schließen zurück zum Knopf
   const warOffen = useRef(false)
+  const aufgebaut = useRef(false)
   useEffect(() => {
-    if (offen && !warOffen.current) kopf.current?.focus({ preventScroll: true })
+    if (offen && !warOffen.current) {
+      kopf.current?.focus({ preventScroll: true })
+      // Selbst geöffnet: unter 1280 px steht die Karte unter dem Inhalt (PROJ-142), also hinspringen.
+      // Ab 1280 px ist sie ein festes Seitenfeld, dort bewegt sich nichts.
+      if (aufgebaut.current) kopf.current?.scrollIntoView?.({ block: 'center' })
+    }
     if (!offen && warOffen.current) document.getElementById(HILFE_KNOPF_ID)?.focus({ preventScroll: true })
     warOffen.current = offen
+    aufgebaut.current = true
   }, [offen])
 
   // Esc schließt, solange kein Dialog darüber liegt

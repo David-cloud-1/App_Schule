@@ -97,7 +97,7 @@ export interface Werkzeug {
   /** Eine Zeile Erklärung (Startseite und Schritt 2) */
   beschreibung: string
   icon: LucideIcon
-  /** Bis zur Freischaltung (PROJ-54) als „kommt bald“ sichtbar, aber nicht wählbar */
+  /** Unfertige Werkzeuge werden nirgends angeboten (PROJ-142) */
   aktiv: boolean
   /** Mehr als ein Format → Auswahl in Schritt 2; das erste ist vorgewählt */
   formate: WerkzeugFormat[]
@@ -622,14 +622,15 @@ export function feldSetzen(
   return neu
 }
 
-export const STANDARD_WERKZEUG = 'skript'
-
 export function findeWerkzeug(id: string | null | undefined): Werkzeug | undefined {
   return WERKZEUGE.find((w) => w.id === id)
 }
 
+/** PROJ-142: Nur diese werden angeboten; unfertige bleiben in der Liste, erscheinen aber nirgends */
+export const FERTIGE_WERKZEUGE = WERKZEUGE.filter((w) => w.aktiv)
+
 export function werkzeugeDerGruppe(gruppe: WerkzeugGruppeId): Werkzeug[] {
-  return WERKZEUGE.filter((w) => w.gruppe === gruppe && !w.ohneAblauf)
+  return FERTIGE_WERKZEUGE.filter((w) => w.gruppe === gruppe)
 }
 
 // ── Reiter der Werkzeugkiste-Seite ─────────────────────────────────────────

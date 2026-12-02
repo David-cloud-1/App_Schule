@@ -182,13 +182,20 @@ Keine neuen Pakete. Symbole aus Lucide (schon vorhanden).
 ## Implementation Notes
 
 ### Backend (2026-12-02)
-- Migration `20261203_proj142_ausgeblendete_hinweise.sql` (+ Rückweg): Tabelle `ausgeblendete_hinweise` (Konto, Schlüssel, Zeitpunkt). Zeilenregeln: eigene lesen, anlegen, löschen, nur mit Lehrer-Rolle; kein Ändern. Mit dem Konto verschwinden die Zeilen. Probe: `supabase/tests/proj142_ausgeblendete_hinweise_probe.sql`. **Noch nicht eingespielt** (vor dem Push nötig).
+- Migration `20261203_proj142_ausgeblendete_hinweise.sql` (+ Rückweg): Tabelle `ausgeblendete_hinweise` (Konto, Schlüssel, Zeitpunkt). Zeilenregeln: eigene lesen, anlegen, löschen, nur mit Lehrer-Rolle; kein Ändern. Mit dem Konto verschwinden die Zeilen. Probe: `supabase/tests/proj142_ausgeblendete_hinweise_probe.sql`. Am 2026-12-02 in der Produktionsdatenbank eingespielt, Probe bestanden (alle Werte wie erwartet).
 - `GET /api/admin/hinweise?schluessel=werkzeugkiste-ki-weg` und `PUT { schluessel, ausgeblendet }`, Antwort jeweils `{ schluessel, ausgeblendet }`. Jede Lehrer-Rolle inklusive Super-Admin; Pfad in `TEACHER_API_PATH_PREFIXES`.
 - Gemeinsame Namen und Prüfregeln in `src/lib/hinweise.ts`. Nur bekannte Schlüssel werden angenommen.
 - Tests: `src/app/api/admin/hinweise/route.test.ts`.
 
-### Frontend
-Offen: Karte, Kopf-Aktionen, Filter unfertiger Werkzeuge, Weiterleitung, Hilfe-Karte, Hilfe-Texte.
+### Frontend (2026-12-02)
+- Karte `ki-weg-karte.tsx` im Reiter „Werkzeuge“; Stand je Konto über `components/admin/use-hinweis.ts` (nichts während des Ladens, bei Fehler sichtbar, Ausblenden gilt auch bei Speicherfehler für die Sitzung). Zurückholen im Hilfe-Feld (`ki-weg-einblenden.tsx`).
+- Kopf: Reiter „Werkzeuge“ ohne Aktion; Materialien/Regal und Leerzustand mit „Neues Material“ (Reiterwechsel, Fokus auf den Seitentitel).
+- Unfertige Werkzeuge über `FERTIGE_WERKZEUGE` ausgeblendet (Kacheln, Auswahl in den Einstellungen). Die Schnellsuche führt keine Werkzeuge. `STANDARD_WERKZEUG` entfernt.
+- `/neu` ohne fertiges Werkzeug leitet weiter; Schritt 1 hat „Anderes Werkzeug wählen“.
+- Ablauf-Rahmen: Hilfe-Angebot und Hilfe-Karte stehen unter Inhalt und Fuß; selbst geöffnet springt die Seite zur Karte.
+- Hilfe-Texte unverändert: Sie erklären den KI-Weg bereits und nennen „Skript hochladen“ nicht als Knopf („Skript hochladen“ bleibt Titel von Schritt 1).
+- Bewusst angepasste Tests: `werkzeugkiste.test.tsx` (kein „kommt bald“), `werkzeugkiste.test.ts` (Gruppe „Zum Hören“ hat 1 Werkzeug), `meine-materialien.test.tsx` (Knopf „Neues Material“). Neu: `einstieg.test.tsx`.
+- Geprüft: Vitest (Werkzeugkiste, Hilfe, Begriffe, Auswahl: 1979 Tests), `tsc`, ESLint, Build. **Nicht im Browser geprüft** (u. a. Upload-Feld bei 375 × 667 ohne Scrollen).
 
 ## QA Test Results
 _To be added by /qa_

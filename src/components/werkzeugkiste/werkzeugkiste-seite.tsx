@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { PencilRuler, Upload } from 'lucide-react'
+import { PencilRuler, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
@@ -12,7 +11,6 @@ import { MeineMaterialien } from '@/components/werkzeugkiste/meine-materialien'
 import { RegalReiter } from '@/components/werkzeugkiste/regal-reiter'
 import { WerkzeugUebersicht } from '@/components/werkzeugkiste/werkzeug-uebersicht'
 import {
-  neuerAblaufHref,
   reiterAusParam,
   WERKZEUGKISTE_REITER,
 } from '@/lib/werkzeugkiste'
@@ -30,10 +28,11 @@ export function WerkzeugkisteSeite() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const reiter = reiterAusParam(searchParams.get('tab'))
-  // Ist die Ablage ganz leer, steht „Skript hochladen“ nur im Leerzustand (nicht zusätzlich im Kopf)
+  // Ist die Ablage ganz leer, steht „Neues Material“ nur im Leerzustand (nicht zusätzlich im Kopf)
   const [materialienLeer, setMaterialienLeer] = useState(false)
   const [leereSeiteOffen, setLeereSeiteOffen] = useState(false)
-  const hauptaktionZeigen = !(reiter === 'materialien' && materialienLeer)
+  // Im Reiter „Werkzeuge“ sind die Kacheln der Einstieg (PROJ-142)
+  const hauptaktionZeigen = reiter !== 'werkzeuge' && !(reiter === 'materialien' && materialienLeer)
 
   function wechsle(neu: string) {
     const params = new URLSearchParams(searchParams.toString())
@@ -41,6 +40,15 @@ export function WerkzeugkisteSeite() {
     else params.set('tab', neu)
     const query = params.toString()
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  function neuesMaterial() {
+    wechsle('werkzeuge')
+    // Der Knopf verschwindet mit dem Reiterwechsel, der Fokus geht zum Seitentitel
+    const titel = document.querySelector<HTMLHeadingElement>('h1')
+    if (!titel) return
+    titel.tabIndex = -1
+    titel.focus()
   }
 
   return (
@@ -59,11 +67,9 @@ export function WerkzeugkisteSeite() {
                   Eigene Seite bauen
                 </Button>
               )}
-              <Button asChild className={HAUPTAKTION_KLASSE}>
-                <Link href={neuerAblaufHref()}>
-                  <Upload className="mr-2 size-5" aria-hidden />
-                  Skript hochladen
-                </Link>
+              <Button onClick={neuesMaterial} className={HAUPTAKTION_KLASSE}>
+                <Plus className="mr-2 size-5" aria-hidden />
+                Neues Material
               </Button>
             </>
           ) : undefined
@@ -86,7 +92,7 @@ export function WerkzeugkisteSeite() {
           <WerkzeugUebersicht onEigeneSeite={() => setLeereSeiteOffen(true)} />
         </AdminTabsContent>
         <AdminTabsContent value="materialien" className="mt-0">
-          <MeineMaterialien onLeer={setMaterialienLeer} onLeereSeite={() => setLeereSeiteOffen(true)} />
+          <MeineMaterialien onLeer={setMaterialienLeer} onNeuesMaterial={neuesMaterial} onLeereSeite={() => setLeereSeiteOffen(true)} />
         </AdminTabsContent>
         <AdminTabsContent value="regal" className="mt-0">
           <RegalReiter />

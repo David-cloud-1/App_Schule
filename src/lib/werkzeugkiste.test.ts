@@ -28,7 +28,7 @@ describe('Werkzeugliste', () => {
     expect(WERKZEUGE.filter((w) => !w.ohneAblauf)).toHaveLength(12)
     expect(WERKZEUGE.filter((w) => w.ohneAblauf).map((w) => w.id)).toEqual(['eigen'])
     expect(new Set(WERKZEUGE.map((w) => w.id)).size).toBe(13)
-    expect(WERKZEUG_GRUPPEN.map((g) => werkzeugeDerGruppe(g.id).length)).toEqual([3, 4, 3, 2])
+    expect(WERKZEUG_GRUPPEN.map((g) => werkzeugeDerGruppe(g.id).length)).toEqual([3, 4, 3, 1])
   })
 
   it('schaltet bis Paket D elf Werkzeuge frei; „Ganzes Skript“ bietet H5P vor der Seite', () => {
