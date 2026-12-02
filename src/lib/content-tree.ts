@@ -65,11 +65,11 @@ export function emptyCounts(): LevelCounts {
   return { l10: 0, l11: 0, l12: 0, none: 0 }
 }
 
-function bump(c: LevelCounts, level: number | null) {
-  if (level === 10) c.l10++
-  else if (level === 11) c.l11++
-  else if (level === 12) c.l12++
-  else c.none++
+function bump(c: LevelCounts, level: number | null, n = 1) {
+  if (level === 10) c.l10 += n
+  else if (level === 11) c.l11 += n
+  else if (level === 12) c.l12 += n
+  else c.none += n
 }
 
 /** Zahl für den gewählten Klassenfilter; „Alle“ zählt auch Fragen ohne Stufe. */
@@ -131,27 +131,28 @@ export function buildContentTree(input: {
   for (const q of input.questions) {
     const level = q.class_level
     const isHidden = !q.is_active
+    const n = q.n ?? 1
     const subjectIds = new Set((q.question_subjects ?? []).map((qs) => qs.subject_id))
     let inScope = false
     for (const sid of subjectIds) {
       const subject = subjectMap.get(sid)
       if (!subject) continue
       inScope = true
-      bump(subject.counts, level)
-      if (isHidden) bump(subject.hidden, level)
+      bump(subject.counts, level, n)
+      if (isHidden) bump(subject.hidden, level, n)
       if (!q.topic_id) {
-        bump(subject.no_topic, level)
-        if (isHidden) bump(subject.no_topic_hidden, level)
+        bump(subject.no_topic, level, n)
+        if (isHidden) bump(subject.no_topic_hidden, level, n)
       }
     }
     if (inScope) {
-      bump(counts, level)
-      if (isHidden) bump(hidden, level)
+      bump(counts, level, n)
+      if (isHidden) bump(hidden, level, n)
     }
     const topic = q.topic_id ? topicMap.get(q.topic_id) : undefined
     if (topic) {
-      bump(topic.counts, level)
-      if (isHidden) bump(topic.hidden, level)
+      bump(topic.counts, level, n)
+      if (isHidden) bump(topic.hidden, level, n)
     }
   }
 

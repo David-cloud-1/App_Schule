@@ -182,27 +182,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch questions' }, { status: 500 })
   }
 
-  // is_correct via the service client: the authenticated role (admins
-  // included) no longer has SELECT on that column (PROJ-21).
-  const withKey = await attachAnswerKey(data ?? [])
-
-  // "Zuletzt geändert von <Name> am <Datum>" (PROJ-47): eine Abfrage für die Seite
-  const lastChangeMap = await loadLastChanges(
-    supabase,
-    'question',
-    withKey.map((q) => q.id as string)
-  )
-
-  // „Ausgeblendet von … am …“ (PROJ-131, B40)
-  const hiddenIds = withKey.filter((q) => (q as { is_active?: boolean }).is_active === false).map((q) => q.id as string)
-  let hiddenInfo = new Map<string, string>()
-  if (hiddenIds.length > 0) {
-    try {
-      hiddenInfo = await loadHiddenInfo(createServiceClient() as unknown as SupabaseClient, hiddenIds)
-    } catch (infoError) {
-      console.error('[GET /api/admin/questions] hidden info', infoError)
-    }
-  }
+  // PROJ-145: Lösungsschlüssel, „Zuletzt geändert“ und „Ausgeblendet von“ brauchen nur die IDs
+  // der Seite und laufen gleichzeitig statt nacheinander.
+  const rows = data ?? []
+  const pageIds = rows.map((q) => q.id as string)
+  const hiddenIds = rows.filter((q) => (q as { is_active?: boolean }).is_active === false).map((q) => q.id as string)
+  const [withKey, lastChangeMap, hiddenInfo] = await Promise.all([
+    // is_correct via the service client: the authenticated role (admins
+    // included) no longer has SELECT on that column (PROJ-21).
+    attachAnswerKey(rows),
+    // "Zuletzt geändert von <Name> am <Datum>" (PROJ-47): eine Abfrage für die Seite
+    loadLastChanges(supabase, 'question', pageIds),
+    // „Ausgeblendet von … am …“ (PROJ-131, B40)
+    hiddenIds.length === 0
+      ? Promise.resolve(new Map<string, string>())
+      : loadHiddenInfo(createServiceClient() as unknown as SupabaseClient, hiddenIds).catch((infoError) => {
+          console.error('[GET /api/admin/questions] hidden info', infoError)
+          return new Map<string, string>()
+        }),
+  ])
 
   const questions = withKey.map((q) => {
     // qs_filter diente nur dem Bereichsfilter (s. o.) und gehört nicht in die Antwort.

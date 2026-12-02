@@ -12,6 +12,8 @@ export type CountableQuestionRow = {
   class_level: number | null
   is_active: boolean
   question_subjects: { subject_id: string }[] | null
+  /** PROJ-145: so viele gleiche Fragen fasst die Zeile zusammen (Summe aus der Datenbank); fehlt = 1 */
+  n?: number
 }
 
 export type QuestionTotals = { total: number; hidden: number }
@@ -22,8 +24,9 @@ export function countBySubject(rows: CountableQuestionRow[]): Map<string, Questi
   for (const q of rows) {
     for (const sid of new Set((q.question_subjects ?? []).map((qs) => qs.subject_id))) {
       const entry = result.get(sid) ?? { total: 0, hidden: 0 }
-      entry.total++
-      if (!q.is_active) entry.hidden++
+      const n = q.n ?? 1
+      entry.total += n
+      if (!q.is_active) entry.hidden += n
       result.set(sid, entry)
     }
   }

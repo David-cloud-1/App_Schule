@@ -205,8 +205,21 @@ _Nach dem Deploy messen._
 - Karten auf dem Start unverändert.
 - Test `seiten-ladeansicht.test.tsx`; alle Tests und Build grün.
 
+## Implementation Notes (Backend)
+
+### Stufe 2 und schnellere Lese-Regeln (2026-12-02)
+- **Messung in der Datenbank (Super-Admin, alle Bereiche):** Die reine Zählung braucht 31 ms, mit den Lese-Regeln 437 ms. Grund: `auth.role()` wird in den Lese-Regeln von `questions`, `question_subjects`, `subjects` und `answer_options` für jede Zeile neu ausgewertet. In `(select auth.role())` gefasst sinkt das auf 136 ms (Rest: Prüfungen für ausgeblendete und private Fragen).
+- **Migration** `20261204_proj145_tempo_zaehlung.sql` (Rückweg `_down.sql`, Probe `supabase/tests/proj145_zaehlung_probe.sql`):
+  1. `content_question_counts(p_subject_ids uuid[])`, nur lesend, SECURITY INVOKER (es gelten die Lese-Regeln der Person). Liefert Summen je Thema, Stufe, sichtbar/ausgeblendet und Fächer-Menge (≈ 271 statt 8.341 Zeilen, ≈ 0,23 s mit den alten Regeln). Private Fragen nur bei `is_admin()`.
+  2. Die vier Lese-Regeln mit `(select auth.role())`. Gleiche Bedeutung; davon profitieren auch die Azubis im Quiz.
+- **Zahlen gleich:** Gegen die Live-Daten als Lehrkraft geprüft: 9 von 9 Fächern stimmen bei Gesamt- und Ausgeblendet-Zahl überein (8.341 Fragen).
+- `loadCountableQuestions` fragt zuerst die Funktion und rechnet mit `n` (Gewicht) weiter. `buildContentTree` und `countBySubject` zählen mit `n`, daher arbeiten Baum und „Meine Fächer“ ohne weitere Änderung. Fehlt die Funktion (PGRST202/42883), wird wie bisher seitenweise geladen; andere Fehler werfen.
+- **Fragen-Abruf** (`GET /api/admin/questions`): Lösungsschlüssel, „Zuletzt geändert“ und „Ausgeblendet von“ laufen gleichzeitig statt nacheinander.
+- Tests: `question-count-server.test.ts` (Summen ergeben denselben Baum wie Einzelzeilen, Rückweg, Fehler). Alle Tests grün (ein bekannt wackliger Baukasten-Test lief einzeln durch), Build grün.
+
 ### Offen
-- Stufe 3 (Fragenliste startet ohne Baum) nach Stufe 2 aus `/backend`.
+- Migration einspielen, dann Probe.
+- Frontend Stufe 3 (Fragenliste startet ohne Baum), danach Nachher-Messung. Stufe 4 nur, wenn das Ziel dann noch verfehlt wird.
 
 ## QA Test Results
 _To be added by /qa_
