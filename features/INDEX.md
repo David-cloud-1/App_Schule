@@ -162,6 +162,6 @@
 | PROJ-142 | Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | Deployed | [PROJ-142-werkzeugkiste-einstieg.md](PROJ-142-werkzeugkiste-einstieg.md) | 2026-12-02 |
 | PROJ-143 | Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b) | Deployed | [PROJ-143-materialien-und-regal-aufgeraeumt.md](PROJ-143-materialien-und-regal-aufgeraeumt.md) | 2026-12-02 |
 | PROJ-144 | Schüleransicht für Lehrkräfte – Rahmen mit Rückweg (Phase 6, Teil 5) | Deployed | [PROJ-144-schueleransicht-rahmen.md](PROJ-144-schueleransicht-rahmen.md) | 2026-12-02 |
-| PROJ-145 | Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6) | Planned | [PROJ-145-tempo-start-und-lerninhalte.md](PROJ-145-tempo-start-und-lerninhalte.md) | 2026-12-02 |
+| PROJ-145 | Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6) | Architected | [PROJ-145-tempo-start-und-lerninhalte.md](PROJ-145-tempo-start-und-lerninhalte.md) | 2026-12-02 |
 
 ## Next Available ID: PROJ-146

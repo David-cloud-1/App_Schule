@@ -1,6 +1,6 @@
 # PROJ-145: Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -55,6 +55,7 @@ Dieses Feature schließt den letzten Teil von Phase 6.
 - [ ] Die Zahlen in Baum, Kopf und Rückfrage „Fach ausblenden“ stimmen nach dem Umbau weiterhin mit der Fragenliste überein.
 
 ### Fächerliste (BUG-5)
+*Laut Architektur schon mit `8a8da36` behoben; hier nur noch gegenprüfen.*
 - [ ] Die Fächerliste zählt Fragen nur noch dort, wo Zahlen angezeigt werden (Start „Meine Fächer“, Lerninhalte). Alle anderen Stellen (Meldung prüfen, Nachweis-Kategorien, Änderungen, Fragen aus Material, Fach-Kürzel) bekommen die Liste ohne Zählung.
 - [ ] Alle bisherigen Aufrufer funktionieren unverändert.
 
@@ -87,7 +88,90 @@ Dieses Feature schließt den letzten Teil von Phase 6.
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Was der Code heute zeigt (2026-12-02)
+- **BUG-5 ist schon erledigt** (Commit `8a8da36`, QA-Nachtrag PROJ-131): Die Fächerliste zählt nur noch mit `?counts=1`, und das ruft nur der Start („Meine Fächer“). Hier bleibt nur die Gegenprüfung, dass alle anderen Aufrufer ohne Zählung laufen.
+- **Lerninhalte warten dreimal hintereinander:**
+  1. Der Baum holt **jede einzelne Frage** des Bereichs (≈ 3.800 bzw. 4.500 Zeilen, dazu bei „Alle Bereiche“ ≈ 8.300) in 1000er-Paketen auf den Server, nur um sie dort zu zählen. Dazu kommen die Themen und ein Zähl-Abruf vorab.
+  2. Erst wenn der Baum da ist, fragt die Seite die ersten 25 Fragen ab. Zwei Wartezeiten liegen also hintereinander statt nebeneinander.
+  3. Jeder Abruf prüft die Anmeldung erneut beim Anmeldedienst (eine weitere Rundreise je Abruf).
+- **Start und Seitenwechsel (B8):**
+  - Im ganzen Lehrkräfte-Bereich gibt es **keine Ladeanzeige für Seitenwechsel**. Ein Klick im Menü ändert deshalb nichts Sichtbares, bis der Server die neue Seite fertig hat. Das wirkt wie „Klick geht nicht“.
+  - Der Rahmen holt bei **jedem** Seitenaufruf Profil, Fachzahl, Bereiche und den gewählten Bereich, einzeln nacheinander (bis zu 5 Abrufe in Reihe), bevor überhaupt etwas erscheint.
+  - Davor prüft schon die Zugangskontrolle (Proxy) die Anmeldung, im Rahmen geschieht das ein zweites Mal.
+
+### Vorgehen: erst messen, dann in Stufen
+Jede Stufe wird live gemessen. Ist das Ziel erreicht, entfallen die weiteren Stufen.
+
+```
+Stufe 0  Messen (vorher)            → Werte in die Spec
+Stufe 1  Sofort sichtbare Reaktion  → Ladeanzeige je Seite, Rahmen parallel
+Stufe 2  Baum zählt in der Datenbank → statt 4.500 Zeilen nur ~200 Summen
+Stufe 3  Baum und Fragen gleichzeitig
+Stufe 4  (nur falls nötig) kurzer Zwischenspeicher / leichtere Anmeldeprüfung
+Stufe 5  Messen (nachher)           → Werte daneben, Plan abhaken
+```
+
+### Aufbau der Seiten (was der Nutzer sieht)
+```
+Lehrkräfte-Bereich (Rahmen)
++-- Seitenleiste, Kopfzeile, Suche, Konto  ← sofort bedienbar, auch während Seiten laden
++-- Inhaltsfläche
+    +-- Ladeanzeige je Seite (NEU)          ← erscheint sofort nach Klick im Menü
+    |     Start: Kopf + leere Kartenflächen
+    |     Lerninhalte: Kopf + Baum-Skeleton + Zeilen-Skeleton
+    +-- Start
+    |   +-- Kopf mit „Neuer Leistungsnachweis“   ← sofort da
+    |   +-- Karten (Zu erledigen, Erste Schritte, Läuft gerade, Meine Fächer …)
+    |         jede lädt für sich, unverändert
+    +-- Lerninhalte
+        +-- Baum (Fach › Thema mit Zahlen)       ← lädt parallel zu den Fragen
+        +-- Reiter Fragen | Gemeldet | Schwierig | Papierkorb
+            +-- Fragen: erste 25 der Auswahl aus der Adresse ← startet sofort
+            +-- Gemeldet/Schwierig/Papierkorb: erst beim Öffnen (wie heute)
+```
+Sichtbar ändert sich nichts außer den Ladeanzeigen.
+
+### Stufe 1 – Sofort sichtbare Reaktion (B8)
+- **Ladeanzeige je Seite:** Next.js zeigt eine vorbereitete Skeleton-Ansicht, sobald man klickt, und tauscht sie aus, wenn die Seite da ist. Rahmen, Menü und Suche bleiben dabei stehen und bedienbar. Das ist der eingebaute Weg von Next.js und braucht kein Zusatzpaket. Eine allgemeine Ladeanzeige gilt für alle Seiten des Bereichs; Start und Lerninhalte bekommen eine eigene in ihrer echten Form, damit nichts springt.
+- **Rahmen holt seine Daten gleichzeitig:** Profil, Fachzahl, Bereiche und gewählter Bereich hängen kaum voneinander ab. Sie werden nebeneinander statt nacheinander geholt. Die doppelte Anmeldeprüfung wird je Aufruf nur einmal gemacht.
+- Die Seiten selbst bleiben, wie sie sind (Karten laden einzeln, PROJ-140).
+
+### Stufe 2 – Der Baum zählt in der Datenbank (B46, größter Hebel)
+- **Neu:** eine **Zählfunktion in der Datenbank**. Sie liefert je Fach, Thema, Stufe und „aktiv/ausgeblendet“ nur die **Anzahl**: ein paar hundert Summen statt tausender Zeilen, in einem einzigen Abruf.
+- Sie wendet genau die bisherige Zählregel an (PROJ-131): nicht im Papierkorb, nur im gewählten Bereich, private Fragen nur für den Super-Admin.
+- **Rechte:** Die Funktion läuft mit den Rechten der aufrufenden Person (nicht als Administrator). Damit gelten dieselben Zugriffsregeln wie heute; niemand sieht Zahlen aus einem fremden Bereich.
+- Der Baum wird aus diesen Summen genauso gebaut wie heute aus den Einzelzeilen. Die Zahlen bleiben also identisch. Ein Test vergleicht alte und neue Zählung an denselben Daten.
+- Dieselbe Funktion kann auch „Meine Fächer“ auf dem Start versorgen. Dann zählen beide Stellen nachweislich gleich.
+
+### Stufe 3 – Baum und Fragen gleichzeitig
+- Die Fragenliste liest Fach, Thema, Stufe und Filter direkt aus der Adresse und startet sofort, nicht erst nach dem Baum.
+- Zeigt die Adresse auf etwas, das es nicht mehr gibt, korrigiert die Seite wie heute, sobald der Baum da ist. Die schon geladene Liste wird dann verworfen.
+- Die Zahlen an den Reitern (Gemeldet, Papierkorb) laden weiter nebenher und halten nichts auf.
+- Bei einem Wechsel des Bereichs werden spät eintreffende Antworten für den alten Bereich verworfen (Edge Case aus der Spec).
+
+### Stufe 4 – nur wenn Stufe 1–3 das Ziel verfehlen
+- **Kurzer Zwischenspeicher für den Baum:** höchstens 60 Sekunden, getrennt je Person und Bereich. Nach einer eigenen Änderung wird er übergangen, so sieht man sie sofort (E5). Wird nur gebaut, wenn die Messung es verlangt, weil jeder Zwischenspeicher ein Risiko für falsche Zahlen ist.
+- **Leichtere Anmeldeprüfung:** Statt bei jedem Abruf den Anmeldedienst zu fragen, das Anmelde-Zeichen direkt prüfen. Geht nur, wenn das Supabase-Projekt dafür eingerichtet ist; wird vorher geprüft.
+
+### Daten
+- **Keine neue Tabelle,** keine neuen gespeicherten Daten.
+- **Eine neue Datenbankfunktion** (Zählung, nur lesend) per Migration. Laut Deploy-Ablauf spielst du die Migration vor dem Push selbst im SQL-Editor ein; ich lege sie dafür als Link bereit, dazu die Rücknahme-Datei.
+
+### Messung (Stufe 0 und 5)
+- Live im Browser mit deinem Konto: Start und Lerninhalte, Laptop-Breite und Handy-Breite, SPED, TOUR und „Alle Bereiche“, je dreimal; erster Aufruf nach dem Anmelden getrennt.
+- Gemessen wird „erster Inhalt“, „bedienbar“ (Klick im Menü wirkt) und die Dauer der einzelnen Abrufe; dazu die Server-Zeiten aus den Vercel-Logs.
+- Die Tabelle „vorher / nachher“ steht am Ende in dieser Spec.
+
+### Warum so
+- **Datenbank zählt statt Server:** 4.500 Zeilen übers Netz holen, um sie zu zählen, ist der teuerste Teil. Die Datenbank zählt das in Millisekunden. Das ist der größte Gewinn bei kleinstem Risiko, weil sich am Ergebnis nichts ändert.
+- **Ladeanzeige statt Warten:** Das Gefühl „Klick geht nicht“ (B8) entsteht vor allem, weil nichts reagiert. Mit der Ladeanzeige reagiert jeder Klick sofort, auch wenn die Daten noch kommen.
+- **Zwischenspeicher zuletzt:** Er verkürzt zwar, kann aber veraltete Zahlen zeigen. Deshalb nur, wenn messbar nötig.
+- **Messen zuerst:** Ohne Vorher-Wert lässt sich das Ziel nicht belegen, und man baut leicht an der falschen Stelle.
+
+### Abhängigkeiten
+- Keine neuen Pakete.
+- Bauen: `/backend` (Zählfunktion, Baum-Abruf, Rahmen-Abfragen) und `/frontend` (Ladeanzeigen, Fragenliste startet ohne Baum). Reihenfolge: Messen → Frontend Stufe 1 → Backend Stufe 2 → Frontend Stufe 3.
 
 ## QA Test Results
 _To be added by /qa_
