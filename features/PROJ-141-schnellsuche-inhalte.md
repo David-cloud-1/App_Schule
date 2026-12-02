@@ -1,6 +1,6 @@
 # PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b)
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-02 (QA-Korrekturen)
 
@@ -335,6 +335,45 @@ Alle 9 Befunde behoben, jeweils mit Test. Gesamte Suite 5 592 grün, Typprüfung
 | E3 | B7 im Plan abgehakt. |
 
 **Migration:** `supabase/migrations/20261202b_proj141_suche_schneller.sql` (Rückweg `_down.sql`), Probe `supabase/tests/proj141_suche_schneller_probe.sql`. Muss vor dem Push eingespielt sein: Ohne sie fällt die Gruppe „Fragen“ aus und die Fragenliste findet mit Suchtext nichts.
+
+## QA Test Results – 2. Durchlauf (nach den Korrekturen)
+
+**Tested:** 2026-12-02 · **Tester:** QA Engineer (AI)
+
+**Wie geprüft:** Tests (5 592 grün), Build (grün), Code-Prüfung des Korrektur-Commits, lesende Abfragen an der Produktions-Datenbank (Funktionen, Rechte, Zeitmessung mit Lehrkraft-Rolle). **Nicht geprüft:** Browser, Handy/Tablet, Chrome/Firefox/Safari, Tastatur und Screenreader, neuer Tab mit Fensternamen im echten Browser, `rpc('fragen_suchen')` mit Einbettung über die echte Schnittstelle (nur mit Mocks getestet). Keine neuen E2E-Tests (kein Dev-Server).
+
+**Datenbank:** `fragen_suchen`, die neue `regal_liste` und die neue `schnellsuche_nutzer` sind eingespielt. `fragen_suchen` ist für `anon` gesperrt, Azubis bekommen nichts, private Fragen nur Super-Admin und Besitzer/in (wie `questions_read`), keine Spalte, die Lehrkräfte nicht ohnehin lesen dürfen.
+
+### Nachprüfung der neun Befunde
+| Bug | Ergebnis |
+|---|---|
+| BUG-1 Umschrift | behoben (Code, Tests, Datenbank: „abschlusspruefung“ findet 13 Fragen) |
+| BUG-2 Tempo | behoben. Gemessen mit Lehrkraft-Rolle: meist 80–420 ms, erster Aufruf einmalig 1,1 s (ohne Netz und Tipp-Pause) |
+| BUG-3 mehrere Wörter | behoben (6 häufige Wörter: ca. 0,4 s, kein Fehler) |
+| BUG-4 „Alle n anzeigen“ | behoben (Code, Tests) |
+| BUG-5 Fundstelle sichtbar | behoben laut Code; am Handy nicht angesehen |
+| BUG-6 Frage aufklappen | behoben, aber neuer Fehler BUG-10 |
+| BUG-7 neuer Tab | behoben laut Code und Tests; Browser offen |
+| BUG-8 Zielseiten | behoben (Rest: BUG-11) |
+| BUG-9 Bereichs-Wechsel | behoben |
+
+Kriterien E2 (unter 1 Sekunde) und E3 (B7 abgehakt) gelten jetzt als erfüllt; E2 vorbehaltlich der Messung im Browser.
+
+### Neue Befunde
+
+#### BUG-10 (Medium): Gewählte Frage bleibt in späteren Suchen und Filtern hängen
+1. In der Schnellsuche eine Frage wählen. 2. Auf der Seite Lerninhalte etwas anderes suchen (Suchfeld, „Alle n anzeigen“) oder einen Filter setzen.
+Erwartet: nur passende Fragen. Tatsächlich: Die vorher gewählte Frage steht zusätzlich oben, auch wenn sie nicht passt; passt sie, klappt sie nach jeder Änderung erneut auf und die Liste springt zu ihr.
+Ursache: `fokus` in `inhalte/page.tsx` wird nur beim Wechsel von Fach/Thema vergessen; `loadFirst` in `content-question-panel.tsx` stellt die Frage immer voran. (Per Code, nicht nachgestellt.)
+
+#### BUG-11 (Low): Wörter nur aus Sonderzeichen werden uneinheitlich behandelt
+Fragenliste und Materialien: Eine Suche nur nach „§“ oder „%“ filtert nicht mehr und zeigt alles. Regal, Nutzer und Nachweise verlangen dagegen auch das Sonderzeichen: Bei „Zoll & Export“ fällt ein Regal-Eintrag „Zoll und Export“ weg, den die Fragensuche fände. (Per Code.)
+
+### Summary
+- **Frühere Befunde:** 9 von 9 behoben (BUG-5 und BUG-7 ohne Browser-Bestätigung)
+- **Neu:** 2 (0 Critical, 0 High, 1 Medium, 1 Low)
+- **Security:** bestanden
+- **Production Ready:** JA (kein Critical/High). Empfehlung: BUG-10 vor dem Deploy beheben, danach kurzer Browser-Blick.
 
 ## Deployment
 _To be added by /deploy_
