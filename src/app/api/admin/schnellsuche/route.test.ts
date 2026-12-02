@@ -26,7 +26,7 @@ function anmelden(
 ) {
   userRpc = vi.fn((name: string, args?: unknown, optionen?: unknown) => {
     // fragen_suchen liefert Zeilen von `questions`: als Kette, wie eine Tabelle
-    if (name === 'fragen_suchen') {
+    if (name === 'fragen_suchen_im_bereich') {
       const kette = db.from('questions') as unknown as { select: (...a: unknown[]) => unknown }
       ;(kette as unknown as Record<string, (...a: unknown[]) => unknown>).filter('rpc', args, optionen)
       return kette
@@ -187,7 +187,7 @@ describe('Treffer und Reihenfolge', () => {
     expect(t.ausschnitt).toBe('Antwort: Der Frachtbrief')
     // Wörter samt Schreibweisen gehen an fragen_suchen, nicht als Kennungen in die Adresse
     const rpc = aufrufe('questions', 'filter').find((c) => c.args[0] === 'rpc')!
-    expect(rpc.args[1]).toEqual({ p_woerter: [['frachtbrief']] })
+    expect(rpc.args[1]).toEqual({ p_woerter: [['frachtbrief']], p_bereiche: [SPED] })
     expect(aufrufe('questions', 'or')).toHaveLength(0)
   })
 
@@ -230,8 +230,10 @@ describe('Rechte je Gruppe (der Server prüft, nicht die Anzeige)', () => {
     for (const table of ['subjects', 'topics', 'exam_question_sets']) {
       expect(aufrufe(table, 'is').some((c) => c.args[0] === 'deleted_at' && c.args[1] === null)).toBe(true)
     }
-    // Fragen: gelöschte filtert fragen_suchen selbst, Fragen an gelöschten Fächern der Aufrufer
-    expect(aufrufe('questions', 'is').some((c) => c.args[0] === 'qs_filter.subjects.deleted_at')).toBe(true)
+    // Fragen: gelöschte und Fragen an gelöschten Fächern filtert die Datenbankfunktion. PostgREST
+    // kann ihr Ergebnis nicht nach eingebetteten Tabellen filtern (400 in Produktion).
+    expect(aufrufe('questions', 'is')).toEqual([])
+    expect(aufrufe('questions', 'in')).toEqual([])
     const forum = aufrufe('forum_posts', 'is').map((c) => c.args[0])
     expect(forum).toEqual(expect.arrayContaining(['deleted_at', 'hidden_at']))
   })

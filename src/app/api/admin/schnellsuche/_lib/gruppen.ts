@@ -136,13 +136,13 @@ type FrageZeile = {
 export const sucheFragen: GruppenSuche = async (ctx) => {
   // Wörter in Fragetext oder Antworten findet die Datenbankfunktion fragen_suchen (Sichtbarkeit wie
   // die Zeilenregel); Bereich, Papierkorb und private Fragen filtern wir wie die Fragenliste.
+  // Bereich und gelöschte Fächer prüft die Funktion selbst: PostgREST kann das Ergebnis einer
+  // Funktion nicht nach eingebetteten Tabellen filtern. Filter- und Sortierspalten müssen im select stehen.
   let fragen = ctx.supabase
-    .rpc('fragen_suchen', { p_woerter: woerterFuerDatenbank(ctx.woerter) }, { count: 'exact' })
+    .rpc('fragen_suchen_im_bereich', { p_woerter: woerterFuerDatenbank(ctx.woerter), p_bereiche: ctx.bereiche }, { count: 'exact' })
     .select(
-      'id, question_text, is_active, topic_id, topics ( id, name, subject_id ), answer_options ( option_text ), question_subjects ( subjects ( id, code, name, department_id, deleted_at ) ), qs_filter:question_subjects!inner ( subject_id, subjects!inner ( department_id ) )',
+      'id, question_text, is_active, is_private, created_at, topic_id, topics ( id, name, subject_id ), answer_options ( option_text ), question_subjects ( subjects ( id, code, name, department_id, deleted_at ) )',
     )
-    .is('qs_filter.subjects.deleted_at', null)
-  if (ctx.bereiche) fragen = fragen.in('qs_filter.subjects.department_id', ctx.bereiche)
   // Private Nachweis-Fragen (PROJ-46) zeigt die Fragenverwaltung nur dem Super-Admin
   if (!ctx.isSuperAdmin) fragen = fragen.eq('is_private', false)
 

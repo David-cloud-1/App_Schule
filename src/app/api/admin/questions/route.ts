@@ -103,33 +103,47 @@ export async function GET(request: NextRequest) {
         is_private,
         owner_id,
         created_at,
+        deleted_at,
         version_number,
         answer_options ( id, option_text, display_order ),
         question_subjects ( subjects ( id, code, name, departments ( name, code ) ) ),
-        topics ( id, name ),
-        qs_filter:question_subjects!inner ( subject_id, subjects!inner ( department_id ) )
+        topics ( id, name )
       `
   // Suche (PROJ-131, seit PROJ-141 Wort für Wort, ä = ae): Fragetext oder Antworten über die
-  // Datenbankfunktion fragen_suchen — alle Filter, Sortierung und Seiten wirken wie ohne Suche.
+  // Datenbankfunktion fragen_suchen_im_bereich. PostgREST kann das Ergebnis einer Funktion nicht
+  // nach eingebetteten Tabellen filtern: Bereich, Fach und gelöschte Fächer prüft die Funktion.
+  // Alle anderen Filter- und Sortierspalten müssen in `columns` stehen.
   const woerter = q ? listenWoerter(q) : []
-  const ohneSuche = () => supabase.from('questions').select(columns, { count: 'exact' })
-  // Die Funktion liefert Zeilen von `questions`: Einbetten und Filtern wie bei der Tabelle
-  let query = (
-    woerter.length > 0
-      ? (supabase
-          .rpc('fragen_suchen', { p_woerter: woerterFuerDatenbank(woerter) }, { count: 'exact' })
-          .select(columns) as unknown as ReturnType<typeof ohneSuche>)
-      : ohneSuche()
-  )
+  const suche = woerter.length > 0
+  const ohneSuche = () =>
+    supabase
+      .from('questions')
+      .select(`${columns}, qs_filter:question_subjects!inner ( subject_id, subjects!inner ( department_id ) )`, {
+        count: 'exact',
+      })
+  let faecher = subjectIds
+  if (subject_id) faecher = !faecher || faecher.includes(subject_id) ? [subject_id] : []
+  let query = suche
+    ? (supabase
+        .rpc(
+          'fragen_suchen_im_bereich',
+          { p_woerter: woerterFuerDatenbank(woerter), p_bereiche: auth.scopeDepartmentIds, p_faecher: faecher },
+          { count: 'exact' },
+        )
+        .select(columns) as unknown as ReturnType<typeof ohneSuche>)
+    : ohneSuche()
+  query = query
     .is('deleted_at', null)
-    // Zählregel (PROJ-131): Fragen an gelöschten Fächern gehören nicht dazu
-    .is('qs_filter.subjects.deleted_at', null)
     .order(sort, { ascending: sort_dir === 'asc' })
     // Zweiter Schlüssel, damit „Weitere anzeigen“ keine Zeile doppelt oder gar nicht zeigt
     .order('id')
 
-  if (auth.scopeDepartmentIds) {
-    query = query.in('qs_filter.subjects.department_id', auth.scopeDepartmentIds)
+  if (!suche) {
+    // Zählregel (PROJ-131): Fragen an gelöschten Fächern gehören nicht dazu
+    query = query.is('qs_filter.subjects.deleted_at', null)
+    if (auth.scopeDepartmentIds) query = query.in('qs_filter.subjects.department_id', auth.scopeDepartmentIds)
+    if (subjectIds) query = query.in('qs_filter.subject_id', subjectIds)
+    if (subject_id) query = query.eq('qs_filter.subject_id', subject_id)
   }
 
   // PROJ-46 (E6): private Nachweis-Fragen gehören nicht in die
@@ -139,12 +153,6 @@ export async function GET(request: NextRequest) {
     query = query.eq('is_private', false)
   }
 
-  if (subjectIds) {
-    query = query.in('qs_filter.subject_id', subjectIds)
-  }
-  if (subject_id) {
-    query = query.eq('qs_filter.subject_id', subject_id)
-  }
   if (difficulty) {
     query = query.eq('difficulty', difficulty)
   }

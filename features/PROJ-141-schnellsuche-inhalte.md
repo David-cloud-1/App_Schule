@@ -1,6 +1,6 @@
 # PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b)
 
-## Status: Approved
+## Status: In Review
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-02 (QA-Korrekturen)
 
@@ -381,4 +381,9 @@ Fragenliste und Materialien: Eine Suche nur nach „§“ oder „%“ filtert n
 - Suite 5 594 grün, Typprüfung und Build grün.
 
 ## Deployment
-_To be added by /deploy_
+
+**2026-12-02, erster Versuch (d1738b2, per CLI):** online, aber beim Blick in Produktion zwei Fehler, die weder Tests (Mocks) noch QA gefunden haben:
+- Fragen fehlen in der Schnellsuche („Nicht alles konnte durchsucht werden“).
+- Das Suchfeld auf „Lerninhalte“ liefert einen Fehler.
+
+Ursache: Bei `rpc()` kann PostgREST nur nach ausgewählten Spalten filtern und sortieren (`deleted_at`, `created_at`, `is_private` fehlten) und gar nicht nach eingebetteten Tabellen (Bereich, Fach). Behoben mit der Funktion `fragen_suchen_im_bereich` (Migration `20261202c_proj141_fragen_suchen_bereich.sql`, Rückweg `_down.sql`, Probe `supabase/tests/proj141_fragen_suchen_bereich_probe.sql`). Die Abfrageformen sind gegen das echte PostgREST geprüft. **Offen:** Migration einspielen, dann deployen und in Produktion prüfen.
