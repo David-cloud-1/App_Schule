@@ -1,6 +1,6 @@
 # PROJ-143: Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -105,7 +105,91 @@ In „Meine Materialien“ ist das ⋯-Menü einer Zeile überladen. Im Regal ka
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Kurz:** Das meiste ist Oberfläche. Neu auf dem Server sind eine Leseadresse „Ansehen“ fürs Regal und zwei Erweiterungen am bestehenden Teilen. **Keine Datenbank-Änderung, keine Migration.**
+
+### Was es heute schon gibt (wird wiederverwendet)
+| Baustein | Heute | In PROJ-143 |
+|---|---|---|
+| Teilen-Dialog (`teilen-dialog.tsx`) | enthält schon „Fürs Kollegium (Regal)“ **und** „Für Azubis (Link)“ | wird zum einzigen Ziel von „Teilen …“, Titel „Teilen“, bekommt das Titel-Feld |
+| Vorschau-Fenster (`vorschau-dialog.tsx`) | holt das HTML und zeigt es abgeschottet (Sandbox, ohne eigene Herkunft) | Vorbild für das neue Ansehen-Fenster |
+| Sichtbarkeits-Prüfung fürs Regal (Datenbankfunktion `regal_anpassen_quelle`) | prüft bei jedem Abruf, ob die Person das Material sehen darf; zählt **nicht** als Download (so nutzt sie schon „Lösungen ansehen“, PROJ-136) | gleiche Prüfung für „Ansehen“ |
+| Abschottung der Interaktiven Seite (`OEFFENTLICH_CSP`, PROJ-67) | Regeln, mit denen der Azubi-Link eine Seite mit Skripten sicher zeigt | gleiche Regeln für „Ansehen“ |
+| Umbenennen (`PATCH /ablaeufe/:id` mit `titel`) | speichert den Titel eines fertigen Materials | gleiche Regel für den Titel beim Teilen |
+
+### A) Aufbau der Oberfläche
+
+```
+Werkzeugkiste
++-- Reiter „Meine Materialien“
+|   +-- Liste (AdminList, unverändert)
+|       +-- Zeile: [Bearbeiten/Fortsetzen] [⋯]
+|           +-- ⋯-Menü (neu geordnet)
+|               +-- Gruppe Ansehen: Lösungen ansehen | Vorschau ansehen · Umbenennen
+|               +-- Gruppe Teilen:  Teilen …   (ausgegraut mit Grund, solange Änderungen offen)
+|               +-- Gruppe Mehr:    Mit KI neu erzeugen … / Überarbeiten · Gleiches Skript, anderes Werkzeug
+|               |                   · Antwort der KI herunterladen
+|               +-- Löschen (rot)
+|
++-- Teilen-Dialog (bestehend, Titel jetzt „Teilen“)
+|   +-- NEU: Feld „Titel fürs Regal“ (nur bei Titel = Werkzeugname und Stufe ≠ „Nur ich“)
+|   +-- Abschnitt „Fürs Kollegium (Regal)“ (bestehend)
+|   +-- Abschnitt „Für Azubis (Link)“ (bestehend, nur wenn ein Link möglich ist)
+|
++-- Reiter „Regal“
+    +-- Karte (bestehend)
+    |   +-- NEU: [Ansehen] als erster Knopf (fehlt bei H5P; dort der Satz „keine Vorschau“)
+    |   +-- [Lösungen ansehen] [Herunterladen] [Kopie bearbeiten] (unverändert)
+    +-- NEU: Ansehen-Fenster (großer Dialog, am Handy Vollbild)
+        +-- Kopf: Titel · „von <Name>“ · Schließen
+        +-- abgeschottete Ansicht der Seite bzw. der Vorschau
+        +-- Fuß: [Kopie bearbeiten] [Herunterladen] (Umriss, nur wenn erlaubt)
+        +-- Laden: „Wird geladen …“ · Fehler: Satz + „Erneut versuchen“
+```
+
+Die Logik für das Menü (welche Gruppe welche Einträge hat, wann Trennlinien stehen) kommt in eine **kleine, eigene Funktion**. So lässt sie sich ohne Oberfläche testen (höchstens 7 Einträge, keine doppelten Trennlinien, Entwurf nur „Löschen“).
+
+### B) Daten
+
+**Keine neuen Tabellen oder Felder.** Es wird nur gelesen bzw. vorhandene Felder werden genutzt:
+- **Titel** steht schon am Material. Beim Teilen kann er jetzt mitgeändert werden.
+- **Skriptname** (für den Vorschlag „Kahoot-Quiz: Incoterms“) steht schon am Material (Dateiname des hochgeladenen Skripts).
+- **Ob „Ansehen“ angeboten wird**, entscheidet das Format, das die Regal-Liste schon liefert: Interaktive Seite und Dateien mit Vorschau ja, H5P nein. Ein eigenes Feld „hat Vorschau“ bräuchte eine Änderung an der Datenbankfunktion der Regal-Liste. Das lohnt nicht: Live hat **kein** fertiges Material die Kennung „keine Vorschau“. Fehlt die Vorschau-Datei doch einmal, zeigt das Fenster den Satz „Für dieses Format gibt es keine Vorschau …“ mit „Herunterladen“.
+
+### C) Server
+
+| Was | Art | Verhalten |
+|---|---|---|
+| **Ansehen** (`/api/admin/werkzeugkiste/regal/:id/ansehen`) | neu, nur lesen | Prüft die Sichtbarkeit wie „Lösungen ansehen“ (zählt nicht als Download, sonst 404 für alle Fälle gleich). Interaktive Seite: liefert die fertige Seite (die zuletzt übernommene Fassung, nie den Entwurf). Andere Formate: liefert die Vorschau. Skript und Antwort der KI verlassen den Server nie. Die Seite wird aus dem Speicher durchgereicht, damit auch große Seiten gehen. |
+| **Teilen lesen** (`GET …/ablaeufe/:id/freigabe`) | erweitert | liefert zusätzlich „Titel nötig: ja/nein“ und den Titel-Vorschlag |
+| **Teilen speichern** (`PUT …/ablaeufe/:id/freigabe`) | erweitert | nimmt optional einen neuen Titel an. Ist der aktuelle Titel nur der Werkzeugname und kommt kein brauchbarer neuer Titel (3–120 Zeichen, nicht wieder der Werkzeugname), lehnt der Server mit einer verständlichen Meldung ab. Gilt nicht für „Nur ich“. Erst wird der Titel gespeichert, dann die Freigabe. |
+| **Gemeinsame Regel** „Titel ist nur Werkzeugname“ | neu, eine Stelle | wird von Dialog **und** Server benutzt, damit beide gleich entscheiden (auch für ausgeblendete Werkzeuge wie Podcast) |
+
+Die Adresse liegt unter `/api/admin/werkzeugkiste`. Diese Freigabe für Lehrkräfte steht schon in `roles.ts`, es ist also keine neue Proxy-Freigabe nötig. Das prüft der Wächter-Test.
+
+### D) Entscheidungen und warum
+
+1. **Ansehen holt den Inhalt und zeigt ihn abgeschottet, statt ihn direkt einzubetten.** Die App verbietet für alle eigenen Seiten das Einbetten (Schutz vor Klick-Fallen). Ein Fenster, das die Adresse direkt lädt, bliebe deshalb leer. Wie die bestehende Vorschau holt das Fenster den Inhalt und zeigt ihn in einem abgeschotteten Rahmen **ohne eigene Herkunft**. So kommt eine Seite mit Skripten nicht an Anmeldung, Cookies oder die App heran. Aufgaben lassen sich trotzdem ausprobieren. Wie beim Azubi-Link wird dabei nichts gespeichert.
+2. **Gleiche Prüfung wie „Lösungen ansehen“.** Nimmt die Moderation ein Material aus dem Regal oder stellt die Besitzerin auf „Nur ich“, wirkt das sofort, weil jeder Abruf neu prüft und nichts zwischengespeichert wird. Ansehen zählt nicht als „geladen“, damit der Zähler weiter echte Downloads zeigt.
+3. **„Teilen …“ statt zwei Menüpunkten.** Der Dialog kann beides schon. Es fällt nur ein doppelter Eingang weg, nichts muss neu gebaut werden.
+4. **Titel-Prüfung auch auf dem Server.** Sonst könnte ein alter Browser-Tab mit dem bisherigen Dialog weiter „Kahoot-Quiz“ ins Regal stellen.
+5. **Keine Migration.** Das macht den Deploy einfach: Es ist kein SQL-Skript einzuspielen, und ein Rückbau ist ein normaler Rollback.
+
+### E) Tests (Vorgabe für Bau und QA)
+- Menü-Funktion: Einträge und Trennlinien für Material, Eigene Seite, Material mit offenen Änderungen, Entwurf, H5P.
+- Titel-Regel: Werkzeugname in anderer Schreibweise und mit Leerzeichen gilt als nichtssagend, „Kahoot-Quiz Incoterms“ nicht, auch bei ausgeblendetem Werkzeug.
+- Ansehen-Adresse: ohne Anmeldung 401. Nicht sichtbar, entnommen oder unbekannt jeweils dasselbe 404. Zählt keinen Download. Liefert nie Skript oder Antwort. Interaktive Seite mit Abschottungs-Kopfzeilen.
+- Teilen speichern: mit nichtssagendem Titel ohne neuen Titel 400, mit neuem Titel ok und Titel gespeichert, „Nur ich“ ohne Titel ok.
+- Wörterliste: `begriffe.test.ts` kennt „KI-Antwort“ als alten Begriff. `hilfe-texte.test.ts` bleibt grün.
+
+### F) Pakete
+Keine neuen Pakete.
+
+### G) Bauschritte (Vorschlag)
+1. **Server:** Ansehen-Adresse, Titel-Regel, Teilen lesen/speichern erweitern, Tests (Sonnet)
+2. **Meine Materialien:** Menü neu ordnen, „Teilen …“, Teilen-Dialog mit Titel-Feld, Wörter und Hilfe-Texte (Sonnet)
+3. **Regal:** Knopf „Ansehen“ und Ansehen-Fenster (Sonnet)
+4. **Abschluss:** B56/B57 im Browser prüfen (ich kann Chrome steuern, kein Dev-Server: gegen eine Vorschau-Bereitstellung oder live), Befunde im Plan abhaken
 
 ## QA Test Results
 _To be added by /qa_
