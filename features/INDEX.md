@@ -160,6 +160,6 @@
 | PROJ-140 | Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a) | Deployed | [PROJ-140-erste-schritte-und-hilfe.md](PROJ-140-erste-schritte-und-hilfe.md) | 2026-12-01 |
 | PROJ-141 | Schnellsuche findet auch Inhalte (Phase 6, Teil 3b) | Deployed | [PROJ-141-schnellsuche-inhalte.md](PROJ-141-schnellsuche-inhalte.md) | 2026-12-01 |
 | PROJ-142 | Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | Deployed | [PROJ-142-werkzeugkiste-einstieg.md](PROJ-142-werkzeugkiste-einstieg.md) | 2026-12-02 |
-| PROJ-143 | Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b) | Approved | [PROJ-143-materialien-und-regal-aufgeraeumt.md](PROJ-143-materialien-und-regal-aufgeraeumt.md) | 2026-12-02 |
+| PROJ-143 | Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b) | Deployed | [PROJ-143-materialien-und-regal-aufgeraeumt.md](PROJ-143-materialien-und-regal-aufgeraeumt.md) | 2026-12-02 |
 
 ## Next Available ID: PROJ-144

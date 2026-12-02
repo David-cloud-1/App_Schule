@@ -1,6 +1,6 @@
 # PROJ-143: Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -230,4 +230,7 @@ Keine neuen Pakete.
 - Offen (Low): Wer ein schon geteiltes Material nachträglich in den Werkzeugnamen umbenennt, wird erst beim nächsten Speichern im Teilen-Dialog gebeten, den Titel zu ändern.
 
 ## Deployment
-_To be added by /deploy_
+- **Live seit 02.12.2026:** https://spedilern.vercel.app (Push `e6ee4a6`, Tag `v1.143.0-PROJ-143`, keine Migration). Rollback: `spedilern-lt5inbhpl`.
+- **In Chrome geprüft (Hell, nur gelesen, nichts gespeichert):** B56/B57 bei 1280 px erfüllt (kein Seitwärtsscrollen, Suchfeld 448 px) · ⋯-Menü · Teilen-Dialog · Titel-Feld mit Vorschlag beim Kahoot-Quiz · „Ansehen“ für Interaktive Seite und Kahoot-Vorschau · Fokus zurück auf „Ansehen“ · schmales Fenster (500 px).
+- **Noch offen:** Aufgaben in der Ansicht anklicken, Dunkel, iPhone/Safari, Firefox, Lehrkraft-Konto ohne Super-Admin.
+- **Beobachtung:** Der Titel-Vorschlag übernimmt den Dateinamen samt Unterstrichen („02_Seefracht_Verkehrsgeo_SJ_2025-26“). Er lässt sich im Feld ändern.
