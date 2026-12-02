@@ -6,11 +6,16 @@
  * bekommt vom Server nur schmale Karten, nie diese Felder.
  */
 
+import { findeWerkzeug } from '@/lib/werkzeugkiste'
+import { TITEL_MAX } from '@/lib/werkzeugkiste-materialien'
+
 export type RegalStufe = 'fachbereich' | 'alle' | 'ausgewaehlte'
 /** „Nur ich“ gibt es als Auswahl, aber nie als gespeicherte Freigabe */
 export type SichtbarkeitWahl = 'privat' | RegalStufe
 
 export const NOTIZ_MAX = 200
+/** PROJ-143: Mindestlänge eines Titels, der beim Teilen neu vergeben werden muss (höchstens TITEL_MAX) */
+export const TITEL_REGAL_MIN = 3
 export const MAX_PERSONEN = 50
 export const REGAL_SEITE = 30
 export const SUCHE_MAX = 100
@@ -24,6 +29,24 @@ export const STUFEN: { id: SichtbarkeitWahl; label: string }[] = [
 
 export const HINWEIS_SKRIPT_PRIVAT = 'Geteilt wird nur das fertige Material. Dein Skript bleibt privat.'
 export const HINWEIS_OHNE_FACHBEREICH = 'Trage dich unter Meine Fächer ein'
+export const HINWEIS_TITEL_REGAL = 'Gib dem Material einen Titel, an dem das Kollegium erkennt, worum es geht.'
+
+/**
+ * PROJ-143: Sagt der Titel nichts, weil er nur der Name des Werkzeugs ist
+ * (z. B. „Kahoot-Quiz“)? Eine Regel für Dialog und Server. Gilt auch für
+ * ausgeblendete Werkzeuge, weil in der ganzen Werkzeugliste gesucht wird.
+ */
+export function nurWerkzeugname(titel: string, werkzeugId: string): boolean {
+  const name = findeWerkzeug(werkzeugId)?.name
+  return !!name && titel.trim().toLocaleLowerCase('de') === name.toLocaleLowerCase('de')
+}
+
+/** „Kahoot-Quiz: Incoterms“ aus Werkzeug und Skriptname ohne Endung; ohne Skript leer */
+export function titelVorschlag(werkzeugId: string, dateiname: string | null): string {
+  const name = findeWerkzeug(werkzeugId)?.name
+  const skript = (dateiname ?? '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()
+  return name && skript ? `${name}: ${skript}`.slice(0, TITEL_MAX).trim() : ''
+}
 
 /** Eine Karte im Regal */
 export interface RegalKarte {

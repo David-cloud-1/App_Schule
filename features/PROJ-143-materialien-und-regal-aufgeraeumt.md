@@ -1,6 +1,6 @@
 # PROJ-143: Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -190,6 +190,17 @@ Keine neuen Pakete.
 2. **Meine Materialien:** Menü neu ordnen, „Teilen …“, Teilen-Dialog mit Titel-Feld, Wörter und Hilfe-Texte (Sonnet)
 3. **Regal:** Knopf „Ansehen“ und Ansehen-Fenster (Sonnet)
 4. **Abschluss:** B56/B57 im Browser prüfen (ich kann Chrome steuern, kein Dev-Server: gegen eine Vorschau-Bereitstellung oder live), Befunde im Plan abhaken
+
+## Umsetzungsnotizen
+
+### Schritt 1 – Server (02.12.2026)
+- **Neu:** `GET /api/admin/werkzeugkiste/regal/:id/ansehen`. 404 „Dieses Material gibt es im Regal nicht mehr.“ (nicht sichtbar, unbekannt, ungültig), **422** mit dem Satz „Für dieses Format gibt es keine Vorschau …“ (H5P, Vorschau oder Datei fehlt).
+- **Freigabe lesen** liefert zusätzlich `titelNoetig` und `titelVorschlag`. **Freigabe speichern** nimmt `titel` an und lehnt nichtssagende Titel mit 400 ab. Die Regel steht in `src/lib/werkzeugkiste-regal.ts` (`nurWerkzeugname`, `titelVorschlag`).
+- **Abweichung vom Design (strenger):** Die Oberfläche zeigt die Seite über `srcdoc`, dort gelten die Antwort-Kopfzeilen nicht. Deshalb setzt der Server die Sperren (kein Netz, keine Formulare) zusätzlich als `<meta>` in die Seite (`werkzeugkiste-ansehen-server.ts`).
+- **Vorgabe für das Frontend:** Rahmen mit `sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"` bei Interaktiven Seiten, bei Vorschauen `sandbox=""`. Nie `allow-same-origin`.
+- **Bis zum Frontend nicht deployen:** Der heutige Dialog hat noch kein Titel-Feld.
+- Tests: `src/app/api/admin/werkzeugkiste/ansehen.test.ts`. Keine Migration.
+
 
 ## QA Test Results
 _To be added by /qa_

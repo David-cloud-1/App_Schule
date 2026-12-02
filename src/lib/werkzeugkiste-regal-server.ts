@@ -5,12 +5,14 @@ import {
   NOTIZ_MAX,
   REGAL_SEITE,
   SUCHE_MAX,
+  TITEL_REGAL_MIN,
   type FreigabePerson,
   type FreigabeStand,
   type MaterialRegal,
   type RegalKarte,
   type RegalStufe,
 } from '@/lib/werkzeugkiste-regal'
+import { TITEL_MAX } from '@/lib/werkzeugkiste-materialien'
 import { fehler } from '@/lib/werkzeugkiste-server'
 import {
   GRUND_MAX,
@@ -28,6 +30,14 @@ import {
 const KEINE_STEUERZEICHEN = /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/
 
 export const freigabeSchema = z.object({
+  // PROJ-143: neuer Titel, wenn der bisherige nur der Werkzeugname ist
+  titel: z
+    .string()
+    .trim()
+    .min(TITEL_REGAL_MIN, `Der Titel ist zu kurz (mindestens ${TITEL_REGAL_MIN} Zeichen).`)
+    .max(TITEL_MAX, `Der Titel ist zu lang (höchstens ${TITEL_MAX} Zeichen).`)
+    .regex(/^[^\u0000-\u001f\u007f]+$/, 'Der Titel enthält ungültige Zeichen.')
+    .optional(),
   stufe: z.enum(['fachbereich', 'alle', 'ausgewaehlte'], { message: 'Bitte wähle, wer das Material sehen darf.' }),
   fachId: z.string().uuid().nullable().optional(),
   notiz: z
