@@ -1,6 +1,6 @@
 # PROJ-143: Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -210,7 +210,24 @@ Keine neuen Pakete.
 - Wörterliste: „Teilen …“ ist nicht mehr verboten, „KI-Antwort“ schon. DESIGN.md nachgezogen.
 
 ## QA Test Results
-_To be added by /qa_
+**Datum:** 2026-12-02 · **Art:** Code-Prüfung, Unit-/Schnittstellen-Tests, Build. Kein Dev-Server und kein Playwright (bringt den Mac zum Absturz), daher keine E2E-Tests. Browser-Prüfung nach dem Deploy an der Live-App.
+
+**Ergebnis:** 5659 Tests grün, Build grün. 0 Critical, 0 High. **Freigabe: ja.**
+
+| Kriterium | Stand |
+|---|---|
+| A. ⋯-Menü | ✅ per Test (Gruppen, höchstens 7, Eigene Seite 4, Entwurf 1). Abweichung H5P siehe Umsetzungsnotizen |
+| B. Ansehen im Regal | ✅ Schnittstelle und Fenster per Test; Darstellung nur im Browser prüfbar |
+| C. Sprechende Titel | ✅ Dialog und Server per Test |
+| D. B56 / B57 | Browser-Prüfung nach dem Deploy |
+| E. Hell/Dunkel, 375/768/1440 px | ⚠️ nicht geprüft (nur `ws-*`-Farben, Knöpfe über `NEBENAKTION`) |
+
+**Sicherheit:** „Ansehen“ verlangt eine Lehrkraft-Anmeldung, prüft die Sichtbarkeit über `regal_darf_sehen` (entnommen oder nicht freigegeben → 404), gibt weder Skript noch KI-Antwort heraus, zeigt die Seite ohne `allow-same-origin` und mit gesperrtem Netzzugriff. Titel werden auf dem Server geprüft (Länge, Steuerzeichen, Werkzeugname). Umbenennen und Teilen bleiben auf eigene Materialien beschränkt.
+
+**Befunde**
+- BUG-1 (Medium, **behoben**): Nach „Schließen“ ging der Fokus an den Seitenanfang statt zu „Ansehen“.
+- Offen (Low): Esc wirkt nicht, solange der Fokus **in** der angezeigten Seite liegt (abgeschotteter Rahmen); „Schließen“ bleibt erreichbar.
+- Offen (Low): Wer ein schon geteiltes Material nachträglich in den Werkzeugnamen umbenennt, wird erst beim nächsten Speichern im Teilen-Dialog gebeten, den Titel zu ändern.
 
 ## Deployment
 _To be added by /deploy_

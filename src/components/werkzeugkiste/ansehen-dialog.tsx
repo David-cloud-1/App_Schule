@@ -34,6 +34,9 @@ export function AnsehenDialog({
   const [html, setHtml] = useState<string | null>(null)
   const [fehler, setFehler] = useState<{ text: string; nochmal: boolean } | null>(null)
 
+  // Ohne DialogTrigger gibt Radix den Fokus nicht zurück: Auslöser beim Einhängen merken
+  const [ausloeser] = useState(() => (typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null)))
+
   const lade = useCallback(() => {
     setFehler(null)
     ladeAnsehen(freigabeId).then(setHtml, (e) => {
@@ -52,7 +55,12 @@ export function AnsehenDialog({
 
   return (
     <Dialog open onOpenChange={(offen) => !offen && schliessen()}>
-      <DialogContent className="flex h-dvh max-h-dvh w-full max-w-none flex-col gap-3 rounded-none border-ws-line bg-ws-surface p-4 text-ws-text sm:h-[92dvh] sm:max-w-[min(96vw,80rem)] sm:rounded-2xl sm:p-6">
+      <DialogContent
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          ausloeser?.focus()
+        }}
+        className="flex h-dvh max-h-dvh w-full max-w-none flex-col gap-3 rounded-none border-ws-line bg-ws-surface p-4 text-ws-text sm:h-[92dvh] sm:max-w-[min(96vw,80rem)] sm:rounded-2xl sm:p-6">
         <DialogHeader className="pr-8 text-left">
           <DialogTitle className="line-clamp-2 break-words" title={titel}>
             {titel}

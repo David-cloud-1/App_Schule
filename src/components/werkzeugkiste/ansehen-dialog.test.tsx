@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const api = vi.hoisted(() => ({ ladeAnsehen: vi.fn() }))
 vi.mock('@/lib/werkzeugkiste-api', async (original) => ({ ...(await original<typeof import('@/lib/werkzeugkiste-api')>()), ...api }))
@@ -39,5 +40,24 @@ describe('Ansehen im Regal (PROJ-143)', () => {
     dialog()
     fireEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }))
     expect(await screen.findByTitle('Ansicht: Incoterms')).toBeInTheDocument()
+  })
+
+  it('gibt den Fokus beim Schließen an „Ansehen“ zurück', async () => {
+    api.ladeAnsehen.mockResolvedValue('<p>x</p>')
+    function Karte() {
+      const [offen, setOffen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOffen(true)}>Ansehen</button>
+          {offen && <AnsehenDialog freigabeId="f1" titel="T" von="von dir" interaktiv schliessen={() => setOffen(false)} />}
+        </>
+      )
+    }
+    render(<Karte />)
+    const knopf = screen.getByRole('button', { name: 'Ansehen' })
+    knopf.focus()
+    fireEvent.click(knopf)
+    fireEvent.click(await screen.findByRole('button', { name: 'Schließen' }))
+    await waitFor(() => expect(knopf).toHaveFocus())
   })
 })
