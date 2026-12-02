@@ -1,0 +1,114 @@
+# PROJ-143: Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b)
+
+## Status: Planned
+**Created:** 2026-12-02
+**Last Updated:** 2026-12-02
+
+## Worum es geht
+
+In „Meine Materialien“ ist das ⋯-Menü einer Zeile überladen. Im Regal kann man ein Material nicht ansehen, bevor man es herunterlädt oder kopiert. Dieses Feature schließt die Befunde **B56, B57, B59 und B61** aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md) ab (Teil 4b; Teil 4a war [PROJ-142](PROJ-142-werkzeugkiste-einstieg.md)).
+
+| # | Befund (26.11.) | Stand am 02.12.2026 |
+|---|---|---|
+| B56 | Meine Materialien: „Bearbeiten“ am Laptop nur nach Seitwärtsscrollen | Vermutlich durch PROJ-139 erledigt (`AdminList`, 5 Spalten, Aktionsspalte bleibt rechts stehen). **Hier nur noch im Browser bestätigen.** |
+| B57 | Suchfeld „Titel“ winzig | Vermutlich durch PROJ-139 erledigt (`AdminFilterBar`, „Titel oder Skript suchen“). **Hier nur noch im Browser bestätigen.** |
+| B59 | ⋯-Menü mit bis zu 8 Einträgen, „KI-Antwort herunterladen“ | offen |
+| B61 | Regal: keine Vorschau, nur Herunterladen · Material ohne sprechenden Titel („Kahoot-Quiz“) · „Von: Lehrkraft“ anonym | Vorschau und Titel offen. „Von: Lehrkraft“ ist erledigt: Alle 8 Materialien im Regal zeigen einen echten Namen, weil der Name seit PROJ-121 Pflicht ist. |
+
+**Live-Daten (02.12.2026):** 8 Materialien im Regal, davon 7 Interaktive Seiten (`format = seite`) und 1 Kahoot-Tabelle mit dem Titel „Kahoot-Quiz“. Bei den Interaktiven Seiten bietet das Regal heute nur „Lösungen ansehen“ (PROJ-136) und „Herunterladen“. Die Seite selbst sieht man erst nach einer Kopie oder dem Herunterladen.
+
+## Entscheidungen (Nutzer, 2026-12-02)
+
+- **E1 – ⋯-Menü:** Einträge in Gruppen mit Trennlinien. „Fürs Kollegium (Regal) …“ und „Für Azubis (Link) …“ werden **ein** Eintrag **„Teilen …“**. Der Dialog enthält beide Abschnitte schon heute. „KI-Antwort herunterladen“ heißt künftig **„Antwort der KI herunterladen“** (Wörterliste) und steht in der Gruppe „Mehr“ unten.
+- **E2 – Vorschau im Regal:** Jede Karte bekommt **„Ansehen“**. Der Knopf öffnet das Material so, wie Azubis es sehen, im großen Fenster (am Handy Vollbild). Dafür wird nichts heruntergeladen und nichts kopiert.
+- **E3 – Titel:** Ist der Titel beim Teilen ins Regal nur der Name des Werkzeugs (z. B. „Kahoot-Quiz“), verlangt der Dialog einen sprechenden Titel. Vorschlag: „<Werkzeug>: <Skriptname>“. Bestehende Einträge bleiben, wie sie sind, bis jemand sie umbenennt oder neu teilt.
+
+## Dependencies
+- Requires: PROJ-52 (Meine Materialien), PROJ-53 (Regal des Kollegiums), PROJ-67 (Für Azubis (Link)), PROJ-136 (Lösungen ansehen)
+- Folgt den Regeln aus PROJ-83 (`AdminRowActions`: Löschen unten, rot, mit Rückfrage), PROJ-130 (Wörterliste), PROJ-135 (eine grüne Aktion, Zeilenaktionen als Umriss) und PROJ-139 (Listen- und Filter-Muster)
+
+## User Stories
+- Als **Lehrkraft** möchte ich im ⋯-Menü eines Materials schnell finden, was ich suche, ohne acht Einträge durchzulesen.
+- Als **Lehrkraft** möchte ich ein Material an **einer** Stelle teilen, egal ob mit dem Kollegium oder per Link mit Azubis, damit ich nicht zwei ähnliche Menüpunkte unterscheiden muss.
+- Als **Lehrkraft im Regal** möchte ich ein Material erst ansehen, bevor ich es herunterlade oder eine Kopie anlege, damit ich weiß, ob es zu meinem Unterricht passt.
+- Als **Lehrkraft im Regal** möchte ich am Titel erkennen, worum es geht, statt nur „Kahoot-Quiz“ zu lesen.
+- Als **Lehrkraft, die ins Regal teilt**, möchte ich beim Teilen merken, wenn mein Titel nichts aussagt, und einen besseren Vorschlag bekommen.
+- Als **Lehrkraft am Handy** möchte ich die Ansicht im Vollbild lesen und mit einem Tipp wieder schließen.
+
+## Acceptance Criteria
+
+### A. ⋯-Menü in „Meine Materialien“ (B59)
+- [ ] Das Menü eines fertigen Materials hat diese Gruppen in dieser Reihenfolge, getrennt durch Trennlinien. Was für ein Material nicht geht, fehlt oder ist wie heute mit Grund ausgegraut:
+  1. **Ansehen:** „Lösungen ansehen“ *oder* „Vorschau ansehen“ (Regel wie heute), „Umbenennen“
+  2. **Teilen:** „Teilen …“
+  3. **Mehr:** „Mit KI neu erzeugen …“ bzw. „Überarbeiten“, „Gleiches Skript, anderes Werkzeug“, „Antwort der KI herunterladen“
+  4. **Löschen** (rot, ganz unten, Rückfrage per `AlertDialog` wie heute)
+- [ ] Ein Material zeigt höchstens **7** Einträge, eine Eigene Seite höchstens 4 (Lösungen ansehen, Umbenennen, Teilen …, Löschen). Ein Entwurf zeigt nur „Löschen“ (wie heute).
+- [ ] Leere Gruppen erzeugen keine doppelten oder überzähligen Trennlinien.
+- [ ] „Teilen …“ öffnet den bestehenden Dialog mit beiden Abschnitten „Fürs Kollegium (Regal)“ und „Für Azubis (Link)“. Der Link-Abschnitt erscheint nur, wenn ein Link möglich ist (`kannLinkHaben`, Regel wie heute). Der eigene Menüpunkt „Für Azubis (Link) …“ entfällt.
+- [ ] Der Dialogtitel heißt „Teilen“. Die beiden Abschnitte tragen die Überschriften „Fürs Kollegium (Regal)“ und „Für Azubis (Link)“, so bleiben die Begriffe der Wörterliste sichtbar.
+- [ ] Hat ein Material noch nicht übernommene Änderungen (`nochNichtVeroeffentlicht`), ist „Teilen …“ ausgegraut mit dem Grund „Erst Änderungen übernehmen“. Heute stehen dafür zwei ausgegraute Einträge.
+- [ ] „KI-Antwort herunterladen“ heißt überall „Antwort der KI herunterladen“. Der Wächter-Test der Wörterliste (`begriffe.test.ts`) meldet „KI-Antwort“ im Lehrkräfte-Bereich künftig als alten Begriff.
+- [ ] Hilfe-Texte (`hilfe-texte.ts`, `werkzeugkiste-hilfe-texte.ts`), die „Fürs Kollegium (Regal) …“ oder „Für Azubis (Link) …“ als **Menüpunkt** nennen, sagen jetzt „Teilen …“. `hilfe-texte.test.ts` bleibt grün.
+- [ ] Andere Stellen, die heute den Link-Dialog direkt öffnen (z. B. Pille „Für Azubis (Link): an“, Baukasten), funktionieren unverändert weiter.
+
+### B. „Ansehen“ im Regal (B61, Teil 1)
+- [ ] Jede Regal-Karte hat einen Umriss-Knopf **„Ansehen“** mit Symbol (Auge) und Vorlesetext „Ansehen: <Titel>“. Er steht als erster Knopf in der Knopfreihe der Karte.
+- [ ] **Interaktive Seite:** „Ansehen“ öffnet einen großen Dialog (ab Tablet fast bildschirmfüllend, am Handy Vollbild) mit der Seite, wie Azubis sie sehen. Aufgaben lassen sich darin ausprobieren, es wird nichts gespeichert. Lösungen erscheinen nur über „Lösungen ansehen“ (PROJ-136), nicht in dieser Ansicht.
+- [ ] **Datei mit Vorschau** (z. B. Kahoot-Tabelle, Arbeitsblatt, wenn `hatVorschau`): „Ansehen“ zeigt dieselbe Vorschau wie „Vorschau ansehen“ in „Meine Materialien“.
+- [ ] **Datei ohne Vorschau:** „Ansehen“ fehlt. An seiner Stelle steht der Satz „Für dieses Format gibt es keine Vorschau. Lade es herunter, um es anzusehen.“
+- [ ] Das Fenster hat oben den Titel und „von <Name>“ und unten bzw. oben rechts **„Schließen“**. Esc und Tippen auf „Schließen“ schließen es. Danach bekommt der Knopf „Ansehen“ den Fokus zurück.
+- [ ] Im Fenster stehen die Aktionen der Karte noch einmal: „Kopie bearbeiten“ (wenn erlaubt) und „Herunterladen“ (wenn es eine Datei gibt), beide als Umriss. Es gibt keine grüne Aktion.
+- [ ] Ansehen zählt **nicht** als „geladen“ (Zähler „N× geladen“ bleibt gleich).
+- [ ] Ansehen darf nur, wer das Material im Regal sieht (gleiche Prüfung wie beim Herunterladen). Skript und Antwort der KI liefert der Server weiterhin nie aus.
+- [ ] Während des Ladens zeigt das Fenster einen Platzhalter („Wird geladen …“). Bei einem Fehler steht ein verständlicher Satz und „Erneut versuchen“.
+- [ ] Der Hilfe-Text „Werkzeugkiste: Regal“ nennt **„Ansehen“** als ersten Schritt vor „Kopie bearbeiten“.
+
+### C. Sprechende Titel beim Teilen (B61, Teil 2)
+- [ ] Wer ein Material ins Regal teilt (Stufe nicht „Nur ich“) und dessen Titel nur der Name des Werkzeugs ist (Vergleich ohne Groß-/Kleinschreibung und Leerzeichen am Rand, z. B. „Kahoot-Quiz“, „Arbeitsblatt“, „Ganzes Skript“), sieht im Dialog ein Feld **„Titel fürs Regal“** mit dem Hinweis „Gib dem Material einen Titel, an dem das Kollegium erkennt, worum es geht.“
+- [ ] Das Feld ist vorausgefüllt mit „<Werkzeugname>: <Skriptname ohne Dateiendung>“. Fehlt der Skriptname, bleibt das Feld leer.
+- [ ] „Speichern“ geht erst, wenn der Titel nicht mehr nur der Werkzeugname ist und 3 bis 120 Zeichen hat. Die Regel gilt auch auf dem Server: Ein Teilen mit solchem Titel wird mit verständlicher Meldung abgelehnt.
+- [ ] Der neue Titel wird gespeichert wie bei „Umbenennen“. Er gilt danach auch in „Meine Materialien“, und die Liste zeigt ihn sofort.
+- [ ] Hat das Material schon einen sprechenden Titel, erscheint das Feld nicht (der Dialog bleibt wie heute).
+- [ ] „Nur ich“ (Teilen beenden) fragt nie nach einem Titel.
+- [ ] Bestehende Regal-Einträge werden nicht automatisch umbenannt.
+
+### D. Prüfung von B56 und B57
+- [ ] Bei 1280 × 800 px im Reiter „Meine Materialien“ sind „Bearbeiten“ bzw. „Fortsetzen“ und ⋯ jeder Zeile ohne Seitwärtsscrollen sichtbar, auch bei langen Titeln. Gilt nicht als erfüllt ohne Bildschirmfoto bzw. Browser-Prüfung.
+- [ ] Das Suchfeld ist bei 1280 px mindestens so breit wie bei den anderen Listen mit `AdminFilterBar` und zeigt den Platzhalter vollständig.
+- [ ] Ist eines davon nicht erfüllt, wird es in diesem Feature behoben. Sonst werden B56 und B57 im Plan mit dem Vermerk „PROJ-139“ abgehakt.
+
+### E. Allgemein
+- [ ] Hell und Dunkel, 375 / 768 / 1440 px: kein Seitwärtsscrollen, Bedienelemente mindestens 44 px.
+- [ ] Nur `ws-*`-Farben. Keine neue Pille. Zeilen- und Kartenaktionen sind Umriss.
+- [ ] Am Ende werden B56, B57, B59 und B61 im Plan abgehakt, mit Verweis auf dieses Feature.
+
+## Edge Cases
+- **Material wird aus dem Regal genommen, während jemand es ansieht** (Entnahme durch Moderation, Besitzerin stellt auf „Nur ich“, Material gelöscht): Das nächste Laden scheitert mit „Dieses Material gibt es im Regal nicht mehr.“ Das Fenster lässt sich schließen. Die Karte verschwindet beim nächsten Laden der Liste.
+- **Sehr große Interaktive Seite** (viele Bilder): Das Fenster scrollt in sich, die Seite dahinter nicht. Bilder laden erst beim Öffnen.
+- **Eigenes Material im Regal** („von dir“): „Ansehen“ funktioniert genauso. „Kopie bearbeiten“ fehlt wie heute.
+- **Interaktive Seite mit nicht übernommenen Änderungen:** Das Regal zeigt die zuletzt übernommene Fassung, nicht den Entwurf im Baukasten.
+- **H5P-Datei im Regal:** keine Vorschau, also gilt der Satz aus B („Für dieses Format gibt es keine Vorschau …“).
+- **Titel enthält den Werkzeugnamen plus Text** (z. B. „Kahoot-Quiz Incoterms“): gilt als sprechend, keine Nachfrage.
+- **Werkzeugname geändert oder Werkzeug ausgeblendet** (z. B. Podcast): Verglichen wird mit dem Namen aus der Werkzeugliste, auch bei ausgeblendeten Werkzeugen.
+- **Gleichzeitig umbenannt** (zweiter Tab): Es gilt der zuletzt gespeicherte Titel, wie heute bei „Umbenennen“.
+- **Teilen-Dialog am Handy:** Mit Titel-Feld, Regal- und Link-Abschnitt wird er länger. Er scrollt in sich (wie heute, `max-h-[90dvh]`), „Speichern“ bleibt erreichbar.
+- **Keine Berechtigung** (Material nur für einen anderen Bereich oder andere Personen geteilt): „Ansehen“ über eine erratene Adresse liefert 404 und keinen Hinweis auf den Inhalt.
+
+## Nicht in diesem Feature
+- Automatisch bessere Titel beim Erstellen neuer Materialien (verworfen zugunsten von E3)
+- Vorschaubilder auf den Regal-Karten
+- Regal als Liste statt Karten
+- Baukasten-Befunde B63 und B64 (eigener Teil von Phase 6)
+
+---
+<!-- Sections below are added by subsequent skills -->
+
+## Tech Design (Solution Architect)
+_To be added by /architecture_
+
+## QA Test Results
+_To be added by /qa_
+
+## Deployment
+_To be added by /deploy_
