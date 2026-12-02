@@ -1,6 +1,6 @@
 # PROJ-145: Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -172,6 +172,41 @@ Sichtbar ändert sich nichts außer den Ladeanzeigen.
 ### Abhängigkeiten
 - Keine neuen Pakete.
 - Bauen: `/backend` (Zählfunktion, Baum-Abruf, Rahmen-Abfragen) und `/frontend` (Ladeanzeigen, Fragenliste startet ohne Baum). Reihenfolge: Messen → Frontend Stufe 1 → Backend Stufe 2 → Frontend Stufe 3.
+
+## Messung
+
+### Vorher (2026-12-02, Live-Seite, Super-Admin, Chrome am Laptop 1280 px)
+Mittlerer Wert, Zeiten ab Seitenaufruf. „Fertig“ = letzter Abruf beendet (Lerninhalte: erste 25 Fragen da; Start: alle Karten da). „Baum“ und „Fragen“ = Dauer des Abrufs im Browser.
+
+| Fall | Läufe | Erster Inhalt | Baum | Fragen | Fertig |
+|---|---|---|---|---|---|
+| Lerninhalte SPED | 3 | 0,6 s | 1,5 s | 1,8 s | **4,2 s** |
+| Lerninhalte TOUR | 3 | 0,6 s | 1,7 s | 2,1 s | **4,5 s** |
+| Lerninhalte Alle | 3 | 0,6 s | 2,8 s | 3,1 s | **6,6 s** |
+| Lerninhalte Alle, erster Aufruf (kalt) | 1 | 3,9 s | 4,2 s | 3,9 s | **12,2 s** |
+| Lerninhalte Alle, schmales Fenster (500 px) | 1 | 0,4 s | 2,4 s | 3,0 s | 5,8 s |
+| Start Alle | 3 | 0,7 s | – | – | **1,6 s** |
+| Start SPED | 1 | 0,4 s | – | – | 1,3 s |
+| Start TOUR | 1 | 0,5 s | – | – | 1,3 s |
+
+Lücken: kein echtes Handy (Chrome lässt höchstens 500 px zu), kein Aufruf direkt nach dem Anmelden, Server-Zeiten aus den Vercel-Logs noch nicht erhoben.
+
+**Befund für `/backend`:** Der Abruf der ersten 25 Fragen dauert allein 1,8–3,1 s. Stufe 2 und 3 reichen für das Ziel (1,5 s / 2,5 s) deshalb voraussichtlich nicht; auch der Fragen-Abruf muss schneller werden.
+
+### Nachher
+_Nach dem Deploy messen._
+
+## Implementation Notes (Frontend)
+
+### Stufe 1 (2026-12-02)
+- Ladeanzeige beim Seitenwechsel: `src/app/admin/loading.tsx` (`SeitenLadeansicht`, Start schmal, sonst volle Breite), eigene für Lerninhalte (`InhalteLadeansicht`, echter Kopf plus Skeleton). Die Bereiche mit Unterseiten haben je eine `loading.tsx`, damit auch Liste → Detail sofort reagiert.
+- Lerninhalte nutzen dasselbe Skeleton beim Wechsel, in der Suspense-Grenze und während der Baum lädt.
+- Rahmen (`src/app/admin/layout.tsx`): Profil, Fachzahl, Bereiche und Cookies gleichzeitig. Die Fachzahl wird dafür immer abgefragt und nur bei Lehrkräften verwendet. Der Bereich wird weiter danach aufgelöst; im Rahmen gibt es nur eine Anmeldeprüfung.
+- Karten auf dem Start unverändert.
+- Test `seiten-ladeansicht.test.tsx`; alle Tests und Build grün.
+
+### Offen
+- Stufe 3 (Fragenliste startet ohne Baum) nach Stufe 2 aus `/backend`.
 
 ## QA Test Results
 _To be added by /qa_

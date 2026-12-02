@@ -25,11 +25,14 @@ export default async function AdminLayout({
 
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, display_name, department_id')
-    .eq('id', user.id)
-    .single()
+  // PROJ-145: Was nicht voneinander abhängt, wird gleichzeitig geholt. Die Fachzahl
+  // zählt nur bei Lehrkräften; die Rolle ist hier noch nicht bekannt, daher immer mit.
+  const [{ data: profile }, { count: assignmentCount }, { data: departmentRows }, cookieStore] = await Promise.all([
+    supabase.from('profiles').select('role, display_name, department_id').eq('id', user.id).single(),
+    supabase.from('teacher_subject_assignments').select('teacher_id', { count: 'exact', head: true }).eq('teacher_id', user.id),
+    supabase.from('departments').select('id, name, code, is_active').order('name'),
+    cookies(),
+  ])
 
   // Alle Lehrer-Rollen kommen in den Lehrkräfte-Bereich (PROJ-44). Welche
   // Seiten eine reine Lehrkraft öffnen darf, entscheidet die Middleware; die
@@ -40,22 +43,13 @@ export default async function AdminLayout({
   const isSuperAdmin = role === 'admin'
   const displayName = profile.display_name ?? user.email ?? ''
 
-  let subjectCount: number | undefined
-  if (role === 'teacher') {
-    const { count } = await supabase
-      .from('teacher_subject_assignments')
-      .select('teacher_id', { count: 'exact', head: true })
-      .eq('teacher_id', user.id)
-    subjectCount = count ?? 0
-  }
+  const subjectCount = role === 'teacher' ? (assignmentCount ?? 0) : undefined
 
   // Darstellung und Seitenleiste kommen aus Cookies, damit die Seite gleich richtig erscheint (PROJ-45)
-  const cookieStore = await cookies()
   const initialTheme = parseWorkspaceTheme(cookieStore.get(WORKSPACE_THEME_COOKIE)?.value)
   const sidebarOpen = parseSidebarOpen(cookieStore.get(SIDEBAR_STATE_COOKIE)?.value)
 
   // Bereichsleiste (PROJ-70): dieselbe Auflösung wie in den Inhalts-Routen
-  const { data: departmentRows } = await supabase.from('departments').select('id, name, code, is_active').order('name')
   const departments = ((departmentRows ?? []) as { id: string; name: string; code: string; is_active?: boolean | null }[]).map(
     ({ is_active, ...d }) => ({ ...d, isActive: is_active !== false }),
   )

@@ -6,8 +6,14 @@ import { toast } from 'sonner'
 import { AlertTriangle, ChevronDown, Download, FolderPlus, FolderTree, MoreHorizontal, Plus } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
-import { AdminEmptyState, AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
+import { AdminEmptyState, AdminErrorState } from '@/components/admin/admin-states'
 import { ContentTree } from '@/components/admin/content-tree'
+import {
+  INHALTE_BESCHREIBUNG,
+  INHALTE_TITEL,
+  InhalteLadeansicht,
+  InhalteSkeleton,
+} from '@/components/admin/inhalte-ladeansicht'
 import { ContentQuestionPanel, QUESTION_FILTERS } from '@/components/admin/content-question-panel'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
 import { QuestionReportsInbox, type ListRestriction } from '@/components/admin/question-reports-inbox'
@@ -119,7 +125,7 @@ type TopicDialog =
  */
 export default function InhaltePage() {
   return (
-    <Suspense fallback={<AdminLoadingState variant="cards" rows={3} />}>
+    <Suspense fallback={<InhalteLadeansicht />}>
       <InhaltePageContent />
     </Suspense>
   )
@@ -486,8 +492,8 @@ function InhaltePageContent() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Lerninhalte"
-        description="Fächer, Themen und Fragen, mit denen die Azubis in der App lernen."
+        title={INHALTE_TITEL}
+        description={INHALTE_BESCHREIBUNG}
         actions={
           <>
             {/* Bei einem leeren Bereich steht die Hauptaktion im Leerzustand */}
@@ -538,12 +544,7 @@ function InhaltePageContent() {
           }}
         />
       ) : loading || !tree ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-          <AdminLoadingState variant="list" rows={6} label="Baum wird geladen" />
-          <div className="hidden lg:block">
-            <AdminLoadingState variant="table" rows={5} />
-          </div>
-        </div>
+        <InhalteSkeleton />
       ) : isEmptyTree ? (
         <AdminEmptyState
           icon={FolderTree}
