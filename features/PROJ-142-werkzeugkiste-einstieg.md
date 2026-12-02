@@ -1,6 +1,6 @@
 # PROJ-142: Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -271,4 +271,9 @@ Keine neuen Pakete. Symbole aus Lucide (schon vorhanden).
 **Produktionsreif: JA.** Es gibt keine kritischen oder hohen Fehler, nur zwei kleine (Low).
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-02
+- **Adresse:** https://spedilern.vercel.app
+- **Migration:** `20261203_proj142_ausgeblendete_hinweise.sql` vor dem Push eingespielt (RLS an, 3 Regeln, `anon` ohne Leserecht).
+- **Vor dem Push:** Build und Vitest (5636 Tests) grün. ESLint über `src`: ein Altfehler in `shop-items/[id]/route.test.ts` (nicht aus diesem Feature).
+- **Nach dem Deploy:** Build „Ready“, `/api/admin/hinweise` ohne Anmeldung 401, `/login` 200.
+- **Offen:** Prüfung von Hand im Browser (siehe QA), BUG-1 und BUG-2 (Low).

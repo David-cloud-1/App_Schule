@@ -171,7 +171,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-139: Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2) | Deployed |
 | P1 | PROJ-140: Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a) | Deployed |
 | P1 | PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b) | Deployed |
-| P1 | PROJ-142: Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | Approved |
+| P1 | PROJ-142: Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | Deployed |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche
