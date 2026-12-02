@@ -1,5 +1,6 @@
 'use client'
 
+import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -118,6 +119,7 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
 
   const question = questions[index]
   const outcome = outcomes[index]
+  useVerlassenFrage(phase !== 'summary' && phase !== 'expired' && (index > 0 || !!outcome) ? RUNDE_FRAGE : null)
   const isLast = index === total - 1
   const correctCount = Object.values(outcomes).filter((o) => o.correct).length
 

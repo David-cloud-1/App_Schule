@@ -1,5 +1,6 @@
 'use client'
 
+import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useState } from 'react'
 import { LeaveRoundLink } from '@/components/quiz-round/leave-round-link'
 import Link from 'next/link'
@@ -222,6 +223,7 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
   const [showLevelUp, setShowLevelUp] = useState(false)
   const [badgeQueue, setBadgeQueue] = useState<BadgeDisplay[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  useVerlassenFrage(phase !== 'summary' && (currentIndex > 0 || hasAnswered) ? RUNDE_FRAGE : null)
 
   const totalQuestions = questions.length
   const currentQuestion = questions[currentIndex]

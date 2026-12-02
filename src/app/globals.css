@@ -515,3 +515,12 @@
     animation-timing-function: steps(1, end);
   }
 }
+
+/* PROJ-144: Steht die Azubi-Ansicht-Leiste (3rem) oben, rücken die klebenden
+   Kopfzeilen der Schülerseiten darunter, und volle Seiten werden entsprechend kürzer. */
+html:has([data-azubi-leiste]) header.sticky.top-0 {
+  top: 3rem;
+}
+html:has([data-azubi-leiste]) .min-h-screen {
+  min-height: calc(100vh - 3rem);
+}

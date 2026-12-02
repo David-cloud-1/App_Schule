@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Inter } from "next/font/google";
 import "./globals.css";
 import { DepartmentProvider, type DepartmentContextValue } from "@/components/department-provider";
-import { getCurrentDepartment, getDepartmentContextValue } from "@/lib/departments-server";
+import { getCurrentDepartment, getDepartmentContextValue, isTeacherRequest } from "@/lib/departments-server";
 import { NEUTRAL_BRANDING } from "@/lib/departments";
 import { WrongAddressBanner } from "@/components/wrong-address-banner";
+import { AzubiAnsichtLeiste } from "@/components/azubi-ansicht-leiste";
 import { BottomNav } from "@/components/bottom-nav";
 import { betriebSpriteSchluessel } from "@/lib/betrieb-sprites";
 import { appIconPrefix } from "@/lib/push-client";
@@ -40,6 +41,7 @@ export default async function RootLayout({
     (await getDepartmentContextValue()) ?? { department: NEUTRAL_BRANDING, examParts: [] };
 
   const { department } = value;
+  const istLehrkraft = await isTeacherRequest();
   // „Mein Betrieb“ gibt es nur für Bereiche mit isometrischen Sprites (PROJ-34)
   const hatBetrieb = betriebSpriteSchluessel(department.code).length > 0;
 
@@ -47,6 +49,7 @@ export default async function RootLayout({
     <html lang="de" className={`dark ${figtree.variable}`}>
       <body className={`${inter.className} antialiased`}>
         <DepartmentProvider value={value}>
+          {istLehrkraft && <AzubiAnsichtLeiste />}
           <WrongAddressBanner />
           {children}
           <BottomNav hatBetrieb={hatBetrieb} betriebLabel={hatBetrieb ? department.hofShortName : "Shop"} />

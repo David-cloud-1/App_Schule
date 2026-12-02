@@ -1,5 +1,6 @@
 'use client'
 
+import { PRUEFUNG_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Clock, AlertTriangle, Check, GraduationCap } from 'lucide-react'
@@ -67,6 +68,9 @@ export function ExamSessionClient({
   answersRef.current = answers
   // PROJ-30: Abgabe durch den Server wegen zu vieler Fokus-Verluste
   const [focusEnded, setFocusEnded] = useState(false)
+  // Ein Leistungsnachweis läuft immer; eine Übungsprüfung erst mit der ersten Antwort
+  const pruefungLaeuft = !focusEnded && (!!assessmentTitle || Object.keys(answers).length > 0)
+  useVerlassenFrage(pruefungLaeuft ? PRUEFUNG_FRAGE : null)
 
   const totalQuestions = questions.length
   const currentQuestion = questions[currentIndex]

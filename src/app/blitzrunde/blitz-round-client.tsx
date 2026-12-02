@@ -1,5 +1,6 @@
 'use client'
 
+import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Check, Coins, Flame, Loader2, Trophy, X, XCircle, Zap } from 'lucide-react'
@@ -31,6 +32,8 @@ export function BlitzRoundClient() {
   const [wrong, setWrong] = useState(0)
   const [flash, setFlash] = useState<{ tone: 'correct' | 'wrong' | null; key: number }>({ tone: null, key: 0 })
   const [result, setResult] = useState<BlitzRoundResult | null>(null)
+  const begonnen = phase === 'active' && correct + wrong > 0
+  useVerlassenFrage(begonnen || phase === 'finishing' || phase === 'finish_error' ? RUNDE_FRAGE : null)
 
   const inFlight = useRef<Promise<unknown>[]>([])
   const finishedRef = useRef(false)

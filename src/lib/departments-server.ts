@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isTeacherRole } from '@/lib/roles'
 import { DEPARTMENT_COLUMNS, departmentForHost, mapDepartment, pickDepartment, toBranding, type Department } from '@/lib/departments'
 import { fetchExamParts, type ExamPart } from '@/lib/exam-parts'
 import type { DepartmentContextValue } from '@/components/department-provider'
@@ -156,6 +157,8 @@ export async function getDepartmentSubjectIds(departmentId: string): Promise<str
 interface RequestContext {
   userId: string | null
   department: Department | null
+  /** Lehrer-Rolle angemeldet (PROJ-144: Leiste „Azubi-Ansicht“) */
+  isTeacher: boolean
   /** Gesetzt, wenn ein eingeloggter Nutzer auf der Adresse eines ANDEREN Bereichs ist */
   correctAddress: { appName: string; domain: string } | null
 }
@@ -175,6 +178,7 @@ const getRequestContext = cache(async (): Promise<RequestContext> => {
   // Super-Admin und sein verknüpftes Zweitkonto (PROJ-29) wechseln bewusst
   // zwischen Bereichen — der Hinweis auf die „richtige" Adresse entfällt für sie
   let isSwitchAccount = false
+  let isTeacher = false
   if (user) {
     const { data: profile } = await supabase
       .from('profiles')
@@ -183,6 +187,7 @@ const getRequestContext = cache(async (): Promise<RequestContext> => {
       .maybeSingle()
     const row = profile as { department_id: string | null; role?: string; linked_main_user_id?: string | null } | null
     departmentId = row?.department_id ?? null
+    isTeacher = isTeacherRole(row?.role)
     isSwitchAccount = row?.role === 'admin' || !!row?.linked_main_user_id
   }
 
@@ -207,12 +212,17 @@ const getRequestContext = cache(async (): Promise<RequestContext> => {
       ? { appName: department.appName, domain: department.domain }
       : null
 
-  return { userId: user?.id ?? null, department, correctAddress }
+  return { userId: user?.id ?? null, department, isTeacher, correctAddress }
 })
 
 /** Bereich des aktuellen Seitenaufrufs (Metadaten, Serverseiten) */
 export async function getCurrentDepartment(): Promise<Department | null> {
   return (await getRequestContext()).department
+}
+
+/** Ist eine Lehrer-Rolle angemeldet? Ohne Profil oder bei Fehlern: nein. */
+export async function isTeacherRequest(): Promise<boolean> {
+  return (await getRequestContext()).isTeacher
 }
 
 /** Prüfungsaufbau des aktuellen Bereichs; leer vor dem Login oder bei Fehlern */

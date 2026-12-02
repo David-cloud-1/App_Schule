@@ -1,5 +1,6 @@
 'use client'
 
+import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle2, XCircle, Zap, Coins, Flame, Trophy, Loader2 } from 'lucide-react'
@@ -64,6 +65,8 @@ export function BlitzClient() {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS)
   const [result, setResult] = useState<FinishResponse | null>(null)
+  const laeuft = (phase === 'active' && (currentIndex > 0 || !!selectedOptionId)) || phase === 'finishing'
+  useVerlassenFrage(laeuft ? RUNDE_FRAGE : null)
 
   const tokenRef = useRef<string | null>(null)
   const answersRef = useRef<SessionAnswer[]>([])
