@@ -216,6 +216,8 @@ function InhaltePageContent() {
         else params.set(key, value)
       }
       params.delete('q')
+      // PROJ-141: Die aus der Schnellsuche aufgeklappte Frage gehört nur zu diesem Aufruf
+      params.delete('frage')
       const qs = params.toString()
       const url = qs ? `${pathname}?${qs}` : pathname
       // Der Suchtext zieht in den neuen Verlaufseintrag mit um
@@ -630,6 +632,7 @@ function InhaltePageContent() {
                   tree={tree}
                   totals={selectionTotals(tree, selection, klasse)}
                   filters={questionFilters}
+                  focusId={searchParams.get('frage')}
                   reloadKey={reloadKey}
                   onAdd={() => {
                     setAddWay(null)

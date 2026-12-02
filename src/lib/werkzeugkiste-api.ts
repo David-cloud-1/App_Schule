@@ -349,11 +349,12 @@ export function kopiereFuerAnderesWerkzeug(id: string) {
 
 // ── Regal des Kollegiums (PROJ-53) ────────────────────────────────────────
 
-export function ladeRegal({ suche, fach, werkzeug, sortierung, seite }: RegalAbfrage) {
+export function ladeRegal({ suche, fach, werkzeug, sortierung, seite, id }: RegalAbfrage) {
   const params = new URLSearchParams({ seite: String(seite), sortierung })
   if (suche.trim()) params.set('suche', suche.trim())
   if (fach) params.set('fach', fach)
   if (werkzeug) params.set('werkzeug', werkzeug)
+  if (id) params.set('id', id)
   return anfrage<RegalListe>(`/regal?${params.toString()}`)
 }
 

@@ -48,6 +48,8 @@ export interface AdminNavItem {
   hint?: string
   /** PROJ-130: frühere Namen — nur Suchwörter der Schnellsuche, nie sichtbar */
   aliases?: string[]
+  /** PROJ-141: Alltagswörter der Schnellsuche („krank“, „Noten“), nie sichtbar */
+  suchwoerter?: string[]
   /** Nur für Super-Admins sichtbar */
   superAdminOnly?: boolean
   /**
@@ -101,6 +103,7 @@ export const NACHSCHLAGEN_PAGES: AdminNavItem[] = [
   {
     href: SCHULRECHT_HREF,
     label: 'Schulrecht',
+    suchwoerter: ['Gesetz', 'Paragraph', 'Recht', 'Verordnung'],
     description: 'Paragraphen zu Fragen aus dem Schulalltag – im Wortlaut, ohne KI',
     icon: Scale,
     // PROJ-55: jede Lehrer-Rolle, auch ohne Fachbereich oder Fach
@@ -109,6 +112,7 @@ export const NACHSCHLAGEN_PAGES: AdminNavItem[] = [
   {
     href: CHECKLISTEN_HREF,
     label: 'Checklisten',
+    suchwoerter: ['Dienstreise', 'Reisekosten', 'Ablauf', 'Leitlinie'],
     description: 'Schritt für Schritt durch Vorgänge der Schule: Dienstreise, Reisekosten … mit dem Original daneben',
     icon: ListChecks,
     // PROJ-122: jede Lehrer-Rolle; die Haken sind privat im eigenen Konto
@@ -129,6 +133,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/leistungsnachweise',
         label: 'Leistungsnachweise',
         hint: 'mit Note',
+        suchwoerter: ['Noten', 'Note', 'Klassenarbeit', 'Test', 'Schulaufgabe'],
         description: 'Benotete Tests für deine Klasse: Code verteilen, auswerten, drucken',
         icon: GraduationCap,
         // PROJ-46: auch für Lehrkräfte ohne Fachbereich — eigene Nachweise
@@ -168,6 +173,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: WERKZEUGKISTE_HREF,
         label: 'Werkzeugkiste',
+        suchwoerter: ['Kahoot', 'Arbeitsblatt', 'Quiz', 'Skript', 'Material'],
         description: 'Aus einem Skript Unterrichtsmaterial machen – kostenlos, mit deiner KI',
         icon: Wrench,
         teacherVisible: true,
@@ -175,6 +181,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: ABSENCE_HREF,
         label: BEGRIFFE.abwesenheiten,
+        suchwoerter: ['krank', 'Krankmeldung', 'Vertretung', 'fehlt', 'Urlaub', 'Fortbildung'],
         aliases: ['Kalender'],
         description: 'Wer fehlt wann? Abwesenheiten eintragen und Vertretungen im Blick behalten',
         icon: CalendarDays,
@@ -207,6 +214,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: '/admin/users',
         label: 'Nutzer',
+        suchwoerter: ['Passwort', 'Azubi', 'Konto', 'sperren'],
         description: 'Azubis sperren, verschieben und Passwörter neu vergeben',
         icon: Users,
         // PROJ-127: Verwaltung für alle Lehrkräfte

@@ -4,6 +4,32 @@ import type { RegalFilterwerte, RegalListe } from '@/lib/werkzeugkiste-regal'
 import { REGAL_LIMIT, regalAbfrageSchema, zeileZuKarte, type RegalZeile } from '@/lib/werkzeugkiste-regal-server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { fehler, ungueltig } from '@/lib/werkzeugkiste-server'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { RegalKarte } from '@/lib/werkzeugkiste-regal'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** So viele Seiten zu je 100 Karten werden höchstens nach dem Eintrag durchsucht */
+const EINZELN_SEITEN = 20
+
+/** Karte mit dieser Freigabe-Kennung, `null` = nicht (mehr) sichtbar, `undefined` = Fehler */
+async function findeImRegal(supabase: SupabaseClient, id: string): Promise<RegalKarte | null | undefined> {
+  for (let s = 0; s < EINZELN_SEITEN; s++) {
+    const { data, error } = await supabase.rpc('regal_liste', {
+      p_suche: null,
+      p_fach: null,
+      p_werkzeug: null,
+      p_sort: 'neueste',
+      p_limit: 100,
+      p_offset: s * 100,
+    })
+    if (error) return undefined
+    const zeilen = (Array.isArray(data) ? data : []) as RegalZeile[]
+    const treffer = zeilen.find((z) => z.freigabe_id === id)
+    if (treffer) return zeileZuKarte(treffer)
+    if (zeilen.length < 100) return null
+  }
+  return null
+}
 
 /**
  * GET /api/admin/werkzeugkiste/regal (PROJ-53) — das Regal des Kollegiums:
@@ -26,6 +52,17 @@ export async function GET(request: Request) {
   })
   if (!parsed.success) return ungueltig(parsed.error)
   const { suche, fach, werkzeug, sortierung, seite } = parsed.data
+
+  // PROJ-141: genau ein Eintrag (Treffer der Schnellsuche). Gleiche Sichtbarkeit wie die Liste:
+  // gesucht wird nur in dem, was regal_liste dieser Person zeigt.
+  const einzeln = params.get('id')
+  if (einzeln !== null) {
+    if (!UUID.test(einzeln)) return fehler('Diesen Eintrag gibt es nicht.', 400)
+    const karte = await findeImRegal(auth.supabase, einzeln)
+    if (karte === undefined) return fehler('Das Regal konnte gerade nicht geladen werden.', 500)
+    const antwort: RegalListe = { eintraege: karte ? [karte] : [], gesamt: karte ? 1 : 0, hatMehr: false }
+    return NextResponse.json(antwort, { headers: { 'Cache-Control': 'no-store' } })
+  }
 
   const von = (seite - 1) * REGAL_LIMIT
   const { data, error } = await auth.supabase.rpc('regal_liste', {

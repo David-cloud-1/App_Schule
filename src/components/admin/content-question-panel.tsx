@@ -13,6 +13,7 @@ import { QuestionFormModal, type AdminSubject } from '@/components/admin/questio
 import { QuestionListItem, type ListQuestion } from '@/components/admin/question-list-item'
 import { useClassLevelOptions } from '@/components/department-provider'
 import { Button } from '@/components/ui/button'
+import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   AlertDialog,
@@ -70,6 +71,7 @@ export function ContentQuestionPanel({
   reloadKey = 0,
   onAdd,
   onChanged,
+  focusId = null,
 }: {
   subject: TreeSubject | null
   topic: TreeTopic | typeof NO_TOPIC | null
@@ -85,6 +87,8 @@ export function ContentQuestionPanel({
   onAdd: () => void
   /** Nach Anlegen, Bearbeiten, Löschen: Baum und Zähler neu laden */
   onChanged: () => void
+  /** PROJ-141: Frage aus der Schnellsuche, aufgeklappt und im Bild */
+  focusId?: string | null
 }) {
   const [rows, setRows] = useState<ListQuestion[]>([])
   const [total, setTotal] = useState<number | null>(null)
@@ -147,7 +151,17 @@ export function ContentQuestionPanel({
       try {
         const results = await Promise.all(Array.from({ length: count }, (_, i) => fetchPage(i + 1)))
         if (id !== requestId.current) return
-        const loaded = results.flatMap((r) => r.questions)
+        let loaded = results.flatMap((r) => r.questions)
+        // Steht die gesuchte Frage nicht in den ersten Abschnitten, kommt sie oben dazu
+        if (focusId && !loaded.some((q) => q.id === focusId)) {
+          const found = await fetch(`/api/admin/questions?question_id=${encodeURIComponent(focusId)}`)
+            .then((res) => (res.ok ? res.json() : null))
+            .catch(() => null)
+          if (id !== requestId.current) return
+          const question = (found?.questions as ListQuestion[] | undefined)?.find((q) => q.id === focusId)
+          if (question) loaded = [question, ...loaded]
+          else if (found) toast.info(GIBT_ES_NICHT_MEHR)
+        }
         setRows(loaded)
         // Was nicht mehr zu sehen ist (z. B. gerade ausgeblendet), bleibt nicht ausgewählt
         setSelected((prev) => keepVisible(prev, loaded.map((q) => q.id)))
@@ -158,8 +172,17 @@ export function ContentQuestionPanel({
         if (id === requestId.current) setLoading(false)
       }
     },
-    [fetchPage],
+    [fetchPage, focusId],
   )
+
+  // Einmal aufklappen und ins Bild holen; danach gehört die Zeile wieder der Person
+  const focused = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusId || loading || focused.current === focusId || !rows.some((q) => q.id === focusId)) return
+    focused.current = focusId
+    setExpandedId(focusId)
+    document.getElementById(`frage-${focusId}`)?.scrollIntoView?.({ block: 'center' })
+  }, [focusId, loading, rows])
 
   // Neue Auswahl, neuer Filter oder neue Suche: wieder von vorn, Auswahl leeren
   useEffect(() => {

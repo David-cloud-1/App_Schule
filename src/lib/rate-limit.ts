@@ -10,10 +10,14 @@ import { createClient } from '@supabase/supabase-js'
  * Supabase-Dashboard (siehe docs/production/rate-limiting.md).
  */
 export interface RateLimitPolicy {
-  bucket: 'schreiben' | 'teuer'
+  bucket: 'schreiben' | 'teuer' | 'suche'
   max: number
   windowSeconds: number
 }
+
+/** Schnellsuche (PROJ-141): Tippen erzeugt viele Anfragen, eigener Zähler bremst sonst nichts mit */
+export const SUCH_PFAD = '/api/admin/schnellsuche'
+export const SUCH_GEBREMST = 'Kurz durchatmen – die Suche geht gleich wieder.'
 
 const SCHREIBEND = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -32,6 +36,7 @@ export function rateLimitPolicy(method: string, pathname: string): RateLimitPoli
   if (!pathname.startsWith('/api/')) return null
   if (pathname.startsWith('/api/cron/') || pathname.startsWith('/api/intern/')) return null
   if (!SCHREIBEND.has(method.toUpperCase())) return null
+  if (pathname === SUCH_PFAD) return { bucket: 'suche', max: 60, windowSeconds: 60 }
   if (TEUER.some((re) => re.test(pathname))) return { bucket: 'teuer', max: 20, windowSeconds: 600 }
   return { bucket: 'schreiben', max: 120, windowSeconds: 60 }
 }

@@ -105,6 +105,8 @@ export interface RegalAbfrage {
   sortierung: RegalSortierung
   /** Ab 1 */
   seite: number
+  /** PROJ-141: genau dieser Eintrag (Treffer der Schnellsuche) */
+  id?: string
 }
 
 /** Was „Meine Materialien“ zur Freigabe eines Materials zeigt */

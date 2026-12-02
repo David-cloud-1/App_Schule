@@ -97,6 +97,23 @@ describe('Regal – Rechte (PROJ-53)', () => {
 })
 
 describe('Regal – Liste', () => {
+  it('PROJ-141: findet genau einen Eintrag über seine Kennung, nur in dem, was regal_liste zeigt', async () => {
+    anmelden({ regal_liste: { data: [karte({ freigabe_id: A1 }), karte({ freigabe_id: F1 })] } })
+    const res = await regalListe(new Request(`http://t/api?id=${F1}`))
+    const body = await res.json()
+    expect(res.status).toBe(200)
+    expect(body.eintraege.map((k: { id: string }) => k.id)).toEqual([F1])
+    expect(body).toMatchObject({ gesamt: 1, hatMehr: false })
+    expect(rpc).toHaveBeenCalledWith('regal_liste', expect.objectContaining({ p_suche: null, p_limit: 100, p_offset: 0 }))
+  })
+
+  it('PROJ-141: nicht (mehr) sichtbarer Eintrag ergibt eine leere Liste, kaputte Kennung 400', async () => {
+    anmelden({ regal_liste: { data: [karte({ freigabe_id: A1 })] } })
+    const body = await (await regalListe(new Request(`http://t/api?id=${F1}`))).json()
+    expect(body.eintraege).toEqual([])
+    expect((await regalListe(new Request('http://t/api?id=kaputt'))).status).toBe(400)
+  })
+
   it('ruft die Datenbankfunktion mit Suche, Filtern, Sortierung und Versatz', async () => {
     anmelden({ regal_liste: { data: [karte()] }, regal_filterwerte: { data: [] } })
     const res = await regalListe(new Request(`http://t/api?suche=Haftung&fach=${D1}&werkzeug=skript&sortierung=geladen&seite=2`))

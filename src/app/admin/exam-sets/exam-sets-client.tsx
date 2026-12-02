@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
 import {
   AlertTriangle,
   Check,
@@ -127,6 +129,18 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
     if (new URLSearchParams(window.location.search).get('papierkorb') === '1') setTrashOpen(true)
   }, [])
   const emptyScopeText = useEmptyScopeText('Übungsprüfungen')
+  // PROJ-141: „an dieser Stelle“ aus der Schnellsuche — aufklappen und ins Bild holen
+  const focusSet = useSearchParams()?.get('set') ?? null
+  useEffect(() => {
+    if (!focusSet) return
+    if (!initialSets.some((x) => x.id === focusSet)) {
+      toast.info(GIBT_ES_NICHT_MEHR, { id: 'set-fehlt' })
+      return
+    }
+    setExpandedSet(focusSet)
+    document.getElementById(`set-${focusSet}`)?.scrollIntoView?.({ block: 'center' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSet])
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
   // Je Dialog beim Öffnen festgehalten (PROJ-130)
@@ -556,7 +570,7 @@ export function ExamSetsClient({ initialSets, questions, examPartsByDepartment }
       ) : (
         <div className="space-y-3">
           {sets.map((set) => (
-            <div key={set.id} className="bg-ws-surface border border-ws-line rounded-2xl overflow-hidden">
+            <div key={set.id} id={`set-${set.id}`} className="bg-ws-surface border border-ws-line rounded-2xl overflow-hidden">
               {/* Auf schmalen Bildschirmen rutschen die Aktionen unter den Namen */}
               <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <button

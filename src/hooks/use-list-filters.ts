@@ -17,6 +17,46 @@ export function storedSearch(): string {
 /** Angaben für einen neuen Verlaufseintrag, der den Suchtext behalten soll */
 export const searchState = (search: string): Record<string, string> => (search ? { [SEARCH_STATE]: search } : {})
 
+// PROJ-141: Die Schnellsuche übergibt ihren Suchtext an die Zielseite — nur im Speicher
+// des Tabs, nie in der Adresse oder in einem Browser-Speicher.
+let handover: { href: string; text: string } | null = null
+const HANDOVER_EVENT = 'ws-suchtext'
+
+export function handOverSearch(href: string, text: string) {
+  handover = { href, text }
+  // Ist die Zielseite schon offen, ändert sich nichts an der Adresse: direkt melden
+  window.dispatchEvent(new Event(HANDOVER_EVENT))
+}
+
+/** Liefert den Text genau einmal, und nur auf der gemeinten Seite (Pfad und Reiter) */
+export function takeHandOver(): string | null {
+  if (!handover) return null
+  const target = new URL(handover.href, window.location.origin)
+  const here = new URLSearchParams(window.location.search)
+  if (target.pathname !== window.location.pathname) return null
+  if (target.searchParams.get('tab') !== here.get('tab')) return null
+  const { text } = handover
+  handover = null
+  return text
+}
+
+/** Für Seiten mit eigenem Suchfeld (Schulrecht): ruft `onText`, sobald ein Text übergeben wird */
+export function useSearchHandOver(onText: (text: string) => void) {
+  const callback = useRef(onText)
+  useEffect(() => {
+    callback.current = onText
+  })
+  useEffect(() => {
+    const take = () => {
+      const text = takeHandOver()
+      if (text !== null) callback.current(text)
+    }
+    take()
+    window.addEventListener(HANDOVER_EVENT, take)
+    return () => window.removeEventListener(HANDOVER_EVENT, take)
+  }, [])
+}
+
 /**
  * Ersetzt den Verlaufseintrag (nie ein neuer). Das Objekt enthält bewusst nur
  * das eigene Feld: Next.js ergänzt seine Angaben selbst und gleicht damit
@@ -61,9 +101,27 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
   /** Text, der gemerkt wird; ohne Suchfeld bleibt der fremde stehen */
   const keptSearch = useCallback(() => (search ? queryRef.current : storedSearch()), [search])
 
+  const takeOver = useCallback(() => {
+    const text = takeHandOver()
+    if (text === null) return false
+    if (pending.current) clearTimeout(pending.current)
+    pending.current = null
+    applyQuery(text)
+    setSearchTerm(text)
+    replaceEntry(text)
+    return true
+  }, [applyQuery])
+
+  useEffect(() => {
+    if (!search) return
+    window.addEventListener(HANDOVER_EVENT, takeOver)
+    return () => window.removeEventListener(HANDOVER_EVENT, takeOver)
+  }, [search, takeOver])
+
   // Beim Öffnen und bei jedem Wechsel des Verlaufseintrags: Suchtext von dort
   useEffect(() => {
     if (!search) return
+    if (takeOver()) return
     const params = new URLSearchParams(window.location.search)
     const legacy = params.get(LEGACY_SEARCH_PARAM)
     if (legacy !== null) {
@@ -78,7 +136,7 @@ export function useListFilters(defs: readonly ListFilterDef[], { search = true }
       applyQuery(storedSearch())
       setSearchTerm(storedSearch())
     }
-  }, [search, paramString, applyQuery])
+  }, [search, paramString, applyQuery, takeOver])
 
   useEffect(
     () => () => {

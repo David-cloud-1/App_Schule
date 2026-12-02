@@ -21,7 +21,7 @@ import {
   TEACHER_HOME_PATH,
   teacherMayCallApiPath,
 } from '@/lib/roles'
-import { checkRateLimit, rateLimitPolicy } from '@/lib/rate-limit'
+import { checkRateLimit, rateLimitPolicy, SUCH_GEBREMST } from '@/lib/rate-limit'
 
 export async function proxy(request: NextRequest) {
   // Öffentliche Links (PROJ-67): `/s/<Code>` zeigt eine Seite ohne Konto. Gar
@@ -116,7 +116,7 @@ export async function proxy(request: NextRequest) {
       const result = await checkRateLimit(user.id, policy)
       if (!result.allowed) {
         return NextResponse.json(
-          { error: 'Zu viele Anfragen. Bitte kurz warten und noch einmal versuchen.' },
+          { error: policy.bucket === 'suche' ? SUCH_GEBREMST : 'Zu viele Anfragen. Bitte kurz warten und noch einmal versuchen.' },
           { status: 429, headers: { 'Retry-After': String(result.retryAfter) } }
         )
       }

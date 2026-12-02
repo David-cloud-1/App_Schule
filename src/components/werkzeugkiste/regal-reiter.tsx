@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
 import { Copy, Download, ListChecks, Loader2, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -89,6 +91,8 @@ const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLE
  */
 export function RegalReiter() {
   const filters = useListFilters(ADRESS_FILTER)
+  // PROJ-141: Treffer der Schnellsuche — nur dieser Eintrag, bis „Ganzes Regal anzeigen“
+  const einzeln = useSearchParams()?.get('material') ?? null
   const suche = filters.searchTerm
   const fach = filters.values.fach === ALLE ? '' : filters.values.fach
   const werkzeug = filters.values.werkzeug === ALLE ? '' : filters.values.werkzeug
@@ -115,8 +119,13 @@ export function RegalReiter() {
     setFehler(null)
     setMehrFehler(null)
     try {
-      const daten = await ladeRegal({ suche, fach, werkzeug, sortierung, seite: 1 })
+      const antwort = await ladeRegal({ suche, fach, werkzeug, sortierung, seite: 1, ...(einzeln ? { id: einzeln } : {}) })
       if (nr !== abfrageNr.current) return
+      let daten = antwort
+      if (einzeln) {
+        const eintraege = antwort.eintraege.filter((k) => k.id === einzeln)
+        daten = { ...antwort, eintraege, gesamt: eintraege.length, hatMehr: false }
+      }
       setListe(daten)
       if (daten.filter) setFilter(daten.filter)
       if (daten.moderation) setIstModerator(true)
@@ -126,7 +135,7 @@ export function RegalReiter() {
     } finally {
       if (nr === abfrageNr.current) setLaedt(false)
     }
-  }, [suche, fach, werkzeug, sortierung])
+  }, [suche, fach, werkzeug, sortierung, einzeln])
 
   useEffect(() => {
     void lade()
@@ -204,6 +213,33 @@ export function RegalReiter() {
 
   if (!liste && laedt) return <AdminLoadingState variant="cards" rows={3} label="Das Regal wird geladen …" />
   if (!liste && fehler) return <AdminErrorState message={fehler} onRetry={() => void lade()} />
+
+  if (einzeln) {
+    return (
+      <div className="space-y-4">
+        {laedt ? (
+          <AdminLoadingState variant="cards" rows={1} label="Das Regal wird geladen …" />
+        ) : fehler ? (
+          <AdminErrorState message={fehler} onRetry={() => void lade()} />
+        ) : liste && liste.eintraege.length > 0 ? (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {liste.eintraege.map((k) => (
+              <li key={k.id} className="flex">
+                <Karte karte={k} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p role="status" className="text-ws-muted">
+            {GIBT_ES_NICHT_MEHR}
+          </p>
+        )}
+        <Button asChild variant="outline" className={`${NEBENAKTION} px-5`}>
+          <Link href="?tab=regal">Ganzes Regal anzeigen</Link>
+        </Button>
+      </div>
+    )
+  }
 
   if (komplettLeer) {
     return (

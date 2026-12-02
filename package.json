@@ -21,7 +21,8 @@
     "quality:sample": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/quality/audit.ts --sample",
     "quality:apply": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/quality/apply.ts",
     "fun:audit": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/engagement/audit.ts",
-    "fun:user": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/engagement/audit.ts --nutzer"
+    "fun:user": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/engagement/audit.ts --nutzer",
+    "schulrecht:verzeichnis": "python3 scripts/schulrecht-verzeichnis.py"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

@@ -69,7 +69,7 @@ export function QuestionListItem({
   const codes = Array.from(new Set(q.question_subjects.flatMap((qs) => (qs.subjects ? [qs.subjects.code] : []))))
   const short = q.question_text.slice(0, 40)
   return (
-    <li className={cn('px-2 py-3 sm:px-3', selected && 'bg-ws-raised/60')}>
+    <li id={`frage-${q.id}`} className={cn('px-2 py-3 sm:px-3', selected && 'bg-ws-raised/60')}>
       <div className="flex items-start gap-1">
         <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
           <Checkbox

@@ -202,6 +202,8 @@ export const TEACHER_API_PATH_PREFIXES: readonly string[] = [
   // PROJ-140: Start — „Erste Schritte“ (eigene Zeile per Zeilenregel) und „Weitermachen“ (nur eigene Sachen)
   '/api/admin/erste-schritte',
   '/api/admin/weitermachen',
+  // PROJ-141: Schnellsuche (requireContentAdmin; Rechte je Gruppe wie auf den Listenseiten, Azubis nie)
+  '/api/admin/schnellsuche',
 ]
 
 export function teacherMayCallApiPath(pathname: string): boolean {

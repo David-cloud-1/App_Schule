@@ -1,8 +1,8 @@
 # PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-01
-**Last Updated:** 2026-12-02
+**Last Updated:** 2026-12-02 (Backend)
 
 ## Worum es geht
 Phase 6 aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md), Teil 3 von 6, zweite Hälfte. Die Schnellsuche (⌘K / Strg+K) findet heute nur Seiten und Aktionen. „Frachtbrief“ oder der Name eines Materials führen zu „Nichts gefunden“, „krank“ zeigt die Werkzeugkiste zuerst.
@@ -203,6 +203,51 @@ Keine neuen Pakete. Genutzt wird, was da ist: `cmdk` (über shadcn `Command`), `
 ### F) Offene Punkte für die Umsetzung
 - **Freigegeben 2026-12-02:** Design und A1–A3 bestätigt; Schulrecht über die Verzeichnis-Datei (nicht live vom Kern).
 - Die Migration (Nutzer-Lesefunktion) wird wie üblich vor dem Push eingespielt; Probe und Migration als Link nennen.
+
+## Implementation Notes – Frontend (2026-12-02)
+
+**Gebaut:** Vertrag und Texthilfen (`src/lib/schnellsuche.ts`), Such-Hook und Treffer-Zeile (`src/components/admin/schnellsuche/`), umgebaute `admin-command-palette.tsx` (eigene Reihenfolge statt cmdk-Filter), Alltagswörter (`suchwoerter` in `admin-nav.ts`), Ziel-Seiten (`?frage=`, `?set=`, `?material=`, `?kuerzel=&nr=`). Tests, Typprüfung und Build sind grün. Nicht im Browser angesehen.
+
+**Vertrag für das Backend** (Typen in `src/lib/schnellsuche.ts`):
+- `POST /api/admin/schnellsuche` mit `{ q, bereich? }` → `SuchAntwort`; 401 = neu anmelden, 429 = gebremst.
+- Ziel-Adressen liefert der Server in `treffer.ziel`: Frage `/admin/inhalte?fach=&thema=&frage=`, Übungsprüfung `/admin/exam-sets?set=`, Regal `/admin/werkzeugkiste?tab=regal&material=`, Schulrecht `/admin/schulrecht?kuerzel=&nr=`. Nutzer ohne Detailrecht: `ziel` = Nutzerliste, `suche` = Name.
+- `GET /api/admin/werkzeugkiste/regal` muss zusätzlich `id` verstehen (genau dieser Eintrag, gleiche Sichtbarkeit). Bis dahin findet `?material=` nur Einträge der ersten Seite.
+- `andereBereiche` nur, wenn der gewählte Bereich nichts liefert; `bereich` in der Anfrage prüft der Server.
+
+**Abweichungen vom Design:**
+- Der Suchtext für „Alle n anzeigen“ wird nur im Arbeitsspeicher übergeben (`handOverSearch` in `use-list-filters.ts`), nicht über `router.push` mit Verlaufseintrag; die Zielseite legt ihn dann in den Verlaufseintrag.
+- Fächer/Themen, Übungsprüfungen und Checklisten haben kein Suchfeld: „Alle n anzeigen“ öffnet dort die Seite ohne Suchtext (Kriterium B nur teilweise erfüllt, Entscheidung offen).
+- In der Ansicht „Treffer in anderem Bereich“ gibt es kein „Alle n anzeigen“.
+- Seiten, die nur über ihre Beschreibung passen, stehen als „Weitere Seiten“ hinter den Inhalten.
+
+## Implementation Notes – Backend (2026-12-02)
+
+**Gebaut:**
+- **Schnittstelle** `POST /api/admin/schnellsuche` (`requireContentAdmin`): Suchtext nur im Körper, auf 100 Zeichen gekürzt, `Cache-Control: no-store`. Alle Gruppen laufen gleichzeitig, je Gruppe Frist 2 s; Fehler oder Fristablauf → `ausgefallen`, die anderen erscheinen. Protokolliert wird nur der Gruppenname, nie der Suchtext.
+- **Such-Kern** `src/lib/schnellsuche-server.ts`: Wörter (höchstens 6) mit Schreibweisen (Original, ä → ae, ae → ä), ein `.or()`-Filter je Wort (alle Wörter müssen passen, `%`/`_` wörtlich über `likePattern`), Rang (Titelanfang › Titel › Text), Ausschnitt um die Fundstelle, Code ohne Bindestrich.
+- **Ein Baustein je Gruppe** (`_lib/gruppen.ts`), alle mit der Anmeldung der Person (Zeilenschutz) und den Bedingungen der Listenseite:
+  - Fächer/Themen, Fragen, Übungsprüfungen: `deleted_at IS NULL`, Bereich der Leiste; Fragen nur an nicht gelöschten Fächern, private Nachweis-Fragen nur für den Super-Admin, Fund auch in Antworten (Ausschnitt „Antwort: …“), ausgeblendete mit `ausgeblendet`.
+  - Nachweise: Sichtbarkeit über `can_view_assessment` (RLS), Titel/Klasse/Code; Treffer nur Titel, Klasse, Stand – keine Noten oder Namen.
+  - Materialien: nur `owner_id = ich`, wie „Meine Materialien“ (Titel, Skriptname).
+  - Regal: über `regal_liste` (entscheidet die Sichtbarkeit) mit dem längsten Wort in jeder Schreibweise, danach müssen im Speicher alle Wörter in Titel oder Notiz stehen. Eigene Freigaben fallen weg (stehen unter Materialien).
+  - Lehrerzimmer: Titel, nie gelöscht oder gesperrt (`hidden_at`), auch nicht für Autor/in oder Moderation. Bereichsfrei.
+  - Checklisten und Schulrecht: aus dem Code (keine Datenbank, kein Kern-Aufruf).
+  - Nutzer: ab 3 Zeichen über die neue Datenbankfunktion `schnellsuche_nutzer` (nur `service_role`). Regeln wie `GET /api/admin/users`: Lehrkräfte nur Azubis mit Bereich im gewählten Bereich, Super-Admin alle Konten; ohne Detailrecht `ziel` = Nutzerliste + `suche`.
+- **Bereich (E3):** `bereich` in der Anfrage muss ein vorhandener Bereich sein (sonst 400). Haben die Bereichs-Gruppen (Fächer, Fragen, Nachweise, Übungsprüfungen, Nutzer) im gewählten Bereich nichts, zählt der Server die Treffer der anderen Bereiche (`andereBereiche`), nur bei mehr als einem Bereich und nicht in „Alle Bereiche“.
+- **Bremse:** eigener Zähler `suche` (60 je Minute) in `rate-limit.ts`; der Proxy antwortet mit „Kurz durchatmen – die Suche geht gleich wieder.“
+- **Freigabeliste:** `/api/admin/schnellsuche` in `TEACHER_API_PATH_PREFIXES` (Wächter-Test grün).
+- **Regal `?id=`:** `GET /api/admin/werkzeugkiste/regal?id=` sucht den Eintrag in dem, was `regal_liste` der Person zeigt (bis 2 000 Karten), sonst leere Liste.
+- **Schulrecht-Verzeichnis:** `src/lib/schulrecht-verzeichnis.json` (10 Quellen, 663 Stellen, nur Kürzel/Nummer/Überschrift), erzeugt mit `npm run schulrecht:verzeichnis` aus dem Kern (`KERN_PFAD`, Standard `~/Schule/Werkzeugkiste`). Test prüft: vorhanden, nicht leer, eindeutig, kein Wortlaut.
+
+**Migration:** `supabase/migrations/20261202_proj141_schnellsuche_nutzer.sql` (rein additiv, Rückweg `_down.sql`), Probe `supabase/tests/proj141_schnellsuche_probe.sql`. Muss vor dem Push eingespielt sein; ohne sie fällt nur die Gruppe „Nutzer“ aus.
+
+**Tests:** `schnellsuche-server.test.ts` (13), `api/admin/schnellsuche/route.test.ts` (29: Zugang, Eingabe, Reihenfolge, Rechte je Gruppe, Nutzer-Regeln, Teilausfall und Frist, Suchtext nicht im Protokoll, Bereichs-Hinweis), Regal-Einzelabruf (2), Rate-Limit (1), Verzeichnis (3). Gesamte Suite 5 574 grün, Build grün.
+
+**Abweichungen / Hinweise:**
+- Regal und Lehrerzimmer: Die Gesamtzahl im Regal zählt nur bis 300 Kandidaten (3 Schreibweisen × 100); bei der heutigen Menge ohne Wirkung.
+- Fragen: „alle Wörter“ heißt je Wort Fragetext **oder** eine Antwort; Antwort-Treffer je Wort auf 200 begrenzt (wie die Fragenliste).
+- Super-Admin in „Alle Bereiche“ findet Nutzer aller Bereiche (die Nutzerliste zeigt ihm dort weiter seinen Arbeitsbereich, außer mit „alle“).
+- Die Suche nutzt keinen Index; Messung der 1-Sekunden-Grenze steht für die QA aus.
 
 ## QA Test Results
 _To be added by /qa_

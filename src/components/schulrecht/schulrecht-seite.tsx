@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchHandOver } from '@/hooks/use-list-filters'
+import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
 import { BookOpen, Bot, ChevronDown, FileText, Loader2, Scale, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,7 @@ import { TrefferKarte } from '@/components/schulrecht/treffer-karte'
 import { VerweisFenster } from '@/components/schulrecht/verweis-fenster'
 import { VorschriftenDurchblaettern } from '@/components/schulrecht/vorschriften-durchblaettern'
 import { Hinweis } from '@/components/werkzeugkiste/schritt-skript'
-import { holeFragePrompt, ladeThemen, sucheFundstellen, SchulrechtFehler, waermeAuf } from '@/lib/schulrecht-api'
+import { holeFragePrompt, ladeNorm, ladeThemen, sucheFundstellen, SchulrechtFehler, waermeAuf } from '@/lib/schulrecht-api'
 import {
   BEISPIEL_FRAGEN,
   ERSTE_TREFFER,
@@ -59,6 +61,10 @@ type Zustand =
  */
 export function SchulrechtSeite() {
   const router = useRouter()
+  // PROJ-141: Paragraph aus der Schnellsuche (Kennungen in der Adresse, nie ein Suchtext)
+  const adresse = useSearchParams()
+  const kuerzel = adresse?.get('kuerzel') ?? null
+  const normNr = adresse?.get('nr') ?? null
   const [quellen, setQuellen] = useState<Rechtsquelle[] | null>(null)
   const [frage, setFrage] = useState('')
   const [abgewaehlt, setAbgewaehlt] = useState<Set<string>>(new Set())
@@ -114,6 +120,9 @@ export function SchulrechtSeite() {
     void suche(text)
   }
 
+  // PROJ-141: „Im Schulrecht nach … suchen“ aus der Schnellsuche
+  useSearchHandOver((text) => beispiel(text.slice(0, FRAGE_MAX_ZEICHEN)))
+
   function umschalten(kuerzel: string, an: boolean) {
     setAbgewaehlt((alt) => {
       const neu = new Set(alt)
@@ -137,6 +146,10 @@ export function SchulrechtSeite() {
   return (
     <div className="space-y-6">
       <AdminPageHeader title="Schulrecht" description="Frag wie im Lehrerzimmer – du bekommst die passenden Stellen mit Kurzfassung und Wortlaut, ohne KI." />
+
+      {kuerzel && normNr && (
+        <EinzelneNorm key={`${kuerzel}-${normNr}`} kuerzel={kuerzel} nr={normNr} oeffneVerweis={setVerweis} />
+      )}
 
       {quellen && quellen.length > 0 && <Nachlesen quellen={quellen} />}
 
@@ -253,6 +266,39 @@ export function SchulrechtSeite() {
 
       <VerweisFenster ziel={verweis} schliessen={() => setVerweis(null)} />
     </div>
+  )
+}
+
+/** PROJ-141: der eine Paragraph, den die Schnellsuche geöffnet hat */
+function EinzelneNorm({ kuerzel, nr, oeffneVerweis }: { kuerzel: string; nr: string; oeffneVerweis: (v: NormVerweis) => void }) {
+  const [fundstelle, setFundstelle] = useState<Fundstelle | null>(null)
+  const [fehler, setFehler] = useState<string | null>(null)
+
+  useEffect(() => {
+    let aktiv = true
+    ladeNorm(kuerzel, nr)
+      .then((r) => aktiv && setFundstelle(r.fundstelle))
+      .catch((e: unknown) => aktiv && setFehler(e instanceof SchulrechtFehler ? e.message : GIBT_ES_NICHT_MEHR))
+    return () => {
+      aktiv = false
+    }
+  }, [kuerzel, nr])
+
+  return (
+    <section aria-label={`${kuerzel} ${nr}`} className="space-y-2">
+      <h2 className="text-lg font-bold">
+        {kuerzel} {nr}
+      </h2>
+      {fehler ? (
+        <p role="status" className="text-ws-muted">
+          {fehler}
+        </p>
+      ) : !fundstelle ? (
+        <Skeleton className="h-24 rounded-xl bg-ws-raised" role="status" aria-label="Wird geladen" />
+      ) : (
+        <TrefferKarte fundstelle={fundstelle} alleAbsaetze oeffneVerweis={oeffneVerweis} />
+      )}
+    </section>
   )
 }
 
