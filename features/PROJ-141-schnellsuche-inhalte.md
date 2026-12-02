@@ -1,6 +1,6 @@
 # PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b)
 
-## Status: In Review
+## Status: Deployed
 **Created:** 2026-12-01
 **Last Updated:** 2026-12-02 (QA-Korrekturen)
 
@@ -386,4 +386,10 @@ Fragenliste und Materialien: Eine Suche nur nach „§“ oder „%“ filtert n
 - Fragen fehlen in der Schnellsuche („Nicht alles konnte durchsucht werden“).
 - Das Suchfeld auf „Lerninhalte“ liefert einen Fehler.
 
-Ursache: Bei `rpc()` kann PostgREST nur nach ausgewählten Spalten filtern und sortieren (`deleted_at`, `created_at`, `is_private` fehlten) und gar nicht nach eingebetteten Tabellen (Bereich, Fach). Behoben mit der Funktion `fragen_suchen_im_bereich` (Migration `20261202c_proj141_fragen_suchen_bereich.sql`, Rückweg `_down.sql`, Probe `supabase/tests/proj141_fragen_suchen_bereich_probe.sql`). Die Abfrageformen sind gegen das echte PostgREST geprüft. **Offen:** Migration einspielen, dann deployen und in Produktion prüfen.
+Ursache: Bei `rpc()` kann PostgREST nur nach ausgewählten Spalten filtern und sortieren (`deleted_at`, `created_at`, `is_private` fehlten) und gar nicht nach eingebetteten Tabellen (Bereich, Fach). Behoben mit der Funktion `fragen_suchen_im_bereich` (Migration `20261202c_proj141_fragen_suchen_bereich.sql`, Rückweg `_down.sql`, Probe `supabase/tests/proj141_fragen_suchen_bereich_probe.sql`). Die Abfrageformen sind gegen das echte PostgREST geprüft. **2026-12-02, zweiter Deploy (5ea489d):** Migration eingespielt und geprüft; live unter https://spedilern.vercel.app (per CLI).
+
+**In Produktion geprüft (Super-Admin, Chrome am Rechner):** Fragenliste mit Suchtext und Filtern sowie Schnellsuche ohne Fehler und ohne ausgefallene Gruppe (0,7–0,85 s); Treffer öffnet die Frage aufgeklappt; Weitersuchen stellt sie nicht mehr dazu (BUG-10).
+
+**Noch nicht geprüft:** Lehrkraft-Konto, gewählter Bereich in der Oberfläche (in der Datenbank geprüft), ⌘+Enter, Handy, Tastatur/Screenreader.
+
+**Lehre:** `rpc()`-Abfragen mit Filtern gegen das echte PostgREST prüfen; Mocks zeigen solche Fehler nicht.
