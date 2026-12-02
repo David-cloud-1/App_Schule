@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Blocks,
@@ -45,11 +45,11 @@ import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/
 import { useListFilters } from '@/hooks/use-list-filters'
 import type { ListFilterDef } from '@/lib/list-filters'
 import { HAUPTAKTION, NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
-import { LinkDialog, type LinkZiel } from '@/components/werkzeugkiste/link-fuer-alle'
 import { TeilenDialog, type TeilenZiel } from '@/components/werkzeugkiste/teilen-dialog'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { VorschauDialog } from '@/components/werkzeugkiste/vorschau-dialog'
 import { ablaufHref, EIGENE_SEITE, WERKZEUGE } from '@/lib/werkzeugkiste'
+import { menueGruppen, type MenuePunkt } from '@/lib/werkzeugkiste-materialien-menue'
 import {
   antwortHref,
   benenneMaterialUm,
@@ -165,7 +165,6 @@ export function MeineMaterialien({
   const [umbenennen, setUmbenennen] = useState<MaterialZeile | null>(null)
   const [loeschen, setLoeschen] = useState<MaterialZeile | null>(null)
   const [teilen, setTeilen] = useState<TeilenZiel | null>(null)
-  const [linkZiel, setLinkZiel] = useState<LinkZiel | null>(null)
   const [alsSeite, setAlsSeite] = useState<MaterialZeile | null>(null)
 
   const lade = useCallback(async () => {
@@ -323,7 +322,7 @@ export function MeineMaterialien({
                   <Hauptknopf z={z} />
                   <DownloadSymbol z={z} />
                   <BaukastenKnopf z={z} setAlsSeite={setAlsSeite} />
-                  <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} setLink={setLinkZiel} />
+                  <ZeilenMenue z={z} setVorschau={setVorschau} setLoesungen={setLoesungen} setUmbenennen={setUmbenennen} setLoeschen={setLoeschen} setTeilen={setTeilen} />
                 </>
               )}
             />
@@ -368,13 +367,13 @@ export function MeineMaterialien({
         }}
       />
       <AlsSeiteDialog zeile={alsSeite} schliessen={() => setAlsSeite(null)} />
-      <LinkDialog ziel={linkZiel} schliessen={() => setLinkZiel(null)} geaendert={setzeOeffentlich} />
       <TeilenDialog
         ziel={teilen}
         linkGeaendert={setzeOeffentlich}
         schliessen={() => setTeilen(null)}
-        gespeichert={(id, regal) => {
+        gespeichert={(id, regal, titel) => {
           setzeRegal(id, regal)
+          if (titel) setzeTitel(id, titel)
           setTeilen(null)
         }}
       />
@@ -647,7 +646,6 @@ function ZeilenMenue({
   setUmbenennen,
   setLoeschen,
   setTeilen,
-  setLink,
 }: {
   z: MaterialZeile
   setVorschau: (z: MaterialZeile) => void
@@ -655,7 +653,6 @@ function ZeilenMenue({
   setUmbenennen: (z: MaterialZeile) => void
   setLoeschen: (z: MaterialZeile) => void
   setTeilen: (ziel: TeilenZiel) => void
-  setLink: (ziel: LinkZiel) => void
 }) {
   const [kopiert, setKopiert] = useState(false)
   const entwurf = z.art === 'entwurf'
@@ -681,41 +678,50 @@ function ZeilenMenue({
     }
   }
 
-  return (
-    // modal={false}: Sonst bleibt nach dem Öffnen eines Dialogs aus dem Menü die Seite gesperrt
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled={kopiert}
-          aria-label={`Weitere Aktionen für ${z.titel}`}
-          className="size-11 shrink-0 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text"
-        >
-          {kopiert ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={`${MENUE} min-w-64`}>
-        {!entwurf && (interaktiv || z.format === 'h5p') && (
-          <DropdownMenuItem
-            disabled={!!loesungenGesperrt}
-            className={`${punkt} ${loesungenGesperrt ? 'items-start' : ''}`}
-            onSelect={() => setLoesungen(z)}
-          >
+  const gruppen = menueGruppen({ entwurf, interaktiv, format: z.format, hatVorschau: z.hatVorschau, hatAntwort: z.hatAntwort, eigene })
+
+  function eintrag(p: MenuePunkt) {
+    switch (p) {
+      case 'loesungen':
+        return (
+          <DropdownMenuItem disabled={!!loesungenGesperrt} className={`${punkt} ${loesungenGesperrt ? 'items-start' : ''}`} onSelect={() => setLoesungen(z)}>
             <ListChecks className={`size-4 ${loesungenGesperrt ? 'mt-0.5' : ''}`} aria-hidden />
             <span className="grid">
               Lösungen ansehen
               {loesungenGesperrt && <span className="text-xs text-ws-muted">{loesungenGesperrt}</span>}
             </span>
           </DropdownMenuItem>
-        )}
-        {!entwurf && !interaktiv && z.hatVorschau && (
+        )
+      case 'vorschau':
+        return (
           <DropdownMenuItem className={punkt} onSelect={() => setVorschau(z)}>
             <Eye className="size-4" aria-hidden />
             Vorschau ansehen
           </DropdownMenuItem>
-        )}
-        {!entwurf && !eigene && (
+        )
+      case 'umbenennen':
+        return (
+          <DropdownMenuItem className={punkt} onSelect={() => setUmbenennen(z)}>
+            <FilePenLine className="size-4" aria-hidden />
+            Umbenennen
+          </DropdownMenuItem>
+        )
+      case 'teilen':
+        return (
+          <DropdownMenuItem
+            disabled={erst}
+            className={`${punkt} ${erst ? 'items-start' : ''}`}
+            onSelect={() => setTeilen({ id: z.id, titel: z.titel, werkzeug: z.werkzeug, linkMoeglich: kannLinkHaben(z.format, z.hatDatei) })}
+          >
+            <Share2 className={`size-4 ${erst ? 'mt-0.5' : ''}`} aria-hidden />
+            <span className="grid">
+              Teilen …
+              {erst && <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>}
+            </span>
+          </DropdownMenuItem>
+        )
+      case 'ueberarbeiten':
+        return (
           <DropdownMenuItem asChild={ueberarbeiten.erlaubt} disabled={!ueberarbeiten.erlaubt} className={`${punkt} items-start`}>
             {ueberarbeiten.erlaubt ? (
               <Link href={ablaufHref(z.id, 4)}>
@@ -739,8 +745,9 @@ function ZeilenMenue({
               </>
             )}
           </DropdownMenuItem>
-        )}
-        {!entwurf && !eigene && (
+        )
+      case 'anderes':
+        return (
           <DropdownMenuItem
             disabled={!anderes.erlaubt}
             className={`${punkt} items-start`}
@@ -752,56 +759,49 @@ function ZeilenMenue({
               {!anderes.erlaubt && <span className="text-xs text-ws-muted">{anderes.grund}</span>}
             </span>
           </DropdownMenuItem>
-        )}
-        {!entwurf && erst && (
-          <>
-            <DropdownMenuItem disabled className={`${punkt} items-start`}>
-              <Share2 className="mt-0.5 size-4" aria-hidden />
-              <span className="grid">
-                Fürs Kollegium (Regal) …
-                <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled className={`${punkt} items-start`}>
-              <Globe className="mt-0.5 size-4" aria-hidden />
-              <span className="grid">
-                {LINK_TEXTE.erzeugen} …
-                <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>
-              </span>
-            </DropdownMenuItem>
-          </>
-        )}
-        {!entwurf && !erst && (
-          <DropdownMenuItem className={punkt} onSelect={() => setTeilen({ id: z.id, titel: z.titel, linkMoeglich: kannLinkHaben(z.format, z.hatDatei) })}>
-            <Share2 className="size-4" aria-hidden />
-            Fürs Kollegium (Regal) …
-          </DropdownMenuItem>
-        )}
-        {!entwurf && !erst && kannLinkHaben(z.format, z.hatDatei) && (
-          <DropdownMenuItem className={punkt} onSelect={() => setLink({ id: z.id, titel: z.titel })}>
-            <Globe className="size-4" aria-hidden />
-            {z.oeffentlich ? 'Für Azubis (Link) …' : `${LINK_TEXTE.erzeugen} …`}
-          </DropdownMenuItem>
-        )}
-        {!entwurf && (
-          <DropdownMenuItem className={punkt} onSelect={() => setUmbenennen(z)}>
-            <FilePenLine className="size-4" aria-hidden />
-            Umbenennen
-          </DropdownMenuItem>
-        )}
-        {!entwurf && z.hatAntwort && (
+        )
+      case 'antwort':
+        return (
           <DropdownMenuItem asChild className={punkt}>
             <a href={antwortHref(z.id)} download>
               <FileDown className="size-4" aria-hidden />
-              KI-Antwort herunterladen
+              Antwort der KI herunterladen
             </a>
           </DropdownMenuItem>
-        )}
-        {!entwurf && <DropdownMenuSeparator className="bg-ws-line" />}
-        <DropdownMenuItem className={`${punkt} text-ws-red focus:text-ws-red`} onSelect={() => setLoeschen(z)}>
-          <Trash2 className="size-4" aria-hidden />
-          Löschen
-        </DropdownMenuItem>
+        )
+      case 'loeschen':
+        return (
+          <DropdownMenuItem className={`${punkt} text-ws-red focus:text-ws-red`} onSelect={() => setLoeschen(z)}>
+            <Trash2 className="size-4" aria-hidden />
+            Löschen
+          </DropdownMenuItem>
+        )
+    }
+  }
+
+  return (
+    // modal={false}: Sonst bleibt nach dem Öffnen eines Dialogs aus dem Menü die Seite gesperrt
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={kopiert}
+          aria-label={`Weitere Aktionen für ${z.titel}`}
+          className="size-11 shrink-0 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text"
+        >
+          {kopiert ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <MoreHorizontal className="size-5" aria-hidden />}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={`${MENUE} min-w-64`}>
+        {gruppen.map((gruppe, i) => (
+          <Fragment key={gruppe[0]}>
+            {i > 0 && <DropdownMenuSeparator className="bg-ws-line" />}
+            {gruppe.map((p) => (
+              <Fragment key={p}>{eintrag(p)}</Fragment>
+            ))}
+          </Fragment>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

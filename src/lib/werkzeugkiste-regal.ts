@@ -171,6 +171,8 @@ export interface FreigabeOptionen {
 }
 
 export interface FreigabeEingabe {
+  /** PROJ-143: neuer Titel, wenn der bisherige nur der Werkzeugname war */
+  titel?: string
   stufe: SichtbarkeitWahl
   fachId: string | null
   notiz: string

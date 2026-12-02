@@ -25,6 +25,9 @@ import type { LinkStand } from '@/lib/werkzeugkiste-links'
 import {
   HINWEIS_OHNE_FACHBEREICH,
   HINWEIS_SKRIPT_PRIVAT,
+  HINWEIS_TITEL_REGAL,
+  nurWerkzeugname,
+  TITEL_REGAL_MIN,
   MAX_PERSONEN,
   NOTIZ_MAX,
   STUFEN,
@@ -36,6 +39,7 @@ import {
   type MaterialRegal,
   type SichtbarkeitWahl,
 } from '@/lib/werkzeugkiste-regal'
+import { TITEL_MAX } from '@/lib/werkzeugkiste-materialien'
 
 const FELD = 'min-h-11 rounded-xl border-ws-line bg-ws-bg text-ws-text focus-visible:ring-ws-green'
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
@@ -48,12 +52,14 @@ const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLE
 export interface TeilenZiel {
   id: string
   titel: string
+  /** PROJ-143: für die Prüfung, ob der neue Titel mehr als der Werkzeugname ist */
+  werkzeug?: string
   /** Interaktive Seite mit Datei: Der Dialog zeigt zusätzlich „Link für alle“ (PROJ-67) */
   linkMoeglich?: boolean
 }
 
 /**
- * „Teilen …“ (PROJ-53): Dialog, in dem die Lehrkraft für ein fertiges Material
+ * „Teilen …“ (PROJ-53, PROJ-143): Dialog, in dem die Lehrkraft für ein fertiges Material
  * bestimmt, wer es im Regal sieht — Nur ich, Mein Fachbereich, Alle Lehrkräfte
  * oder namentlich Ausgewählte. Der Dialog wird je Material neu aufgebaut
  * (lädt dann den aktuellen Stand), damit nie ein alter Stand überschrieben wird.
@@ -66,8 +72,8 @@ export function TeilenDialog({
 }: {
   ziel: TeilenZiel | null
   schliessen: () => void
-  /** `regal` ist der neue Vermerk für die Liste (leer = „Nur ich“) */
-  gespeichert: (id: string, regal: MaterialRegal | null) => void
+  /** `regal` ist der neue Vermerk für die Liste (leer = „Nur ich“), `titel` nur, wenn er neu vergeben wurde */
+  gespeichert: (id: string, regal: MaterialRegal | null, titel?: string) => void
   /** Der öffentliche Link wurde erzeugt oder abgeschaltet (PROJ-67) */
   linkGeaendert?: (id: string, stand: LinkStand | null) => void
 }) {
@@ -101,7 +107,7 @@ function TeilenInhalt({
 }: {
   ziel: TeilenZiel
   schliessen: () => void
-  gespeichert: (id: string, regal: MaterialRegal | null) => void
+  gespeichert: (id: string, regal: MaterialRegal | null, titel?: string) => void
 }) {
   const [optionen, setOptionen] = useState<FreigabeOptionen | null>(null)
   const [stand, setStand] = useState<FreigabeStand | null>(null)
@@ -113,6 +119,8 @@ function TeilenInhalt({
   const [personen, setPersonen] = useState<FreigabePerson[]>([])
   const [fachId, setFachId] = useState(KEIN_FACH)
   const [notiz, setNotiz] = useState('')
+  const [titelNoetig, setTitelNoetig] = useState(false)
+  const [titel, setTitel] = useState('')
 
   const [speichert, setSpeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -124,6 +132,8 @@ function TeilenInhalt({
       const [o, f] = await Promise.all([ladeFreigabeOptionen(), ladeFreigabe(ziel.id)])
       setOptionen(o)
       setStand(f.freigabe)
+      setTitelNoetig(!!f.titelNoetig)
+      setTitel(f.titelVorschlag ?? '')
       if (f.freigabe) {
         setWahl(f.freigabe.stufe)
         setBereichIds(f.freigabe.bereiche.map((b) => b.id))
@@ -155,7 +165,11 @@ function TeilenInhalt({
   const fehltPerson = wahl === 'ausgewaehlte' && personen.length === 0
   const zuViele = personen.length > MAX_PERSONEN
   const nichtsZuTun = wahl === 'privat' && !stand
-  const gesperrt = speichert || laedt || !!ladeFehler || entnommen || fehltBereich || fehltPerson || zuViele || nichtsZuTun
+  // PROJ-143: Ins Regal nur mit sprechendem Titel; „Nur ich“ fragt nie
+  const zeigeTitel = titelNoetig && wahl !== 'privat' && !entnommen
+  const neuerTitel = titel.trim()
+  const fehltTitel = zeigeTitel && (neuerTitel.length < TITEL_REGAL_MIN || (!!ziel.werkzeug && nurWerkzeugname(neuerTitel, ziel.werkzeug)))
+  const gesperrt = fehltTitel || speichert || laedt || !!ladeFehler || entnommen || fehltBereich || fehltPerson || zuViele || nichtsZuTun
 
   function waehleBereich(id: string, an: boolean) {
     setBereichIds((alt) => (an ? [...new Set([...alt, id])] : alt.filter((x) => x !== id)))
@@ -169,6 +183,7 @@ function TeilenInhalt({
     try {
       await speichereFreigabe(ziel.id, {
         stufe: wahl,
+        ...(zeigeTitel ? { titel: neuerTitel } : {}),
         fachId: wahl === 'privat' || fachId === KEIN_FACH ? null : fachId,
         notiz: wahl === 'privat' ? '' : notiz.trim(),
         bereiche: bereichIds,
@@ -178,6 +193,7 @@ function TeilenInhalt({
       gespeichert(
         ziel.id,
         wahl === 'privat' ? null : { stufe: wahl, personen: personen.length, bereiche: bereichIds.length, entnommen: false },
+        ...(zeigeTitel ? ([neuerTitel] as const) : []),
       )
     } catch (err) {
       setFehler(meldung(err))
@@ -188,11 +204,13 @@ function TeilenInhalt({
   return (
     <form onSubmit={speichern} className="space-y-5">
       <DialogHeader>
-        <DialogTitle>Fürs Kollegium (Regal)</DialogTitle>
+        <DialogTitle>Teilen</DialogTitle>
         <DialogDescription className="break-words text-ws-muted" title={ziel.titel}>
           „{ziel.titel}“
         </DialogDescription>
       </DialogHeader>
+
+      <h3 className="text-base font-semibold">Fürs Kollegium (Regal)</h3>
 
       <p className="flex items-start gap-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm leading-relaxed text-ws-blue">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -254,6 +272,24 @@ function TeilenInhalt({
               )
             })}
           </RadioGroup>
+
+          {zeigeTitel && (
+            <div className="space-y-2">
+              <Label htmlFor="teilen-titel">Titel fürs Regal</Label>
+              <Input
+                id="teilen-titel"
+                value={titel}
+                onChange={(e) => setTitel(e.target.value)}
+                maxLength={TITEL_MAX}
+                aria-describedby="teilen-titel-hinweis"
+                aria-invalid={fehltTitel}
+                className={FELD}
+              />
+              <p id="teilen-titel-hinweis" className="text-sm text-ws-muted">
+                {HINWEIS_TITEL_REGAL}
+              </p>
+            </div>
+          )}
 
           {wahl !== 'privat' && optionen && (
             <div className="space-y-4">

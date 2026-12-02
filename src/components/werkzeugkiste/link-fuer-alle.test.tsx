@@ -223,22 +223,14 @@ describe('Meine Materialien (PROJ-67)', () => {
     expect(screen.getAllByText('Für Azubis (Link): an')).toHaveLength(1) // nur die erste Zeile
   })
 
-  it('bietet den Link im Menü nur bei Interaktiver Seite an', async () => {
-    api.ladeMaterialien.mockResolvedValue(liste([zeile(), zeile({ id: 'm2', titel: 'Quiz', format: 'h5p' })]))
+  it('führt über „Teilen …“ zum Link, ohne eigenen Menüpunkt (PROJ-143)', async () => {
+    api.ladeMaterialien.mockResolvedValue(liste([zeile()]))
     render(<MeineMaterialien />)
     await screen.findAllByText('Haftung')
     menue('Haftung')
-    expect(await screen.findByRole('menuitem', { name: /Link für Azubis erzeugen/ })).toBeInTheDocument()
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
-  })
-
-  it('bietet den Link im Menü bei H5P nicht an', async () => {
-    api.ladeMaterialien.mockResolvedValue(liste([zeile({ titel: 'Quiz', format: 'h5p' })]))
-    render(<MeineMaterialien />)
-    await screen.findAllByText('Quiz')
-    menue('Quiz')
-    await screen.findByRole('menuitem', { name: /Fürs Kollegium/ })
+    expect(await screen.findByRole('menuitem', { name: /Teilen/ })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /Link für Azubis|Für Azubis \(Link\)/ })).not.toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   })
 
   it('filtert mit „Nur mit Azubi-Link“ über die Schnittstelle', async () => {

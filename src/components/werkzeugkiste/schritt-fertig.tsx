@@ -20,6 +20,7 @@ import { VorschauDialog } from '@/components/werkzeugkiste/vorschau-dialog'
  */
 export function SchrittFertig({
   ablaufId,
+  werkzeug,
   ergebnis,
   direkt,
   kostenEur,
@@ -29,6 +30,8 @@ export function SchrittFertig({
   bearbeiten,
 }: {
   ablaufId: string
+  /** PROJ-143: für den Titel-Check im Teilen-Dialog */
+  werkzeug?: string
   ergebnis: AblaufErgebnis
   /** Direkter Weg (PROJ-64): Kosten zeigen, kein „Antwort überarbeiten“ */
   direkt?: boolean
@@ -239,7 +242,7 @@ export function SchrittFertig({
         geaendert={(_id, stand) => setLink(stand)}
       />
       <TeilenDialog
-        ziel={teilenOffen ? { id: ablaufId, titel: ergebnis.titel, linkMoeglich } : null}
+        ziel={teilenOffen ? { id: ablaufId, titel: ergebnis.titel, werkzeug, linkMoeglich } : null}
         linkGeaendert={(_id, stand) => setLink(stand)}
         schliessen={() => setTeilenOffen(false)}
         gespeichert={() => setTeilenOffen(false)}

@@ -211,9 +211,9 @@ describe('Meine Materialien (PROJ-52)', () => {
     expect(ueberarbeiten).toHaveAttribute('aria-disabled', 'true')
     expect(ueberarbeiten).toHaveTextContent('Skript wurde nach 12 Monaten entfernt')
     expect(screen.getByRole('menuitem', { name: /anderes Werkzeug/ })).toHaveAttribute('aria-disabled', 'true')
-    // Herunterladen, Umbenennen, KI-Antwort und Löschen bleiben möglich
+    // Herunterladen, Umbenennen, Antwort der KI und Löschen bleiben möglich
     expect(screen.getByRole('menuitem', { name: /Umbenennen/ })).not.toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('menuitem', { name: /KI-Antwort herunterladen/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Antwort der KI herunterladen/ })).toBeInTheDocument()
   })
 
   it('benennt um und zeigt den neuen Titel', async () => {
@@ -259,7 +259,7 @@ describe('Meine Materialien (PROJ-52)', () => {
       expect(screen.queryByText('aus')).not.toBeInTheDocument()
       oeffneMenue('Entwurf.docx')
       await screen.findByRole('menuitem', { name: /Löschen/ })
-      expect(screen.queryByRole('menuitem', { name: /Fürs Kollegium/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: /Teilen/ })).not.toBeInTheDocument()
     })
 
     it('öffnet „Teilen …“ aus dem Menü und zeigt danach die neue Stufe in der Zeile', async () => {
@@ -268,7 +268,7 @@ describe('Meine Materialien (PROJ-52)', () => {
       await screen.findAllByText('Haftung im Frachtrecht')
 
       oeffneMenue('Haftung im Frachtrecht')
-      fireEvent.click(await screen.findByRole('menuitem', { name: /Fürs Kollegium/ }))
+      fireEvent.click(await screen.findByRole('menuitem', { name: /Teilen/ }))
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Fürs Kollegium (Regal)')).toBeInTheDocument()
       expect(await within(dialog).findByText('Nur du siehst dieses Material.')).toBeInTheDocument()
@@ -322,7 +322,7 @@ describe('Meine Materialien (PROJ-52)', () => {
       expect(anderes).toHaveAttribute('aria-disabled', 'true')
       expect(anderes).toHaveTextContent('Stammt aus dem Regal, es gibt kein Skript dazu')
       // Teilen, Umbenennen, Löschen bleiben möglich
-      expect(screen.getByRole('menuitem', { name: /Fürs Kollegium/ })).not.toHaveAttribute('aria-disabled', 'true')
+      expect(screen.getByRole('menuitem', { name: /Teilen/ })).not.toHaveAttribute('aria-disabled', 'true')
     })
   })
 })
@@ -413,10 +413,16 @@ describe('Meine Materialien – Lösungen ansehen (PROJ-136)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Vorschau ansehen' })).not.toBeInTheDocument()
   })
 
-  it('ist bei H5P gesperrt, die Vorschau bleibt', async () => {
+  it('zeigt bei H5P nur die Vorschau (PROJ-143: höchstens 7 Einträge)', async () => {
     await menue({ format: 'h5p' })
-    expect(screen.getByRole('menuitem', { name: /Lösungen ansehen.*Nur bei Interaktiver Seite/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('menuitem', { name: /Lösungen ansehen/ })).not.toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Vorschau ansehen' })).toBeInTheDocument()
+    expect(screen.getAllByRole('menuitem')).toHaveLength(7)
+  })
+
+  it('nennt bei H5P ohne Vorschau den Grund', async () => {
+    await menue({ format: 'h5p', hatVorschau: false })
+    expect(screen.getByRole('menuitem', { name: /Lösungen ansehen.*Nur bei Interaktiver Seite/ })).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('ist bei einer nie übernommenen eigenen Seite gesperrt', async () => {

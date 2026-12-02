@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
-import { Copy, Download, ListChecks, Loader2, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
+import { Copy, Download, Eye, ListChecks, Loader2, ShieldAlert, UserRoundSearch, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -26,6 +26,7 @@ import { useListFilters } from '@/hooks/use-list-filters'
 import type { ListFilterDef } from '@/lib/list-filters'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkUebersicht } from '@/components/werkzeugkiste/link-uebersicht'
+import { AnsehenDialog } from '@/components/werkzeugkiste/ansehen-dialog'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { RegalModeration } from '@/components/werkzeugkiste/regal-moderation'
 import { ablaufHref, findeWerkzeug, WERKZEUGE } from '@/lib/werkzeugkiste'
@@ -323,6 +324,9 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
   const [kopiert, setKopiert] = useState(false)
   const [frage, setFrage] = useState(false)
   const [loesungen, setLoesungen] = useState(false)
+  const [ansehen, setAnsehen] = useState(false)
+  // PROJ-143: H5P hat keine Vorschau
+  const ansehbar = k.format !== 'h5p'
   // PROJ-136: gleiche Regel wie der Server
   const interaktiv = istEditierbar({ werkzeug: k.werkzeug, status: 'fertig', format: k.format })
   const format = formatName(k.format)
@@ -387,6 +391,16 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         {k.vonMir ? 'von dir' : `von ${k.besitzerName}`} · {relativesDatum(k.geteiltAm)} · {geladenText(k.geladen)}
       </p>
 
+      {ansehbar ? (
+        <Button variant="outline" onClick={() => setAnsehen(true)} className={`${NEBENAKTION} w-full`}>
+          <Eye className="mr-2 size-4" aria-hidden />
+          Ansehen
+          <span className="sr-only">: {k.titel}</span>
+        </Button>
+      ) : (
+        <p className="text-sm text-ws-muted">Für dieses Format gibt es keine Vorschau. Lade es herunter, um es anzusehen.</p>
+      )}
+
       {interaktiv ? (
         <Button variant="outline" onClick={() => setLoesungen(true)} className={`${NEBENAKTION} w-full`}>
           <ListChecks className="mr-2 size-4" aria-hidden />
@@ -395,6 +409,32 @@ function Karte({ karte: k }: { karte: RegalKarte }) {
         </Button>
       ) : (
         k.format === 'h5p' && <p className="text-xs text-ws-faint">Lösungen ansehen: Nur bei Interaktiver Seite</p>
+      )}
+
+      {ansehen && (
+        <AnsehenDialog
+          freigabeId={k.id}
+          titel={k.titel}
+          von={k.vonMir ? 'von dir' : `von ${k.besitzerName}`}
+          interaktiv={interaktiv}
+          schliessen={() => setAnsehen(false)}
+          aktionen={
+            <>
+              {k.anpassbar && !k.vonMir && (
+                <Button variant="outline" onClick={() => void anpassen(false)} disabled={laedt || kopiert} className={NEBENAKTION}>
+                  {kopiert ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Copy className="mr-2 size-4" aria-hidden />}
+                  Kopie bearbeiten
+                </Button>
+              )}
+              {k.hatDatei && (
+                <Button variant="outline" onClick={() => void herunterladen()} disabled={laedt || kopiert} className={NEBENAKTION}>
+                  {laedt ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden /> : <Download className="mr-2 size-4" aria-hidden />}
+                  Herunterladen
+                </Button>
+              )}
+            </>
+          }
+        />
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

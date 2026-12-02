@@ -202,6 +202,13 @@ Keine neuen Pakete.
 - Tests: `src/app/api/admin/werkzeugkiste/ansehen.test.ts`. Keine Migration.
 
 
+### Schritte 2 und 3 – Oberfläche (02.12.2026)
+- ⋯-Menü: Regel in `src/lib/werkzeugkiste-materialien-menue.ts`. „Teilen …“ ersetzt Regal- und Link-Eintrag; der Link-Dialog wird aus „Meine Materialien“ nicht mehr direkt geöffnet (Schritt „Fertig“ unverändert).
+- **Abweichung:** Bei H5P standen „Lösungen ansehen“ (ausgegraut) **und** „Vorschau ansehen“ im Menü, das wären 8 Einträge. Jetzt steht nur die Vorschau; der ausgegraute Hinweis bleibt, wenn es keine Vorschau gibt.
+- Teilen-Dialog: Titel „Teilen“, Titel-Feld nur bei nötigem Titel und Stufe ≠ „Nur ich“.
+- Regal: Knopf „Ansehen“ und `ansehen-dialog.tsx`.
+- Wörterliste: „Teilen …“ ist nicht mehr verboten, „KI-Antwort“ schon. DESIGN.md nachgezogen.
+
 ## QA Test Results
 _To be added by /qa_
 

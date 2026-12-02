@@ -664,6 +664,7 @@ export function AblaufSeite({ id }: { id: string }) {
       inhalt = ablauf.ergebnis ? (
         <SchrittFertig
           ablaufId={id}
+          werkzeug={ablauf.werkzeug}
           ergebnis={ablauf.ergebnis}
           direkt={direkt}
           anderesWerkzeug={!istVideo && !ablauf.herkunft}

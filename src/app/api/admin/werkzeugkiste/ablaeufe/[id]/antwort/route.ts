@@ -7,7 +7,7 @@ type Kontext = { params: Promise<{ id: string }> }
 /** Dateiname aus dem Titel: Umlaute bleiben, alles Unsichere wird zum Unterstrich */
 function dateiname(titel: string): string {
   const sauber = titel.replace(/[^\p{L}\p{N} ._-]+/gu, '_').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^[._]+|[._]+$/g, '')
-  return `${sauber.slice(0, 80) || 'KI-Antwort'}.yaml`
+  return `${sauber.slice(0, 80) || 'Antwort-der-KI'}.yaml`
 }
 
 /**

@@ -59,7 +59,9 @@ export const ALTE_BEGRIFFE: readonly AlterBegriff[] = [
   { muster: /\bKalender(?!woche)/, stattdessen: BEGRIFFE.abwesenheiten },
   { muster: /Vertretung offen/, stattdessen: BEGRIFFE.vertretungFehlt },
   { muster: /Link für alle|[Öö]ffentliche[nr]? Links?|Nur öffentliche|\bÖffentlich\b/, stattdessen: BEGRIFFE.fuerAzubis },
-  { muster: /Teilen …|Material teilen/, stattdessen: BEGRIFFE.fuersKollegium },
+  // PROJ-143: „Teilen …“ ist der eine Menüpunkt für Regal und Azubi-Link
+  { muster: /Material teilen/, stattdessen: BEGRIFFE.fuersKollegium },
+  { muster: /KI-Antwort(?!en)/, stattdessen: 'Antwort der KI' },
   { muster: /Nicht veröffentlicht|[Uu]nveröffentlicht/, stattdessen: BEGRIFFE.aenderungenUebernehmen },
   { muster: /Leere Seite anlegen/, stattdessen: BEGRIFFE.eigeneSeiteBauen },
   { muster: /\bItems?\b/, stattdessen: BEGRIFFE.shopGegenstaende },

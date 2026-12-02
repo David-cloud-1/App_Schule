@@ -371,7 +371,7 @@ export async function sucheLehrkraefte(suche: string) {
 
 /** `freigabe: null` heißt „Nur ich“ */
 export function ladeFreigabe(ablaufId: string) {
-  return anfrage<{ freigabe: FreigabeStand | null }>(`/ablaeufe/${encodeURIComponent(ablaufId)}/freigabe`)
+  return anfrage<{ freigabe: FreigabeStand | null; titelNoetig?: boolean; titelVorschlag?: string }>(`/ablaeufe/${encodeURIComponent(ablaufId)}/freigabe`)
 }
 
 /** „Nur ich“ nimmt das Material aus dem Regal, alles andere teilt oder ändert die Freigabe */
@@ -385,6 +385,7 @@ export async function speichereFreigabe(ablaufId: string, eingabe: FreigabeEinga
     method: 'PUT',
     body: JSON.stringify({
       stufe: eingabe.stufe,
+      ...(eingabe.titel !== undefined ? { titel: eingabe.titel } : {}),
       fachId: eingabe.fachId,
       notiz: eingabe.notiz,
       bereiche: eingabe.stufe === 'fachbereich' ? eingabe.bereiche : [],
@@ -453,6 +454,17 @@ export function vorschauHref(id: string) {
 }
 
 /** Vorschau-HTML laden — angezeigt per srcdoc, weil die App iframes per X-Frame-Options sperrt */
+/** PROJ-143: Inhalt eines Regal-Materials zum Ansehen (HTML, abgeschottet zeigen) */
+export async function ladeAnsehen(freigabeId: string): Promise<string> {
+  const res = await fetch(`${WK_API}/regal/${encodeURIComponent(freigabeId)}/ansehen`).catch(() => null)
+  if (!res) throw new WerkzeugFehler('Keine Verbindung. Bitte prüfe dein Internet und versuche es erneut.', 0)
+  if (!res.ok) {
+    const daten = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new WerkzeugFehler(daten.error || ALLGEMEINER_FEHLER, res.status)
+  }
+  return res.text()
+}
+
 export async function ladeVorschau(id: string): Promise<string> {
   const res = await fetch(vorschauHref(id)).catch(() => null)
   if (!res?.ok) throw new WerkzeugFehler('Die Vorschau konnte nicht geladen werden.', res?.status ?? 0)

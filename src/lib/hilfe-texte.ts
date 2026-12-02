@@ -415,18 +415,18 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       {
         titel: 'An Azubis geben',
         schritte: [
-          'Öffne das Menü ⋯ und wähle **Link für Azubis erzeugen**.',
-          'Bestätige mit **Link erzeugen und kopieren** und gib den Link weiter.',
+          'Öffne das Menü ⋯ und wähle **Teilen …**.',
+          'Wähle unten **Link erzeugen und kopieren** und gib den Link weiter.',
           'Azubis brauchen dafür kein Konto.',
-          'Abschalten kannst du ihn im Menü ⋯ unter **Für Azubis (Link) …**.',
+          'Abschalten kannst du den Link an derselben Stelle.',
           'Einen Link gibt es nur für Interaktive Seiten.',
         ],
       },
       {
         titel: 'Mit dem Kollegium teilen',
         schritte: [
-          'Öffne das Menü ⋯ und wähle **Fürs Kollegium (Regal) …**.',
-          'Wähle aus, wer das Material sehen darf.',
+          'Öffne das Menü ⋯ und wähle **Teilen …**.',
+          'Wähle unter **Fürs Kollegium (Regal)**, wer das Material sehen darf.',
           'Wähle **Speichern**. Dein Skript bleibt privat.',
         ],
       },
@@ -468,6 +468,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       {
         titel: 'Material nutzen',
         schritte: [
+          'Mit **Ansehen** schaust du es dir an, ohne es zu laden.',
           'Wähle **Herunterladen**, wenn du es unverändert nutzen willst.',
           'Mit **Lösungen ansehen** siehst du die Lösungen einer Interaktiven Seite.',
         ],
@@ -484,7 +485,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         titel: 'Eigenes Material ins Regal stellen',
         schritte: [
           'Öffne den Reiter **Meine Materialien**.',
-          'Öffne dort das Menü ⋯ und wähle **Fürs Kollegium (Regal) …**.',
+          'Öffne dort das Menü ⋯ und wähle **Teilen …**.',
         ],
       },
     ],

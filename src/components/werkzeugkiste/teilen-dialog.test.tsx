@@ -244,3 +244,34 @@ describe('Teilen-Dialog (PROJ-53)', () => {
     expect(api.speichereFreigabe).not.toHaveBeenCalled()
   })
 })
+
+describe('Sprechender Titel (PROJ-143)', () => {
+  const kahoot = { id: 'm1', titel: 'Kahoot-Quiz', werkzeug: 'kahoot' }
+  const feld = () => screen.queryByLabelText('Titel fürs Regal')
+
+  beforeEach(() => api.ladeFreigabe.mockResolvedValue({ freigabe: null, titelNoetig: true, titelVorschlag: 'Kahoot-Quiz: Incoterms' }))
+
+  it('fragt erst beim Teilen, füllt den Vorschlag vor und meldet den neuen Titel', async () => {
+    const gespeichert = vi.fn()
+    render(<TeilenDialog ziel={kahoot} schliessen={vi.fn()} gespeichert={gespeichert} />)
+    await screen.findByText('Nur du siehst dieses Material.')
+    expect(feld()).not.toBeInTheDocument()
+    fireEvent.click(radio(/^Alle Lehrkräfte/))
+    expect(feld()).toHaveValue('Kahoot-Quiz: Incoterms')
+    fireEvent.change(feld()!, { target: { value: ' kahoot-quiz ' } })
+    expect(speichern()).toBeDisabled()
+    fireEvent.change(feld()!, { target: { value: ' Incoterms-Quiz ' } })
+    fireEvent.click(speichern())
+    await waitFor(() => expect(api.speichereFreigabe).toHaveBeenCalledWith('m1', expect.objectContaining({ titel: 'Incoterms-Quiz' })))
+    await waitFor(() => expect(gespeichert).toHaveBeenCalledWith('m1', expect.anything(), 'Incoterms-Quiz'))
+  })
+
+  it('bleibt ohne Feld, wenn der Titel schon sprechend ist', async () => {
+    api.ladeFreigabe.mockResolvedValue({ freigabe: null, titelNoetig: false, titelVorschlag: '' })
+    oeffne()
+    await screen.findByText('Nur du siehst dieses Material.')
+    fireEvent.click(radio(/^Alle Lehrkräfte/))
+    expect(feld()).not.toBeInTheDocument()
+    expect(speichern()).toBeEnabled()
+  })
+})
