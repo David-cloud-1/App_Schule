@@ -1,8 +1,8 @@
 # PROJ-141: Schnellsuche findet auch Inhalte (Phase 6, Teil 3b)
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-01
-**Last Updated:** 2026-12-02 (Backend)
+**Last Updated:** 2026-12-02 (QA)
 
 ## Worum es geht
 Phase 6 aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md), Teil 3 von 6, zweite Hälfte. Die Schnellsuche (⌘K / Strg+K) findet heute nur Seiten und Aktionen. „Frachtbrief“ oder der Name eines Materials führen zu „Nichts gefunden“, „krank“ zeigt die Werkzeugkiste zuerst.
@@ -250,7 +250,73 @@ Keine neuen Pakete. Genutzt wird, was da ist: `cmdk` (über shadcn `Command`), `
 - Die Suche nutzt keinen Index; Messung der 1-Sekunden-Grenze steht für die QA aus.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Tested:** 2026-12-02 · **Tester:** QA Engineer (AI)
+
+**Wie geprüft:** Tests, Build, Code-Prüfung, kleine Nachstellungen in Vitest, lesende Abfragen an der Produktions-Datenbank. **Nicht geprüft:** Browser, Geräte (375/768/1440), Chrome/Firefox/Safari, Tastatur und Screenreader, Playwright (Dev-Server bringt den Rechner zum Absturz). Es wurden keine E2E-Tests geschrieben.
+
+**Automatisch:** 5 574 Tests grün, Build grün. `npm run lint` bricht mit Konfigurationsfehler ab (Altlast).
+
+**Migration:** `schnellsuche_nutzer` ist in der Datenbank vorhanden; Rechte, Azubi-Regel und E-Mail-Regel der Probe: ok.
+
+### Acceptance Criteria
+| Kriterium | Ergebnis |
+|---|---|
+| A1 Gruppen und Ziele | teilweise (BUG-3, BUG-6) |
+| A2 Papierkorb/gesperrt nie, „ausgeblendet“ | ok (Code, Tests) |
+| A3 Zeile „Im Schulrecht suchen“ | ok (Code); in neuem Tab ohne Text (BUG-7) |
+| A4 Alltagswörter | ok (Tests) |
+| B1/B2 ab 2/3 Zeichen, Platzhalter | ok |
+| B3 Reihenfolge | ok |
+| B4 4 Treffer, „Alle n anzeigen“ | fehlgeschlagen (BUG-4, BUG-8) |
+| B5 Fundstelle hervorgehoben | fehlgeschlagen (BUG-5) |
+| B6 Schreibweisen, alle Wörter | fehlgeschlagen (BUG-1, BUG-3) |
+| B7–B9 kein Flackern, „Sucht …“, Leertext | ok (Code, Tests) |
+| B10 Tastatur, B11 Handy | nicht im Browser geprüft |
+| B12 Nachfrage bei Ungespeichertem | ok (Code) |
+| C1, C3, C4 Bereich | ok (Code, Tests) |
+| C2 Wechsel mit Toast | teilweise (BUG-7) |
+| D1–D5 Rechte, Datenschutz, Bremse | ok (Code, Tests, Probe) |
+| E1 Teilausfall | ok (Tests) |
+| E2 unter 1 Sekunde | fehlgeschlagen (BUG-2) |
+| E3 B7 im Plan abgehakt | offen (`docs/plan-uebersichtlichkeit.md`) |
+
+### Sicherheit
+Keine Lücke gefunden: Azubis bekommen 403, Nutzer-Funktion nur für `service_role`, Filterwerte sind maskiert, Suchtext nur im Körper und nicht in eigenen Protokollen. Rechte je Gruppe sind nur mit Mocks getestet, nicht mit echten Konten. Hinweis (Low): `*` wirkt in der Datenbanksuche als Platzhalter.
+
+### Bugs
+
+#### BUG-1 (High): Umschrift findet zentrale Wörter nicht
+`abschlusspruefung` erzeugt nur `abschlusspruefung` und `abschlußprüfung`, nie `abschlussprüfung` (7 Fragen enthalten das Wort). Ebenso `steuerpruefung` → `steürprüfung`. Ursache: `suchWoerterMitVarianten` ersetzt alle ae/oe/ue/ss auf einmal. Betrifft alle Datenbank-Gruppen.
+
+#### BUG-2 (High): Fragensuche zu langsam, nah an der 2-Sekunden-Frist
+Gemessen mit Lehrkraft-Rechten: allein die Antwort-Suche braucht je Wort 0,9–1,4 s (8 341 Fragen, 41 683 Antworten, Zeilenschutz je Zeile), die Fragen-Abfrage danach weitere ca. 0,2 s. Dazu 250 ms Tipp-Pause und Netz. Ziel „unter 1 s“ wird verfehlt; unter Last fällt die Gruppe „Fragen“ voraussichtlich als „ausgefallen“ weg.
+
+#### BUG-3 (High): Mehrere häufige Wörter lassen die Fragensuche scheitern
+Je Wort kommen bis zu 200 Antwort-IDs in die Adresse. Nachgestellt (anonym, gleiche Filterform): 3 Wörter = 22 000 Zeichen noch ok, 5 Wörter = 37 000 Zeichen → HTTP 400. Beispiel: ein eingefügter Fragesatz („Wer haftet für den Frachtbrief“). Außerdem gehen durch die Grenze von 200 je Wort bei häufigen Wörtern Treffer verloren.
+
+#### BUG-4 (Medium): „Alle n anzeigen“ verliert den Suchtext auf der schon offenen Seite
+1. `/admin/inhalte?fach=…` öffnen. 2. ⌘K, Wort tippen, „Alle n anzeigen“ bei Fragen. Erwartet: Liste mit Suchtext. Tatsächlich: Suchtext sofort wieder leer. In Vitest nachgestellt: `handOverSearch` setzt ihn, das folgende `router.push` mit anderer Adresse liest den leeren neuen Verlaufseintrag. Gilt auch für andere Listen mit gesetztem Filter.
+
+#### BUG-5 (Medium): Fundstelle oft nicht sichtbar
+Titel und zweite Zeile sind je auf eine Zeile gekürzt. Steht das Wort weiter hinten im Fragetext (Titel bis 140 Zeichen, kein Ausschnitt) oder hinter „Herkunft · Antwort: …“, wird es abgeschnitten, vor allem am Handy. (Per Code, nicht im Browser.)
+
+#### BUG-6 (Medium): Frage wird auf der offenen Seite nicht aufgeklappt
+Ist die gesuchte Frage schon geladen, klappt der Fokus-Effekt sie auf, direkt danach setzt der Zurücksetz-Effekt `expandedId` auf `null` (`content-question-panel.tsx`), und `focused` verhindert einen zweiten Versuch. Dasselbe, wenn dieselbe Frage ein zweites Mal gewählt wird. (Per Code, nicht nachgestellt.)
+
+#### BUG-7 (Medium): ⌘/Strg+Enter verliert Bereich und Suchtext
+Treffer aus anderem Bereich im neuen Tab: Umschalter wird nicht gestellt, kein Toast, die Zielseite findet den Eintrag ggf. nicht. „Alle n anzeigen“, „Im Schulrecht suchen“ und Nutzer-Treffer öffnen im neuen Tab ohne Suchtext.
+
+#### BUG-8 (Low): Zielseiten suchen anders als die Schnellsuche
+Die Listen suchen den Text als zusammenhängende Phrase ohne Umschrift. Nach „Alle 7 anzeigen“ mit zwei Wörtern kann die Seite leer sein. Fächer/Themen, Übungsprüfungen, Checklisten öffnen ohne Suchtext (bekannte Abweichung).
+
+#### BUG-9 (Low): Bereichs-Wechsel auch bei bereichsfreien Treffern
+In der Ansicht „Treffer in anderem Bereich“ stellt auch ein Klick auf eigenes Material, Lehrerzimmer oder Schulrecht den Umschalter um.
+
+### Summary
+- **Bugs:** 9 (0 Critical, 3 High, 4 Medium, 2 Low)
+- **Security:** bestanden (siehe Einschränkung)
+- **Production Ready:** NEIN
 
 ## Deployment
 _To be added by /deploy_
