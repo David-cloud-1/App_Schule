@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   ausschnitt,
+  ilikeMuster,
+  schreibweisen,
   codeForm,
   kurz,
   laengstesWort,
@@ -103,5 +105,31 @@ describe('Hilfen', () => {
     expect(laengstesWort(w('a lang mittel'))?.gefaltet).toBe('mittel')
     expect(laengstesWort([])).toBeNull()
     expect(kurz('x'.repeat(200), 10)).toBe(`${'x'.repeat(9)}…`)
+  })
+})
+
+describe('PROJ-141 QA: Schreibweisen (BUG-1) und Platzhalter', () => {
+  it('bildet jede Mischform aus Umlaut und Umschrift', () => {
+    expect(schreibweisen('abschlusspruefung')).toEqual(
+      expect.arrayContaining(['abschlusspruefung', 'abschlussprüfung', 'abschlußpruefung', 'abschlußprüfung']),
+    )
+    expect(schreibweisen('steuerpruefung')).toContain('steuerprüfung')
+    expect(schreibweisen('zoll')).toEqual(['zoll'])
+  })
+
+  it('bleibt bei vielen Stellen klein', () => {
+    const viele = schreibweisen('aeoeuessaeoe')
+    expect(viele.length).toBeLessThanOrEqual(2)
+    expect(viele).toContain('äöüßäö')
+  })
+
+  it('Wörter tragen alle Schreibweisen', () => {
+    expect(suchWoerterMitVarianten('Abschlussprüfung')[0].varianten).toContain('abschlusspruefung')
+    expect(suchWoerterMitVarianten('abschlusspruefung')[0].varianten).toContain('abschlussprüfung')
+  })
+
+  it('`*` findet in PostgREST nicht beliebig viel', () => {
+    expect(ilikeMuster('a*b')).toBe('%a_b%')
+    expect(ilikeMuster('50%')).toBe('%50\\%%')
   })
 })

@@ -14,7 +14,7 @@ import { QuestionReportsInbox, type ListRestriction } from '@/components/admin/q
 import { DifficultQuestions } from '@/components/admin/difficult-questions'
 import { TrashList } from '@/components/admin/trash-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { searchState, useListFilters } from '@/hooks/use-list-filters'
+import { searchState, storedSearch, useListFilters } from '@/hooks/use-list-filters'
 import { cn } from '@/lib/utils'
 import { ContentHistorySheet, type ContentType } from '@/components/admin/content-history-sheet'
 import { SubjectFormModal } from '@/components/admin/subject-form-modal'
@@ -139,6 +139,19 @@ function InhaltePageContent() {
   const questionFilters = useListFilters(QUESTION_FILTERS)
   const { query, setQuery } = questionFilters
 
+  // PROJ-141: Frage aus der Schnellsuche. Sie wird übernommen und aus der Adresse genommen, damit
+  // eine zweite Wahl derselben Frage wieder aufklappt (`n` zählt hoch) und Neuladen nichts aufklappt.
+  const frageParam = searchParams.get('frage')
+  const [fokus, setFokus] = useState<{ id: string; n: number } | null>(null)
+  useEffect(() => {
+    if (!frageParam) return
+    setFokus((alt) => ({ id: frageParam, n: (alt?.n ?? 0) + 1 }))
+    const params = new URLSearchParams(window.location.search)
+    params.delete('frage')
+    const qs = params.toString()
+    window.history.replaceState(searchState(storedSearch()), '', qs ? `${pathname}?${qs}` : pathname)
+  }, [frageParam, pathname])
+
   const [tree, setTree] = useState<ContentTreeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -216,8 +229,9 @@ function InhaltePageContent() {
         else params.set(key, value)
       }
       params.delete('q')
-      // PROJ-141: Die aus der Schnellsuche aufgeklappte Frage gehört nur zu diesem Aufruf
+      // PROJ-141: Die aus der Schnellsuche aufgeklappte Frage gehört nur zu Fach und Thema der Ankunft
       params.delete('frage')
+      if ('fach' in updates || 'thema' in updates) setFokus(null)
       const qs = params.toString()
       const url = qs ? `${pathname}?${qs}` : pathname
       // Der Suchtext zieht in den neuen Verlaufseintrag mit um
@@ -632,7 +646,8 @@ function InhaltePageContent() {
                   tree={tree}
                   totals={selectionTotals(tree, selection, klasse)}
                   filters={questionFilters}
-                  focusId={searchParams.get('frage')}
+                  focusId={fokus?.id ?? null}
+                  focusKey={fokus?.n ?? 0}
                   reloadKey={reloadKey}
                   onAdd={() => {
                     setAddWay(null)

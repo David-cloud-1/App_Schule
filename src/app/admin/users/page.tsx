@@ -1,5 +1,6 @@
 'use client'
 
+import { passtWoerter } from '@/lib/schnellsuche'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -200,13 +201,13 @@ function UsersPageContent() {
   }, [load])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
     const now = new Date()
     const matching = users.filter(
       (u) =>
         (roleFilter === 'all' || u.role === roleFilter) &&
         matchesActivity(u, activity, now) &&
-        (!q || (u.display_name ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q)),
+        // PROJ-141: Wort für Wort, ä = ae – wie die Schnellsuche
+        passtWoerter(search, u.display_name, u.email),
     )
     return sortUsers(matching, effectiveSort.key, effectiveSort.dir)
   }, [users, search, roleFilter, activity, effectiveSort.key, effectiveSort.dir])

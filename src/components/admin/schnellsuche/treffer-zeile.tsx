@@ -30,9 +30,10 @@ export function TrefferZeile({ treffer, suche, icon: Icon }: { treffer: SuchTref
         {(treffer.herkunft || treffer.ausschnitt || treffer.ausgeblendet) && (
           <span className="line-clamp-1 break-all text-xs text-ws-muted">
             {treffer.ausgeblendet && <span>ausgeblendet · </span>}
-            {treffer.herkunft}
-            {treffer.herkunft && treffer.ausschnitt && ' · '}
+            {/* Die Fundstelle zuerst: am Ende würde die gekürzte Zeile sie abschneiden */}
             {treffer.ausschnitt && <Hervorgehoben text={treffer.ausschnitt} suche={suche} />}
+            {treffer.herkunft && treffer.ausschnitt && ' · '}
+            {treffer.herkunft}
           </span>
         )}
       </span>

@@ -169,11 +169,19 @@ describe('Liste „Meine Materialien“', () => {
     expect((await (await materialien(new Request('http://t/api/x'))).json()).eintraege[0].skriptEntfernt).toBe(true)
   })
 
-  it('sucht in Titel und Skriptname und entschärft Sonderzeichen', async () => {
+  it('sucht Wort für Wort in Titel und Skriptname und entschärft Sonderzeichen', async () => {
     listeAnmelden([])
     await materialien(new Request('http://t/api/x?suche=' + encodeURIComponent('a%b,(c)_*"')))
-    const or = db.queries[0].calls.find((c) => c.method === 'or')!.args[0]
-    expect(or).toBe('titel.ilike.%a b c%,datei_name.ilike.%a b c%')
+    const or = db.queries[0].calls.filter((c) => c.method === 'or').map((c) => c.args[0])
+    expect(or).toEqual(['titel.ilike."%a%",datei_name.ilike."%a%"', 'titel.ilike."%b%",datei_name.ilike."%b%"', 'titel.ilike."%c%",datei_name.ilike."%c%"'])
+  })
+
+  it('PROJ-141: Umlaute auch als ae/oe/ue/ss', async () => {
+    listeAnmelden([])
+    await materialien(new Request('http://t/api/x?suche=' + encodeURIComponent('Pruefung')))
+    const or = String(db.queries[0].calls.find((c) => c.method === 'or')!.args[0])
+    expect(or).toContain('titel.ilike."%prüfung%"')
+    expect(or).toContain('titel.ilike."%pruefung%"')
   })
 
   it('ignoriert eine Suche, die nur aus Sonderzeichen besteht', async () => {

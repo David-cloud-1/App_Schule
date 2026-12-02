@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist geplant: [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7).
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7), gebaut und nach der QA korrigiert (2.12.2026).
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 
@@ -179,7 +179,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B4 | 4 Wörter für Bereich (Bereich, Fachbereich, Zielbereich, Abteilung) | 2 | ☑ |
 | B5 | Doppelte Wortbedeutungen: Thema (Kapitel/Lernthema), Klasse (Stufe/SP10C), Offen (gut/Alarm), Kalender (nur Abwesenheiten) | 2 | ☑ |
 | B6 | Konto-Menü: „Mein Konto“, „Spielerprofil“, „Zur Lern-App“ – drei ähnliche Einträge, dazu „Zur Lern-App“ oben rechts | 2 | ☑ |
-| B7 | Schnellsuche findet nur Seitennamen („Frachtbrief“, „Ex Heft“ → nichts); „krank“ → Werkzeugkiste zuerst | 6 | ☐ |
+| B7 | Schnellsuche findet nur Seitennamen („Frachtbrief“, „Ex Heft“ → nichts); „krank“ → Werkzeugkiste zuerst – *PROJ-141* | 6 | ☑ |
 | B8 | Übersicht: Klicks in den ersten 3–5 s wirkungslos, ohne Rückmeldung | 6 | ☐ |
 | B9 | Seitenbeschreibungen brauchen „Nicht zu verwechseln mit …“ (Zeichen für unklare Begriffe) | 2 | ☑ |
 | B10 | Keine Hilfe/„Erste Schritte“ außerhalb der Werkzeugkiste, kein gefahrloses Ausprobieren – *PROJ-140* | 6 | ☑ |

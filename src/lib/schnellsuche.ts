@@ -5,6 +5,8 @@ export const SUCH_API = '/api/admin/schnellsuche'
 export const SUCHE_MIN_ZEICHEN = 2
 export const SUCHE_MAX_ZEICHEN = 100
 export const SUCH_PAUSE_MS = 250
+/** Treffer je Gruppe, die die Suche zeigt */
+export const TREFFER_JE_GRUPPE = 4
 export const SUCH_PLATZHALTER = 'Seite, Frage, Nachweis, Material …'
 
 /** Feste Reihenfolge der Inhaltsgruppen; „Nutzer“ steht immer zuletzt */
@@ -84,6 +86,9 @@ export const ALLE_ZIEL: Record<SuchGruppeId, string> = {
 }
 export const OHNE_SUCHFELD: readonly SuchGruppeId[] = ['faecher', 'pruefungen', 'checklisten']
 
+/** Gruppen, deren Inhalte einem Bereich gehören (E3); die übrigen sind bereichsfrei */
+export const BEREICHS_GRUPPEN: readonly SuchGruppeId[] = ['faecher', 'fragen', 'nachweise', 'pruefungen', 'nutzer']
+
 export const GIBT_ES_NICHT_MEHR = 'Diesen Eintrag gibt es nicht mehr.'
 
 /** Gesäubert: Leerzeichen zusammengefasst, auf 100 Zeichen begrenzt */
@@ -105,6 +110,17 @@ export function falten(text: string): string {
 
 export function suchWoerter(text: string): string[] {
   return falten(saeubern(text)).split(' ').filter(Boolean)
+}
+
+/**
+ * Suche in Listen, die im Browser filtern (Nutzer, Nachweise): jedes Wort muss in einem der
+ * Texte stehen, Groß/Klein und ä/ae egal – wie die Schnellsuche.
+ */
+export function passtWoerter(suche: string, ...texte: (string | null | undefined)[]): boolean {
+  const teile = suchWoerter(suche)
+  if (teile.length === 0) return true
+  const alles = falten(texte.filter(Boolean).join(' '))
+  return teile.every((t) => alles.includes(t))
 }
 
 /**

@@ -24,7 +24,15 @@ function anmelden(
   tabellen: Tabellen = {},
   { super: istSuper = false, bereiche = [SPED] as string[] | null, rpc = {} as Record<string, ChainResult> } = {},
 ) {
-  userRpc = vi.fn(async (name: string) => ({ data: [], error: null, ...(rpc[name] ?? {}) }))
+  userRpc = vi.fn((name: string, args?: unknown, optionen?: unknown) => {
+    // fragen_suchen liefert Zeilen von `questions`: als Kette, wie eine Tabelle
+    if (name === 'fragen_suchen') {
+      const kette = db.from('questions') as unknown as { select: (...a: unknown[]) => unknown }
+      ;(kette as unknown as Record<string, (...a: unknown[]) => unknown>).filter('rpc', args, optionen)
+      return kette
+    }
+    return Promise.resolve({ data: [], error: null, ...(rpc[name] ?? {}) })
+  })
   db = chainMock(
     (table, calls) => {
       if (table === 'departments') return { data: [{ id: SPED, name: 'Spedition' }, { id: TOUR, name: 'Tourismus' }] }
@@ -112,7 +120,9 @@ describe('Treffer und Reihenfolge', () => {
     const { body } = await suche({ q: 'Fracht' })
     expect(body.gruppen.map((g) => g.id)).toEqual(['nachweise', 'pruefungen', 'schulrecht'].filter((id) => gruppe(body, id)))
     expect(gruppe(body, 'pruefungen')).toMatchObject({ gesamt: 6 })
-    expect(gruppe(body, 'pruefungen')!.treffer).toHaveLength(4)
+    // Übungsprüfungen haben kein Suchfeld: alle Treffer kommen mit, die Suche klappt sie selbst auf
+    expect(gruppe(body, 'pruefungen')!.treffer).toHaveLength(6)
+    expect(gruppe(body, 'nachweise')!.treffer.length).toBeLessThanOrEqual(4)
     expect(gruppe(body, 'nachweise')!.treffer[0]).toEqual({
       id: 'n1', titel: 'Frachtbrief-Test', herkunft: 'SP10C · Entwurf', ziel: '/admin/leistungsnachweise/n1',
     })
@@ -175,7 +185,10 @@ describe('Treffer und Reihenfolge', () => {
     const t = gruppe(body, 'fragen')!.treffer[0]
     expect(t.ziel).toBe('/admin/inhalte?fach=s1&frage=q2')
     expect(t.ausschnitt).toBe('Antwort: Der Frachtbrief')
-    expect(String(aufrufe('questions', 'or')[0].args[0])).toContain('id.in.(q2)')
+    // Wörter samt Schreibweisen gehen an fragen_suchen, nicht als Kennungen in die Adresse
+    const rpc = aufrufe('questions', 'filter').find((c) => c.args[0] === 'rpc')!
+    expect(rpc.args[1]).toEqual({ p_woerter: [['frachtbrief']] })
+    expect(aufrufe('questions', 'or')).toHaveLength(0)
   })
 
   it('Schulrecht und Checklisten kommen aus dem Code', async () => {
@@ -214,9 +227,11 @@ describe('Rechte je Gruppe (der Server prüft, nicht die Anzeige)', () => {
   it('Papierkorb nie: Fächer, Themen, Fragen, Übungsprüfungen; Lehrerzimmer ohne gelöschte und gesperrte', async () => {
     anmelden()
     await suche({ q: 'fracht' })
-    for (const table of ['subjects', 'topics', 'questions', 'exam_question_sets']) {
+    for (const table of ['subjects', 'topics', 'exam_question_sets']) {
       expect(aufrufe(table, 'is').some((c) => c.args[0] === 'deleted_at' && c.args[1] === null)).toBe(true)
     }
+    // Fragen: gelöschte filtert fragen_suchen selbst, Fragen an gelöschten Fächern der Aufrufer
+    expect(aufrufe('questions', 'is').some((c) => c.args[0] === 'qs_filter.subjects.deleted_at')).toBe(true)
     const forum = aufrufe('forum_posts', 'is').map((c) => c.args[0])
     expect(forum).toEqual(expect.arrayContaining(['deleted_at', 'hidden_at']))
   })
@@ -227,7 +242,9 @@ describe('Rechte je Gruppe (der Server prüft, nicht die Anzeige)', () => {
     })
     anmelden({}, { rpc: { regal_liste: { data: [karte('r1', 'Zoll Quiz'), karte('r2', 'Zoll Quiz', true), karte('r3', 'Zoll Lücken')] } } })
     const { body } = await suche({ q: 'zoll quiz' })
-    expect(userRpc).toHaveBeenCalledWith('regal_liste', expect.objectContaining({ p_suche: 'zoll' }))
+    // regal_liste sucht seit PROJ-141 selbst Wort für Wort: ein Aufruf mit dem ganzen Text
+    expect(userRpc).toHaveBeenCalledWith('regal_liste', expect.objectContaining({ p_suche: 'zoll quiz' }))
+    expect(userRpc.mock.calls.filter((c) => c[0] === 'regal_liste')).toHaveLength(1)
     expect(gruppe(body, 'regal')!.treffer.map((t) => t.id)).toEqual(['r1'])
     expect(gruppe(body, 'regal')!.treffer[0].ziel).toBe('/admin/werkzeugkiste?tab=regal&material=r1')
   })
@@ -290,6 +307,39 @@ describe('Nutzer', () => {
   })
 })
 
+describe('PROJ-141 QA: Wörter und Schreibweisen', () => {
+  it('BUG-1: „abschlusspruefung“ sucht auch „abschlussprüfung“', async () => {
+    anmelden()
+    await suche({ q: 'abschlusspruefung' })
+    const filter = String(aufrufe('exam_question_sets', 'or')[0].args[0])
+    expect(filter).toContain('%abschlussprüfung%')
+    const rpc = aufrufe('questions', 'filter').find((c) => c.args[0] === 'rpc')!
+    expect((rpc.args[1] as { p_woerter: string[][] }).p_woerter[0]).toContain('abschlussprüfung')
+  })
+
+  it('BUG-3: viele Wörter landen nicht als Kennungen in der Adresse', async () => {
+    anmelden({ answer_options: { data: Array.from({ length: 200 }, (_, i) => ({ question_id: `q${i}` })) } })
+    await suche({ q: 'wer haftet für den frachtbrief beim zoll' })
+    expect(abfragen('answer_options')).toHaveLength(0)
+    const rpc = aufrufe('questions', 'filter').find((c) => c.args[0] === 'rpc')!
+    expect((rpc.args[1] as { p_woerter: string[][] }).p_woerter).toHaveLength(6)
+  })
+
+  it('BUG-5: steht das Wort weit hinten im Fragetext, zeigt der Titel die Stelle', async () => {
+    const text = 'Ein Spediteur übernimmt eine Sendung von Nürnberg nach Hamburg und fragt sich dabei, welches Papier er als Frachtbrief braucht.'
+    anmelden({
+      questions: { data: [{
+        id: 'q9', question_text: text, is_active: true, topic_id: null, topics: null, answer_options: [],
+        question_subjects: [{ subjects: { id: 's1', code: 'LOP', name: 'Logistik', department_id: SPED, deleted_at: null } }],
+      }], count: 1 },
+    })
+    const { body } = await suche({ q: 'frachtbrief' })
+    const titel = gruppe(body, 'fragen')!.treffer[0].titel
+    expect(titel.startsWith('…')).toBe(true)
+    expect(titel.toLowerCase().indexOf('frachtbrief')).toBeLessThan(30)
+  })
+})
+
 describe('Absicherung', () => {
   it('fällt eine Gruppe aus, kommen die anderen; der Suchtext steht nicht im Protokoll', async () => {
     anmelden({
@@ -309,7 +359,10 @@ describe('Absicherung', () => {
     vi.useFakeTimers()
     try {
       anmelden({}, { rpc: {} })
-      userRpc.mockImplementation(() => new Promise(() => {}))
+      const normal = userRpc.getMockImplementation() as (...a: unknown[]) => unknown
+      userRpc.mockImplementation((name: string, ...rest: unknown[]) =>
+        name === 'regal_liste' ? new Promise(() => {}) : normal(name, ...rest),
+      )
       const laeuft = POST(anfrage({ q: 'zoll' }))
       await vi.advanceTimersByTimeAsync(2100)
       const body = (await (await laeuft).json()) as SuchAntwort

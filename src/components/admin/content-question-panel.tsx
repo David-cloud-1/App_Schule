@@ -72,6 +72,7 @@ export function ContentQuestionPanel({
   onAdd,
   onChanged,
   focusId = null,
+  focusKey = 0,
 }: {
   subject: TreeSubject | null
   topic: TreeTopic | typeof NO_TOPIC | null
@@ -89,6 +90,8 @@ export function ContentQuestionPanel({
   onChanged: () => void
   /** PROJ-141: Frage aus der Schnellsuche, aufgeklappt und im Bild */
   focusId?: string | null
+  /** Zählt bei jeder Wahl aus der Schnellsuche hoch, auch für dieselbe Frage */
+  focusKey?: number
 }) {
   const [rows, setRows] = useState<ListQuestion[]>([])
   const [total, setTotal] = useState<number | null>(null)
@@ -175,14 +178,16 @@ export function ContentQuestionPanel({
     [fetchPage, focusId],
   )
 
-  // Einmal aufklappen und ins Bild holen; danach gehört die Zeile wieder der Person
+  // Einmal je Wahl aufklappen und ins Bild holen; danach gehört die Zeile wieder der Person.
+  // Lädt die Liste neu (das klappt alles zu), gilt die Wahl noch nicht als erledigt.
   const focused = useRef<string | null>(null)
+  const focusToken = focusId ? `${focusId}:${focusKey}` : null
   useEffect(() => {
-    if (!focusId || loading || focused.current === focusId || !rows.some((q) => q.id === focusId)) return
-    focused.current = focusId
+    if (!focusId || !focusToken || loading || focused.current === focusToken || !rows.some((q) => q.id === focusId)) return
+    focused.current = focusToken
     setExpandedId(focusId)
     document.getElementById(`frage-${focusId}`)?.scrollIntoView?.({ block: 'center' })
-  }, [focusId, loading, rows])
+  }, [focusId, focusToken, loading, rows])
 
   // Neue Auswahl, neuer Filter oder neue Suche: wieder von vorn, Auswahl leeren
   useEffect(() => {
@@ -191,6 +196,7 @@ export function ContentQuestionPanel({
     setPages(1)
     setSelected(new Set())
     setExpandedId(null)
+    focused.current = null
     setRows([])
     setTotal(null)
     loadFirst(1, false)

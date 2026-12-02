@@ -17,19 +17,49 @@ export function storedSearch(): string {
 /** Angaben für einen neuen Verlaufseintrag, der den Suchtext behalten soll */
 export const searchState = (search: string): Record<string, string> => (search ? { [SEARCH_STATE]: search } : {})
 
-// PROJ-141: Die Schnellsuche übergibt ihren Suchtext an die Zielseite — nur im Speicher
-// des Tabs, nie in der Adresse oder in einem Browser-Speicher.
+// PROJ-141: Die Schnellsuche übergibt ihren Suchtext an die Zielseite — nie in der Adresse
+// oder einem Browser-Speicher. Im selben Tab liegt er im Arbeitsspeicher, für einen neuen Tab im
+// Fensternamen, den die Zielseite einmal liest und sofort leert.
 let handover: { href: string; text: string } | null = null
 const HANDOVER_EVENT = 'ws-suchtext'
+const HANDOVER_NAME = 'ws-suche:'
+
+function sortiert(params: URLSearchParams): string {
+  return [...params.entries()].map(([k, v]) => `${k}=${v}`).sort().join('&')
+}
+
+/** Zeigt die Adresse schon genau auf `href`? Dann ändert ein Aufruf nichts an ihr. */
+function schonHier(href: string): boolean {
+  const target = new URL(href, window.location.origin)
+  return (
+    target.pathname === window.location.pathname &&
+    sortiert(target.searchParams) === sortiert(new URLSearchParams(window.location.search))
+  )
+}
 
 export function handOverSearch(href: string, text: string) {
   handover = { href, text }
-  // Ist die Zielseite schon offen, ändert sich nichts an der Adresse: direkt melden
-  window.dispatchEvent(new Event(HANDOVER_EVENT))
+  // Ändert sich die Adresse, holt die Seite den Text beim Wechsel selbst ab (sonst überschriebe
+  // der neue, leere Verlaufseintrag ihn gleich wieder). Bleibt sie gleich, direkt melden.
+  if (schonHier(href)) window.dispatchEvent(new Event(HANDOVER_EVENT))
+}
+
+/** Fenstername für einen neuen Tab, der den Suchtext an die Zielseite übergibt */
+export function handOverWindowName(href: string, text: string): string {
+  return HANDOVER_NAME + JSON.stringify({ href, text })
 }
 
 /** Liefert den Text genau einmal, und nur auf der gemeinten Seite (Pfad und Reiter) */
 export function takeHandOver(): string | null {
+  if (!handover && window.name.startsWith(HANDOVER_NAME)) {
+    try {
+      const daten = JSON.parse(window.name.slice(HANDOVER_NAME.length)) as { href?: unknown; text?: unknown }
+      if (typeof daten.href === 'string' && typeof daten.text === 'string') handover = { href: daten.href, text: daten.text }
+    } catch {
+      // kaputter Name: nichts übernehmen
+    }
+    window.name = ''
+  }
   if (!handover) return null
   const target = new URL(handover.href, window.location.origin)
   const here = new URLSearchParams(window.location.search)
@@ -43,18 +73,22 @@ export function takeHandOver(): string | null {
 /** Für Seiten mit eigenem Suchfeld (Schulrecht): ruft `onText`, sobald ein Text übergeben wird */
 export function useSearchHandOver(onText: (text: string) => void) {
   const callback = useRef(onText)
+  const paramString = useSearchParams()?.toString() ?? ''
   useEffect(() => {
     callback.current = onText
   })
+  const take = useCallback(() => {
+    const text = takeHandOver()
+    if (text !== null) callback.current(text)
+  }, [])
+  // Beim Öffnen und bei jedem Adresswechsel (Schnellsuche von einer anderen Stelle der Seite)
   useEffect(() => {
-    const take = () => {
-      const text = takeHandOver()
-      if (text !== null) callback.current(text)
-    }
     take()
+  }, [take, paramString])
+  useEffect(() => {
     window.addEventListener(HANDOVER_EVENT, take)
     return () => window.removeEventListener(HANDOVER_EVENT, take)
-  }, [])
+  }, [take])
 }
 
 /**

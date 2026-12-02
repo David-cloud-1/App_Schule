@@ -4,20 +4,20 @@
 // Nachweis-Fragen nur für den Super-Admin, Nutzer wie in der Nutzerliste.
 // Fehlermeldungen nennen den Suchtext nie.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { SuchGruppe, SuchGruppeId, SuchTreffer } from '@/lib/schnellsuche'
+import { BEREICHS_GRUPPEN, OHNE_SUCHFELD, type SuchGruppe, type SuchGruppeId, type SuchTreffer } from '@/lib/schnellsuche'
 import {
   ausschnitt,
   codeForm,
+  fundstelle,
   KANDIDATEN,
   kurz,
-  laengstesWort,
   nachRang,
   passtAlle,
   TREFFER_JE_GRUPPE,
+  woerterFuerDatenbank,
   wortFilter,
   type SuchWort,
 } from '@/lib/schnellsuche-server'
-import { ANSWER_MATCH_LIMIT } from '@/lib/question-search'
 import { ABLAUF_TABELLE } from '@/lib/werkzeugkiste-server'
 import { LISTEN_SPALTEN, zeileZuMaterial, type ListenZeile } from '@/lib/werkzeugkiste-materialien-server'
 import { ablaufHref, findeWerkzeug, WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
@@ -47,8 +47,7 @@ export type GruppenSuche = (ctx: SuchKontext) => Promise<SuchGruppe>
 /** Nutzer erst ab 3 Zeichen (A1) */
 export const NUTZER_MIN_ZEICHEN = 3
 
-/** Gruppen, deren Inhalte einem Bereich gehören (E3); die übrigen sind bereichsfrei */
-export const BEREICHS_GRUPPEN: readonly SuchGruppeId[] = ['faecher', 'fragen', 'nachweise', 'pruefungen', 'nutzer']
+export { BEREICHS_GRUPPEN }
 
 class SuchFehler extends Error {}
 
@@ -64,8 +63,14 @@ function mitBereich(ctx: SuchKontext, departmentId: string | null | undefined, r
   return name ? (rest ? `${name} · ${rest}` : name) : rest
 }
 
+/**
+ * Gruppen ohne eigenes Suchfeld auf ihrer Seite (Fächer, Übungsprüfungen, Checklisten) liefern
+ * mehr Treffer mit: „Alle n anzeigen“ klappt sie in der Suche auf, statt eine Seite ohne Suchtext
+ * zu öffnen. Die anderen liefern 4.
+ */
 function gruppe(id: SuchGruppeId, treffer: SuchTreffer[], gesamt: number): SuchGruppe {
-  return { id, treffer: treffer.slice(0, TREFFER_JE_GRUPPE), gesamt: Math.max(gesamt, treffer.length) }
+  const max = OHNE_SUCHFELD.includes(id) ? KANDIDATEN : TREFFER_JE_GRUPPE
+  return { id, treffer: treffer.slice(0, max), gesamt: Math.max(gesamt, treffer.length) }
 }
 
 const q = (s: string) => encodeURIComponent(s)
@@ -129,36 +134,17 @@ type FrageZeile = {
 }
 
 export const sucheFragen: GruppenSuche = async (ctx) => {
-  // Je Wort: Fragen mit passender Antwort (wie die Fragenliste, PROJ-131)
-  const antwortIds = await Promise.all(
-    ctx.woerter.map(async (w) => {
-      let a = ctx.supabase
-        .from('answer_options')
-        .select('question_id, questions!inner(deleted_at, question_subjects!inner(subjects!inner(department_id)))')
-        .or(wortFilter(['option_text'], w))
-        .is('questions.deleted_at', null)
-        .limit(ANSWER_MATCH_LIMIT)
-      if (ctx.bereiche) a = a.in('questions.question_subjects.subjects.department_id', ctx.bereiche)
-      const r = pruefe(await a, 'fragen')
-      return [...new Set(((r.data ?? []) as unknown as { question_id: string }[]).map((z) => z.question_id))]
-    }),
-  )
-
+  // Wörter in Fragetext oder Antworten findet die Datenbankfunktion fragen_suchen (Sichtbarkeit wie
+  // die Zeilenregel); Bereich, Papierkorb und private Fragen filtern wir wie die Fragenliste.
   let fragen = ctx.supabase
-    .from('questions')
+    .rpc('fragen_suchen', { p_woerter: woerterFuerDatenbank(ctx.woerter) }, { count: 'exact' })
     .select(
       'id, question_text, is_active, topic_id, topics ( id, name, subject_id ), answer_options ( option_text ), question_subjects ( subjects ( id, code, name, department_id, deleted_at ) ), qs_filter:question_subjects!inner ( subject_id, subjects!inner ( department_id ) )',
-      { count: 'exact' },
     )
-    .is('deleted_at', null)
     .is('qs_filter.subjects.deleted_at', null)
   if (ctx.bereiche) fragen = fragen.in('qs_filter.subjects.department_id', ctx.bereiche)
   // Private Nachweis-Fragen (PROJ-46) zeigt die Fragenverwaltung nur dem Super-Admin
   if (!ctx.isSuperAdmin) fragen = fragen.eq('is_private', false)
-  ctx.woerter.forEach((w, i) => {
-    const ids = antwortIds[i]
-    fragen = fragen.or(wortFilter(['question_text'], w, ids.length > 0 ? [`id.in.(${ids.join(',')})`] : []))
-  })
 
   const r = pruefe(await fragen.order('created_at', { ascending: false }).order('id').limit(KANDIDATEN), 'fragen')
   const treffer = ((r.data ?? []) as unknown as FrageZeile[]).map((z): SuchTreffer => {
@@ -174,9 +160,11 @@ export const sucheFragen: GruppenSuche = async (ctx) => {
     const imText = passtAlle(z.question_text, ctx.woerter)
     const antwort = imText ? null : (z.answer_options ?? []).find((a) => ctx.woerter.some((w) => passtAlle(a.option_text, [w])))
     const herkunft = [fach?.code || fach?.name, thema?.name].filter(Boolean).join(' › ')
+    // Steht das Wort weit hinten, zeigt der Titel die Stelle (sonst schneidet die Zeile sie ab)
+    const titel = imText && fundstelle(z.question_text, ctx.woerter) > 40 ? ausschnitt(z.question_text, ctx.woerter, 90, 15) : kurz(z.question_text)
     return {
       id: z.id,
-      titel: kurz(z.question_text),
+      titel,
       ...(antwort ? { ausschnitt: `Antwort: ${ausschnitt(antwort.option_text, ctx.woerter)}` } : {}),
       herkunft: mitBereich(ctx, fach?.department_id, herkunft),
       ziel: `/admin/inhalte?${params.toString()}`,
@@ -280,20 +268,13 @@ type RegalTreffer = {
 }
 
 export const sucheRegal: GruppenSuche = async (ctx) => {
-  // Wer was sieht, entscheidet allein regal_liste. Sie kennt nur ein Suchmuster: das längste
-  // Wort in jeder Schreibweise, danach müssen im Speicher alle Wörter passen.
-  const wort = laengstesWort(ctx.woerter)
-  if (!wort) return gruppe('regal', [], 0)
-  const antworten = await Promise.all(
-    wort.varianten.map((v) =>
-      ctx.supabase.rpc('regal_liste', { p_suche: v, p_fach: null, p_werkzeug: null, p_sort: 'neueste', p_limit: 100, p_offset: 0 }),
-    ),
+  // Wer was sieht, entscheidet allein regal_liste; sie sucht Wort für Wort mit Umlaut-Angleichung
+  const a = pruefe(
+    await ctx.supabase.rpc('regal_liste', { p_suche: ctx.text, p_fach: null, p_werkzeug: null, p_sort: 'neueste', p_limit: 100, p_offset: 0 }),
+    'regal',
   )
   const nachId = new Map<string, RegalTreffer>()
-  for (const a of antworten) {
-    pruefe(a, 'regal')
-    for (const z of (Array.isArray(a.data) ? a.data : []) as RegalTreffer[]) nachId.set(z.freigabe_id, z)
-  }
+  for (const z of (Array.isArray(a.data) ? a.data : []) as RegalTreffer[]) nachId.set(z.freigabe_id, z)
   // Eigene Freigaben stehen schon unter „Materialien“ (nicht doppelt)
   const passend = [...nachId.values()].filter((z) => !z.von_mir && passtAlle(`${z.titel} ${z.notiz ?? ''}`, ctx.woerter))
   const treffer = passend.map((z) => ({

@@ -1,13 +1,12 @@
 // PROJ-141: Such-Kern der Schnittstelle `POST /api/admin/schnellsuche`. Reine Funktionen ohne
 // Datenbank: Wörter und Umlaut-Schreibweisen, Filtertexte für PostgREST, Rangfolge und Ausschnitt.
 // Der Suchtext wird hier nie protokolliert.
-import { falten, saeubern } from '@/lib/schnellsuche'
+import { falten, saeubern, TREFFER_JE_GRUPPE } from '@/lib/schnellsuche'
 import { likePattern } from '@/lib/question-search'
 
 /** Höchstens so viele Wörter zählen; der Rest wird ignoriert */
 export const MAX_WOERTER = 6
-/** Treffer je Gruppe in der Antwort */
-export const TREFFER_JE_GRUPPE = 4
+export { TREFFER_JE_GRUPPE }
 /** So viele Zeilen holt eine Gruppe höchstens, bevor sie sortiert und kürzt */
 export const KANDIDATEN = 40
 
@@ -18,12 +17,32 @@ export interface SuchWort {
   varianten: string[]
 }
 
-const ZURUECK: [RegExp, string][] = [
-  [/ae/g, 'ä'],
-  [/oe/g, 'ö'],
-  [/ue/g, 'ü'],
-  [/ss/g, 'ß'],
-]
+const ZURUECK: Record<string, string> = { ae: 'ä', oe: 'ö', ue: 'ü', ss: 'ß' }
+/** Bis zu so vielen Stellen werden alle Mischformen gebildet (2³ = 8), darüber nur „keine“ und „alle“ */
+const MAX_STELLEN = 3
+
+/**
+ * Schreibweisen eines gefalteten Worts: jede Stelle mit ae/oe/ue/ss einzeln als Umlaut oder nicht.
+ * „abschlusspruefung“ → … „abschlussprüfung“ (nicht nur „abschlußprüfung“), „steuerpruefung“ →
+ * … „steuerprüfung“ (das „eu“ in „steuer“ bleibt eine Möglichkeit).
+ */
+export function schreibweisen(gefaltet: string): string[] {
+  const stellen = [...gefaltet.matchAll(/ae|oe|ue|ss/g)].map((m) => m.index ?? 0)
+  const bilde = (an: (i: number) => boolean) => {
+    let s = ''
+    let bis = 0
+    stellen.forEach((pos, i) => {
+      const paar = gefaltet.slice(pos, pos + 2)
+      s += gefaltet.slice(bis, pos) + (an(i) ? ZURUECK[paar] : paar)
+      bis = pos + 2
+    })
+    return s + gefaltet.slice(bis)
+  }
+  if (stellen.length > MAX_STELLEN) return [...new Set([gefaltet, bilde(() => true)])]
+  const ergebnis = new Set<string>()
+  for (let maske = 0; maske < 1 << stellen.length; maske++) ergebnis.add(bilde((i) => ((maske >> i) & 1) === 1))
+  return [...ergebnis]
+}
 
 /** Hat das Wort mindestens einen Buchstaben oder eine Ziffer? (Sonderzeichen allein suchen nichts) */
 function hatInhalt(wort: string): boolean {
@@ -42,8 +61,7 @@ export function suchWoerterMitVarianten(text: string): SuchWort[] {
     const gefaltet = falten(wort)
     if (gesehen.has(gefaltet)) continue
     gesehen.add(gefaltet)
-    const zurueck = ZURUECK.reduce((s, [re, ersatz]) => s.replace(re, ersatz), gefaltet)
-    woerter.push({ gefaltet, varianten: [...new Set([wort, gefaltet, zurueck])] })
+    woerter.push({ gefaltet, varianten: [...new Set([wort, ...schreibweisen(gefaltet)])] })
     if (woerter.length >= MAX_WOERTER) break
   }
   return woerter
@@ -59,6 +77,19 @@ function zitiert(wert: string): string {
   return `"${wert.replace(/["\\]/g, (c) => `\\${c}`)}"`
 }
 
+/** Wörter samt Schreibweisen für die Datenbankfunktion `fragen_suchen` */
+export function woerterFuerDatenbank(woerter: readonly SuchWort[]): string[][] {
+  return woerter.map((w) => w.varianten)
+}
+
+/**
+ * ILIKE-Muster für PostgREST: `%` und `_` wörtlich. `*` steht dort für `%` und lässt sich nicht
+ * maskieren; es wird zu `_` (genau ein beliebiges Zeichen), damit es nicht beliebig viel findet.
+ */
+export function ilikeMuster(wert: string): string {
+  return likePattern(wert).replace(/\*/g, '_')
+}
+
 /**
  * Filtertext für `.or()`: Eine der Spalten enthält eine der Schreibweisen des Worts
  * (`%` und `_` wörtlich). `extra` sind fertige Bedingungen (z. B. `id.in.(…)`).
@@ -66,7 +97,7 @@ function zitiert(wert: string): string {
 export function wortFilter(spalten: readonly string[], wort: SuchWort, extra: string[] = []): string {
   const teile: string[] = []
   for (const spalte of spalten) {
-    for (const v of wort.varianten) teile.push(`${spalte}.ilike.${zitiert(likePattern(v))}`)
+    for (const v of wort.varianten) teile.push(`${spalte}.ilike.${zitiert(ilikeMuster(v))}`)
   }
   return [...teile, ...extra].join(',')
 }
@@ -98,14 +129,9 @@ export function nachRang<T>(liste: readonly T[], titel: (t: T) => string, woerte
     .map((x) => x.eintrag)
 }
 
-/**
- * Kurzer Ausschnitt rund um die erste Fundstelle (für Fragen, Antworten, Schulrecht).
- * Kein Fund: der Anfang des Texts. Schnitte stehen an Wortgrenzen, mit „…“.
- */
-export function ausschnitt(text: string, woerter: readonly SuchWort[], laenge = 90): string {
+/** Erste Fundstelle eines der Wörter im (in einer Zeile gesäuberten) Text, -1 = keine */
+export function fundstelle(text: string, woerter: readonly SuchWort[]): number {
   const sauber = text.replace(/\s+/g, ' ').trim()
-  if (sauber.length <= laenge) return sauber
-  // Gefalteter Text samt Herkunft jedes Zeichens im Original (ä → ae ist zwei Zeichen lang)
   let f = ''
   const herkunft: number[] = []
   for (let i = 0; i < sauber.length; i++) {
@@ -118,10 +144,22 @@ export function ausschnitt(text: string, woerter: readonly SuchWort[], laenge = 
     const p = f.indexOf(w.gefaltet)
     if (p !== -1 && (fund === -1 || p < fund)) fund = p
   }
-  const at = fund === -1 ? 0 : herkunft[fund]
-  let start = Math.max(0, at - Math.floor(laenge / 3))
+  return fund === -1 ? -1 : herkunft[fund]
+}
+
+/**
+ * Kurzer Ausschnitt rund um die erste Fundstelle (für Fragen, Antworten, Schulrecht).
+ * Kein Fund: der Anfang des Texts. Schnitte stehen an Wortgrenzen, mit „…“. `vor` = so viele
+ * Zeichen stehen höchstens vor der Fundstelle (klein halten: Zeilen werden am Ende gekürzt).
+ */
+export function ausschnitt(text: string, woerter: readonly SuchWort[], laenge = 90, vor = 20): string {
+  const sauber = text.replace(/\s+/g, ' ').trim()
+  if (sauber.length <= laenge) return sauber
+  const fund = fundstelle(sauber, woerter)
+  const at = fund === -1 ? 0 : fund
+  let start = Math.max(0, at - vor)
+  // Die Fundstelle bleibt vorn (gekürzte Zeilen schneiden hinten ab); am Textende wird der Ausschnitt kürzer
   let ende = Math.min(sauber.length, start + laenge)
-  start = Math.max(0, ende - laenge)
   if (start > 0) {
     const leer = sauber.indexOf(' ', start)
     if (leer !== -1 && leer < at) start = leer + 1

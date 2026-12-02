@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { eintragRang, falten, hervorheben, saeubern, sucheInhalte } from './schnellsuche'
+import { eintragRang, falten, hervorheben, passtWoerter, saeubern, sucheInhalte } from './schnellsuche'
 
 describe('Schnellsuche – Texthilfen (PROJ-141)', () => {
   it('säubert Leerzeichen und begrenzt auf 100 Zeichen', () => {
@@ -33,5 +33,14 @@ describe('Schnellsuche – Texthilfen (PROJ-141)', () => {
     expect(eintragRang('heiten', eintrag)).toBe(2)
     expect(eintragRang('fehlt wann', eintrag)).toBe(3)
     expect(eintragRang('fehlt nie', eintrag)).toBeNull()
+  })
+})
+
+describe('passtWoerter (Listen wie die Schnellsuche, PROJ-141 BUG-8)', () => {
+  it('jedes Wort in einem der Texte, Groß/Klein und ä/ae egal', () => {
+    expect(passtWoerter('max muell', 'Max Müller', null)).toBe(true)
+    expect(passtWoerter('müller sp10', 'Max Mueller', 'SP10C')).toBe(true)
+    expect(passtWoerter('max meier', 'Max Müller')).toBe(false)
+    expect(passtWoerter('  ', 'egal')).toBe(true)
   })
 })

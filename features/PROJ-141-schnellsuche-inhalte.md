@@ -2,7 +2,7 @@
 
 ## Status: In Review
 **Created:** 2026-12-01
-**Last Updated:** 2026-12-02 (QA)
+**Last Updated:** 2026-12-02 (QA-Korrekturen)
 
 ## Worum es geht
 Phase 6 aus [docs/plan-uebersichtlichkeit.md](../docs/plan-uebersichtlichkeit.md), Teil 3 von 6, zweite Hälfte. Die Schnellsuche (⌘K / Strg+K) findet heute nur Seiten und Aktionen. „Frachtbrief“ oder der Name eines Materials führen zu „Nichts gefunden“, „krank“ zeigt die Werkzeugkiste zuerst.
@@ -317,6 +317,24 @@ In der Ansicht „Treffer in anderem Bereich“ stellt auch ein Klick auf eigene
 - **Bugs:** 9 (0 Critical, 3 High, 4 Medium, 2 Low)
 - **Security:** bestanden (siehe Einschränkung)
 - **Production Ready:** NEIN
+
+### Korrekturen nach der QA (2026-12-02)
+Alle 9 Befunde behoben, jeweils mit Test. Gesamte Suite 5 592 grün, Typprüfung und Build grün. Nicht im Browser angesehen.
+
+| Bug | Korrektur |
+|---|---|
+| BUG-1 | `schreibweisen()` bildet je Stelle mit ae/oe/ue/ss alle Mischformen (bis 3 Stellen = 8, darüber „keine“ und „alle“). |
+| BUG-2, BUG-3 | Neue Datenbankfunktion `fragen_suchen(p_woerter jsonb)` (Migration `20261202b_proj141_suche_schneller.sql`): Wörter samt Schreibweisen im Körper, `lower() LIKE ANY` über Fragetext und Antworten, Sichtbarkeit wie `questions_read`. Liefert Zeilen von `questions`, Filter/Einbettung bleiben beim Aufrufer. Gemessen (Produktionsdaten, ohne Zeilenschutz je Antwort): ca. 70 ms je Schreibweise, 2 Wörter mit 5 Schreibweisen ca. 430 ms, 6 häufige Wörter ca. 700 ms (vorher 0,9–1,4 s je Wort, ab 5 Wörtern Fehler 400). Keine Liste von Kennungen mehr in der Adresse, keine Grenze von 200 Antworten. |
+| BUG-4 | `handOverSearch` meldet den Text nur sofort, wenn die Adresse gleich bleibt; sonst holt die Seite ihn beim Adresswechsel ab (nach dem neuen Verlaufseintrag). `useSearchHandOver` hört auch auf Adresswechsel. |
+| BUG-5 | Steht das Wort weit hinten, zeigt der Titel einer Frage den Ausschnitt ab der Fundstelle; die zweite Zeile zeigt erst die Fundstelle, dann die Herkunft. Ausschnitte halten die Fundstelle vorn. |
+| BUG-6 | Die Lerninhalte-Seite übernimmt `?frage=` in einen Zustand mit Zähler und nimmt es aus der Adresse; das Panel klappt je Wahl einmal auf, auch nach dem Neuladen der Liste und bei derselben Frage. |
+| BUG-7 | ⌘/Strg+Enter öffnet den Tab sofort (nicht blockierbar), gibt den Suchtext über den Fensternamen mit (die Zielseite liest und leert ihn einmal) und lädt erst nach dem Bereichswechsel, mit Toast. |
+| BUG-8 | Gleiche Suche auf den Zielseiten: Fragenliste über `fragen_suchen`, Materialien Wort für Wort mit Schreibweisen, Regal über die geänderte `regal_liste` (Wort für Wort, ä = ae), Nutzer und Nachweise mit `passtWoerter` (Nachweise auch Klasse). Nutzer-Treffer zeigen den Anzeigenamen, den die Nutzerliste durchsucht. Fächer/Themen, Übungsprüfungen und Checklisten klappen „Alle n anzeigen“ in der Suche auf (bis 40 Treffer). Lehrerzimmer bleibt bei seiner Volltextsuche (Wörter einzeln, ohne Wortteile). |
+| BUG-9 | Der Bereich wird nur bei Bereichs-Inhalten umgestellt (`BEREICHS_GRUPPEN`). |
+| Hinweis `*` | `*` wird in PostgREST-Mustern zu `_` (ein beliebiges Zeichen) statt beliebig vieler. |
+| E3 | B7 im Plan abgehakt. |
+
+**Migration:** `supabase/migrations/20261202b_proj141_suche_schneller.sql` (Rückweg `_down.sql`), Probe `supabase/tests/proj141_suche_schneller_probe.sql`. Muss vor dem Push eingespielt sein: Ohne sie fällt die Gruppe „Fragen“ aus und die Fragenliste findet mit Suchtext nichts.
 
 ## Deployment
 _To be added by /deploy_

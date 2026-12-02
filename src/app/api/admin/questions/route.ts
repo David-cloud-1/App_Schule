@@ -6,7 +6,7 @@ import { attachAnswerKey } from '@/lib/answer-key'
 import { createServiceClient } from '@/lib/supabase-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadHiddenInfo } from '@/lib/hidden-info'
-import { ANSWER_MATCH_LIMIT, likePattern, questionOrAnswerFilter } from '@/lib/question-search'
+import { suchWoerterMitVarianten, woerterFuerDatenbank } from '@/lib/schnellsuche-server'
 
 const ListQuerySchema = z.object({
   q: z.string().optional(),
@@ -89,10 +89,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  let query = supabase
-    .from('questions')
-    .select(
-      `
+  const columns = `
         id,
         question_text,
         explanation,
@@ -111,9 +108,19 @@ export async function GET(request: NextRequest) {
         question_subjects ( subjects ( id, code, name, departments ( name, code ) ) ),
         topics ( id, name ),
         qs_filter:question_subjects!inner ( subject_id, subjects!inner ( department_id ) )
-      `,
-      { count: 'exact' }
-    )
+      `
+  // Suche (PROJ-131, seit PROJ-141 Wort für Wort, ä = ae): Fragetext oder Antworten über die
+  // Datenbankfunktion fragen_suchen — alle Filter, Sortierung und Seiten wirken wie ohne Suche.
+  const woerter = q ? suchWoerterMitVarianten(q) : []
+  const ohneSuche = () => supabase.from('questions').select(columns, { count: 'exact' })
+  // Die Funktion liefert Zeilen von `questions`: Einbetten und Filtern wie bei der Tabelle
+  let query = (
+    woerter.length > 0
+      ? (supabase
+          .rpc('fragen_suchen', { p_woerter: woerterFuerDatenbank(woerter) }, { count: 'exact' })
+          .select(columns) as unknown as ReturnType<typeof ohneSuche>)
+      : ohneSuche()
+  )
     .is('deleted_at', null)
     // Zählregel (PROJ-131): Fragen an gelöschten Fächern gehören nicht dazu
     .is('qs_filter.subjects.deleted_at', null)
@@ -161,25 +168,6 @@ export async function GET(request: NextRequest) {
   } else if (status === 'inactive') {
     query = query.eq('is_active', false)
   }
-  if (q && q.trim().length > 0) {
-    // Suche in Fragetext und Antworten (PROJ-131)
-    let answerQuery = supabase
-      .from('answer_options')
-      .select('question_id, questions!inner(deleted_at, question_subjects!inner(subjects!inner(department_id)))')
-      .ilike('option_text', likePattern(q))
-      .is('questions.deleted_at', null)
-      .limit(ANSWER_MATCH_LIMIT)
-    if (auth.scopeDepartmentIds) {
-      answerQuery = answerQuery.in('questions.question_subjects.subjects.department_id', auth.scopeDepartmentIds)
-    }
-    const { data: answerRows, error: answerError } = await answerQuery
-    if (answerError) console.error('[GET /api/admin/questions] answer search', answerError)
-    const answerIds = Array.from(
-      new Set(((answerRows ?? []) as unknown as { question_id: string }[]).map((r) => r.question_id)),
-    )
-    query = query.or(questionOrAnswerFilter(q, answerIds))
-  }
-
   const { data, error, count } = await query.range(from, to)
   if (error) {
     console.error('[GET /api/admin/questions]', error)

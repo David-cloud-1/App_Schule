@@ -31,15 +31,17 @@ import { FEHLER_TEXT, useSchnellsuche } from '@/components/admin/schnellsuche/us
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { mayNavigate } from '@/hooks/use-leave-guard'
-import { handOverSearch } from '@/hooks/use-list-filters'
+import { handOverSearch, handOverWindowName } from '@/hooks/use-list-filters'
 import { ADMIN_HOME_HREF, ADMIN_HOME_LABEL, adminCommandActionsFor, adminNavGroupsFor } from '@/lib/admin-nav'
 import {
   ALLE_ZIEL,
+  BEREICHS_GRUPPEN,
   GRUPPEN_NAME,
   OHNE_SUCHFELD,
   SUCH_GRUPPEN,
   SUCH_PLATZHALTER,
   SUCHE_MAX_ZEICHEN,
+  TREFFER_JE_GRUPPE,
   eintragRang,
   saeubern,
   suchWoerter,
@@ -123,37 +125,74 @@ function Suche() {
   const { setCommandOpen, theme, setTheme } = useWorkspace()
   const [eingabe, setEingabe] = useState('')
   const [bereich, setBereich] = useState<string | null>(null)
-  const neuerTab = useRef(false)
+  const neuerTabRef = useRef(false)
+  // Gruppen, die in der Suche aufgeklappt sind; neuer Suchtext klappt wieder zu
+  const [offen, setOffen] = useState<Set<SuchGruppeId>>(new Set())
   const text = saeubern(eingabe)
   const { antwort, antwortText, fehler, laedt, erneut } = useSchnellsuche(eingabe, bereich)
   const bereichName = scope?.departments.find((d) => d.id === bereich)?.name
   const hatUmschalter = (scope?.departments.length ?? 0) > 1
 
-  function oeffne(href: string, { tab = false, suche }: { tab?: boolean; suche?: string } = {}) {
-    if (tab) {
+  /** Bereich des Umschalters stellen (Treffer aus einem anderen Bereich) */
+  async function bereichWechseln() {
+    const res = await fetch('/api/admin/context/bereich', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bereich }),
+    })
+    if (!res.ok) throw new Error('switch failed')
+    toast.success(`Bereich gewechselt: ${bereichName}`)
+  }
+
+  /**
+   * ⌘/Strg+Enter: neuer Tab. Er wird sofort geöffnet (sonst blockt der Browser ihn nach dem
+   * Warten), bekommt den Suchtext über seinen Fensternamen und lädt die Seite erst, wenn der
+   * Bereich umgestellt ist.
+   */
+  async function neuerTab(href: string, { suche, wechseln = false }: { suche?: string; wechseln?: boolean } = {}) {
+    setCommandOpen(false)
+    const fenster = window.open('about:blank', '_blank')
+    if (!fenster) {
+      toast.error('Der Browser hat den neuen Tab blockiert.')
+      return
+    }
+    fenster.opener = null
+    if (suche) fenster.name = handOverWindowName(href, suche)
+    if (wechseln) {
+      try {
+        await bereichWechseln()
+        router.refresh()
+      } catch {
+        fenster.close()
+        toast.error('Der Bereich konnte nicht gewechselt werden.')
+        return
+      }
+    }
+    fenster.location.href = href
+  }
+
+  function oeffne(href: string, { tab = false, suche, extern = false }: { tab?: boolean; suche?: string; extern?: boolean } = {}) {
+    if (extern) {
       window.open(href, '_blank', 'noopener,noreferrer')
       setCommandOpen(false)
       return
     }
+    if (tab) return void neuerTab(href, { suche })
     setCommandOpen(false)
     if (!mayNavigate(href)) return
     if (suche) handOverSearch(href, suche)
     router.push(href)
   }
 
-  /** Treffer aus einem anderen Bereich: erst den Umschalter stellen, dann dorthin */
-  async function oeffneTreffer(treffer: SuchTreffer, tab: boolean) {
-    if (!bereich || bereich === scope?.current || tab) return oeffne(treffer.ziel, { tab, suche: treffer.suche })
+  /** Treffer aus einem anderen Bereich: erst den Umschalter stellen, dann dorthin (nur bei Bereichs-Inhalten) */
+  async function oeffneTreffer(treffer: SuchTreffer, gruppe: SuchGruppeId, tab: boolean) {
+    const wechseln = !!bereich && bereich !== scope?.current && BEREICHS_GRUPPEN.includes(gruppe)
+    if (tab) return neuerTab(treffer.ziel, { suche: treffer.suche, wechseln })
+    if (!wechseln) return oeffne(treffer.ziel, { suche: treffer.suche })
     if (!mayNavigate(treffer.ziel)) return setCommandOpen(false)
     try {
-      const res = await fetch('/api/admin/context/bereich', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bereich }),
-      })
-      if (!res.ok) throw new Error('switch failed')
+      await bereichWechseln()
       setCommandOpen(false)
-      toast.success(`Bereich gewechselt: ${bereichName}`)
       if (treffer.suche) handOverSearch(treffer.ziel, treffer.suche)
       router.push(treffer.ziel)
       router.refresh()
@@ -201,7 +240,7 @@ function Suche() {
         ),
         icon: item.icon,
         extern: item.external,
-        waehle: (tab) => oeffne(item.href, { tab: tab || item.external }),
+        waehle: (tab) => oeffne(item.href, { tab, extern: item.external }),
       })
     }
   }
@@ -217,7 +256,7 @@ function Suche() {
               icon: Zap,
               extern: action.external,
               zusatz: undefined,
-              waehle: (tab: boolean) => oeffne(action.href, { tab: tab || action.external }),
+              waehle: (tab: boolean) => oeffne(action.href, { tab, extern: action.external }),
             },
           ]
         : WORKSPACE_THEMES.map((option) => ({
@@ -271,8 +310,8 @@ function Suche() {
             key={e.key}
             value={e.key}
             onSelect={() => {
-              e.waehle(neuerTab.current)
-              neuerTab.current = false
+              e.waehle(neuerTabRef.current)
+              neuerTabRef.current = false
             }}
             className={itemClass}
           >
@@ -285,30 +324,48 @@ function Suche() {
       </CommandGroup>
     )
 
-  const inhaltsGruppe = (gruppe: (typeof gruppen)[number]) => (
+  const inhaltsGruppe = (gruppe: (typeof gruppen)[number]) => {
+    // Gruppen ohne Suchfeld auf ihrer Seite klappen „Alle n anzeigen“ hier in der Suche auf
+    const inSuche = OHNE_SUCHFELD.includes(gruppe.id)
+    const aufgeklappt = inSuche && offen.has(gruppe.id)
+    const sichtbar = aufgeklappt ? gruppe.treffer : gruppe.treffer.slice(0, TREFFER_JE_GRUPPE)
+    return (
     <CommandGroup key={gruppe.id} heading={GRUPPEN_NAME[gruppe.id]}>
-      {gruppe.treffer.map((t) => (
+      {sichtbar.map((t) => (
         <CommandItem
           key={t.id}
           value={`${gruppe.id}:${t.id}`}
           onSelect={() => {
-            void oeffneTreffer(t, neuerTab.current)
-            neuerTab.current = false
+            void oeffneTreffer(t, gruppe.id, neuerTabRef.current)
+            neuerTabRef.current = false
           }}
           className={itemClass}
         >
           <TrefferZeile treffer={t} suche={antwortText} icon={GRUPPEN_ICON[gruppe.id]} />
         </CommandItem>
       ))}
-      {gruppe.gesamt > gruppe.treffer.length && !bereich && (
+      {inSuche && !aufgeklappt && gruppe.gesamt > sichtbar.length && (
+        <CommandItem
+          value={`${gruppe.id}:aufklappen`}
+          onSelect={() => setOffen((alt) => new Set(alt).add(gruppe.id))}
+          className={`${itemClass} text-sm text-ws-blue data-[selected=true]:text-ws-blue`}
+        >
+          <Search className="!size-5" aria-hidden />
+          Alle {gruppe.gesamt.toLocaleString('de-DE')} anzeigen
+          <span className="sr-only">: {GRUPPEN_NAME[gruppe.id]}</span>
+        </CommandItem>
+      )}
+      {aufgeklappt && gruppe.gesamt > gruppe.treffer.length && (
+        <p className="px-3 py-2 text-xs text-ws-muted">
+          Die ersten {gruppe.treffer.length} von {gruppe.gesamt.toLocaleString('de-DE')}. Ein genaueres Wort zeigt den Rest.
+        </p>
+      )}
+      {!inSuche && gruppe.gesamt > gruppe.treffer.length && !bereich && (
         <CommandItem
           value={`${gruppe.id}:alle`}
           onSelect={() => {
-            oeffne(ALLE_ZIEL[gruppe.id], {
-              tab: neuerTab.current,
-              suche: OHNE_SUCHFELD.includes(gruppe.id) ? undefined : antwortText,
-            })
-            neuerTab.current = false
+            oeffne(ALLE_ZIEL[gruppe.id], { tab: neuerTabRef.current, suche: antwortText })
+            neuerTabRef.current = false
           }}
           className={`${itemClass} text-sm text-ws-blue data-[selected=true]:text-ws-blue`}
         >
@@ -318,7 +375,8 @@ function Suche() {
         </CommandItem>
       )}
     </CommandGroup>
-  )
+    )
+  }
 
   return (
     <Command
@@ -331,7 +389,7 @@ function Suche() {
         e.preventDefault()
         const gewaehlt = e.currentTarget.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]')
         if (!gewaehlt) return
-        neuerTab.current = true
+        neuerTabRef.current = true
         gewaehlt.click()
       }}
       className="min-h-0 flex-1 bg-transparent text-ws-text [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-ws-faint [&_[cmdk-input-wrapper]]:border-ws-line [&_[cmdk-input-wrapper]_svg]:text-ws-muted"
@@ -342,6 +400,7 @@ function Suche() {
           onValueChange={(v) => {
             setEingabe(v.slice(0, SUCHE_MAX_ZEICHEN))
             setBereich(null)
+            setOffen(new Set())
           }}
           maxLength={SUCHE_MAX_ZEICHEN}
           placeholder={SUCH_PLATZHALTER}
@@ -376,8 +435,8 @@ function Suche() {
             <CommandItem
               value="schulrecht:suchen"
               onSelect={() => {
-                oeffne(ALLE_ZIEL.schulrecht, { tab: neuerTab.current, suche: antwortText })
-                neuerTab.current = false
+                oeffne(ALLE_ZIEL.schulrecht, { tab: neuerTabRef.current, suche: antwortText })
+                neuerTabRef.current = false
               }}
               className={itemClass}
             >
@@ -391,7 +450,10 @@ function Suche() {
         {andere.length > 0 && (
           <CommandGroup heading="Andere Bereiche">
             {andere.map((b) => (
-              <CommandItem key={b.id} value={`bereich:${b.id}`} onSelect={() => setBereich(b.id)} className={itemClass}>
+              <CommandItem key={b.id} value={`bereich:${b.id}`} onSelect={() => {
+                  setBereich(b.id)
+                  setOffen(new Set())
+                }} className={itemClass}>
                 <Search className="!size-5 text-ws-muted" aria-hidden />
                 {b.anzahl.toLocaleString('de-DE')} Treffer in {b.name} anzeigen
               </CommandItem>

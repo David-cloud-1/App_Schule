@@ -244,3 +244,33 @@ describe('Reiter „Fragen“ (PROJ-131)', () => {
     expect(await screen.findByText('1 ausgewählt')).toBeInTheDocument()
   })
 })
+
+describe('Frage aus der Schnellsuche (PROJ-141, BUG-6)', () => {
+  function mitFokus() {
+    const props: Props = {
+      subject: tree.departments[0].subjects[0],
+      topic: tree.departments[0].subjects[0].topics[0],
+      klasse: 'all',
+      tree,
+      totals: { total: 30, hidden: 3 },
+      subjects: [{ id: 's1', code: 'LOP', name: 'Logistik' }],
+      onAdd: vi.fn(),
+      onChanged: vi.fn(),
+    }
+    const r = render(<Seite {...props} />)
+    return (focusId: string | null, focusKey: number) => r.rerender(<Seite {...props} focusId={focusId} focusKey={focusKey} />)
+  }
+
+  it('klappt die Frage auf der schon offenen Seite auf, auch ein zweites Mal', async () => {
+    const waehle = mitFokus()
+    const zeile = await screen.findByRole('button', { name: /^Frage Nummer 1/, expanded: false })
+    waehle('q1', 1)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Frage Nummer 1/ })).toHaveAttribute('aria-expanded', 'true'))
+    fireEvent.click(screen.getByRole('button', { name: /^Frage Nummer 1/ }))
+    expect(screen.getByRole('button', { name: /^Frage Nummer 1/ })).toHaveAttribute('aria-expanded', 'false')
+    waehle('q1', 2)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Frage Nummer 1/ })).toHaveAttribute('aria-expanded', 'true'))
+    expect(zeile).toBeDefined()
+  })
+})
+

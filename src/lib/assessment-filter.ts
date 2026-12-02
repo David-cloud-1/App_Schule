@@ -1,4 +1,5 @@
 // PROJ-39: Filterlogik der Leistungsnachweis-Liste (rein, ohne React/Netz)
+import { passtWoerter } from '@/lib/schnellsuche'
 import { isJoinEnded } from '@/lib/graded-assessments'
 import type { ListFilterDef, ListFilterValues } from '@/lib/list-filters'
 
@@ -189,8 +190,18 @@ function normalizeSearch(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9äöüß]/g, '')
 }
 
+/**
+ * Suche wie in der Schnellsuche (PROJ-141): jedes Wort in Titel oder Klasse (ä = ae), der
+ * Zugangscode auch ohne Bindestrich und klein geschrieben.
+ */
+function matchesSearch(a: CategorizedAssessment, query: string): boolean {
+  if (!query.trim()) return true
+  if (passtWoerter(query, a.title, a.className)) return true
+  const code = normalizeSearch(query)
+  return code.length > 0 && normalizeSearch(a.accessCode).includes(code)
+}
+
 export function filterAssessments<T extends CategorizedAssessment>(items: T[], filters: AssessmentFilters): T[] {
-  const query = normalizeSearch(filters.query)
   return items
     .filter((a) => {
       if (filters.schoolYear !== FILTER_ALL && a.schoolYear !== filters.schoolYear) return false
@@ -209,7 +220,7 @@ export function filterAssessments<T extends CategorizedAssessment>(items: T[], f
         if (wantDeleted ? a.createdBy !== null : a.createdBy !== filters.createdBy) return false
       }
       if (filters.onlyMine && !a.createdByMe) return false
-      if (query && !normalizeSearch(a.title).includes(query) && !normalizeSearch(a.accessCode).includes(query)) return false
+      if (!matchesSearch(a, filters.query)) return false
       return true
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
