@@ -194,7 +194,20 @@ Lücken: kein echtes Handy (Chrome lässt höchstens 500 px zu), kein Aufruf dir
 **Befund für `/backend`:** Der Abruf der ersten 25 Fragen dauert allein 1,8–3,1 s. Stufe 2 und 3 reichen für das Ziel (1,5 s / 2,5 s) deshalb voraussichtlich nicht; auch der Fragen-Abruf muss schneller werden.
 
 ### Nachher
-_Nach dem Deploy messen._
+2026-12-02 nach Stufe 1–3, gleiche Bedingungen (Super-Admin, Chrome, 1280 px), mittlerer Wert.
+
+| Fall | Läufe | Erster Inhalt | Baum | Fragen | Fertig | vorher | Ziel |
+|---|---|---|---|---|---|---|---|
+| Lerninhalte SPED | 3 | 0,6 s | 0,7 s | 1,3 s | **1,8 s** | 4,2 s | 1,5 s – verfehlt |
+| Lerninhalte TOUR | 3 | 0,9 s | 0,9 s | 2,0 s | **2,9 s** | 4,5 s | 1,5 s – verfehlt |
+| Lerninhalte Alle | 3 | 0,7 s | 0,8 s | 1,9 s | **2,8 s** | 6,6 s | 2,5 s – knapp verfehlt |
+| Lerninhalte Alle, schmales Fenster (500 px) | 1 | 0,5 s | 0,7 s | 2,3 s | 2,8 s | 5,8 s | |
+| Start Alle | 5 | 0,5 s | – | – | **1,5 s** | 1,6 s | 2,5 s – erreicht |
+| Wechsel Thema/Fach im Baum | 3 | – | – | – | **0,6 s** | – | 1 s – erreicht |
+
+Lücken: Start SPED und TOUR nicht nachgemessen, kein echtes Handy, kein kalter Erstaufruf, keine Vercel-Logs.
+
+**Befund:** Der Baum ist kein Engpass mehr. „Fertig“ hängt allein am Abruf der ersten 25 Fragen (1,3–2,0 s) → Stufe 4 bzw. Fragen-Abruf beschleunigen.
 
 ## Implementation Notes (Frontend)
 
@@ -229,10 +242,11 @@ _Nach dem Deploy messen._
 - Migration eingespielt, Probe ok (2026-12-02).
 
 ### Offen
-- Deploy, dann Nachher-Messung. Stufe 4 nur, wenn das Ziel dann noch verfehlt wird.
+- Ziel bei „Lerninhalte“ noch verfehlt (siehe Messung „Nachher“): Fragen-Abruf beschleunigen.
 
 ## QA Test Results
 _To be added by /qa_
 
 ## Deployment
-_To be added by /deploy_
+- 2026-12-02: Stufe 1–3 live auf https://spedilern.vercel.app (Commit `e15af83`), Migration `20261204_proj145_tempo_zaehlung.sql` eingespielt, Probe ok.
+- Vor `/qa` deployt, um messen zu können. Status bleibt „In Progress“, noch kein Versions-Tag.
