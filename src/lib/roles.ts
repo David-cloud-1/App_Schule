@@ -204,6 +204,8 @@ export const TEACHER_API_PATH_PREFIXES: readonly string[] = [
   '/api/admin/weitermachen',
   // PROJ-141: Schnellsuche (requireContentAdmin; Rechte je Gruppe wie auf den Listenseiten, Azubis nie)
   '/api/admin/schnellsuche',
+  // PROJ-142: ausgeblendete Hinweis-Karten (requireTeacherOrAdmin, nur eigene Zeilen)
+  '/api/admin/hinweise',
 ]
 
 export function teacherMayCallApiPath(pathname: string): boolean {

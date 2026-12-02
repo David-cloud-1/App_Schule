@@ -1,6 +1,6 @@
 # PROJ-142: Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a)
 
-## Status: Planned
+## Status: In Progress
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -103,7 +103,92 @@ Materialien und Regal (B56, B57, B59, B61) kommen in ein eigenes Feature (Teil 4
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Überblick
+Fast alles ist Umbau an vorhandenen Seiten. Neu sind nur **eine Karte** (KI-Weg), **ein kleiner Speicher pro Konto** für „ausgeblendet“ und **eine Weiterleitung**. Kein neues Paket, keine Änderung am Python-Kern.
+
+### A) Bausteine (was sich wo ändert)
+
+```
+Werkzeugkiste (/admin/werkzeugkiste)
++-- Seitenkopf
+|   +-- Reiter „Werkzeuge“: keine Aktion (nur Hilfe-Knopf)
+|   +-- Reiter „Meine Materialien“: [Eigene Seite bauen] (Umriss) + [Neues Material] (grün)
+|   +-- Reiter „Regal“: [Neues Material] (grün)
++-- Reiter „Werkzeuge“
+|   +-- NEU: Karte „So funktioniert die Werkzeugkiste“
+|   |   +-- 3 Schritte mit Symbol: Auftrag kopieren → in deine KI einfügen → Antwort zurück in die App
+|   |   +-- Satz „kostenlos, mit jeder gängigen KI …“
+|   |   +-- Knopf „Ausblenden“
+|   +-- Satz „Wähle, was du machen willst. Danach lädst du dein Skript hoch.“
+|   +-- Werkzeug-Gruppen mit Kacheln (nur fertige Werkzeuge; Gruppe ohne Werkzeug entfällt)
++-- Reiter „Meine Materialien“ – Leerzustand: Hauptaktion „Neues Material“ → Reiter „Werkzeuge“
+
+Neuer Ablauf (/admin/werkzeugkiste/neu?werkzeug=…)
++-- ohne / unbekanntes / unfertiges Werkzeug → Weiterleitung zum Reiter „Werkzeuge“
++-- Schritt 1: Kurzinfo „gewähltes Werkzeug“ + Link „Anderes Werkzeug wählen“
++-- Ablauf-Rahmen (alle Schritte)
+    +-- Fortschritt, Überschrift
+    +-- Inhalt des Schritts (Upload-Feld, Einstellungen …)
+    +-- Fuß mit „Weiter“
+    +-- Hilfe-Karte: unter 1280 px HIER (unter dem Inhalt), ab 1280 px Seitenfeld rechts wie heute
+```
+
+**Betroffene Stellen:** Werkzeugkiste-Seite (Kopf-Aktionen), Werkzeug-Übersicht (Karte, Satz, Filter auf fertige Werkzeuge), Meine Materialien (Leerzustand), Ablauf „neu“ (Weiterleitung, Link zurück), Ablauf-Rahmen (Reihenfolge der Hilfe-Karte), Werkzeug-Liste in `werkzeugkiste.ts` (eine Stelle „nur fertige Werkzeuge“), Hilfe-Texte.
+
+### B) Daten
+
+**Neu: „Ausgeblendete Hinweise“ je Konto** – eine kleine Tabelle, nicht nur für diese Karte:
+- Konto (Verweis auf den Nutzer)
+- Schlüssel des Hinweises, hier `werkzeugkiste-ki-weg`
+- Zeitpunkt des Ausblendens
+
+Regeln wie bei „Erste Schritte“ (PROJ-140): Jede Lehrer-Rolle **inklusive Super-Admin** liest und schreibt nur die eigenen Zeilen. Wieder einblenden = Zeile löschen. Mit dem Konto verschwinden die Zeilen (DSGVO, PROJ-60). Rein additiv, mit Rückweg-Migration.
+
+Dazu ein kleiner Endpunkt: Stand abfragen, ausblenden, wieder einblenden. Die Seite fragt den Stand beim Öffnen des Reiters ab und zeigt bis zur Antwort an der Stelle der Karte nichts.
+
+**Unverändert:** Werkzeuge bleiben eine feste Liste im Code. Unfertige (heute Podcast) bleiben dort eingetragen, werden aber an **einer** Stelle für alle Anzeigen herausgefiltert (Kacheln, Filter in Materialien/Regal, Einstellungen, Schnellsuche). Gespeicherte Alt-Materialien mit einem solchen Werkzeug bleiben lesbar.
+
+### C) Entscheidungen und Begründung
+
+| Entscheidung | Warum |
+|---|---|
+| Eigene kleine Tabelle statt Spalte in „Erste Schritte“ | „Erste Schritte“ gibt es für den Super-Admin nicht, die KI-Weg-Karte schon. Eine allgemeine Tabelle für ausblendbare Hinweise trägt auch spätere Karten, ohne jedes Mal die Datenbank zu ändern. |
+| Kein Speichern im Browser (Cookie/localStorage) | E1 verlangt „pro Konto, auch auf anderen Geräten“. |
+| Kein Speichern in den Konto-Metadaten | Die Metadaten reisen in der Anmeldung mit und wären auf dem zweiten Gerät erst nach neuer Anmeldung aktuell. |
+| Ausblenden „optimistisch“ | Die Karte verschwindet sofort; scheitert das Speichern, merkt das nur die nächste Sitzung (Edge Case, kein Toast). Scheitert die Abfrage, erscheint die Karte. |
+| Weiterleitung von `/neu` im Browser, nicht im Server | Die Seite ist heute schon eine Browser-Seite, die den Parameter liest; `router.replace` ersetzt den Verlaufseintrag, „Zurück“ führt also nicht in eine Schleife. |
+| „Neues Material“ wechselt nur den Reiter | Gleiche Seite, kein Neuladen; Fokus auf die Karte bzw. die erste Gruppen-Überschrift, damit Tastatur- und Vorlese-Nutzer wissen, wo sie sind. |
+| Hilfe-Karte per Reihenfolge im Rahmen, nicht pro Schritt | Ein Eingriff im Ablauf-Rahmen gilt für alle fünf Schritte. Ab 1280 px bleibt das Seitenfeld (fest positioniert) unverändert. Der blaue Hinweis „Hilfe anbieten“ wandert mit nach unten. |
+| „Zeig mir die Stelle“ holt das Feld ins Bild | Weil die Karte jetzt unter dem Feld steht, muss beim Hervorheben nach oben gescrollt werden; der Hilfe-Knopf in der Kopfzeile scrollt umgekehrt zur Karte und setzt dort den Fokus. |
+| Wiederherstellen über die Hilfe | PROJ-140 erlaubt keinen eigenen Hilfe-Knopf auf der Seite; deshalb steht der Link „… wieder anzeigen“ im Hilfe-Feld des Reiters „Werkzeuge“. |
+
+### D) Tests (Vitest, kein Dev-Server)
+- Karte: erscheint, „Ausblenden“ blendet aus und meldet es, Fokus auf erste Gruppen-Überschrift, nichts sichtbar während des Ladens, erscheint bei Abfragefehler.
+- Endpunkt: nur eigene Zeilen, Super-Admin erlaubt, ungültiger Schlüssel abgelehnt.
+- `/neu`: ohne, unbekannt, unfertig → Weiterleitung; fertiges Werkzeug startet.
+- Keine Kachel, keine Auswahl und kein Suchtreffer mit unfertigem Werkzeug (Wächtertest „kommt bald“ kann nicht mehr erscheinen).
+- Ablauf-Rahmen: unter 1280 px steht die Hilfe-Karte im Dokument nach dem Inhalt.
+- Kopf: Reiter „Werkzeuge“ ohne grünen Knopf, Materialien/Regal mit „Neues Material“; `hilfe-texte.test.ts` grün (Knopfnamen wörtlich vorhanden).
+- Bestehende Tests, die „Skript hochladen“ oder „kommt bald“ erwarten, werden bewusst angepasst.
+
+### E) Abhängigkeiten
+Keine neuen Pakete. Symbole aus Lucide (schon vorhanden).
+
+### F) Reihenfolge beim Bauen
+1. `/backend`: Migration „ausgeblendete Hinweise“ + Endpunkt (Migration vor dem Push einspielen).
+2. `/frontend`: Karte, Kopf-Aktionen, Filter unfertiger Werkzeuge, Weiterleitung, Hilfe-Karte im Rahmen, Hilfe-Texte.
+
+## Implementation Notes
+
+### Backend (2026-12-02)
+- Migration `20261203_proj142_ausgeblendete_hinweise.sql` (+ Rückweg): Tabelle `ausgeblendete_hinweise` (Konto, Schlüssel, Zeitpunkt). Zeilenregeln: eigene lesen, anlegen, löschen, nur mit Lehrer-Rolle; kein Ändern. Mit dem Konto verschwinden die Zeilen. Probe: `supabase/tests/proj142_ausgeblendete_hinweise_probe.sql`. **Noch nicht eingespielt** (vor dem Push nötig).
+- `GET /api/admin/hinweise?schluessel=werkzeugkiste-ki-weg` und `PUT { schluessel, ausgeblendet }`, Antwort jeweils `{ schluessel, ausgeblendet }`. Jede Lehrer-Rolle inklusive Super-Admin; Pfad in `TEACHER_API_PATH_PREFIXES`.
+- Gemeinsame Namen und Prüfregeln in `src/lib/hinweise.ts`. Nur bekannte Schlüssel werden angenommen.
+- Tests: `src/app/api/admin/hinweise/route.test.ts`.
+
+### Frontend
+Offen: Karte, Kopf-Aktionen, Filter unfertiger Werkzeuge, Weiterleitung, Hilfe-Karte, Hilfe-Texte.
 
 ## QA Test Results
 _To be added by /qa_

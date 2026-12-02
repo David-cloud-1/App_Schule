@@ -159,6 +159,6 @@
 | PROJ-139 | Ein Listen-Muster und ein Filter-Muster (Phase 6, Teil 2) | Deployed | [PROJ-139-listen-und-filter-muster.md](PROJ-139-listen-und-filter-muster.md) | 2026-11-30 |
 | PROJ-140 | Erste Schritte und „?“-Hilfe (Phase 6, Teil 3a) | Deployed | [PROJ-140-erste-schritte-und-hilfe.md](PROJ-140-erste-schritte-und-hilfe.md) | 2026-12-01 |
 | PROJ-141 | Schnellsuche findet auch Inhalte (Phase 6, Teil 3b) | Deployed | [PROJ-141-schnellsuche-inhalte.md](PROJ-141-schnellsuche-inhalte.md) | 2026-12-01 |
-| PROJ-142 | Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | Planned | [PROJ-142-werkzeugkiste-einstieg.md](PROJ-142-werkzeugkiste-einstieg.md) | 2026-12-02 |
+| PROJ-142 | Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a) | In Progress | [PROJ-142-werkzeugkiste-einstieg.md](PROJ-142-werkzeugkiste-einstieg.md) | 2026-12-02 |
 
 ## Next Available ID: PROJ-143
