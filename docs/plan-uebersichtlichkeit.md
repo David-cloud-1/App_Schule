@@ -129,7 +129,7 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 6 – Design-Regeln & Hilfe
 
-**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7), live seit 2.12.2026. Teil 4a ist [PROJ-142](../features/PROJ-142-werkzeugkiste-einstieg.md) Werkzeugkiste: klarer Einstieg und KI-Weg erklärt (B51–B54, live seit 2.12.2026). Teil 4b ist [PROJ-143](../features/PROJ-143-materialien-und-regal-aufgeraeumt.md) Materialien und Regal aufgeräumt (B56, B57, B59, B61), live seit 2.12.2026. Teil 5 ist [PROJ-144](../features/PROJ-144-schueleransicht-rahmen.md) Schüleransicht für Lehrkräfte (B89, nur der Rahmen; Lehrkräfte bleiben vorerst in der Rangliste – Entscheidung 2.12.2026).
+**Teil 1 von 6 umgesetzt in PROJ-135** (30.11.2026, live): Farbe = Bedeutung, weniger Pillen, ein Anlegen-Muster. Regeln in [DESIGN.md](DESIGN.md). Das Listen- und Filter-Muster ist Teil 2: [PROJ-139](../features/PROJ-139-listen-und-filter-muster.md) (live seit 1.12.2026). Teil 3a ist [PROJ-140](../features/PROJ-140-erste-schritte-und-hilfe.md) Erste Schritte und „?“-Hilfe (B10, B16), live seit 1.12.2026. Teil 3b ist [PROJ-141](../features/PROJ-141-schnellsuche-inhalte.md) Schnellsuche über Inhalte (B7), live seit 2.12.2026. Teil 4a ist [PROJ-142](../features/PROJ-142-werkzeugkiste-einstieg.md) Werkzeugkiste: klarer Einstieg und KI-Weg erklärt (B51–B54, live seit 2.12.2026). Teil 4b ist [PROJ-143](../features/PROJ-143-materialien-und-regal-aufgeraeumt.md) Materialien und Regal aufgeräumt (B56, B57, B59, B61), live seit 2.12.2026. Teil 5 ist [PROJ-144](../features/PROJ-144-schueleransicht-rahmen.md) Schüleransicht für Lehrkräfte (B89, nur der Rahmen; Lehrkräfte bleiben vorerst in der Rangliste – Entscheidung 2.12.2026), live seit 2.12.2026. Offen in Phase 6: Teil 6 Tempo (B8, B46).
 
 **Auf „später“ (Dialoge, die nach der Anlegen-Regel eine Seite sein müssten):** Frage schreiben/bearbeiten · Übungsprüfung anlegen und importieren · Aufgabenblatt-Import beim Nachweis · Vorschlag erstellen beim Nachweis · „Fragen hinzufügen“ prüfen · Bereich anlegen (Super-Admin) · Baukasten am Handy: Katalog und Bild (Ausnahme). Die Abwesenheit eintragen ruht mit dem Kalender.
 
@@ -293,7 +293,7 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B86 | Zu viele Pillen (Bereich in jeder Zeile, lange Fachnamen) – *PROJ-135* | 6 | ☑ |
 | B87 | Wichtiges klein/grau (Fokus-Regel), Filter groß – *PROJ-135: Titel, Datum, Status lesbar, Hauptaktion nicht kleiner als Filter; Filter-Muster: PROJ-139* | 6 | ☑ |
 | B88 | Tabellen mit 7–8 Spalten passen nicht auf den Laptop – *PROJ-139* | 6 | ☑ |
-| B89 | Schüleransicht für Lehrkräfte ohne Rahmen; Lehrkräfte in der Azubi-Rangliste | 6 | ☐ |
+| B89 | Schüleransicht für Lehrkräfte ohne Rahmen; Lehrkräfte in der Azubi-Rangliste – *PROJ-144: Rahmen gebaut; Rangliste bleibt bewusst so* | 6 | ☑ |
 
 ### Schülerseite
 | # | Befund | Ph. | |

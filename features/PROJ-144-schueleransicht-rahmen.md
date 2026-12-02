@@ -1,6 +1,6 @@
 # PROJ-144: Schüleransicht für Lehrkräfte – Rahmen mit Rückweg (Phase 6, Teil 5)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -84,4 +84,8 @@ Keine Datenbankänderung, keine neue Schnittstelle, kein neues Paket.
 - Nicht prüfbar ohne Browser: Aussehen bei 320 px, Betrieb/Resort, iPhone-Home-Bildschirm. Sichtprüfung nach dem Deploy.
 
 ## Deployment
-_To be added by /deploy_
+**Live seit 2026-12-02** (Tag v1.144.0-PROJ-144, Rollback spedilern-2tsiwo71u, keine Migration).
+
+In Chrome (Laptop, Super-Admin) geprüft: Leiste auf Heute und Rangliste, Kopfzeile klebt darunter, „Zurück“ führt zum Start des Lehrkräfte-Bereichs. Nach dem ersten Deploy war der Zusatz „eigener Spielstand“ abgeschnitten; Leiste verbreitert und neu deployt.
+
+**Offen:** Handy (320 px, Home-Bildschirm), Betrieb/Resort, Quiz- und Prüfungs-Rückfrage von Hand, Azubi-Konto (keine Leiste).
