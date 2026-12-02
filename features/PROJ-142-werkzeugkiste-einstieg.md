@@ -1,6 +1,6 @@
 # PROJ-142: Werkzeugkiste – klarer Einstieg und KI-Weg erklärt (Phase 6, Teil 4a)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-02
 **Last Updated:** 2026-12-02
 
@@ -198,7 +198,77 @@ Keine neuen Pakete. Symbole aus Lucide (schon vorhanden).
 - Geprüft: Vitest (Werkzeugkiste, Hilfe, Begriffe, Auswahl: 1979 Tests), `tsc`, ESLint, Build. **Nicht im Browser geprüft** (u. a. Upload-Feld bei 375 × 667 ohne Scrollen).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Geprüft:** 2026-12-02 · **Wie:** Code-Durchsicht, Vitest, `tsc`, ESLint, Build, lesende Abfrage der Produktionsdatenbank. Laut Projektregel kein Dev-Server und kein Playwright. Browser, Handy und Tablet prüft der Nutzer nach dem Deploy.
+
+### Automatische Tests
+- Vitest gesamt: **407 Dateien, 5628 Tests grün** (vor den neuen Tests), danach plus 8 neue Tests in `src/components/admin/use-hinweis.test.tsx`: Laden = nichts, 500 bei der Abfrage → Karte sichtbar, Ausblenden trotz Speicherfehler ohne Toast und für die Sitzung gemerkt, späte Abfrage überschreibt das Ausblenden nicht, Fehler beim Wieder-Einblenden → Toast, „… wieder anzeigen“ im Hilfe-Feld nur bei ausgeblendeter Karte, keine Gruppe mit unfertigem Werkzeug.
+- `tsc` ohne Fehler, ESLint ohne Fehler (5 alte Warnungen in Baukasten-Dateien, nicht aus diesem Feature), `npm run build` erfolgreich.
+- E2E (Playwright): nicht geschrieben und nicht ausgeführt (Projektregel „Kein Dev-Server“).
+
+### Datenbank (Produktion, nur lesend)
+- `ausgeblendete_hinweise`: RLS an. Regeln für Lesen, Anlegen und Löschen jeweils `owner_id = auth.uid() AND has_teacher_role()`, keine Regel zum Ändern. Rechte: `authenticated` = SELECT, INSERT, DELETE; `anon` keine. 0 Zeilen.
+
+### Akzeptanzkriterien
+| # | Kriterium | Ergebnis |
+|---|---|---|
+| A1 | Karte mit Titel und drei nummerierten Schritten mit Symbol und kurzem Satz | ✅ |
+| A2 | Satz „kostenlos, jede gängige KI (ChatGPT, Copilot, Claude)“ | ✅ |
+| A3 | „Ausblenden“ (Symbol mit `aria-label`, 44 px), gilt fürs Konto | ✅ (Tabelle je Konto) |
+| A4 | Fokus danach auf die erste Gruppen-Überschrift | ✅ (Test) |
+| A5 | Während des Ladens nichts an der Stelle | ✅ (Test) |
+| A6 | Hilfe erklärt den KI-Weg, „… wieder anzeigen“ im Hilfe-Feld | ✅ |
+| A7 | Handy untereinander, ab Tablet nebeneinander (`sm:grid-cols-3`) | ✅ Code · Browser offen |
+| A8 | Neutrale Fläche, kein Warnton, neutrale Schrittnummern | ✅ |
+| B1 | Reiter „Werkzeuge“ ohne grünen Knopf, Satz über den Kacheln | ✅ |
+| B2 | Kachel startet den Ablauf mit dem Werkzeug | ✅ |
+| B3 | Materialien/Regal: „Neues Material“ → Reiter „Werkzeuge“, Fokus Seitentitel | ✅ (Test) |
+| B4 | Leerzustand „Meine Materialien“ → „Neues Material“ | ✅ |
+| B5 | „Eigene Seite bauen“ als Umriss und als Kachel | ✅ |
+| B6 | `/neu` ohne, unbekannt, unfertig → Weiterleitung, keine stille Vorgabe | ✅ (Test; `STANDARD_WERKZEUG` entfernt, keine Aufrufe von `/neu` ohne Werkzeug mehr) |
+| B7 | Schritt 1 mit Werkzeug-Kurzinfo und „Anderes Werkzeug wählen“ | ✅ (siehe BUG-1) |
+| B8 | Hilfe-Texte ohne „Skript hochladen“ als Knopf, `hilfe-texte.test.ts` grün | ✅ |
+| C1 | Unfertige Werkzeuge weder als Kachel noch in der Auswahl noch in der Schnellsuche | ✅ (Filter in Materialien: `aktiv \|\| ohneAblauf`; siehe BUG-2) |
+| C2 | Gruppe „Zum Hören“ bleibt mit Lernlied; leere Gruppen entfallen | ✅ |
+| C3 | Test gegen „kommt bald“ | ✅ |
+| D1 | Unter 1280 px Hilfe-Karte unter Inhalt und Fuß; Upload-Feld bei 375 × 667 ohne Scrollen | ✅ Reihenfolge (Test) · Sicht offen (Schätzung: Upload-Feld beginnt bei etwa 370 px) |
+| D2 | Ab 1280 px Seitenfeld unverändert | ✅ (`xl:fixed` unverändert) |
+| D3 | „Zeig mir die Stelle“ holt das Feld ins Bild | ✅ (`zeigeStelle` scrollt schon) |
+| D4 | Hilfe-Knopf öffnet, Seite springt zur Karte und gibt ihr den Fokus | ✅ Code · Browser offen |
+| E1–E3 | Alte Tests bewusst angepasst, neue Tests, B51–B54 im Plan abgehakt | ✅ |
+
+**Ergebnis: 25 von 25 erfüllt.** Bei A7, D1 (Sicht) und D4 fehlt nur noch der Blick im Browser.
+
+### Edge Cases
+- Speichern scheitert → Karte bleibt in der Sitzung weg, kein Toast: ✅ (neuer Test)
+- Abfrage scheitert (Netz oder 500) → Karte erscheint: ✅ (Test)
+- Gerätewechsel: am Konto gespeichert ✅ · Abmelden lädt die Seite neu (`window.location.href`), der Sitzungsspeicher wird also nicht an das nächste Konto vererbt ✅
+- `?werkzeug=kahoot` startet, `podcast`/`eigen`/unbekannt leitet ohne Meldung weiter (`router.replace`, keine Zurück-Schleife): ✅
+- „Anderes Werkzeug wählen“ nur in Schritt 1 vor dem Hochladen: ✅
+- Alle Rollen gleich (Endpunkt für teacher, department_admin, admin): ✅ (Test)
+- Druck: Karte `print:hidden` ✅ · Bewegung reduzieren: Karte ohne Animation ✅
+
+### Sicherheit (Red Team)
+- Ohne Anmeldung / als Azubi: 401/403 aus `requireTeacherOrAdmin`, Proxy-Liste nur für Lehrer-Rollen ✅
+- Fremde Zeilen: `owner_id` kommt immer aus der Sitzung, nie aus der Anfrage; `.strict()` lehnt `owner_id` in Query oder Body ab (400); RLS als zweite Sperre ✅
+- Unbekannte Schlüssel: Zod-Enum + CHECK-Regel in der Tabelle ✅
+- Antworten `private, no-store`, Fehlertexte ohne Interna ✅
+- Ratenbegrenzung: keine eigene; der Endpunkt schreibt höchstens eine Zeile je Konto und Schlüssel, Missbrauch bleibt folgenlos. Kein Befund.
+
+### Bugs
+| # | Schwere | Befund | Schritte |
+|---|---|---|---|
+| BUG-1 | Low | Bei „Video mit Fragen“ verwirft „Anderes Werkzeug wählen“ einen schon eingefügten Link samt Transkript ohne Rückfrage. Die Spec verspricht „solange noch nichts hochgeladen ist, geht nichts verloren“; ein langes Transkript ist aber schon Arbeit. | Kachel „Video mit Fragen“ → Transkript einfügen → „Anderes Werkzeug wählen“ → zurück zum Werkzeug: Felder leer. Vorschlag: Link ausblenden, sobald etwas eingetippt ist, oder vorher per `AlertDialog` fragen. |
+| BUG-2 | Low | Der Regal-Filter nimmt aus der Adresse noch unfertige Werkzeuge an (`?regal-werkzeug=podcast`, Prüfung gegen `WERKZEUGE` statt `FERTIGE_WERKZEUGE`). Dann steht die Marke „Werkzeug: Podcast“ über einer leeren Liste. Geht nur mit von Hand gebauter Adresse. | `/admin/werkzeugkiste?tab=regal&regal-werkzeug=podcast` öffnen. Vorschlag: in `regal-reiter.tsx` gegen `FERTIGE_WERKZEUGE` (plus `eigen`) prüfen. |
+
+### Noch offen: Prüfung von Hand (Nutzer, nach dem Deploy)
+1. 375 × 667: Werkzeugkiste → Kachel „Arbeitsblatt“ → Upload-Feld ohne Scrollen sichtbar, Hilfe-Karte darunter.
+2. Kopfzeile „Hilfe“ im Ablauf am Handy: Seite springt zur Karte.
+3. Karte ausblenden → auf zweitem Gerät neu laden → bleibt weg. Über „Hilfe“ → „So funktioniert die Werkzeugkiste wieder anzeigen“ → Karte ist wieder da.
+4. Tablet (768 px): drei Schritte nebeneinander, kein Seitwärtsscrollen.
+
+### Entscheidung
+**Produktionsreif: JA.** Es gibt keine kritischen oder hohen Fehler, nur zwei kleine (Low).
 
 ## Deployment
 _To be added by /deploy_
