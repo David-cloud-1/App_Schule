@@ -45,7 +45,7 @@ export function AzubiAnsichtLeiste() {
       aria-label="Azubi-Ansicht"
       className="sticky top-0 z-30 h-12 border-b border-[#1CB0F6]/50 bg-[#0F2E42]"
     >
-      <div className="mx-auto flex h-full max-w-md items-center justify-between gap-2 px-3">
+      <div className="mx-auto flex h-full max-w-xl items-center justify-between gap-2 px-3">
         <p className="flex min-w-0 items-center gap-2 text-xs text-[#F9FAFB] sm:text-sm">
           <Eye className="hidden size-4 shrink-0 text-[#1CB0F6] min-[360px]:block" aria-hidden />
           <span className="truncate">
