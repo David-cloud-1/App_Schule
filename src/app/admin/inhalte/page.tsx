@@ -152,6 +152,8 @@ function InhaltePageContent() {
     window.history.replaceState(searchState(storedSearch()), '', qs ? `${pathname}?${qs}` : pathname)
   }, [frageParam, pathname])
 
+  const vergissFokus = useCallback(() => setFokus(null), [])
+
   const [tree, setTree] = useState<ContentTreeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -648,6 +650,7 @@ function InhaltePageContent() {
                   filters={questionFilters}
                   focusId={fokus?.id ?? null}
                   focusKey={fokus?.n ?? 0}
+                  onFocusDone={vergissFokus}
                   reloadKey={reloadKey}
                   onAdd={() => {
                     setAddWay(null)

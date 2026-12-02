@@ -113,11 +113,21 @@ export function suchWoerter(text: string): string[] {
 }
 
 /**
+ * Wörter nur aus Sonderzeichen („&“, „-“) zählen neben anderen Wörtern nicht. Besteht der ganze
+ * Text daraus („§“), wird nach ihnen gesucht – eine Liste zeigt dann nicht einfach alles.
+ */
+export function relevanteWoerter(text: string): string {
+  const woerter = saeubern(text).split(' ').filter(Boolean)
+  const mitInhalt = woerter.filter((w) => /[\p{L}\p{N}]/u.test(w))
+  return (mitInhalt.length > 0 ? mitInhalt : woerter).join(' ')
+}
+
+/**
  * Suche in Listen, die im Browser filtern (Nutzer, Nachweise): jedes Wort muss in einem der
  * Texte stehen, Groß/Klein und ä/ae egal – wie die Schnellsuche.
  */
 export function passtWoerter(suche: string, ...texte: (string | null | undefined)[]): boolean {
-  const teile = suchWoerter(suche)
+  const teile = suchWoerter(relevanteWoerter(suche))
   if (teile.length === 0) return true
   const alles = falten(texte.filter(Boolean).join(' '))
   return teile.every((t) => alles.includes(t))

@@ -1,7 +1,7 @@
 // PROJ-141: Such-Kern der Schnittstelle `POST /api/admin/schnellsuche`. Reine Funktionen ohne
 // Datenbank: Wörter und Umlaut-Schreibweisen, Filtertexte für PostgREST, Rangfolge und Ausschnitt.
 // Der Suchtext wird hier nie protokolliert.
-import { falten, saeubern, TREFFER_JE_GRUPPE } from '@/lib/schnellsuche'
+import { falten, relevanteWoerter, saeubern, TREFFER_JE_GRUPPE } from '@/lib/schnellsuche'
 import { likePattern } from '@/lib/question-search'
 
 /** Höchstens so viele Wörter zählen; der Rest wird ignoriert */
@@ -54,7 +54,15 @@ function hatInhalt(wort: string): boolean {
  * `saeubern` (100 Zeichen); Wörter ohne Buchstaben/Ziffern fallen weg, doppelte auch.
  */
 export function suchWoerterMitVarianten(text: string): SuchWort[] {
-  const roh = saeubern(text).toLowerCase().split(' ').filter((w) => w && hatInhalt(w))
+  return mitVarianten(saeubern(text).toLowerCase().split(' ').filter((w) => w && hatInhalt(w)))
+}
+
+/** Für die Suchfelder der Listen: Besteht der Text nur aus Sonderzeichen, zählen diese */
+export function listenWoerter(text: string): SuchWort[] {
+  return mitVarianten(relevanteWoerter(text).toLowerCase().split(' ').filter(Boolean))
+}
+
+function mitVarianten(roh: string[]): SuchWort[] {
   const gesehen = new Set<string>()
   const woerter: SuchWort[] = []
   for (const wort of roh) {

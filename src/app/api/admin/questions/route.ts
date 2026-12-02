@@ -6,7 +6,7 @@ import { attachAnswerKey } from '@/lib/answer-key'
 import { createServiceClient } from '@/lib/supabase-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadHiddenInfo } from '@/lib/hidden-info'
-import { suchWoerterMitVarianten, woerterFuerDatenbank } from '@/lib/schnellsuche-server'
+import { listenWoerter, woerterFuerDatenbank } from '@/lib/schnellsuche-server'
 
 const ListQuerySchema = z.object({
   q: z.string().optional(),
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
       `
   // Suche (PROJ-131, seit PROJ-141 Wort für Wort, ä = ae): Fragetext oder Antworten über die
   // Datenbankfunktion fragen_suchen — alle Filter, Sortierung und Seiten wirken wie ohne Suche.
-  const woerter = q ? suchWoerterMitVarianten(q) : []
+  const woerter = q ? listenWoerter(q) : []
   const ohneSuche = () => supabase.from('questions').select(columns, { count: 'exact' })
   // Die Funktion liefert Zeilen von `questions`: Einbetten und Filtern wie bei der Tabelle
   let query = (

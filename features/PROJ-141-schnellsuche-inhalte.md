@@ -375,5 +375,10 @@ Fragenliste und Materialien: Eine Suche nur nach „§“ oder „%“ filtert n
 - **Security:** bestanden
 - **Production Ready:** JA (kein Critical/High). Empfehlung: BUG-10 vor dem Deploy beheben, danach kurzer Browser-Blick.
 
+### Korrekturen nach dem 2. Durchlauf (2026-12-02)
+- **BUG-10:** Die gewählte Frage gilt nur in der ungefilterten Liste; sobald nach dem Zeigen gesucht oder gefiltert wird, vergisst die Seite sie (`onFocusDone`). Mit Test.
+- **BUG-11:** `relevanteWoerter`: Sonderzeichen-Wörter zählen neben anderen Wörtern nicht; besteht der Text nur daraus, filtern die Listen danach (Fragen, Materialien, Regal, Nutzer, Nachweise). Keine neue Migration. Mit Test.
+- Suite 5 594 grün, Typprüfung und Build grün.
+
 ## Deployment
 _To be added by /deploy_

@@ -272,5 +272,37 @@ describe('Frage aus der Schnellsuche (PROJ-141, BUG-6)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^Frage Nummer 1/ })).toHaveAttribute('aria-expanded', 'true'))
     expect(zeile).toBeDefined()
   })
-})
 
+  it('vergisst die gewählte Frage, sobald gefiltert oder gesucht wird (BUG-10)', async () => {
+    const onFocusDone = vi.fn()
+    const props = {
+      subject: tree.departments[0].subjects[0],
+      topic: null,
+      klasse: 'all' as const,
+      tree,
+      totals: { total: 30, active: 30 },
+      reloadKey: 0,
+      onAdd: vi.fn(),
+      subjects: [],
+      onChanged: vi.fn(),
+      focusId: 'q9',
+      focusKey: 1,
+      onFocusDone,
+    }
+    const alle = list
+    global.fetch = vi.fn(async (url: string | URL | Request) => {
+      const u = String(url)
+      calls.push({ url: u })
+      if (u.endsWith('/stats')) return new Response(JSON.stringify({ total: 4, correctRate: 50 }))
+      return new Response(JSON.stringify(u.includes('question_id=q9') ? { questions: [question(9)], total: 1 } : alle))
+    }) as typeof fetch
+    const r = render(<Seite {...(props as unknown as Props)} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Frage Nummer 9/ })).toHaveAttribute('aria-expanded', 'true'))
+    expect(onFocusDone).not.toHaveBeenCalled()
+
+    r.rerender(<Seite {...({ ...props, klasse: 10 } as unknown as Props)} />)
+    await waitFor(() => expect(onFocusDone).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Frage Nummer 1/ })).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /^Frage Nummer 9/ })).not.toBeInTheDocument()
+  })
+})

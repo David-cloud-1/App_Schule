@@ -1,4 +1,4 @@
-import { suchWoerterMitVarianten, wortFilter } from '@/lib/schnellsuche-server'
+import { listenWoerter, wortFilter } from '@/lib/schnellsuche-server'
 import { NextResponse } from 'next/server'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { SPEICHER_GRENZE_BYTES, type MaterialListe } from '@/lib/werkzeugkiste-materialien'
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
     abfrage = abfrage.in('id', ids)
   }
   // PROJ-141: Wort für Wort, ä = ae – wie die Schnellsuche
-  for (const wort of suchWoerterMitVarianten(suchbegriff(suche))) abfrage = abfrage.or(wortFilter(['titel', 'datei_name'], wort))
+  for (const wort of listenWoerter(suchbegriff(suche))) abfrage = abfrage.or(wortFilter(['titel', 'datei_name'], wort))
 
   const von = (seite - 1) * je
   const { data, count, error } = await abfrage

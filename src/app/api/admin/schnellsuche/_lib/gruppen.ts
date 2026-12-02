@@ -4,7 +4,7 @@
 // Nachweis-Fragen nur für den Super-Admin, Nutzer wie in der Nutzerliste.
 // Fehlermeldungen nennen den Suchtext nie.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { BEREICHS_GRUPPEN, OHNE_SUCHFELD, type SuchGruppe, type SuchGruppeId, type SuchTreffer } from '@/lib/schnellsuche'
+import { BEREICHS_GRUPPEN, OHNE_SUCHFELD, relevanteWoerter, type SuchGruppe, type SuchGruppeId, type SuchTreffer } from '@/lib/schnellsuche'
 import {
   ausschnitt,
   codeForm,
@@ -270,7 +270,7 @@ type RegalTreffer = {
 export const sucheRegal: GruppenSuche = async (ctx) => {
   // Wer was sieht, entscheidet allein regal_liste; sie sucht Wort für Wort mit Umlaut-Angleichung
   const a = pruefe(
-    await ctx.supabase.rpc('regal_liste', { p_suche: ctx.text, p_fach: null, p_werkzeug: null, p_sort: 'neueste', p_limit: 100, p_offset: 0 }),
+    await ctx.supabase.rpc('regal_liste', { p_suche: relevanteWoerter(ctx.text), p_fach: null, p_werkzeug: null, p_sort: 'neueste', p_limit: 100, p_offset: 0 }),
     'regal',
   )
   const nachId = new Map<string, RegalTreffer>()

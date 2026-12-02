@@ -73,6 +73,7 @@ export function ContentQuestionPanel({
   onChanged,
   focusId = null,
   focusKey = 0,
+  onFocusDone,
 }: {
   subject: TreeSubject | null
   topic: TreeTopic | typeof NO_TOPIC | null
@@ -92,6 +93,8 @@ export function ContentQuestionPanel({
   focusId?: string | null
   /** Zählt bei jeder Wahl aus der Schnellsuche hoch, auch für dieselbe Frage */
   focusKey?: number
+  /** Die Wahl ist vorbei: Seit sie gezeigt wurde, wird gesucht oder gefiltert */
+  onFocusDone?: () => void
 }) {
   const [rows, setRows] = useState<ListQuestion[]>([])
   const [total, setTotal] = useState<number | null>(null)
@@ -118,6 +121,10 @@ export function ContentQuestionPanel({
   const searchTerm = filters.searchTerm === null ? null : filters.searchTerm.trim()
   const searching = !!searchTerm
   const filtered = searching || status !== 'all'
+  // PROJ-141: Die Frage aus der Schnellsuche gehört nur zur ungefilterten Liste. Wer sucht oder
+  // filtert, bekommt sie weder dazugestellt noch erneut aufgeklappt.
+  const eingeschraenkt = filtered || klasse !== 'all'
+  const wahlId = eingeschraenkt ? null : focusId
 
   const buildParams = useCallback(
     (page: number) => {
@@ -156,12 +163,12 @@ export function ContentQuestionPanel({
         if (id !== requestId.current) return
         let loaded = results.flatMap((r) => r.questions)
         // Steht die gesuchte Frage nicht in den ersten Abschnitten, kommt sie oben dazu
-        if (focusId && !loaded.some((q) => q.id === focusId)) {
-          const found = await fetch(`/api/admin/questions?question_id=${encodeURIComponent(focusId)}`)
+        if (wahlId && !loaded.some((q) => q.id === wahlId)) {
+          const found = await fetch(`/api/admin/questions?question_id=${encodeURIComponent(wahlId)}`)
             .then((res) => (res.ok ? res.json() : null))
             .catch(() => null)
           if (id !== requestId.current) return
-          const question = (found?.questions as ListQuestion[] | undefined)?.find((q) => q.id === focusId)
+          const question = (found?.questions as ListQuestion[] | undefined)?.find((q) => q.id === wahlId)
           if (question) loaded = [question, ...loaded]
           else if (found) toast.info(GIBT_ES_NICHT_MEHR)
         }
@@ -175,19 +182,25 @@ export function ContentQuestionPanel({
         if (id === requestId.current) setLoading(false)
       }
     },
-    [fetchPage, focusId],
+    [fetchPage, wahlId],
   )
 
   // Einmal je Wahl aufklappen und ins Bild holen; danach gehört die Zeile wieder der Person.
   // Lädt die Liste neu (das klappt alles zu), gilt die Wahl noch nicht als erledigt.
   const focused = useRef<string | null>(null)
+  const gezeigt = useRef<string | null>(null)
   const focusToken = focusId ? `${focusId}:${focusKey}` : null
   useEffect(() => {
-    if (!focusId || !focusToken || loading || focused.current === focusToken || !rows.some((q) => q.id === focusId)) return
+    if (!wahlId || !focusToken || loading || focused.current === focusToken || !rows.some((q) => q.id === wahlId)) return
     focused.current = focusToken
-    setExpandedId(focusId)
-    document.getElementById(`frage-${focusId}`)?.scrollIntoView?.({ block: 'center' })
-  }, [focusId, focusToken, loading, rows])
+    gezeigt.current = focusToken
+    setExpandedId(wahlId)
+    document.getElementById(`frage-${wahlId}`)?.scrollIntoView?.({ block: 'center' })
+  }, [wahlId, focusToken, loading, rows])
+
+  useEffect(() => {
+    if (eingeschraenkt && focusToken && gezeigt.current === focusToken) onFocusDone?.()
+  }, [eingeschraenkt, focusToken, onFocusDone])
 
   // Neue Auswahl, neuer Filter oder neue Suche: wieder von vorn, Auswahl leeren
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { relevanteWoerter } from '@/lib/schnellsuche'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import type { RegalFilterwerte, RegalListe } from '@/lib/werkzeugkiste-regal'
 import { REGAL_LIMIT, regalAbfrageSchema, zeileZuKarte, type RegalZeile } from '@/lib/werkzeugkiste-regal-server'
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
 
   const von = (seite - 1) * REGAL_LIMIT
   const { data, error } = await auth.supabase.rpc('regal_liste', {
-    p_suche: suche,
+    p_suche: suche && relevanteWoerter(suche),
     p_fach: fach ?? null,
     p_werkzeug: werkzeug ?? null,
     p_sort: sortierung,
