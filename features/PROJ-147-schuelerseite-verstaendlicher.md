@@ -259,7 +259,11 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - Lokal auf Postgres 16 mit den echten Wortlisten und allen 255 Live-Namen: Vorschau = unabhängige Rechnung (110 Korrekturen, 145 schon richtig, 0 Doppelungen, 0 unbekannt); zweiter Lauf „alles richtig“; 4000 neue Namen ohne falsche Endung und ohne „Lastminute“; Zusatzzahl („Gewandte Lieferung 2“); beide Rückwege; erneutes Einspielen.
 - Tests: `pseudonym-grammar.test.ts` (Endungen, alle Adjektive auf -er, jedes Nomen hat ein Geschlecht, Migration = Quelle, Rückfall gefüllt), `api/profile/pseudonym/route.test.ts` (401, Datenbankfunktion, Neu-Würfeln, Fehler). Gesamte Suite grün.
 
-**Noch nicht auf der Live-Datenbank.** Vorschau zur Freigabe: [docs/vorschau/proj147-fantasienamen.md](../docs/vorschau/proj147-fantasienamen.md). Reihenfolge nach Freigabe: erst `20261205_…grammatik.sql`, dann `20261205b_…korrektur.sql`. Der Code funktioniert vor und nach der Migration (gleiche Funktion, gleiche Aufrufform).
+**Live eingespielt am 2026-12-03** nach Freigabe (Geschlechter wie in der Vorschau, „Lastminute“ ohne Geschlecht):
+1. `proj147_pseudonym_grammatik`: Tourismus 129, Spedition 200 Geschlechter; Live-Vorschau 110 korrigiert / 145 richtig / 0 Zusatzzahl, Beispiele neu: „Stürmische Drohne“, „Eiserne Seilbahn“.
+2. `proj147_pseudonym_korrektur`: 110 Namen korrigiert, 110 Einträge im Protokoll `pseudonym_corrections`. Danach: 255 Namen, alle eindeutig, Prüflauf „255 richtig“.
+- Supabase-Sicherheitsprüfung: kein Hinweis zu den neuen Objekten.
+- Vorschau zur Freigabe: [docs/vorschau/proj147-fantasienamen.md](../docs/vorschau/proj147-fantasienamen.md).
 
 ## QA Test Results
 _To be added by /qa_
