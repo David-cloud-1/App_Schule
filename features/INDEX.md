@@ -163,6 +163,6 @@
 | PROJ-143 | Werkzeugkiste – Materialien und Regal aufgeräumt (Phase 6, Teil 4b) | Deployed | [PROJ-143-materialien-und-regal-aufgeraeumt.md](PROJ-143-materialien-und-regal-aufgeraeumt.md) | 2026-12-02 |
 | PROJ-144 | Schüleransicht für Lehrkräfte – Rahmen mit Rückweg (Phase 6, Teil 5) | Deployed | [PROJ-144-schueleransicht-rahmen.md](PROJ-144-schueleransicht-rahmen.md) | 2026-12-02 |
 | PROJ-145 | Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6) | In Progress | [PROJ-145-tempo-start-und-lerninhalte.md](PROJ-145-tempo-start-und-lerninhalte.md) | 2026-12-02 |
-| PROJ-146 | Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Approved | [PROJ-146-baukasten-leiste-und-gliederung.md](PROJ-146-baukasten-leiste-und-gliederung.md) | 2026-12-03 |
+| PROJ-146 | Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Deployed | [PROJ-146-baukasten-leiste-und-gliederung.md](PROJ-146-baukasten-leiste-und-gliederung.md) | 2026-12-03 |
 
 ## Next Available ID: PROJ-147

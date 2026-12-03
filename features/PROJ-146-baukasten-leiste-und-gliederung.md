@@ -1,6 +1,6 @@
 # PROJ-146: Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -97,4 +97,8 @@ Kleiner Eingriff an zwei Stellen, keine neuen Bausteine, keine Datenbank.
 **Produktionsreif: JA.**
 
 ## Deployment
-_To be added by /deploy_
+**Live seit 2026-12-03** (Tag `v1.146.0-PROJ-146`), https://spedilern.vercel.app, Deployment `dpl_56NgqTwXsVzGYbeCQ9rMFFzEPLzm`, Commit `958b691`. Keine Migration, keine neuen Umgebungsvariablen.
+
+**Geprüft:** Build READY, Alias `spedilern.vercel.app` gesetzt, keine Laufzeitfehler in der ersten Stunde.
+**Nicht geprüft:** Aufruf der Seite von hier aus (Proxy lässt `curl` nicht durch) und das Aussehen im Browser. Von Hand prüfen: Block unter einer Kapitel-Überschrift anklicken (Leiste liegt darunter), langer Kapitelname in der Gliederung (zwei Zeilen), am Handy (360 px) und in Hell/Dunkel.
+**Rollback:** Vercel → Deployments → vorheriges Deployment `dpl_HLKabgMvhfwQPb6xWWcSPLmqqvJa` „Promote to Production“.
