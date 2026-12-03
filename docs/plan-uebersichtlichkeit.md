@@ -145,6 +145,8 @@ Klasse als echte Einheit (Azubis zugeordnet, Lernstand und Nachweise je Klasse).
 
 ## Phase 7 – Schülerseite
 
+**Stand 3.12.2026:** spezifiziert in [PROJ-147](../features/PROJ-147-schuelerseite-verstaendlicher.md) (Starts, Zahlen, Texte: B93–B101) und [PROJ-148](../features/PROJ-148-themen-reihenfolge-und-aufraeumen.md) (Themen-Reihenfolge und Aufräumen im Baum: B92; die Pflege machen die Lehrkräfte selbst). B82 (Testdaten) läuft als einmalige Datenpflege nach freigegebener Löschliste.
+
 - **Themen aufräumen** (Datenpflege, gemeinsam): sprechende Namen statt „10. Klasse – Teil 3“, Dubletten zusammenführen (Luftfracht / Luftfracht Teil 1 / …), „Ohne Thema“ auflösen, Reihenfolge wie im Unterricht statt alphabetisch, Fachnamen in beiden Bereichen gleich aufgebaut.
 - Blitzrunde mit Startbildschirm „Bereit?“.
 - Nach einer Antwort: Erklärung und „Weiter“ fest am unteren Rand.
