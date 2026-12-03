@@ -303,15 +303,15 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B90 | F5: „Prüfung üben“ für alle 3 Teile leer – *Hinweis eingebaut; ein Set muss noch von Hand aktiviert werden* | 0 | ☑ |
 | B91 | F6: Quiz abbrechen verwirft Antworten ohne Hinweis | 0 | ☑ |
 | B92 | Themennamen uneinheitlich, Dubletten, „Ohne Thema“, alphabetisch statt Unterrichtsreihenfolge, Fachnamen je Bereich verschieden aufgebaut | 7 | ☐ |
-| B93 | Blitzrunde startet die Uhr sofort | 7 | ☐ |
-| B94 | Lücken startet ohne Erklärung, was „Lücken“ sind | 7 | ☐ |
-| B95 | Nach der Antwort: Erklärung und „Weiter“ unter dem Rand | 7 | ☐ |
-| B96 | Zahlen oben (1 · 612 · 48) und Kachel „3“ ohne Beschriftung, auch nicht beim Antippen | 7 | ☐ |
-| B97 | Fach-Prozent unklar („1 %“ vs. „0 von 25 Themen gemeistert · 3 %“) | 7 | ☐ |
-| B98 | „1-Tage-Streak“ holprig; Streak 1, obwohl nur Montag markiert (mit F3 prüfen) – *Streak-Fehler erledigt; Formulierung in Phase 7* | 0 / 7 | ◐ |
-| B99 | Beitritt: „Code von deinem Ausbilder“ (gemeint: Lehrkraft); Platzhalter „7K2M-QX“ sieht aus wie ein echter Code | 7 | ☐ |
-| B100 | Fantasienamen grammatisch falsch („Gewandter Lieferung“, „Beharrlicher Hubgerüst“) | 7 | ☐ |
-| B101 | „Opt-out-Einstellungen“ | 7 | ☐ |
+| B93 | Blitzrunde startet die Uhr sofort | 7 | ☑ |
+| B94 | Lücken startet ohne Erklärung, was „Lücken“ sind | 7 | ☑ |
+| B95 | Nach der Antwort: Erklärung und „Weiter“ unter dem Rand | 7 | ☑ |
+| B96 | Zahlen oben (1 · 612 · 48) und Kachel „3“ ohne Beschriftung, auch nicht beim Antippen | 7 | ☑ |
+| B97 | Fach-Prozent unklar („1 %“ vs. „0 von 25 Themen gemeistert · 3 %“) | 7 | ☑ |
+| B98 | „1-Tage-Streak“ holprig; Streak 1, obwohl nur Montag markiert (mit F3 prüfen) – *Streak-Fehler erledigt; Formulierung mit PROJ-147 live* | 0 / 7 | ☑ |
+| B99 | Beitritt: „Code von deinem Ausbilder“ (gemeint: Lehrkraft); Platzhalter „7K2M-QX“ sieht aus wie ein echter Code | 7 | ☑ |
+| B100 | Fantasienamen grammatisch falsch („Gewandter Lieferung“, „Beharrlicher Hubgerüst“) | 7 | ☑ |
+| B101 | „Opt-out-Einstellungen“ | 7 | ☑ |
 
 ### Aus dem Test mit Kolleg/innen (27.11.2026)
 | # | Befund | Ph. | |
