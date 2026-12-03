@@ -1,6 +1,6 @@
 # PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -407,4 +407,8 @@ Gleiche Prüfseite (danach entfernt), Chromium, Breiten 360 × 640, 375 × 812, 
 - **Recommendation:** Deploy
 
 ## Deployment
-_To be added by /deploy_
+**Live seit 2026-12-03** auf https://spedilern.vercel.app und https://touristiklern.vercel.app, Deployment `dpl_HonS45xLpgXJnRqPnCMQzrbCKKsA`, Commit `fe18231`. Datenbank-Änderungen (B100) liefen schon vorher live (`proj147_pseudonym_grammatik`, `proj147_pseudonym_korrektur`). Keine neuen Umgebungsvariablen. B93–B101 in `docs/plan-uebersichtlichkeit.md` abgehakt.
+
+**Geprüft:** Build READY, Aliase gesetzt, keine Laufzeitfehler nach dem Deploy.
+**Nicht geprüft:** Aufruf der Seite von hier aus (Proxy lässt die Adresse nicht durch), Firefox/Safari, Abläufe mit Anmeldung. Von Hand am Handy prüfen: „Heute“ (drei Zahlen mit Wort, Antippen erklärt), eine Lernrunde mit falscher Antwort (Erklärung und „Weiter“ unten), Blitzrunde („Bereit?“, Uhr erst nach „Los geht’s“), Profil („Neuen Namen würfeln“ gibt gebeugte Namen, Schalter „In der Rangliste anzeigen“), im Tourismus „Taler“.
+**Rollback:** Vercel → Deployments → `dpl_FsVqYydFTLYbfP5MRoBGtNFmsacz` „Promote to Production“. Die Namenskorrektur bleibt davon unberührt; sie lässt sich bei Bedarf mit `20261205b_proj147_pseudonym_korrektur_down.sql` zurücknehmen.
