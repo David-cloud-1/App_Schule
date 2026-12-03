@@ -1,6 +1,6 @@
 # PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1)
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -266,7 +266,129 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - Vorschau zur Freigabe: [docs/vorschau/proj147-fantasienamen.md](../docs/vorschau/proj147-fantasienamen.md).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Tested:** 2026-12-03
+**Umgebung:** lokal (`next dev`, Chromium) ohne Anmeldung; Bausteine auf einer vorübergehenden Prüfseite bei 360 × 640, 390 × 844 und 768 × 1024 px gemessen (nicht eingecheckt). Datenbank-Teil (B100) direkt auf der Live-Datenbank geprüft.
+**Tester:** QA Engineer (AI)
+
+### Acceptance Criteria Status
+
+#### B93 Blitzrunde startet erst auf Tippen
+- [x] „Bereit?“ mit drei Regel-Zeilen (Zeit, Fragen, Münzen) bei allen drei Breiten
+- [x] „Los geht’s“ 56 px hoch, ohne Scrollen sichtbar; erst dann entsteht der Rundenzettel
+- [x] Beim Öffnen kein einziger Abruf an `/api/…` (gemessen), also keine Zeit und kein Versuch
+- [x] Zurück-Pfeil (44 px) und „Später“ führen zur Startseite, ohne dass etwas gezählt wird
+
+#### B94 Lücken mit Erklärung
+- [x] Einstieg mit Erklärsatz, Anzahl („Du hast gerade 3 Lücken.“) und „Los geht’s“
+- [x] Kachel zeigt „3 Lücken“; Antippen öffnet den erklärenden Einstieg (dokumentierte Abweichung statt Fenster)
+- [x] Ohne Lücken: „Keine Lücken – stark!“ mit „Normale Lernrunde starten“
+
+#### B95 Erklärung und „Weiter“ immer sichtbar
+- [x] Fester Bereich in Lernrunde und Lücken; Übungsprüfung zeigt keine Erklärung, ihre Leiste klebt schon unten
+- [x] 360 × 640 mit sehr langer Erklärung: „Weiter“ (48 px) sichtbar ohne Scrollen, Erklärung scrollt im Bereich
+- [x] Letzte Antwortmöglichkeit nach Scrollen vollständig über dem Bereich (Platzhalter wirkt) bei allen Breiten
+- [x] Bottom-Navigation in Runden ausgeblendet
+- [x] `role="status"` / `aria-live`, Fokus liegt danach auf „Weiter“, Seite springt nicht (scrollY 0)
+
+#### B96 Zahlen oben und Kachel beschriftet
+- [ ] **BUG-1:** Wort neben der Zahl ist bei 360 px schon bei üblichen Werten abgeschnitten (siehe unten)
+- [x] Fenster mit Satz und nächstem Ziel; schließt per Esc, „×“ und Tippen daneben (alle drei gemessen)
+- [x] Lücken-Kachel „3 Lücken“
+- [x] Vorlesetext mit Wort und Zahl („12 Tage Streak – Erklärung öffnen“); Tippfläche 44 px
+
+#### B97 Fach-Fortschritt als eine Zahl
+- [x] „X % gelernt“ auf Kachel, Fachliste und Fachseite
+- [x] „Was zählt?“ erklärt in einem Satz
+- [x] Fachseite: „X von Y Themen gemeistert“ als zweite Zeile ohne Prozent
+- [x] Alle drei Stellen rechnen mit `subjectProgress` und derselben Stufe aus dem Cookie → gleicher Wert
+
+#### B98 Streak-Satz
+- [x] „1 Tag in Folge“ / „12 Tage in Folge“ auf „Heute“ und in der Push-Erinnerung (Unit-Tests)
+- [x] Bei 0: „Starte heute deine Serie: Eine Runde reicht.“
+
+#### B99 Beitritt mit Code
+- [x] „Lehrkraft“ in Beitritt, Prüfungsauswahl, Warteansicht; Test verbietet „Ausbilder“ auf der Schülerseite
+- [x] Platzhalter „Code eingeben“ plus Hinweis, kein echt wirkender Code
+
+#### B100 Fantasienamen grammatisch richtig
+- [x] Neue Namen gebeugt (lokal 4000 Stichproben ohne falsche Endung; Live-Vorschau „Stürmische Drohne“)
+- [x] Jedes vergebene Nomen hat ein Geschlecht; „Lastminute“ wird nicht vergeben; Rückfall-Liste gefüllt
+- [x] Live: 110 Namen korrigiert, Protokoll mit 110 Einträgen, 255 Namen / 255 eindeutig
+- [x] Rangliste, Profil, Lehrkräfte-Ansichten lesen `profiles.pseudonym` → sofort korrigiert. Hinweis: „Neuen Namen würfeln“ nutzt live bis zum Deploy noch den alten Code
+
+#### B101 „Opt-out“ ersetzen
+- [x] „In der Rangliste anzeigen“ mit An/Aus-Satz; Test verbietet „Opt-out“
+- [x] Bedeutung unverändert (`leaderboard_opt_out` invertiert angezeigt, API-Tests grün)
+
+#### Allgemein
+- [x] Texte duzen, kurz, ohne Fachwörter
+- [x] Neue Bedienelemente ≥ 44 px, Animationen 200 ms mit `motion-reduce`
+- [ ] Abhaken von B93–B101 in `docs/plan-uebersichtlichkeit.md` – beim Deploy
+
+### Edge Cases Status
+- [x] Blitzrunde im Hintergrund auf „Bereit?“: es läuft nichts (Uhr erst in Phase „active“)
+- [x] Doppelt auf „Los geht’s“: genau ein Start (Unit-Test + Sperre im Knopf und in `start()`)
+- [x] Tageslimit Münzen: Es gibt kein eigenes Münz-Tageslimit; die Runde ist einmal am Tag, schon gespielt → direkt „Heute schon erledigt!“ statt „Bereit?“
+- [ ] **BUG-2 (Low):** Sehr lange Erklärung: Bereich nimmt bei 360 × 640 56 % der Höhe ein (Ziel „etwa die Hälfte“); „Weiter“ bleibt sichtbar
+- [x] Bildschirmtastatur (Freitext): Bereich erscheint erst nach dem Absenden, Platzhalter hält das Feld frei
+- [x] Neuer Azubi (0/0/0): Wörter stehen da, Fenster erklären den Einstieg; bei 360 px nicht abgeschnitten
+- [x] Fach ohne Fragen: „Noch keine Fragen“
+- [x] Doppelter Name nach Korrektur: Zusatzzahl (lokal geprüft), live 0 Fälle
+- [x] Nomen ohne Geschlecht wird nicht vergeben
+- [x] Lehrkraft in der Schüleransicht: gleiche Seiten, keine Sonderwege
+
+### Security Audit Results
+- [x] Seiten `/`, `/blitzrunde`, `/quiz?mode=weak`, `/subjects`, `/profile` leiten ohne Anmeldung zum Login (E2E)
+- [x] `POST /api/quiz/rounds`, `POST /api/profile/pseudonym` → 401; `PATCH /api/admin/departments/[id]` ohne Anmeldung abgewiesen (E2E)
+- [x] `correct_pseudonym_grammar` nur `service_role` (live: `anon`/`authenticated` ohne EXECUTE)
+- [x] `pseudonym_corrections`: RLS an, eine Policy (lesen nur Admins)
+- [x] `generate_unique_pseudonym` ist ausführbar für `authenticated` wie seit PROJ-22, liest nur und gibt Text zurück (kein Schreibzugriff)
+- [x] Würfeln schreibt nur das eigene Profil (`user.id` vom Server), allgemeines API-Ratenlimit greift
+- [x] Admin-Eingabe `pseudonym_noun_genders` per Zod begrenzt (nur m/f/n, höchstens 300)
+- [x] Supabase-Sicherheitsprüfung ohne Hinweis zu neuen Objekten
+
+### Bugs Found
+
+#### BUG-1: Wörter neben den Zahlen oben bei 360 px abgeschnitten
+- **Severity:** High (Kern von B96 auf der Pflicht-Breite)
+- **Steps to Reproduce:**
+  1. „Heute“-Screen bei 360 px Breite
+  2. Typische Werte, z. B. 12 Tage / 612 XP / 48 Münzen
+  3. Expected: „🔥 12 Tage  ⚡ 612 XP  🪙 48 Münzen“ voll lesbar
+  4. Actual: „612 X…“, „48 Mü…“. Bei 30 / 930 / 134 (90 % der Live-Konten liegen darunter) sind alle drei Wörter gekürzt; bei 25.830 XP auch bei 390 px
+- **Gemessen:** 0/0/0 ok; 12/612/48 → XP, Münzen gekürzt; 30/930/134 → alle drei; 390 px erst ab fünfstelligen XP
+- **Hinweis für den Fix:** Platz fehlt neben dem Profil-Knopf. Möglich: Abstände/Innenabstand der Pillen kleiner, Wort kürzer („Mü.“ nein), Zahlen kompakt („25,8 Tsd.“), oder Pillen in eine eigene Zeile unter dem Kopf
+- **Priority:** Fix before deployment
+
+#### BUG-2: Rückmeldebereich bei langer Erklärung über der Hälfte der Höhe
+- **Severity:** Low
+- **Steps:** Falsche Antwort mit sehr langer Erklärung bei 360 × 640 → Bereich 361 px = 56 % (390 × 844: 52 %). Ziel laut Edge Case „etwa die Hälfte“. „Weiter“ bleibt sichtbar.
+- **Hinweis:** Erklärungsbereich z. B. auf `max-h-[32dvh]` statt 40dvh
+- **Priority:** Nice to have
+
+#### BUG-3: Tourismus liest „Münzen“ statt „Reisetaler“
+- **Severity:** Low
+- **Steps:** Azubi im Bereich Tourismus → „Heute“: Pille zeigt „Münzen“, das Fenster darüber „Reisetaler“; „Bereit?“ der Blitzrunde nennt ebenfalls „Münzen“ (Spec nennt „Münzen“, die übrige App nutzt den Bereichsnamen)
+- **Priority:** Nice to have (Entscheidung: allgemeines Wort lassen oder Bereichsname)
+
+#### BUG-4: Kleinigkeiten
+- **Severity:** Low
+- Fachseite ohne Fragen: Fortschrittsbalken liest „0 % gelernt“ vor, sichtbar steht „Noch keine Fragen“
+- „Bereit?“ nennt „60 Sekunden“ fest statt `BLITZ_SECONDS`
+- **Priority:** Nice to have
+
+### Automatisierte Tests
+- Vitest: 421 Dateien, 5729 Tests grün
+- E2E neu: `tests/PROJ-147-schuelerseite-verstaendlicher.spec.ts` (8 Tests) grün
+- E2E Regression PROJ-3, PROJ-8, PROJ-14: grün bis auf 2 PROJ-3-Tests, die den App-Namen auf der Login-Seite erwarten. Der kommt aus Supabase, das lokal fehlt; kein Bezug zu PROJ-147 (Login unverändert)
+
+### Summary
+- **Acceptance Criteria:** 31/33 bestanden, 1 fehlgeschlagen (B96 Wörter), 1 offen bis Deploy (Abhaken im Plan)
+- **Bugs Found:** 4 (0 critical, 1 high, 0 medium, 3 low)
+- **Security:** Pass
+- **Production Ready:** NO
+- **Recommendation:** BUG-1 beheben, dann kurz erneut prüfen. BUG-2 bis BUG-4 können mit erledigt werden.
 
 ## Deployment
 _To be added by /deploy_

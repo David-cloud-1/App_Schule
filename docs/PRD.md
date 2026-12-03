@@ -176,7 +176,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-144: Schüleransicht für Lehrkräfte – Rahmen mit Rückweg (Phase 6, Teil 5) | Deployed |
 | P1 | PROJ-145: Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6) | In Progress |
 | P1 | PROJ-146: Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Deployed |
-| P1 | PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | In Progress |
+| P1 | PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | In Review |
 | P1 | PROJ-148: Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned |
 
 ## Success Metrics
