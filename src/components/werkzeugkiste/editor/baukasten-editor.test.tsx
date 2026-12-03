@@ -122,6 +122,22 @@ beforeEach(() => {
 })
 
 describe('Baukasten-Editor', () => {
+  it('PROJ-146: ein langer Kapitelname steht ganz im title und „N Elemente“ bleibt eigene Zeile', async () => {
+    const lang = 'Einstieg und Grundbegriffe der Haftung im Frachtrecht nach HGB'
+    api.ladeEditor.mockResolvedValue({
+      ...DATEN,
+      struktur: { ...STRUKTUR, chapters: [{ title: lang, elements: [{ type: 'text', content: '<p>x</p>' }] }] },
+    })
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    const gliederung = await screen.findByRole('region', { name: 'Gliederung' })
+    const name = within(gliederung).getByText(lang, { selector: 'span' })
+    expect(name).toHaveClass('line-clamp-2')
+    expect(name).not.toHaveClass('truncate')
+    const knopf = name.closest('button')!
+    expect(knopf).toHaveAttribute('title', lang)
+    expect(within(knopf).getByText('1 Element')).toBeInTheDocument()
+  })
+
   it('zeigt Deckblatt, Kapitel und Blöcke in Klartext und die Verbesserungsvorschläge', async () => {
     renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
     expect(await screen.findByRole('heading', { name: 'Mein Material' })).toBeInTheDocument()

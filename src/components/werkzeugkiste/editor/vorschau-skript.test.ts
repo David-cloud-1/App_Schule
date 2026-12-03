@@ -250,6 +250,27 @@ describe('Modus Bearbeiten: Rahmen und Leiste', () => {
     expect(document.querySelector('.wk-leiste')!.classList.contains('wk-leiste-unten')).toBe(true)
   })
 
+  it('PROJ-146: unter einer Kapitel-Überschrift steht die Leiste unter dem Block, sonst darüber', () => {
+    laufenLassen({ modus: 'bearbeiten' })
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 300, bottom: 400, left: 0, right: 300, width: 300, height: 100, x: 0, y: 300, toJSON() {} } as DOMRect)
+    const leiste = () => document.querySelector<HTMLElement>('.wk-leiste')!
+    vomEditor({ wk: 'k0-e0', name: 'x', still: true })
+    expect(Number.parseInt(leiste().style.top)).toBe(406)
+    vomEditor({ wk: 'k0-e1', name: 'x', still: true })
+    expect(Number.parseInt(leiste().style.top)).toBe(254)
+  })
+
+  it('PROJ-146: ragt der erste Block nach unten aus dem Bild, bleibt die Leiste am unteren Rand', () => {
+    laufenLassen({ modus: 'bearbeiten' })
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 900, left: 0, right: 300, width: 300, height: 800, x: 0, y: 100, toJSON() {} } as DOMRect)
+    vomEditor({ wk: 'k0-e0', name: 'x', still: true })
+    expect(Number.parseInt(document.querySelector<HTMLElement>('.wk-leiste')!.style.top)).toBe(456)
+  })
+
   it('scrollt nur zur Stelle, wenn der Klick nicht aus der Seite kam', () => {
     laufenLassen()
     // jsdom hat keine Layoutmaße: Der Block liegt „im Bild“

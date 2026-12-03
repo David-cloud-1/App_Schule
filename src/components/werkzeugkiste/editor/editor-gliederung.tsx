@@ -685,10 +685,8 @@ function ThemaKarte({
         >
           {zu ? <ChevronRight className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
         </button>
-        <button type="button" onClick={waehleThema} aria-current={gewaehlt ? 'true' : undefined} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
-          <span className="truncate font-semibold" title={name}>
-            {name}
-          </span>
+        <button type="button" onClick={waehleThema} aria-current={gewaehlt ? 'true' : undefined} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 text-left" title={name}>
+          <span className="line-clamp-2 break-words font-semibold">{name}</span>
           <span className="shrink-0 text-xs text-ws-muted">
             {bloecke.length} {bloecke.length === 1 ? 'Element' : 'Elemente'}
           </span>
@@ -909,7 +907,7 @@ function BlockZeile({
                   {alleThemen.map((t, ti) =>
                     ti === thema ? null : (
                       <DropdownMenuItem key={ti} onSelect={() => bewegeBlock(ort, { thema: ti, block: Number.MAX_SAFE_INTEGER })}>
-                        <span className="max-w-64 truncate">{t || `Kapitel ${ti + 1}`}</span>
+                        <span className="line-clamp-2 max-w-64 break-words" title={t || `Kapitel ${ti + 1}`}>{t || `Kapitel ${ti + 1}`}</span>
                       </DropdownMenuItem>
                     ),
                   )}

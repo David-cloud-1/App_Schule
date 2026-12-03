@@ -286,7 +286,13 @@ function plaziereLeiste(){
   leiste.style.left="0px";
   var h=leiste.offsetHeight||38,w=leiste.offsetWidth||0;
   var top=r.top-h-6;
-  if(top<4){
+  // PROJ-146 (B63): Unter einer Kapitel-Überschrift steht die Leiste unter dem Block, damit sie die Überschrift nicht verdeckt.
+  var kapAnfang=/^k\d+-e0$/.test(String(auswahl))&&!!e.previousElementSibling&&e.previousElementSibling.tagName==="H2";
+  if(kapAnfang){
+    top=r.bottom+6;
+    // Kein Platz darunter: am unteren Rand des Bildes bleiben (nie oben, dort läge sie auf der Überschrift)
+    if(top+h>innerHeight-4)top=Math.max(4,innerHeight-h-4);
+  }else if(top<4){
     // Kein Platz darüber: Beginnt der Block noch im Bild, steht die Leiste darunter (sonst verdeckt sie seinen Anfang).
     // Ragt er oben aus dem Bild, bleibt sie am oberen Rand des Blocks kleben.
     if(r.top>=0&&r.bottom+6+h<=innerHeight)top=r.bottom+6;else top=4;

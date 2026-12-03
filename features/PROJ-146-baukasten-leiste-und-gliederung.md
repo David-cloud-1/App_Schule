@@ -1,6 +1,6 @@
 # PROJ-146: Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag)
 
-## Status: Planned
+## Status: Approved
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -69,10 +69,32 @@ Zwei Reste aus Phase 6 ([docs/plan-uebersichtlichkeit.md](../docs/plan-uebersich
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+Kleiner Eingriff an zwei Stellen, keine neuen Bausteine, keine Datenbank.
+
+- **B63, `vorschau-skript.ts` (`plaziereLeiste`):** Das Hilfsskript in der Vorschau kennt die Marke des gewählten Blocks (`k<Kapitel>-e<Element>`). Ist es `-e0` **und** steht direkt davor die Kapitel-Überschrift (`H2`), setzt es die Leiste unter den Block (`bottom + 6`). Passt sie dort nicht mehr ins Bild, bleibt sie am unteren Bildrand (nie oben). Alle anderen Blöcke behalten die bisherige Platzierung. Am Handy gilt weiter die feste Leiste unten.
+- **B64, `editor-gliederung.tsx`:** Der Kapitel-Knopf wird eine Spalte: Name mit `line-clamp-2 break-words` (statt `truncate`), darunter „N Elemente“. Der volle Name steht im `title` des Knopfes. Die Liste „In anderes Kapitel …“ bekommt dieselbe Kürzung auf zwei Zeilen. Griff, Aufklappen, Marke und Menü bleiben 44 px, die Zeile wächst nur in der Höhe.
+- **Tests:** `vorschau-skript.test.ts` (zwei Fälle: Kapitelanfang unten, ragt aus dem Bild) und `baukasten-editor.test.tsx` (langer Name, `title`, „1 Element“).
 
 ## QA Test Results
-_To be added by /qa_
+**Geprüft am 2026-12-03 (automatisch).** Keine Critical- oder High-Befunde.
+
+| Kriterium | Ergebnis |
+|---|---|
+| A: Leiste unter dem Block am Kapitelanfang, sonst darüber | bestanden (Test) |
+| A: ragt der Block unten aus dem Bild, bleibt die Leiste am unteren Rand | bestanden (Test) |
+| A: Thema, Deckblatt, Handy-Leiste unverändert | bestanden (bestehende Tests) |
+| B: Name zwei Zeilen, `title` voll, „N Elemente“ eigene Zeile | bestanden (Test) |
+| B: Untermenü „In anderes Kapitel …“ zwei Zeilen | im Code umgesetzt, kein eigener Test |
+| C: `src/components/werkzeugkiste` + `src/lib/werkzeugkiste` | 1.475 Tests grün |
+| Gesamt: Vitest, `tsc`, Build | 5.699 Tests grün, `tsc` und Build sauber |
+| Lint | 1 alter Fehler in `shop-items/[id]/route.test.ts` (nicht aus diesem Feature, auch ohne die Änderung vorhanden) |
+
+**Nicht geprüft:** Aussehen im Browser (Laptop, Handy 360 px, Hell/Dunkel). jsdom hat keine Layoutmaße, die Leisten-Position ist deshalb nur mit nachgebildeten Maßen getestet.
+
+**Befunde:**
+- BUG-1 (Low): Zwei Kapitel mit fast gleichem langen Namen sind auch nach zwei Zeilen nur am `title` zu unterscheiden. Für den Zweck ausreichend.
+
+**Produktionsreif: JA.**
 
 ## Deployment
 _To be added by /deploy_

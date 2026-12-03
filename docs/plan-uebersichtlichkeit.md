@@ -251,8 +251,8 @@ Spalte **Ph.** = Phase, in der der Befund erledigt wird. ☐ = offen, ☑ = erle
 | B60 | „Leere Seite anlegen“ vs. „Eigene Seite bauen“; „Bearbeiten“ vs. „Anpassen“ | 2 | ☑ |
 | B61 | Regal: keine Vorschau, nur Herunterladen; Material ohne sprechenden Titel („Kahoot-Quiz“); „Von: Lehrkraft“ anonym | 6 | ☑ |
 | B62 | Baukasten: „Entwurf gespeichert“ beim bloßen Öffnen, „Entwurf verwerfen“ zugleich ausgegraut | 0 | ☑ |
-| B63 | Baukasten: Block-Leiste verdeckt die Kapitel-Überschrift – *nach Phase 6 verschoben: Eingriff ins Vorschau-Skript, nicht nebenbei* | 6 | ☐ |
-| B64 | Baukasten: Gliederung kürzt Kapitelnamen („Einstieg und …“) | 6 | ☐ |
+| B63 | Baukasten: Block-Leiste verdeckt die Kapitel-Überschrift – *nach Phase 6 verschoben: Eingriff ins Vorschau-Skript, nicht nebenbei* – *PROJ-146* | 6 | ☑ |
+| B64 | Baukasten: Gliederung kürzt Kapitelnamen („Einstieg und …“) – *PROJ-146* | 6 | ☑ |
 | B65 | „Veröffentlichen“ im Baukasten ≠ „Öffentlich“ in der Liste (B58) | 2 | ☑ |
 
 ### Kalender (Abwesenheiten) – zurückgestellt (26.11.2026)
