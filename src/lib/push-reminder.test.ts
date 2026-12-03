@@ -184,7 +184,7 @@ describe('Texte', () => {
   })
   it('Streak-Text nennt die Tage', () => {
     expect(buildPayload(3, 4, brand).body).toBe(streakText(4))
-    expect(streakText(4)).toContain('4-Tage-Streak')
+    expect(streakText(4)).toContain('4 Tage in Folge')
   })
   it('Inhalt: Titel = App-Name, Ziel = Quiz, Symbol je Fachbereich', () => {
     expect(buildPayload(0, null, brand)).toMatchObject({ title: 'SpediLern', url: '/quiz', icon: '/icons/sped-192.png' })

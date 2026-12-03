@@ -5,14 +5,12 @@ import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  CheckCircle2,
   Coins,
   Flame,
   Loader2,
   RotateCcw,
   Trophy,
   WifiOff,
-  XCircle,
   Zap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -21,6 +19,7 @@ import { LevelUpDialog } from '@/components/level-up-dialog'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
 import { XpLevelBadge } from '@/components/xp-level-badge'
 import { ReportQuestionButton } from '@/components/report-question-button'
+import { AnswerFeedbackBar } from '@/components/quiz-round/answer-feedback-bar'
 import { ReminderOptInCard } from '@/components/reminder-opt-in-card'
 import { LeaveRoundLink } from '@/components/quiz-round/leave-round-link'
 import { ChoiceOptions } from '@/components/quiz-round/choice-options'
@@ -606,54 +605,25 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
           </div>
         )}
 
+        {/* Rückmeldung fest am unteren Rand (PROJ-147, B95) */}
         {outcome && (
-          <div className="mt-auto pt-5">
-            <div
-              aria-live="polite"
-              className={cn(
-                'rounded-2xl p-4 mb-4 border',
-                outcome.correct ? 'bg-[#58CC02]/10 border-[#58CC02]' : 'bg-[#FF4B4B]/10 border-[#FF4B4B]',
-              )}
-            >
-              <div className="flex items-center gap-2 mb-1">
-                {outcome.correct ? (
-                  <CheckCircle2 size={18} className="text-[#58CC02]" aria-hidden="true" />
-                ) : (
-                  <XCircle size={18} className="text-[#FF4B4B]" aria-hidden="true" />
-                )}
-                <span className={cn('font-bold text-sm', outcome.correct ? 'text-[#58CC02]' : 'text-[#FF4B4B]')}>
-                  {feedbackTitle(outcome)}
-                </span>
-              </div>
-              {feedbackDetail(outcome, proposal?.id, correctOption?.option_text) && (
-                <p className="text-sm text-[#F9FAFB] mt-1">{feedbackDetail(outcome, proposal?.id, correctOption?.option_text)}</p>
-              )}
-              {outcome.explanation ? (
-                <p className="text-[#9CA3AF] text-sm leading-relaxed mt-1">{outcome.explanation}</p>
-              ) : (
-                <p className="text-[#6B7280] text-xs mt-1 italic">Noch keine Erklärung hinterlegt.</p>
-              )}
-            </div>
-
-            <div className="mb-2 flex justify-end">
+          <AnswerFeedbackBar
+            key={question.id}
+            correct={outcome.correct}
+            title={feedbackTitle(outcome)}
+            detail={feedbackDetail(outcome, proposal?.id, correctOption?.option_text)}
+            explanation={outcome.explanation ?? null}
+            aside={
               <ReportQuestionButton
                 key={question.id}
                 questionId={question.id}
                 // Die Meldung gilt der Frage, nicht dem Vorschlag einer Variante
                 selectedOptionId={question.form === 'classic' ? cur.selectedId : null}
               />
-            </div>
-
-            <Button
-              onClick={handleNext}
-              className={cn(
-                'w-full rounded-2xl font-bold text-base py-6 transition-all duration-200 active:scale-95 text-white',
-                outcome.correct ? 'bg-[#58CC02] hover:bg-[#4CAD02]' : 'bg-[#FF4B4B] hover:bg-[#e04040]',
-              )}
-            >
-              {isLast ? 'Ergebnisse anzeigen' : 'Weiter'}
-            </Button>
-          </div>
+            }
+            onNext={handleNext}
+            nextLabel={isLast ? 'Ergebnisse anzeigen' : 'Weiter'}
+          />
         )}
 
         {/* Für Screenreader: Stand der Runde */}

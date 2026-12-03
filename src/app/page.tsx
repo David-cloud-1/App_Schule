@@ -3,10 +3,12 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase-server'
-import { getCurrentDepartment } from '@/lib/departments-server'
+import { getCurrentDepartment, getCurrentDepartmentSubjectIds } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
 import { fetchAllUserAnswers } from '@/lib/quiz-answers'
-import { fetchActiveQuestionSubjects, groupQuestionIdsBySubject } from '@/lib/subject-questions'
+import { fetchLearnQuestions } from '@/lib/subject-questions'
+import { PROGRESS_EXPLANATION, subjectProgress } from '@/lib/learn-library'
+import { getSelectedClassLevel } from '@/lib/learn-library-server'
 import { computeWeakQuestionIds, isNeutralAnswer } from '@/lib/weak-questions'
 import { PlayerMenu } from '@/components/player-menu'
 import {
@@ -21,7 +23,9 @@ import {
 } from '@/lib/roles'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { OnboardingCard } from '@/components/onboarding-card'
-import { CoinBalance } from '@/components/coin-balance'
+import { InfoHint, StatPill } from '@/components/stat-pill'
+import { gapsLabel } from '@/lib/gaps'
+import { daysInRow, daysWord, streakNudge } from '@/lib/streak-text'
 import { BlitzRoundTile } from '@/components/blitz-round-card'
 import { StarterCoinsBanner } from '@/components/starter-coins-banner'
 import { TodayWeekDots } from '@/components/today-week-dots'
@@ -38,7 +42,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ReportFeedbackCard } from '@/components/my-question-reports'
 import { ReminderOptInCard } from '@/components/reminder-opt-in-card'
-import { Zap, Flame, Target, ShieldAlert } from 'lucide-react'
+import { Zap, Flame, Target, ShieldAlert, Coins } from 'lucide-react'
 
 export default async function HomePage({
   searchParams,
@@ -62,18 +66,19 @@ export default async function HomePage({
   const weekStart = week[0].dateStr
 
   // ── Parallel data fetching ────────────────────────────────────────────────
-  const [profileResult, subjectsResult, questionSubjects, { rows: answers }, sessionsResult, blitzResult, lastSessionResult] =
+  const [profileResult, subjectsResult, learnQuestions, { rows: answers }, sessionsResult, blitzResult, lastSessionResult] =
     await Promise.all([
       supabase
         .from('profiles')
-        .select('display_name, role, total_xp, current_streak, last_session_date')
+        .select('display_name, role, total_xp, current_streak, last_session_date, coin_balance')
         .eq('id', user.id)
         .single(),
 
       // Nur Fächer des eigenen Bereichs (PROJ-23)
       supabase.from('subjects').select('id, code, name, color, icon_name').eq('department_id', department?.id ?? NO_DEPARTMENT_ID).eq('is_active', true).order('code'),
 
-      fetchActiveQuestionSubjects(supabase),
+      // PROJ-147 (B97): dieselben Lernfragen wie Fachliste und Fachseite
+      getCurrentDepartmentSubjectIds().then((ids) => fetchLearnQuestions(supabase, ids)),
 
       fetchAllUserAnswers(supabase, user.id),
 
@@ -112,6 +117,9 @@ export default async function HomePage({
     redirect(TEACHER_HOME_PATH)
   }
   const totalXp = (profile?.total_xp as number) ?? 0
+  const coinBalance = (profile?.coin_balance as number | null) ?? 0
+  const currencyName = department?.currencyName ?? 'Münzen'
+  const hofName = department?.hofName ?? 'Hof'
   const currentStreak = activeStreak(profile?.current_streak as number, profile?.last_session_date as string | null, now)
   const displayName = profile?.display_name ?? user.email?.split('@')[0] ?? 'Lernender'
   const showTeacherArea = isTeacherRole(profile?.role)
@@ -135,21 +143,27 @@ export default async function HomePage({
 
   // ── Fächer ────────────────────────────────────────────────────────────────
   const subjectRows = subjectsResult.data ?? []
-  const activeIdsBySubject = groupQuestionIdsBySubject(questionSubjects)
+  const activeIdsBySubject = new Map<string, string[]>()
+  for (const q of learnQuestions) {
+    const list = activeIdsBySubject.get(q.subjectId)
+    if (list) list.push(q.id)
+    else activeIdsBySubject.set(q.subjectId, [q.id])
+  }
+  // Gleiche Stufe wie in der Lernbibliothek, damit alle Stellen denselben Wert zeigen
+  const classLevel = await getSelectedClassLevel(department?.classLevels ?? [])
   // PROJ-129: Richtig/Falsch und Joker zählen nicht als „gekannt“
   const correctIds = new Set(answers.filter((a) => a.is_correct && !isNeutralAnswer(a)).map((a) => a.question_id))
 
   const rings: SubjectRing[] = subjectRows.map((s) => {
-    const activeIds = activeIdsBySubject.get(s.id) ?? []
-    const correct = activeIds.filter((id) => correctIds.has(id)).length
+    const progress = subjectProgress(learnQuestions, s.id, classLevel, correctIds)
     return {
       id: s.id,
       code: s.code,
       name: s.name,
       color: s.color,
       iconName: s.icon_name as string | null,
-      correctPercent: activeIds.length > 0 ? Math.round((correct / activeIds.length) * 100) : 0,
-      hasQuestions: activeIds.length > 0,
+      correctPercent: progress.percent,
+      hasQuestions: progress.total > 0,
     }
   })
 
@@ -199,20 +213,40 @@ export default async function HomePage({
     <div className="min-h-screen bg-[#111827]">
       {/* Statusleiste */}
       <header className="sticky top-0 z-10 bg-[#111827]/90 backdrop-blur px-4 py-2">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span
-              className="flex items-center gap-1 rounded-full bg-[#1F2937] px-3 py-1.5"
-              aria-label={`Streak: ${currentStreak} Tage`}
-            >
-              <Flame size={14} className={currentStreak > 0 ? 'text-[#FF9600]' : 'text-[#4B5563]'} />
-              <span className="text-xs font-bold text-[#F9FAFB] tabular-nums">{currentStreak}</span>
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-[#1F2937] px-3 py-1.5" aria-label={`${totalXp} XP`}>
-              <Zap size={14} className="text-[#58CC02]" />
-              <span className="text-xs font-bold text-[#F9FAFB] tabular-nums">{totalXp.toLocaleString('de-DE')}</span>
-            </span>
-            <CoinBalance variant="pill" className="bg-[#1F2937] border-transparent" />
+        <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+          {/* PROJ-147 (B96): jede Zahl mit Wort und Erklärung beim Antippen */}
+          <div className="flex min-w-0 items-center gap-1">
+            <StatPill
+              icon={<Flame size={14} className={currentStreak > 0 ? 'text-[#FF9600]' : 'text-[#6B7280]'} />}
+              value={String(currentStreak)}
+              word={daysWord(currentStreak)}
+              ariaLabel={`${currentStreak} ${daysWord(currentStreak)} Streak`}
+              title="Deine Serie"
+              text={
+                currentStreak > 0
+                  ? `Du lernst seit ${daysInRow(currentStreak)}. Eine Runde am Tag hält die Serie am Leben.`
+                  : 'Lern heute eine Runde, dann startet deine Serie mit 1 Tag.'
+              }
+              goal={currentStreak > 0 && !learnedToday ? `Lern heute, dann sind es ${daysInRow(currentStreak + 1)}.` : undefined}
+            />
+            <StatPill
+              icon={<Zap size={14} className="text-[#58CC02]" />}
+              value={totalXp.toLocaleString('de-DE')}
+              word="XP"
+              ariaLabel={`${totalXp.toLocaleString('de-DE')} XP`}
+              title="XP – deine Erfahrungspunkte"
+              text="XP bekommst du für richtige Antworten. Mit genug XP steigst du ein Level auf."
+              goal={level >= MAX_LEVEL ? 'Du hast das höchste Level erreicht.' : `Noch ${xpToNextLevel.toLocaleString('de-DE')} XP bis Level ${level + 1}`}
+            />
+            <StatPill
+              icon={<Coins size={14} className="text-[#FFD700]" />}
+              value={coinBalance.toLocaleString('de-DE')}
+              word="Münzen"
+              ariaLabel={`${coinBalance.toLocaleString('de-DE')} ${currencyName}`}
+              title={currencyName}
+              text={`${currencyName} bekommst du für Lernrunden und die Blitzrunde. Im Shop tauschst du sie gegen Dinge für deinen ${hofName}.`}
+              goal={coinBalance === 0 ? 'Tipp: Die Blitzrunde bringt jeden Tag Münzen.' : undefined}
+            />
           </div>
           <PlayerMenu displayName={displayName} showTeacherArea={showTeacherArea} />
         </div>
@@ -234,10 +268,8 @@ export default async function HomePage({
         <section className="space-y-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#F9FAFB] truncate">Hallo, {displayName} 👋</h1>
-            {!learnedToday && currentStreak > 0 && (
-              <p className="mt-1 text-sm text-[#FF9600]">
-                Lerne heute, um deine {currentStreak}-Tage-Streak zu halten
-              </p>
+            {streakNudge(currentStreak, learnedToday) && (
+              <p className="mt-1 text-sm text-[#FF9600]">{streakNudge(currentStreak, learnedToday)}</p>
             )}
           </div>
           <TodayWeekDots days={weekDays} />
@@ -267,6 +299,7 @@ export default async function HomePage({
           {weakCount > 0 ? (
             <Link
               href="/quiz?mode=weak"
+              aria-label={`${gapsLabel(weakCount)}: Fragen, die du zuletzt falsch beantwortet hast. Jetzt üben`}
               className="flex min-h-[68px] items-center gap-3 rounded-2xl border border-[#FF9600]/40 bg-[#FF9600]/10 px-3 py-3 transition-all duration-200 hover:bg-[#FF9600]/15 active:scale-95"
             >
               <GapsContent weakCount={weakCount} />
@@ -284,11 +317,14 @@ export default async function HomePage({
         {/* Fächer */}
         {rings.length > 0 && (
           <section>
-            <div className="mb-3 flex items-baseline justify-between">
+            <div className="mb-1 flex items-center justify-between">
               <h2 className="text-base font-bold text-[#F9FAFB]">Deine Fächer</h2>
-              <Link href="/subjects" className="text-xs font-semibold text-[#1CB0F6]">
-                Alle anzeigen
-              </Link>
+              <div className="flex items-center gap-1">
+                <InfoHint label="Was zählt?" title="Was heißt „gelernt“?" text={PROGRESS_EXPLANATION} />
+                <Link href="/subjects" className="inline-flex min-h-11 items-center text-xs font-semibold text-[#1CB0F6]">
+                  Alle anzeigen
+                </Link>
+              </div>
             </div>
             <SubjectRings subjects={rings} />
           </section>
@@ -311,9 +347,9 @@ function GapsContent({ weakCount }: { weakCount: number }) {
         <Target className={cn('size-5', active ? 'text-[#FF9600]' : 'text-[#6B7280]')} />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-bold text-[#F9FAFB] truncate">Lücken</span>
-        <span className="block truncate text-xs text-[#9CA3AF]">
-          {active ? `${weakCount} offen` : 'Keine Lücken 💪'}
+        <span className="block text-sm font-bold text-[#F9FAFB] truncate">{active ? gapsLabel(weakCount) : 'Keine Lücken'}</span>
+        <span className="block text-xs leading-snug text-[#9CA3AF]">
+          {active ? 'Falsch Beantwortetes üben' : 'Stark! 💪'}
         </span>
       </span>
     </>

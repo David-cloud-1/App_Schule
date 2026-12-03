@@ -3,7 +3,7 @@
 import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, Coins, Flame, Loader2, Trophy, X, XCircle, Zap } from 'lucide-react'
+import { ArrowLeft, Check, Coins, Flame, Loader2, Timer, Trophy, X, XCircle, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChoiceOptions } from '@/components/quiz-round/choice-options'
 import { TrueFalseCard } from '@/components/quiz-round/true-false-card'
@@ -11,20 +11,25 @@ import { FormBadge } from '@/components/quiz-round/form-badge'
 import { FeedbackFlash } from '@/components/quiz-round/feedback-flash'
 import { finishBlitzRound, sendRoundAnswer, startBlitzRound } from '@/lib/quiz-round-api'
 import { BLITZ_SECONDS, blitzPoints, type BlitzRoundResult, type BlitzRoundStart, type RoundAnswerRequest } from '@/lib/quiz-round'
+import { BLITZ_DAILY_BONUS } from '@/lib/quiz-round-rules'
 import { cn } from '@/lib/utils'
 
-type Phase = 'loading' | 'unavailable' | 'error' | 'active' | 'finishing' | 'finish_error' | 'summary'
+type Phase = 'ready' | 'loading' | 'unavailable' | 'error' | 'active' | 'finishing' | 'finish_error' | 'summary'
 
 /** Wie lange beim Abrechnen höchstens auf noch laufende Antworten gewartet wird */
 const SETTLE_TIMEOUT_MS = 3000
 
 /**
- * Blitzrunde mit Rundenzettel (PROJ-129). Nach dem Tippen kommt sofort die
+ * Blitzrunde mit Rundenzettel (PROJ-129).
+ *
+ * PROJ-147 (B93): Die Seite beginnt mit „Bereit?“. Erst „Los geht’s“ legt den
+ * Rundenzettel an – der Server misst die Zeit ab dessen Anlage, deshalb läuft
+ * vorher nachweislich nichts und es entsteht kein Versuch. Nach dem Tippen kommt sofort die
  * nächste Karte; ob die vorige Antwort stimmte, zeigt kurz darauf ein Flash am
  * Rand und der Punktestand. Gewertet wird nur auf dem Server.
  */
-export function BlitzRoundClient() {
-  const [phase, setPhase] = useState<Phase>('loading')
+export function BlitzRoundClient({ playedToday = false }: { playedToday?: boolean }) {
+  const [phase, setPhase] = useState<Phase>(playedToday ? 'unavailable' : 'ready')
   const [round, setRound] = useState<BlitzRoundStart | null>(null)
   const [index, setIndex] = useState(0)
   const [timeLeft, setTimeLeft] = useState(BLITZ_SECONDS)
@@ -38,13 +43,25 @@ export function BlitzRoundClient() {
   const inFlight = useRef<Promise<unknown>[]>([])
   const finishedRef = useRef(false)
   const finishingRef = useRef(false)
-
-  // ── Start ─────────────────────────────────────────────────────────────────
+  const startingRef = useRef(false)
+  const unmountedRef = useRef(false)
   useEffect(() => {
-    let cancelled = false
+    unmountedRef.current = false
+    return () => {
+      unmountedRef.current = true
+    }
+  }, [])
+
+  // ── Start erst auf Tippen ─────────────────────────────────────────────────
+  const start = useCallback(() => {
+    // Doppeltippen startet genau eine Runde
+    if (startingRef.current) return
+    startingRef.current = true
+    setPhase('loading')
     startBlitzRound().then((res) => {
-      if (cancelled) return
+      if (unmountedRef.current) return
       if (!res.ok) {
+        startingRef.current = false
         setPhase(res.status === 409 ? 'unavailable' : 'error')
         return
       }
@@ -52,9 +69,6 @@ export function BlitzRoundClient() {
       setTimeLeft(res.data.seconds || BLITZ_SECONDS)
       setPhase('active')
     })
-    return () => {
-      cancelled = true
-    }
   }, [])
 
   const doFinish = useCallback(async () => {
@@ -119,6 +133,10 @@ export function BlitzRoundClient() {
   )
 
   // ── Zustände ohne Runde ───────────────────────────────────────────────────
+  if (phase === 'ready') {
+    return <BlitzReady onStart={start} />
+  }
+
   if (phase === 'loading') {
     return (
       <div className="min-h-screen bg-[#111827] flex items-center justify-center">
@@ -161,11 +179,19 @@ export function BlitzRoundClient() {
               Erneut versuchen
             </Button>
           ) : (
-            <Link href="/">
-              <Button variant="outline" className="w-full rounded-2xl border-[#4B5563] text-[#9CA3AF] py-6">
-                Zur Startseite
+            <div className="flex flex-col gap-3">
+              <Button
+                onClick={() => setPhase('ready')}
+                className="w-full rounded-2xl bg-[#58CC02] hover:bg-[#4CAD02] text-white font-bold py-6"
+              >
+                Erneut versuchen
               </Button>
-            </Link>
+              <Link href="/">
+                <Button variant="outline" className="w-full rounded-2xl border-[#4B5563] text-[#9CA3AF] py-6">
+                  Zur Startseite
+                </Button>
+              </Link>
+            </div>
           )
         }
       />
@@ -310,6 +336,63 @@ export function BlitzRoundClient() {
             )}
           </>
         )}
+      </main>
+    </div>
+  )
+}
+
+/** Startbildschirm „Bereit?“ (PROJ-147, B93): Regeln in drei Zeilen, dann selbst starten. */
+function BlitzReady({ onStart }: { onStart: () => void }) {
+  const [pressed, setPressed] = useState(false)
+  return (
+    <div className="min-h-screen bg-[#111827] flex flex-col">
+      <header className="px-4 py-3">
+        <div className="max-w-md mx-auto flex items-center">
+          <Link
+            href="/"
+            aria-label="Zurück zur Startseite"
+            className="inline-flex size-11 items-center justify-center rounded-full text-[#9CA3AF] hover:text-[#F9FAFB] transition-colors"
+          >
+            <ArrowLeft size={22} />
+          </Link>
+        </div>
+      </header>
+      <main className="max-w-md mx-auto w-full flex-1 flex flex-col justify-center px-4 pb-10">
+        <div className="text-center mb-8">
+          <Zap size={64} className="text-[#FFD700] mx-auto mb-4" aria-hidden="true" />
+          <h1 className="text-3xl font-bold tracking-tight text-[#F9FAFB]">Bereit?</h1>
+          <p className="mt-2 text-[#9CA3AF]">Die Uhr startet erst, wenn du tippst.</p>
+        </div>
+        <ul className="space-y-3 mb-8" aria-label="So läuft die Blitzrunde">
+          <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
+            <Timer className="size-5 shrink-0 text-[#FFD700]" aria-hidden="true" />
+            60 Sekunden – so viele Fragen, wie du schaffst
+          </li>
+          <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
+            <Coins className="size-5 shrink-0 text-[#FFD700]" aria-hidden="true" />
+            Jede richtige Antwort bringt Münzen und XP
+          </li>
+          <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
+            <Trophy className="size-5 shrink-0 text-[#58CC02]" aria-hidden="true" />
+            Einmal am Tag, mit {BLITZ_DAILY_BONUS} Münzen Bonus
+          </li>
+        </ul>
+        <Button
+          onClick={() => {
+            if (pressed) return
+            setPressed(true)
+            onStart()
+          }}
+          disabled={pressed}
+          className="w-full min-h-14 rounded-2xl bg-[#58CC02] hover:bg-[#4CAD02] text-white font-bold text-lg py-6 shadow-lg transition-all duration-200 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          Los geht’s
+        </Button>
+        <Link href="/" className="mt-3 block">
+          <Button variant="ghost" className="w-full min-h-11 rounded-2xl text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#1F2937]">
+            Später
+          </Button>
+        </Link>
       </main>
     </div>
   )

@@ -24,6 +24,9 @@ import {
 import { BrandIcon, BrandName } from '@/components/app-brand'
 import { getCurrentDepartment, getDepartmentSubjectIds } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
+import { GapsIntro } from '@/components/gaps-intro'
+import { GAPS_EXPLANATION } from '@/lib/gaps'
+import { subjectPageHref } from '@/lib/learn-library'
 
 const QUIZ_SIZE = 10
 
@@ -113,23 +116,23 @@ export default async function QuizPage({
           <main className="max-w-md mx-auto px-4 py-16 flex-1 flex flex-col items-center justify-center text-center">
             <Target size={64} className="text-[#58CC02] mb-6" />
             <h1 className="text-2xl font-bold text-[#F9FAFB] mb-3">
-              Noch keine Lücken!
+              Keine Lücken – stark!
             </h1>
             <p className="text-[#9CA3AF] mb-8 leading-relaxed">
               {subject
-                ? `Im Fach „${subject.code}" hast du gerade keine offenen Lücken.`
-                : 'Du hast gerade keine offenen Lücken.'}{' '}
-              Mach weiter so — eine falsch beantwortete Frage wird zur Lücke und ist nach 2× richtig in Folge wieder geschlossen.
+                ? `Im Fach „${subject.code}“ hast du gerade keine Lücken.`
+                : 'Du hast gerade keine Lücken.'}{' '}
+              {GAPS_EXPLANATION}
             </p>
             <div className="flex flex-col gap-3 w-full max-w-xs">
-              <Link href="/subjects">
-                <Button className="w-full rounded-2xl bg-[#58CC02] hover:bg-[#4CAD02] text-white font-bold px-8 py-5 transition-all duration-200 active:scale-95">
-                  Fach wählen
+              <Link href={subject ? `/quiz?subject=${subject.id}` : '/quiz'}>
+                <Button className="w-full min-h-11 rounded-2xl bg-[#58CC02] hover:bg-[#4CAD02] text-white font-bold px-8 py-5 transition-all duration-200 active:scale-95">
+                  Normale Lernrunde starten
                 </Button>
               </Link>
-              <Link href="/exam">
-                <Button variant="outline" className="w-full rounded-2xl border-[#4B5563] text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#374151] font-semibold px-8 py-5 transition-all duration-200">
-                  Übungsprüfung starten
+              <Link href="/subjects">
+                <Button variant="outline" className="w-full min-h-11 rounded-2xl border-[#4B5563] text-[#9CA3AF] hover:text-[#F9FAFB] hover:bg-[#374151] font-semibold px-8 py-5 transition-all duration-200">
+                  Fach wählen
                 </Button>
               </Link>
             </div>
@@ -305,7 +308,7 @@ export default async function QuizPage({
     color: '#58CC02',
   }
 
-  return (
+  const round = (
     <QuizClient
       questions={questions}
       subject={subject ?? (isWeakMode ? weakSubjectFallback : mixedFallback)}
@@ -313,6 +316,16 @@ export default async function QuizPage({
       totalAvailable={totalAvailable}
     />
   )
+
+  // PROJ-147 (B94): erst erklären, was Lücken sind
+  if (isWeakMode) {
+    return (
+      <GapsIntro count={totalAvailable} backHref={subject ? subjectPageHref(subject.code) : '/'}>
+        {round}
+      </GapsIntro>
+    )
+  }
+  return round
 }
 
 /**

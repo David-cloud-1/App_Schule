@@ -807,7 +807,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         titel: 'In der Rangliste nicht erscheinen',
         schritte: [
           'Such den Abschnitt **Darstellung & Rangliste**.',
-          'Schalte **In Rangliste erscheinen** aus. Dann siehst nur du deinen Platz.',
+          'Schalte **In der Rangliste anzeigen** aus. Dann siehst nur du deinen Platz.',
         ],
       },
     ],

@@ -1,6 +1,6 @@
 # PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -218,6 +218,29 @@ Jeder Bereich hat eine Nomen-Liste. Jeder Eintrag hat:
 
 ### F) Pakete
 Keine neuen. `Popover`, `Button` und `Switch` aus shadcn/ui sind vorhanden.
+
+## Implementierung Frontend (2026-12-03)
+
+Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) → `/backend`.**
+
+| Befund | Umsetzung |
+|---|---|
+| B93 | `blitzrunde/page.tsx` prüft „heute schon gespielt?“ auf dem Server. `BlitzRoundClient` startet mit „Bereit?“ (`BlitzReady`: drei Regel-Zeilen, „Los geht’s“, Zurück-Pfeil und „Später“). Der Rundenzettel entsteht erst beim Tippen; Doppeltippen ist gesperrt. Bei Startfehler führt „Erneut versuchen“ zurück zu „Bereit?“. |
+| B94 | `GapsIntro` vor der Lücken-Runde (ein Satz aus `lib/gaps.ts`, Anzahl, „Los geht’s“). Leerzustand „Keine Lücken – stark!“ mit Hauptaktion „Normale Lernrunde starten“. Kachel auf „Heute“ zeigt „3 Lücken“ (Antippen → Einstieg mit Erklärung), Fachseite „3 Lücken“ statt „3“. |
+| B95 | `components/quiz-round/answer-feedback-bar.tsx`: fester Bereich unten, Erklärung scrollt bis 40 % der Höhe, Platzhalter gleicher Höhe hält die Antworten frei, `role="status"`, Fokus auf „Weiter“ (`aria-describedby`). Eingebaut in `quiz-round-client.tsx` und `quiz-client.tsx` (Lücken und Rückfall ohne Varianten). Übungsprüfung unverändert (zeigt keine Erklärung, Leiste stand schon unten); Bottom-Navigation ist in Runden ausgeblendet. |
+| B96 | `components/stat-pill.tsx` (`StatPill`, shadcn-`Popover`, neu `PopoverClose` exportiert): „🔥 12 Tage“, „⚡ 612 XP“, „🪙 48 Münzen“ mit Erklärfenster und nächstem Ziel. Der Münzstand kommt jetzt serverseitig aus dem Profil statt per `CoinBalance`-Abruf. |
+| B97 | „Heute“ nutzt jetzt `fetchLearnQuestions` + `subjectProgress` (Stufe aus dem Cookie, ohne Nur-Nachweis-Fragen) wie Fachliste und Fachseite. Anzeige überall `learnedLabel()` = „X % gelernt“; Erklärung `PROGRESS_EXPLANATION` über `InfoHint` „Was zählt?“. Fachseite: „X von Y Themen gemeistert“ nur noch als zweite Zeile; ohne Fragen „Noch keine Fragen“. |
+| B98 | `lib/streak-text.ts` (`daysInRow`, `daysWord`, `streakNudge`) für „Heute“ und Push (`push-reminder.ts`). Bei 0 Tagen: „Starte heute deine Serie: Eine Runde reicht.“ |
+| B99 | „Lehrkraft“ in Beitritt, Prüfungsauswahl und Warteansicht. Platzhalter „Code eingeben“ plus Hinweis „6 Zeichen aus Buchstaben und Zahlen“. |
+| B101 | Schalter heißt „In der Rangliste anzeigen“ mit An/Aus-Satz; Bedeutung unverändert. Hilfetext im Konto angepasst, Leseseite neu erzeugt. |
+
+**Abweichungen vom Tech Design**
+- Lücken-Kachel: kein eigenes Fenster. Antippen öffnet den neuen Einstieg, der Lücken erklärt (verschachtelte Knöpfe in einem Link wären ungültig).
+- Fach-Fortschritt: Die Erklärung hängt an einem „Was zählt?“-Knopf neben der Überschrift bzw. der Angabe, weil Ring und Zeile selbst Links zur Fachseite sind.
+
+**Tests (neu/angepasst):** `blitz-round-client.test.tsx` (kein Abruf beim Öffnen, Doppeltippen, schon gespielt), `stat-pill.test.tsx`, `answer-feedback-bar.test.tsx`, `gaps-intro.test.tsx`, `streak-text.test.ts`, `schuelerseite-texte.test.ts` (kein „Ausbilder“, „Opt-out“, „-Tage-Streak“ auf der Schülerseite), Push-Tests auf „Tage in Folge“. Gesamte Suite grün, Build grün.
+
+**Für /qa:** Sichtprüfung bei 360 × 640, 390 und 768 px (feste Rückmeldung bei langer Erklärung, drei Pillen oben bei großen Zahlen) und E2E „Weiter ohne Scrollen“ stehen noch aus. Lokal ohne Supabase nicht prüfbar.
 
 ## QA Test Results
 _To be added by /qa_

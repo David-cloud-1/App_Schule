@@ -6,7 +6,8 @@ import { fetchLearnQuestions } from '@/lib/subject-questions'
 import { computeWeakQuestionIds, isNeutralAnswer } from '@/lib/weak-questions'
 import { getCurrentDepartment } from '@/lib/departments-server'
 import { normalizeSubjectCode } from '@/lib/subjects'
-import { buildTopicPath, decodeSubjectCode, matchesClassLevel, quizHref, subjectProgress } from '@/lib/learn-library'
+import { buildTopicPath, decodeSubjectCode, learnedLabel, matchesClassLevel, PROGRESS_EXPLANATION, quizHref, subjectProgress } from '@/lib/learn-library'
+import { InfoHint } from '@/components/stat-pill'
 import { getSelectedClassLevel } from '@/lib/learn-library-server'
 import { ClassLevelSwitch } from '@/components/class-level-switch'
 import { TopicPath } from '@/components/topic-path'
@@ -120,19 +121,22 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
           </div>
 
           <div className="mt-4">
-            <div className="mb-1.5 flex items-baseline justify-between text-sm">
-              <span className="font-semibold text-[#F9FAFB]">
-                {allMastered
-                  ? 'Alle Themen gemeistert 🎉'
-                  : rows.length > 0
-                    ? `${masteredCount} von ${rows.length} Themen gemeistert`
-                    : 'Fortschritt'}
-              </span>
-              <span className="font-bold tabular-nums text-[#F9FAFB]">{progress.percent} %</span>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-bold tabular-nums text-[#F9FAFB]">
+                  {progress.total > 0 ? learnedLabel(progress.percent) : 'Noch keine Fragen'}
+                </p>
+                {rows.length > 0 && (
+                  <p className="text-xs text-[#9CA3AF]">
+                    {allMastered ? 'Alle Themen gemeistert 🎉' : `${masteredCount} von ${rows.length} Themen gemeistert`}
+                  </p>
+                )}
+              </div>
+              <InfoHint label="Was zählt?" title="Was heißt „gelernt“?" text={PROGRESS_EXPLANATION} className="shrink-0" />
             </div>
             <div
               role="progressbar"
-              aria-label={`${subject.code}: ${progress.percent} % gemeistert`}
+              aria-label={`${subject.code}: ${learnedLabel(progress.percent)}`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress.percent}
@@ -175,7 +179,7 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
                 aria-label={`${weakCount} ${weakCount === 1 ? 'Lücke' : 'Lücken'} in ${subject.code} schließen`}
               >
                 <Target className="size-5" />
-                {weakCount}
+                {weakCount} {weakCount === 1 ? 'Lücke' : 'Lücken'}
               </Link>
             </Button>
           )}

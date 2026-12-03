@@ -15,8 +15,8 @@ interface LeaderboardOptOutToggleProps {
 }
 
 const DEFAULT_HINTS = {
-  visible: 'Alle Azubis sehen dich in der Rangliste',
-  hidden: 'Du bist versteckt (nur du siehst deine Position)',
+  visible: 'An: Alle Azubis sehen dich mit deinem Namen in der Rangliste.',
+  hidden: 'Aus: Die anderen sehen dich nicht, du siehst deinen Platz trotzdem.',
 }
 
 export function LeaderboardOptOutToggle({ initialOptOut, workspace = false, hints = DEFAULT_HINTS }: LeaderboardOptOutToggleProps) {
@@ -51,7 +51,7 @@ export function LeaderboardOptOutToggle({ initialOptOut, workspace = false, hint
         <EyeOff size={16} className={`${muted} flex-shrink-0`} />
         <div>
           <Label htmlFor="leaderboard-opt-out" className={`text-sm font-medium ${text} cursor-pointer`}>
-            In Rangliste erscheinen
+            In der Rangliste anzeigen
           </Label>
           <p className={`text-xs ${muted}`}>{optOut ? hints.hidden : hints.visible}</p>
         </div>

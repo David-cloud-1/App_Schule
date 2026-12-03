@@ -148,7 +148,7 @@ export function JoinAssessmentClient({ initialCode }: Props) {
             <KeyRound size={28} className="text-[#1CB0F6]" />
           </div>
           <h1 className="text-xl font-bold text-[#F9FAFB] mb-1">Leistungsnachweis beitreten</h1>
-          <p className="text-sm text-[#9CA3AF]">Gib den Code ein, den dein Ausbilder dir gegeben hat.</p>
+          <p className="text-sm text-[#9CA3AF]">Gib den Code ein, den deine Lehrkraft dir gegeben hat.</p>
         </div>
 
         <div className="space-y-2">
@@ -158,11 +158,14 @@ export function JoinAssessmentClient({ initialCode }: Props) {
             value={formatCode(code)}
             onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleLookup(code)}
-            placeholder="7K2M-QX"
+            // PROJ-147 (B99): kein Beispiel, das wie ein echter Code aussieht
+            placeholder="Code eingeben"
+            aria-describedby="code-hint"
             autoCapitalize="characters"
             autoComplete="off"
-            className="bg-[#1F2937] border-[#4B5563] text-[#F9FAFB] text-center text-2xl font-mono tracking-widest py-6 rounded-xl"
+            className="bg-[#1F2937] border-[#4B5563] text-[#F9FAFB] text-center text-2xl font-mono tracking-widest py-6 rounded-xl placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-[#9CA3AF]"
           />
+          <p id="code-hint" className="text-xs text-[#9CA3AF] text-center">6 Zeichen aus Buchstaben und Zahlen</p>
           {error && <p className="text-sm text-[#FF4B4B] text-center">{error}</p>}
         </div>
 

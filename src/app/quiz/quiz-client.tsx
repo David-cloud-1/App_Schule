@@ -11,6 +11,7 @@ import { LevelUpDialog } from '@/components/level-up-dialog'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
 import { XpLevelBadge } from '@/components/xp-level-badge'
 import { ReportQuestionButton } from '@/components/report-question-button'
+import { AnswerFeedbackBar } from '@/components/quiz-round/answer-feedback-bar'
 import { ReminderOptInCard } from '@/components/reminder-opt-in-card'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import type { BadgeDisplay } from '@/lib/badges'
@@ -514,68 +515,32 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
           })}
         </div>
 
-        {/* Feedback panel */}
+        {/* Rückmeldung fest am unteren Rand (PROJ-147, B95) */}
         {phase === 'feedback' && (
-          <div className="mt-auto pt-5">
-            <div
-              className={cn(
-                'rounded-2xl p-4 mb-4 border',
-                isCorrectSelected
-                  ? 'bg-[#58CC02]/10 border-[#58CC02]'
-                  : 'bg-[#FF4B4B]/10 border-[#FF4B4B]',
-              )}
-            >
-              <div className="flex items-center gap-2 mb-1">
-                {isCorrectSelected ? (
-                  <CheckCircle2 size={18} className="text-[#58CC02]" />
-                ) : (
-                  <XCircle size={18} className="text-[#FF4B4B]" />
-                )}
-                <span
-                  className={cn(
-                    'font-bold text-sm',
-                    isCorrectSelected ? 'text-[#58CC02]' : 'text-[#FF4B4B]',
-                  )}
-                >
-                  {isCorrectSelected ? 'Richtig!' : 'Leider falsch!'}
-                </span>
-              </div>
-              {currentQuestion.explanation ? (
-                <p className="text-[#9CA3AF] text-sm leading-relaxed mt-1">
-                  {currentQuestion.explanation}
-                </p>
-              ) : (
-                <p className="text-[#4B5563] text-xs mt-1 italic">Noch keine Erklärung hinterlegt.</p>
-              )}
-            </div>
-
-            <div className="mb-2 flex justify-end">
+          <AnswerFeedbackBar
+            key={currentQuestion.id}
+            correct={isCorrectSelected}
+            title={isCorrectSelected ? 'Richtig!' : 'Leider falsch!'}
+            explanation={currentQuestion.explanation}
+            aside={
               <ReportQuestionButton
                 key={currentQuestion.id}
                 questionId={currentQuestion.id}
                 selectedOptionId={selectedOptionId}
               />
-            </div>
-
-            <Button
-              onClick={handleNext}
-              disabled={isSubmitting}
-              className={cn(
-                'w-full rounded-2xl font-bold text-base py-6 transition-all duration-200 active:scale-95',
-                isCorrectSelected
-                  ? 'bg-[#58CC02] hover:bg-[#4CAD02] text-white'
-                  : 'bg-[#FF4B4B] hover:bg-[#e04040] text-white',
-              )}
-            >
-              {isSubmitting ? (
+            }
+            onNext={handleNext}
+            nextDisabled={isSubmitting}
+            nextLabel={
+              isSubmitting ? (
                 <><Loader2 size={18} className="animate-spin mr-2" />Ergebnisse werden berechnet…</>
               ) : currentIndex + 1 >= totalQuestions ? (
                 'Ergebnisse anzeigen'
               ) : (
                 'Weiter'
-              )}
-            </Button>
-          </div>
+              )
+            }
+          />
         )}
       </main>
     </div>

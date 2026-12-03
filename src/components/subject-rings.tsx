@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Package } from 'lucide-react'
 import { resolveIcon } from '@/components/department-icon'
 import { ProgressRing } from '@/components/progress-ring'
-import { subjectPageHref } from '@/lib/learn-library'
+import { learnedLabel, subjectPageHref } from '@/lib/learn-library'
 import { cn } from '@/lib/utils'
 
 export interface SubjectRing {
@@ -30,16 +30,18 @@ export function SubjectRings({ subjects }: { subjects: SubjectRing[] }) {
               <Icon className="size-6" style={{ color: subject.color }} />
             </ProgressRing>
             <span className="text-xs font-bold text-[#F9FAFB]">{subject.code}</span>
-            <span className="-mt-1 text-[11px] text-[#9CA3AF] tabular-nums">{subject.correctPercent} %</span>
+            <span className="-mt-1 text-center text-[11px] leading-tight text-[#9CA3AF] tabular-nums">
+              {subject.hasQuestions ? learnedLabel(subject.correctPercent) : 'Noch keine Fragen'}
+            </span>
           </>
         )
-        const itemClass = 'flex w-[72px] flex-col items-center gap-1.5 rounded-2xl py-1'
+        const itemClass = 'flex w-[84px] flex-col items-center gap-1.5 rounded-2xl py-1'
         return (
           <li key={subject.id} className="snap-start">
             {subject.hasQuestions ? (
               <Link
                 href={subjectPageHref(subject.code)}
-                aria-label={`${subject.code} – ${subject.name}: ${subject.correctPercent} % richtig`}
+                aria-label={`${subject.code} – ${subject.name}: ${learnedLabel(subject.correctPercent)}`}
                 className={cn(itemClass, 'transition-transform duration-200 active:scale-95')}
               >
                 {content}

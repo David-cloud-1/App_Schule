@@ -251,7 +251,7 @@ export function ExamResultsClient({ sessionId: _sessionId, results, status, part
   const partLabel = useExamPartLabel()
   const router = useRouter()
   const refresh = useCallback(() => router.refresh(), [router])
-  // Warteansicht: sobald der Ausbilder freigibt, erscheint das Ergebnis ohne Neuladen
+  // Warteansicht: sobald die Lehrkraft freigibt, erscheint das Ergebnis ohne Neuladen
   useAutoRefresh(!!assessment && !assessment.released, refresh)
   const partEntries = partsSelected
     .map((p) => [p, results?.parts?.[String(p)]] as [number, PartResult | undefined])
@@ -278,7 +278,7 @@ export function ExamResultsClient({ sessionId: _sessionId, results, status, part
           <p className="text-lg font-bold text-[#F9FAFB] mb-1">Abgegeben</p>
           <p className="text-sm text-[#9CA3AF]">
             Dein Ergebnis zu <span className="text-[#F9FAFB] font-medium">„{assessment.title}"</span> wird
-            freigegeben, sobald dein Ausbilder das für alle gemeinsam macht.
+            freigegeben, sobald deine Lehrkraft das für alle gemeinsam macht.
           </p>
           {durationMinutes != null && (
             <p className="text-xs text-[#6B7280] mt-3">{durationMinutes} Minuten bearbeitet</p>

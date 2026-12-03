@@ -223,7 +223,7 @@ describe('runReminderJob', () => {
       return 'ok'
     })
     await runReminderJob({ service: client, now: NOW, send, dry: false })
-    expect(seen.streak.body).toContain('5-Tage-Streak')
+    expect(seen.streak.body).toContain('5 Tage in Folge')
     expect(seen.streak.title).toBe('SpediLern')
     expect(seen.tour.title).toBe('TouristikLern')
     expect(seen.tour.icon).toBe('/icons/tour-192.png')

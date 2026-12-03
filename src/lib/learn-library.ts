@@ -54,6 +54,15 @@ export function correctPercent(questionIds: string[], correctIds: Set<string>): 
   return Math.round((correct / questionIds.length) * 100)
 }
 
+/** Satz zum Fach-Fortschritt (PROJ-147, B97) – überall derselbe. */
+export const PROGRESS_EXPLANATION =
+  'Anteil der Fragen deiner Stufe, die du schon mindestens einmal richtig beantwortet hast.'
+
+/** „12 % gelernt“ – eine Quelle für Kachel, Fachliste und Fachseite. */
+export function learnedLabel(percent: number): string {
+  return `${percent} % gelernt`
+}
+
 export function subjectProgress(
   questions: LearnQuestion[],
   subjectId: string,

@@ -1,4 +1,5 @@
 import { toBerlinDateStr } from '@/lib/home-today'
+import { daysInRow } from '@/lib/streak-text'
 
 /**
  * Regeln der Erinnerungen per Web-Push (PROJ-18, Nachträge 5–10) — reine
@@ -157,7 +158,7 @@ export const REMINDER_TEXTS: readonly string[] = [
 ]
 
 export function streakText(streak: number): string {
-  return `Dein ${streak}-Tage-Streak wartet: eine Runde reicht.`
+  return `${daysInRow(streak)} gelernt: Eine Runde heute, und deine Serie läuft weiter.`
 }
 
 /** Welcher Text kommt dran? Reihum nach Anzahl bisher gesendeter Erinnerungen. */

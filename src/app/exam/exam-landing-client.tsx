@@ -114,7 +114,7 @@ export function ExamLandingClient({ setsByPart }: Props) {
             ) : (
               <div className="flex flex-col gap-2">
                 {sets.length > 1 && (
-                  <p className="text-xs text-[#9CA3AF]">Wähle die Prüfung, die dein Ausbilder angesagt hat:</p>
+                  <p className="text-xs text-[#9CA3AF]">Wähle die Prüfung, die deine Lehrkraft angesagt hat:</p>
                 )}
                 {sets.map((set) => {
                   const isChosen = chosenSetId === set.id

@@ -46,6 +46,7 @@ describe('BlitzRoundClient', () => {
     )
 
     render(<BlitzRoundClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }))
     await screen.findByText('Vorschlag 0')
     fireEvent.click(screen.getByRole('button', { name: /^Stimmt$/ }))
     // Ohne auf den Server zu warten: nächste Karte
@@ -64,6 +65,41 @@ describe('BlitzRoundClient', () => {
   it('meldet „Heute schon erledigt“, wenn der Server 409 sagt', async () => {
     vi.stubGlobal('fetch', vi.fn(() => json({ error: 'schon gespielt' }, 409)))
     render(<BlitzRoundClient />)
+    fireEvent.click(screen.getByRole('button', { name: 'Los geht’s' }))
     expect(await screen.findByText('Heute schon erledigt!')).toBeInTheDocument()
+  })
+
+  describe('Start erst auf Tippen (PROJ-147, B93)', () => {
+    it('legt beim Öffnen keine Runde an und zeigt „Bereit?“ mit den Regeln', () => {
+      const fetchMock = vi.fn(() => json({}, 500))
+      vi.stubGlobal('fetch', fetchMock)
+      render(<BlitzRoundClient />)
+      expect(screen.getByRole('heading', { name: 'Bereit?' })).toBeInTheDocument()
+      expect(screen.getByText('60 Sekunden – so viele Fragen, wie du schaffst')).toBeInTheDocument()
+      expect(screen.queryByLabelText(/Sekunden übrig/)).not.toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(screen.getByRole('link', { name: 'Zurück zur Startseite' })).toHaveAttribute('href', '/')
+    })
+
+    it('startet bei Doppeltippen genau eine Runde', async () => {
+      const fetchMock = vi.fn(() => json({ round_id: 'b1', form: 'true_false', seconds: 60, questions: [q(0)] }))
+      vi.stubGlobal('fetch', fetchMock)
+      render(<BlitzRoundClient />)
+      const los = screen.getByRole('button', { name: 'Los geht’s' })
+      fireEvent.click(los)
+      fireEvent.click(los)
+      await screen.findByText('Vorschlag 0')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(screen.getByLabelText('60 Sekunden übrig')).toBeInTheDocument()
+    })
+
+    it('zeigt bei schon gespielter Runde sofort „Heute schon erledigt“', () => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+      render(<BlitzRoundClient playedToday />)
+      expect(screen.getByText('Heute schon erledigt!')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Los geht’s' })).not.toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
   })
 })

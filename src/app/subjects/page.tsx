@@ -6,7 +6,8 @@ import { isNeutralAnswer } from '@/lib/weak-questions'
 import { fetchLearnQuestions } from '@/lib/subject-questions'
 import { getCurrentDepartment } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
-import { quizHref, subjectPageHref, subjectProgress } from '@/lib/learn-library'
+import { learnedLabel, PROGRESS_EXPLANATION, quizHref, subjectPageHref, subjectProgress } from '@/lib/learn-library'
+import { InfoHint } from '@/components/stat-pill'
 import { getSelectedClassLevel } from '@/lib/learn-library-server'
 import { ClassLevelSwitch } from '@/components/class-level-switch'
 import { ProgressRing } from '@/components/progress-ring'
@@ -99,9 +100,12 @@ export default async function SubjectsPage() {
 
         {/* Fächer */}
         <section aria-labelledby="faecher">
-          <h2 id="faecher" className="mb-2 text-base font-bold text-[#F9FAFB]">
-            Fächer
-          </h2>
+          <div className="mb-1 flex items-center justify-between">
+            <h2 id="faecher" className="text-base font-bold text-[#F9FAFB]">
+              Fächer
+            </h2>
+            <InfoHint label="Was zählt?" title="Was heißt „gelernt“?" text={PROGRESS_EXPLANATION} />
+          </div>
           <ul className="overflow-hidden rounded-2xl border border-[#374151] bg-[#1F2937] divide-y divide-[#374151]">
             <li>
               <Link
@@ -134,7 +138,7 @@ export default async function SubjectsPage() {
                     </span>
                   </span>
                   {hasQuestions && (
-                    <span className="shrink-0 text-sm font-bold tabular-nums text-[#F9FAFB]">{subject.percent} %</span>
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-[#F9FAFB]">{learnedLabel(subject.percent)}</span>
                   )}
                   <ChevronRight size={18} className={cn('shrink-0 text-[#6B7280]', !hasQuestions && 'invisible')} />
                 </>
@@ -145,7 +149,7 @@ export default async function SubjectsPage() {
                   {hasQuestions ? (
                     <Link
                       href={subjectPageHref(subject.code)}
-                      aria-label={`${subject.code} – ${subject.name}, ${subject.percent} % gemeistert`}
+                      aria-label={`${subject.code} – ${subject.name}, ${learnedLabel(subject.percent)}`}
                       className={cn(rowClass, 'transition-colors duration-200 hover:bg-[#374151]/50 active:bg-[#374151]')}
                     >
                       {content}
