@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { PseudonymNounGendersSchema } from '@/lib/pseudonym-grammar'
 import { revalidateTag } from 'next/cache'
 import { requireManager, requireSuperAdmin, writeAuditLog } from '../_lib/auth'
 import { DEPARTMENT_COLUMNS, mapDepartment, type Department } from '@/lib/departments'
@@ -22,6 +23,8 @@ const CreateSchema = z.object({
   target_group: z.string().min(1).max(200),
   class_levels: z.array(z.number().int().min(5).max(13)).min(1).max(6).optional(),
   pseudonym_nouns: z.array(z.string().min(1).max(30)).max(300).optional(),
+  // PROJ-147: Geschlecht je Nomen; Nomen ohne Eintrag werden nicht vergeben
+  pseudonym_noun_genders: PseudonymNounGendersSchema.optional(),
   sort_order: z.number().int().optional(),
   is_active: z.boolean().optional(),
 })
@@ -109,6 +112,7 @@ export async function POST(request: NextRequest) {
       target_group: parsed.data.target_group,
       class_levels: parsed.data.class_levels ?? [10, 11, 12],
       pseudonym_nouns: parsed.data.pseudonym_nouns ?? [],
+      pseudonym_noun_genders: parsed.data.pseudonym_noun_genders ?? {},
       sort_order: parsed.data.sort_order ?? 0,
       is_active: parsed.data.is_active ?? true,
     })

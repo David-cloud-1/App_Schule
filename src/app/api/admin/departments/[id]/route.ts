@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { PseudonymNounGendersSchema } from '@/lib/pseudonym-grammar'
 import { revalidateTag } from 'next/cache'
 import { requireSuperAdmin, writeAuditLog } from '../../_lib/auth'
 import { DEPARTMENTS_CACHE_TAG } from '@/lib/departments-server'
@@ -21,6 +22,8 @@ const UpdateSchema = z
     prompt_notes: z.string().max(2000).nullable().optional(),
     class_levels: z.array(z.number().int().min(5).max(13)).min(1).max(6).optional(),
     pseudonym_nouns: z.array(z.string().min(1).max(30)).max(300).optional(),
+    // PROJ-147: Geschlecht je Nomen; Nomen ohne Eintrag werden nicht vergeben
+    pseudonym_noun_genders: PseudonymNounGendersSchema.optional(),
     sort_order: z.number().int().optional(),
     is_active: z.boolean().optional(),
   })

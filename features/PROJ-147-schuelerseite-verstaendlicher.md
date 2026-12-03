@@ -242,6 +242,25 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 
 **Für /qa:** Sichtprüfung bei 360 × 640, 390 und 768 px (feste Rückmeldung bei langer Erklärung, drei Pillen oben bei großen Zahlen) und E2E „Weiter ohne Scrollen“ stehen noch aus. Lokal ohne Supabase nicht prüfbar.
 
+## Implementierung Backend (2026-12-03) – B100
+
+**Datenbank** (`supabase/migrations/20261205_proj147_pseudonym_grammatik.sql`, Rückweg `…_down.sql`):
+- Neue Spalte `departments.pseudonym_noun_genders` (jsonb Wort → `m`/`f`/`n`), gefüllt für Spedition (200 Wörter) und Tourismus (129 von 130). Quelle: `supabase/data/pseudonym-genders.json`. „Lastminute“ bekommt bewusst kein Geschlecht und wird nicht mehr vergeben (trägt aktuell niemand).
+- `pseudonym_adjective(männlich, geschlecht)` und neue Fassung von `generate_unique_pseudonym()`: nur Nomen mit Geschlecht, Endung -er/-e/-es; ohne vergebbares Nomen neutrale Rückfall-Liste (alle männlich).
+- Protokoll-Tabelle `pseudonym_corrections` (RLS an, lesen nur `is_admin()`, schreiben nur über die Funktion; `ON DELETE CASCADE` mit dem Profil) und `correct_pseudonym_grammar(p_apply)` (`SECURITY DEFINER`, nur `service_role`). Vorschau mit `false`, Korrektur mit `true`. Zusatzzahl bei Doppelung, Namen mit Zahl und ein zweiter Lauf werden erkannt.
+- Die eigentliche Korrektur steht getrennt in `20261205b_proj147_pseudonym_korrektur.sql` (Rückweg `…_down.sql` stellt die alten Namen aus dem Protokoll wieder her).
+
+**Code:**
+- `POST /api/profile/pseudonym` („Neuen Namen würfeln“) ruft jetzt `generate_unique_pseudonym()` auf; bei gleichzeitig vergebenem Namen (23505) wird neu gewürfelt; keine technischen Fehlertexte mehr. `src/lib/pseudonyms.ts` (zweite Namensquelle) entfernt.
+- Bereichs-Verwaltung (`/api/admin/departments`, `/api/admin/departments/[id]`) nimmt `pseudonym_noun_genders` an (Zod: nur m/f/n, höchstens 300).
+- `src/lib/pseudonym-grammar.ts` (Schema, Beugung als Spiegel der SQL-Funktion).
+
+**Geprüft:**
+- Lokal auf Postgres 16 mit den echten Wortlisten und allen 255 Live-Namen: Vorschau = unabhängige Rechnung (110 Korrekturen, 145 schon richtig, 0 Doppelungen, 0 unbekannt); zweiter Lauf „alles richtig“; 4000 neue Namen ohne falsche Endung und ohne „Lastminute“; Zusatzzahl („Gewandte Lieferung 2“); beide Rückwege; erneutes Einspielen.
+- Tests: `pseudonym-grammar.test.ts` (Endungen, alle Adjektive auf -er, jedes Nomen hat ein Geschlecht, Migration = Quelle, Rückfall gefüllt), `api/profile/pseudonym/route.test.ts` (401, Datenbankfunktion, Neu-Würfeln, Fehler). Gesamte Suite grün.
+
+**Noch nicht auf der Live-Datenbank.** Vorschau zur Freigabe: [docs/vorschau/proj147-fantasienamen.md](../docs/vorschau/proj147-fantasienamen.md). Reihenfolge nach Freigabe: erst `20261205_…grammatik.sql`, dann `20261205b_…korrektur.sql`. Der Code funktioniert vor und nach der Migration (gleiche Funktion, gleiche Aufrufform).
+
 ## QA Test Results
 _To be added by /qa_
 
