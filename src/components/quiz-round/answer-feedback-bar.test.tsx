@@ -23,7 +23,7 @@ describe('AnswerFeedbackBar (PROJ-147, B95)', () => {
     render(<AnswerFeedbackBar correct title="Richtig!" explanation="x" nextLabel="Weiter" onNext={() => {}} />)
     const status = screen.getByRole('status')
     expect(status.className).toContain('overflow-y-auto')
-    expect(status.className).toContain('max-h-[40dvh]')
+    expect(status.className).toContain('max-h-[32dvh]')
     expect(status.closest('.fixed')).not.toBeNull()
     // Platzhalter hält den Inhalt darüber frei
     expect(screen.getByTestId('feedback-spacer')).toBeInTheDocument()

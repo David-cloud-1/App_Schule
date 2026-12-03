@@ -26,6 +26,7 @@ import { OnboardingCard } from '@/components/onboarding-card'
 import { InfoHint, StatPill } from '@/components/stat-pill'
 import { gapsLabel } from '@/lib/gaps'
 import { daysInRow, daysWord, streakNudge } from '@/lib/streak-text'
+import { compactNumber, currencyWord } from '@/lib/stat-format'
 import { BlitzRoundTile } from '@/components/blitz-round-card'
 import { StarterCoinsBanner } from '@/components/starter-coins-banner'
 import { TodayWeekDots } from '@/components/today-week-dots'
@@ -215,7 +216,7 @@ export default async function HomePage({
       <header className="sticky top-0 z-10 bg-[#111827]/90 backdrop-blur px-4 py-2">
         <div className="max-w-md mx-auto flex items-center justify-between gap-2">
           {/* PROJ-147 (B96): jede Zahl mit Wort und Erklärung beim Antippen */}
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center gap-0.5">
             <StatPill
               icon={<Flame size={14} className={currentStreak > 0 ? 'text-[#FF9600]' : 'text-[#6B7280]'} />}
               value={String(currentStreak)}
@@ -231,7 +232,7 @@ export default async function HomePage({
             />
             <StatPill
               icon={<Zap size={14} className="text-[#58CC02]" />}
-              value={totalXp.toLocaleString('de-DE')}
+              value={compactNumber(totalXp)}
               word="XP"
               ariaLabel={`${totalXp.toLocaleString('de-DE')} XP`}
               title="XP – deine Erfahrungspunkte"
@@ -240,12 +241,12 @@ export default async function HomePage({
             />
             <StatPill
               icon={<Coins size={14} className="text-[#FFD700]" />}
-              value={coinBalance.toLocaleString('de-DE')}
-              word="Münzen"
+              value={compactNumber(coinBalance)}
+              word={currencyWord(currencyName)}
               ariaLabel={`${coinBalance.toLocaleString('de-DE')} ${currencyName}`}
               title={currencyName}
               text={`${currencyName} bekommst du für Lernrunden und die Blitzrunde. Im Shop tauschst du sie gegen Dinge für deinen ${hofName}.`}
-              goal={coinBalance === 0 ? 'Tipp: Die Blitzrunde bringt jeden Tag Münzen.' : undefined}
+              goal={coinBalance === 0 ? `Tipp: Die Blitzrunde bringt jeden Tag ${currencyName}.` : undefined}
             />
           </div>
           <PlayerMenu displayName={displayName} showTeacherArea={showTeacherArea} />

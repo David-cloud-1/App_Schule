@@ -136,7 +136,7 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
             </div>
             <div
               role="progressbar"
-              aria-label={`${subject.code}: ${learnedLabel(progress.percent)}`}
+              aria-label={`${subject.code}: ${progress.total > 0 ? learnedLabel(progress.percent) : 'Noch keine Fragen'}`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress.percent}

@@ -227,7 +227,7 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 |---|---|
 | B93 | `blitzrunde/page.tsx` prüft „heute schon gespielt?“ auf dem Server. `BlitzRoundClient` startet mit „Bereit?“ (`BlitzReady`: drei Regel-Zeilen, „Los geht’s“, Zurück-Pfeil und „Später“). Der Rundenzettel entsteht erst beim Tippen; Doppeltippen ist gesperrt. Bei Startfehler führt „Erneut versuchen“ zurück zu „Bereit?“. |
 | B94 | `GapsIntro` vor der Lücken-Runde (ein Satz aus `lib/gaps.ts`, Anzahl, „Los geht’s“). Leerzustand „Keine Lücken – stark!“ mit Hauptaktion „Normale Lernrunde starten“. Kachel auf „Heute“ zeigt „3 Lücken“ (Antippen → Einstieg mit Erklärung), Fachseite „3 Lücken“ statt „3“. |
-| B95 | `components/quiz-round/answer-feedback-bar.tsx`: fester Bereich unten, Erklärung scrollt bis 40 % der Höhe, Platzhalter gleicher Höhe hält die Antworten frei, `role="status"`, Fokus auf „Weiter“ (`aria-describedby`). Eingebaut in `quiz-round-client.tsx` und `quiz-client.tsx` (Lücken und Rückfall ohne Varianten). Übungsprüfung unverändert (zeigt keine Erklärung, Leiste stand schon unten); Bottom-Navigation ist in Runden ausgeblendet. |
+| B95 | `components/quiz-round/answer-feedback-bar.tsx`: fester Bereich unten, Erklärung scrollt bis 32 % der Höhe, Platzhalter gleicher Höhe hält die Antworten frei, `role="status"`, Fokus auf „Weiter“ (`aria-describedby`). Eingebaut in `quiz-round-client.tsx` und `quiz-client.tsx` (Lücken und Rückfall ohne Varianten). Übungsprüfung unverändert (zeigt keine Erklärung, Leiste stand schon unten); Bottom-Navigation ist in Runden ausgeblendet. |
 | B96 | `components/stat-pill.tsx` (`StatPill`, shadcn-`Popover`, neu `PopoverClose` exportiert): „🔥 12 Tage“, „⚡ 612 XP“, „🪙 48 Münzen“ mit Erklärfenster und nächstem Ziel. Der Münzstand kommt jetzt serverseitig aus dem Profil statt per `CoinBalance`-Abruf. |
 | B97 | „Heute“ nutzt jetzt `fetchLearnQuestions` + `subjectProgress` (Stufe aus dem Cookie, ohne Nur-Nachweis-Fragen) wie Fachliste und Fachseite. Anzeige überall `learnedLabel()` = „X % gelernt“; Erklärung `PROGRESS_EXPLANATION` über `InfoHint` „Was zählt?“. Fachseite: „X von Y Themen gemeistert“ nur noch als zweite Zeile; ohne Fragen „Noch keine Fragen“. |
 | B98 | `lib/streak-text.ts` (`daysInRow`, `daysWord`, `streakNudge`) für „Heute“ und Push (`push-reminder.ts`). Bei 0 Tagen: „Starte heute deine Serie: Eine Runde reicht.“ |
@@ -377,6 +377,13 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - Fachseite ohne Fragen: Fortschrittsbalken liest „0 % gelernt“ vor, sichtbar steht „Noch keine Fragen“
 - „Bereit?“ nennt „60 Sekunden“ fest statt `BLITZ_SECONDS`
 - **Priority:** Nice to have
+
+### Bugfixes nach QA (2026-12-03)
+- **BUG-1 behoben:** Pillen zeigen oben Symbol und Zahl, darunter das Wort (nie gekürzt, Tippfläche 44 px). Zahlen ab 10.000 kurz („25,8 Tsd.“, `src/lib/stat-format.ts`, abgerundet, Vorlesetext voll). Gemessen: bei 360 px passen alle Fälle bis „365 Tage · 250 Tsd. XP · 99,9 Tsd. Münzen“ ohne Kürzung (49 px frei), bei 320 px noch ohne Überlauf der Seite.
+- **BUG-2 behoben:** Erklärung scrollt ab 32 % der Höhe; Bereich mit sehr langer Erklärung 48 % (360 × 640), 44 % (390 × 844), 42 % (768 × 1024); „Weiter“ überall sichtbar.
+- **BUG-3 behoben:** Kurzes Wort der Bereichswährung (`currencyWord`: Frachtmünzen → „Münzen“, Reisetaler → „Taler“) in der Pille, im „Bereit?“ und in der Abrechnung der Blitzrunde; Tipp im Fenster nennt den vollen Namen.
+- **BUG-4 behoben:** Fachseite ohne Fragen liest „Noch keine Fragen“ vor; „Bereit?“ nimmt die Sekunden aus `BLITZ_SECONDS`.
+- Tests: `stat-format.test.ts` neu, Blitzrunde nennt „Taler“, Rückmeldebereich auf 32dvh.
 
 ### Automatisierte Tests
 - Vitest: 421 Dateien, 5729 Tests grün

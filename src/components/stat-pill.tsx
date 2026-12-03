@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export interface StatPillProps {
   /** Symbol (Lucide, erbt keine Farbe – Farbe am Symbol setzen) */
   icon: ReactNode
-  /** Die Zahl, schon formatiert („1.234“) */
+  /** Die Zahl, schon formatiert („1.234“, ab 10.000 kurz: „25,8 Tsd.“) */
   value: string
   /** Kurzes sichtbares Wort neben der Zahl („Tage“, „XP“, „Münzen“) */
   word: string
@@ -24,7 +24,9 @@ export interface StatPillProps {
 }
 
 /**
- * Zahl mit Wort und Erklärfenster (PROJ-147, B96). Die Pille ist sichtbar klein,
+ * Zahl mit Wort und Erklärfenster (PROJ-147, B96). Oben Symbol und Zahl, darunter
+ * das Wort – so passen drei Pillen samt Wort bei 360 px, das Wort wird nie gekürzt.
+ * Große Zahlen kürzt `compactNumber`. Die Pille ist sichtbar klein,
  * die Tippfläche aber mindestens 44 px hoch. Das Fenster schließt per Tippen
  * daneben, Esc oder „×“ (Radix-Popover).
  */
@@ -34,16 +36,18 @@ export function StatPill({ icon, value, word, ariaLabel, title, text, goal, clas
       <PopoverTrigger
         aria-label={`${ariaLabel} – Erklärung öffnen`}
         className={cn(
-          'group inline-flex min-h-11 min-w-0 items-center rounded-full focus-visible:outline-none',
+          'group inline-flex min-h-11 shrink-0 items-center rounded-2xl focus-visible:outline-none',
           className,
         )}
       >
-        <span className="flex min-w-0 items-center gap-1 rounded-full bg-[#1F2937] px-2.5 py-1.5 transition-colors duration-200 group-hover:bg-[#374151] group-focus-visible:ring-2 group-focus-visible:ring-[#58CC02] group-data-[state=open]:bg-[#374151]">
-          <span aria-hidden="true" className="flex shrink-0">
-            {icon}
+        <span className="flex min-h-11 flex-col items-center justify-center whitespace-nowrap rounded-2xl bg-[#1F2937] px-2 py-1 leading-none transition-colors duration-200 group-hover:bg-[#374151] group-focus-visible:ring-2 group-focus-visible:ring-[#58CC02] group-data-[state=open]:bg-[#374151]">
+          <span className="flex items-center gap-1">
+            <span aria-hidden="true" className="flex shrink-0">
+              {icon}
+            </span>
+            <span className="text-xs font-bold tabular-nums text-[#F9FAFB]">{value}</span>
           </span>
-          <span className="text-xs font-bold tabular-nums text-[#F9FAFB]">{value}</span>
-          <span className="truncate text-xs text-[#9CA3AF]">{word}</span>
+          <span className="mt-1 text-[11px] text-[#9CA3AF]">{word}</span>
         </span>
       </PopoverTrigger>
       <ExplainContent title={title} text={text} goal={goal} />

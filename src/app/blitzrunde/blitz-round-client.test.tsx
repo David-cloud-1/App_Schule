@@ -93,6 +93,13 @@ describe('BlitzRoundClient', () => {
       expect(screen.getByLabelText('60 Sekunden übrig')).toBeInTheDocument()
     })
 
+    it('nennt die Währung des Bereichs (Tourismus: Taler)', () => {
+      vi.stubGlobal('fetch', vi.fn())
+      render(<BlitzRoundClient currencyName="Reisetaler" />)
+      expect(screen.getByText('Jede richtige Antwort bringt Taler und XP')).toBeInTheDocument()
+      expect(screen.queryByText(/Münzen/)).not.toBeInTheDocument()
+    })
+
     it('zeigt bei schon gespielter Runde sofort „Heute schon erledigt“', () => {
       const fetchMock = vi.fn()
       vi.stubGlobal('fetch', fetchMock)

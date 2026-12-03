@@ -73,7 +73,7 @@ export function AnswerFeedbackBar({
         )}
       >
         <div className="mx-auto max-w-md px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <div id={feedbackId} role="status" aria-live="polite" className="max-h-[40dvh] overflow-y-auto overscroll-contain">
+          <div id={feedbackId} role="status" aria-live="polite" className="max-h-[32dvh] overflow-y-auto overscroll-contain">
             <div className="flex items-center gap-2">
               {correct ? (
                 <CheckCircle2 size={20} className="shrink-0 text-[#58CC02]" aria-hidden="true" />

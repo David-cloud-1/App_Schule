@@ -12,6 +12,7 @@ import { FeedbackFlash } from '@/components/quiz-round/feedback-flash'
 import { finishBlitzRound, sendRoundAnswer, startBlitzRound } from '@/lib/quiz-round-api'
 import { BLITZ_SECONDS, blitzPoints, type BlitzRoundResult, type BlitzRoundStart, type RoundAnswerRequest } from '@/lib/quiz-round'
 import { BLITZ_DAILY_BONUS } from '@/lib/quiz-round-rules'
+import { currencyWord } from '@/lib/stat-format'
 import { cn } from '@/lib/utils'
 
 type Phase = 'ready' | 'loading' | 'unavailable' | 'error' | 'active' | 'finishing' | 'finish_error' | 'summary'
@@ -28,7 +29,8 @@ const SETTLE_TIMEOUT_MS = 3000
  * nächste Karte; ob die vorige Antwort stimmte, zeigt kurz darauf ein Flash am
  * Rand und der Punktestand. Gewertet wird nur auf dem Server.
  */
-export function BlitzRoundClient({ playedToday = false }: { playedToday?: boolean }) {
+export function BlitzRoundClient({ playedToday = false, currencyName = 'Frachtmünzen' }: { playedToday?: boolean; currencyName?: string }) {
+  const coinWord = currencyWord(currencyName)
   const [phase, setPhase] = useState<Phase>(playedToday ? 'unavailable' : 'ready')
   const [round, setRound] = useState<BlitzRoundStart | null>(null)
   const [index, setIndex] = useState(0)
@@ -134,7 +136,7 @@ export function BlitzRoundClient({ playedToday = false }: { playedToday?: boolea
 
   // ── Zustände ohne Runde ───────────────────────────────────────────────────
   if (phase === 'ready') {
-    return <BlitzReady onStart={start} />
+    return <BlitzReady onStart={start} coinWord={coinWord} />
   }
 
   if (phase === 'loading') {
@@ -226,7 +228,7 @@ export function BlitzRoundClient({ playedToday = false }: { playedToday?: boolea
             <div className="bg-[#1F2937] border border-[#FFD700]/40 rounded-2xl p-4 flex flex-col items-center">
               <Coins size={22} className="text-[#FFD700] mb-1" />
               <p className="text-lg font-bold text-[#FFD700]">+{result.coins_earned}</p>
-              <p className="text-xs text-[#9CA3AF]">Münzen</p>
+              <p className="text-xs text-[#9CA3AF]">{coinWord}</p>
             </div>
             <div className="bg-[#1F2937] border border-[#4B5563] rounded-2xl p-4 flex flex-col items-center">
               <Trophy size={22} className="text-[#58CC02] mb-1" />
@@ -342,7 +344,7 @@ export function BlitzRoundClient({ playedToday = false }: { playedToday?: boolea
 }
 
 /** Startbildschirm „Bereit?“ (PROJ-147, B93): Regeln in drei Zeilen, dann selbst starten. */
-function BlitzReady({ onStart }: { onStart: () => void }) {
+function BlitzReady({ onStart, coinWord }: { onStart: () => void; coinWord: string }) {
   const [pressed, setPressed] = useState(false)
   return (
     <div className="min-h-screen bg-[#111827] flex flex-col">
@@ -366,15 +368,15 @@ function BlitzReady({ onStart }: { onStart: () => void }) {
         <ul className="space-y-3 mb-8" aria-label="So läuft die Blitzrunde">
           <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
             <Timer className="size-5 shrink-0 text-[#FFD700]" aria-hidden="true" />
-            60 Sekunden – so viele Fragen, wie du schaffst
+            {BLITZ_SECONDS} Sekunden – so viele Fragen, wie du schaffst
           </li>
           <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
             <Coins className="size-5 shrink-0 text-[#FFD700]" aria-hidden="true" />
-            Jede richtige Antwort bringt Münzen und XP
+            Jede richtige Antwort bringt {coinWord} und XP
           </li>
           <li className="flex items-center gap-3 rounded-2xl bg-[#1F2937] border border-[#4B5563] px-4 py-3 text-[#F9FAFB]">
             <Trophy className="size-5 shrink-0 text-[#58CC02]" aria-hidden="true" />
-            Einmal am Tag, mit {BLITZ_DAILY_BONUS} Münzen Bonus
+            Einmal am Tag, mit {BLITZ_DAILY_BONUS} {coinWord} Bonus
           </li>
         </ul>
         <Button
