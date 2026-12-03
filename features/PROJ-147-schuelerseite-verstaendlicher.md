@@ -1,6 +1,6 @@
 # PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1)
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -292,7 +292,7 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - [x] `role="status"` / `aria-live`, Fokus liegt danach auf „Weiter“, Seite springt nicht (scrollY 0)
 
 #### B96 Zahlen oben und Kachel beschriftet
-- [ ] **BUG-1:** Wort neben der Zahl ist bei 360 px schon bei üblichen Werten abgeschnitten (siehe unten)
+- [x] ~~BUG-1~~ behoben: Wort unter der Zahl, nie gekürzt (Nachprüfung unten)
 - [x] Fenster mit Satz und nächstem Ziel; schließt per Esc, „×“ und Tippen daneben (alle drei gemessen)
 - [x] Lücken-Kachel „3 Lücken“
 - [x] Vorlesetext mit Wort und Zahl („12 Tage Streak – Erklärung öffnen“); Tippfläche 44 px
@@ -330,7 +330,7 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - [x] Blitzrunde im Hintergrund auf „Bereit?“: es läuft nichts (Uhr erst in Phase „active“)
 - [x] Doppelt auf „Los geht’s“: genau ein Start (Unit-Test + Sperre im Knopf und in `start()`)
 - [x] Tageslimit Münzen: Es gibt kein eigenes Münz-Tageslimit; die Runde ist einmal am Tag, schon gespielt → direkt „Heute schon erledigt!“ statt „Bereit?“
-- [ ] **BUG-2 (Low):** Sehr lange Erklärung: Bereich nimmt bei 360 × 640 56 % der Höhe ein (Ziel „etwa die Hälfte“); „Weiter“ bleibt sichtbar
+- [x] ~~BUG-2~~ behoben: Sehr lange Erklärung, Bereich höchstens 48 % der Höhe, „Weiter“ sichtbar
 - [x] Bildschirmtastatur (Freitext): Bereich erscheint erst nach dem Absenden, Platzhalter hält das Feld frei
 - [x] Neuer Azubi (0/0/0): Wörter stehen da, Fenster erklären den Einstieg; bei 360 px nicht abgeschnitten
 - [x] Fach ohne Fragen: „Noch keine Fragen“
@@ -390,12 +390,21 @@ Gebaut: B93, B94, B95, B96, B97, B98, B99, B101. **Offen: B100 (Fantasienamen) �
 - E2E neu: `tests/PROJ-147-schuelerseite-verstaendlicher.spec.ts` (8 Tests) grün
 - E2E Regression PROJ-3, PROJ-8, PROJ-14: grün bis auf 2 PROJ-3-Tests, die den App-Namen auf der Login-Seite erwarten. Der kommt aus Supabase, das lokal fehlt; kein Bezug zu PROJ-147 (Login unverändert)
 
+### Nachprüfung nach den Fixes (2026-12-03)
+Gleiche Prüfseite (danach entfernt), Chromium, Breiten 360 × 640, 375 × 812, 390 × 844, 768 × 1024, 1440 × 900:
+- **Pillen oben (BUG-1, BUG-3):** Werte 0/0/0, 12/612/48, 30/25.830/1.079 (Tourismus), 365/250.400/99.999 – bei allen Breiten kein Wort gekürzt, kein Überlauf, kein Überlappen mit dem Profil-Knopf, jede Pille ≥ 44 px. Fenster öffnet und schließt mit Esc. Tourismus zeigt „Taler“, Spedition „Münzen“.
+- **Rückmeldebereich (BUG-2):** sehr lange Erklärung 48 % / 45 % / 44 % / 42 % / 44 % der Höhe; „Weiter“ ohne Scrollen sichtbar und fokussiert; letzte Antwort frei.
+- **Blitzrunde:** „Bereit?“ nennt „60 Sekunden“ aus `BLITZ_SECONDS` und die Bereichswährung; „Los geht’s“ sichtbar, ≥ 44 px; beim Öffnen 0 Abrufe.
+- **BUG-4:** Vorlesetext der Fachseite ohne Fragen per Code-Durchsicht geprüft.
+- **Tests:** Vitest 422 Dateien / 5733 Tests grün; E2E PROJ-147, PROJ-14, PROJ-8, PROJ-4/5: 39 bestanden, 18 übersprungen (brauchen Anmeldung), 0 fehlgeschlagen; Build grün.
+- **Nicht möglich:** Firefox und Safari (hier nur Chromium installiert); Abläufe mit echter Anmeldung (lokal kein Supabase). Empfehlung: nach dem Deploy einmal am Handy „Heute“, eine Lernrunde mit Erklärung und die Blitzrunde ansehen.
+
 ### Summary
-- **Acceptance Criteria:** 31/33 bestanden, 1 fehlgeschlagen (B96 Wörter), 1 offen bis Deploy (Abhaken im Plan)
-- **Bugs Found:** 4 (0 critical, 1 high, 0 medium, 3 low)
+- **Acceptance Criteria:** 32/33 bestanden, 1 offen bis Deploy (B93–B101 im Plan abhaken)
+- **Bugs Found:** 4 (0 critical, 1 high, 0 medium, 3 low) – alle behoben und nachgeprüft
 - **Security:** Pass
-- **Production Ready:** NO
-- **Recommendation:** BUG-1 beheben, dann kurz erneut prüfen. BUG-2 bis BUG-4 können mit erledigt werden.
+- **Production Ready:** YES
+- **Recommendation:** Deploy
 
 ## Deployment
 _To be added by /deploy_
