@@ -164,7 +164,7 @@
 | PROJ-144 | Schüleransicht für Lehrkräfte – Rahmen mit Rückweg (Phase 6, Teil 5) | Deployed | [PROJ-144-schueleransicht-rahmen.md](PROJ-144-schueleransicht-rahmen.md) | 2026-12-02 |
 | PROJ-145 | Tempo – Start und Lerninhalte schneller (Phase 6, Teil 6) | In Progress | [PROJ-145-tempo-start-und-lerninhalte.md](PROJ-145-tempo-start-und-lerninhalte.md) | 2026-12-02 |
 | PROJ-146 | Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Deployed | [PROJ-146-baukasten-leiste-und-gliederung.md](PROJ-146-baukasten-leiste-und-gliederung.md) | 2026-12-03 |
-| PROJ-147 | Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | Planned | [PROJ-147-schuelerseite-verstaendlicher.md](PROJ-147-schuelerseite-verstaendlicher.md) | 2026-12-03 |
+| PROJ-147 | Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | Architected | [PROJ-147-schuelerseite-verstaendlicher.md](PROJ-147-schuelerseite-verstaendlicher.md) | 2026-12-03 |
 | PROJ-148 | Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned | [PROJ-148-themen-reihenfolge-und-aufraeumen.md](PROJ-148-themen-reihenfolge-und-aufraeumen.md) | 2026-12-03 |
 
 ## Next Available ID: PROJ-149

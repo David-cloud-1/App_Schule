@@ -1,6 +1,6 @@
 # PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-03
 **Last Updated:** 2026-12-03
 
@@ -101,7 +101,123 @@ Dieses Feature ändert nur die Schülerseite (immer dunkel, Mobile-First, Design
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Überblick
+Fast alles ist Arbeit an der Oberfläche der Schülerseite. Neu im Backend ist nur eines: Die Wortlisten für Fantasienamen bekommen ein Geschlecht je Nomen, dazu kommt eine einmalige Korrektur der vergebenen Namen (B100). Es gibt keine neuen Rechte, keine neuen Seiten und keine neuen Pakete.
+
+| Befund | Wo heute | Art der Änderung |
+|---|---|---|
+| B93 Blitzrunde | `blitzrunde/blitz-round-client.tsx` legt die Runde beim Öffnen an | Oberfläche (neuer Startbildschirm) |
+| B94 Lücken | Kachel auf „Heute“, `quiz?mode=weak` | Oberfläche |
+| B95 „Weiter“ | Rückmeldung in `quiz/quiz-round-client.tsx` (und ältere `quiz-client.tsx`) | Oberfläche (fester Bereich unten) |
+| B96 Zahlen oben | Statusleiste auf `app/page.tsx` | Oberfläche (beschriftete Pillen mit Erklärfenster) |
+| B97 Fach-Prozent | „Heute“ rechnet anders als Fachliste und Fachseite | Rechenweg vereinheitlichen + Oberfläche |
+| B98 Streak-Satz | „Heute“-Screen, `lib/push-reminder.ts` | Text |
+| B99 „Ausbilder“ | Beitritt, Prüfungsauswahl, Warteansicht | Text + Test |
+| B100 Fantasienamen | `lib/pseudonyms.ts` und Datenbankfunktion | **Daten + einmalige Korrektur** |
+| B101 „Opt-out“ | Schalter heißt schon „In Rangliste erscheinen“ | Feinschliff + Wächter-Test |
+
+### A) Bausteine (Oberfläche)
+
+```
+Blitzrunde (/blitzrunde)
++-- NEU: Startbildschirm „Bereit?“
+|   +-- 3 Regel-Zeilen: 60 Sekunden · bis zu 40 Fragen · Münzen und XP je richtiger Antwort
+|   +-- grüner Knopf „Los geht’s“ (groß, sperrt sich nach dem ersten Tippen)
+|   +-- Zurück-Pfeil / „Später“ → Startseite
++-- Runde läuft (wie bisher: Uhr, Karten, Flash)
++-- Ergebnis (wie bisher)
+(„Heute schon erledigt“ erscheint schon statt „Bereit?“, nicht erst nach dem Tippen)
+
+„Heute“-Screen (/)
++-- Statusleiste oben
+|   +-- NEU: Zahl-Pille „🔥 12 Tage“   → Erklärfenster
+|   +-- NEU: Zahl-Pille „⚡ 612 XP“    → Erklärfenster mit „Noch 38 XP bis Level 5“
+|   +-- NEU: Zahl-Pille „🪙 48 Münzen“ → Erklärfenster („Wofür? Shop / Betrieb“)
++-- Streak-Satz: „12 Tage in Folge – lern heute, damit es so bleibt“ / bei 0: „Starte heute deine Serie“
++-- Lücken-Kachel: „3 Lücken“ + Erklärfenster beim Antippen des Info-Teils
++-- Fach-Ringe: „3 % gelernt“ (gleicher Wert wie Fachliste und Fachseite)
+
+Lücken schließen (/quiz?mode=weak)
++-- NEU: kurzer Einstieg vor der ersten Frage: ein Satz „Was sind Lücken?“ + „Los geht’s“
++-- Ohne Lücken: „Keine Lücken – stark!“ + Knopf zur normalen Lernrunde
+
+Lernrunde / Lücken – nach jeder Antwort
++-- NEU: fester Rückmelde-Bereich am unteren Rand
+    +-- Titel richtig/falsch (Ansage für Bildschirmleser)
+    +-- Erklärung (scrollt in sich, höchstens ca. halbe Bildschirmhöhe)
+    +-- „Frage melden“ (klein)
+    +-- „Weiter“ (bleibt immer stehen, bekommt den Fokus)
+
+Fachliste (/subjects) und Fachseite (/subjects/[code])
++-- eine Angabe „X % gelernt“ (antippbar → ein Satz, was gezählt wird)
++-- Fachseite: „X von Y Themen gemeistert“ nur als zweite Zeile, ohne eigenes Prozent
++-- Fach ohne Fragen: „Noch keine Fragen“
+
+Beitritt mit Code, Prüfungsauswahl, Warteansicht
++-- Texte „Lehrkraft“ statt „Ausbilder“, Platzhalter „z. B. ABCD-EF“
+
+Profil
++-- Schalter „In der Rangliste anzeigen“ + ein Satz Erklärung (Bedeutung unverändert)
+```
+
+**Neue kleine Bausteine (wiederverwendet, je eine Datei):**
+- **Zahl mit Erklärung** (`StatPill`): Symbol + Zahl + Wort, antippbar, öffnet ein kleines Fenster (shadcn `Popover`) mit einem Satz und optional dem nächsten Ziel. Genutzt für Streak, XP, Münzen, Lücken und den Fach-Fortschritt. Mindestens 44 px Tippfläche, Vorlesetext „12 Tage Streak“.
+- **Fester Rückmelde-Bereich** (`AnswerFeedbackBar`): Steht am unteren Rand (über dem sicheren Bereich des Handys). Die Seite darüber bekommt so viel Platz unten, wie der Bereich hoch ist, damit keine Antwortmöglichkeit verdeckt wird. Wird von der Lernrunde mit Varianten **und** der älteren Lernrunde genutzt (beide laufen je nach Schalter `QUIZ_VARIANTEN`).
+- **Startbildschirm Blitzrunde** (`BlitzReady`): Teil der Blitzrunden-Seite, kein eigener Weg.
+
+**Übungsprüfung:** Sie zeigt während der Prüfung keine Erklärung (die gibt es erst in der Auswertung). Ihre Leiste mit „Weiter“ steht schon fest unten. Hier wird nur geprüft, dass sie bei 360 × 640 px sichtbar bleibt. Die Bottom-Navigation ist während aller Runden ohnehin ausgeblendet (bestehende Regel), sie kann den Bereich also nicht überlagern.
+
+### B) Daten
+
+**Blitzrunde – keine Änderung an den Daten.**
+Heute legt die Seite beim Öffnen sofort einen Rundenzettel an, und der Server misst die Antwortzeit ab diesem Moment. Künftig fragt die Seite beim Öffnen nur „Ist die Blitzrunde heute noch frei?“ (die Abfrage gibt es schon). Der Rundenzettel entsteht erst beim Tippen auf „Los geht’s“. Damit läuft vorher nachweislich keine Zeit, und es entsteht kein Versuch. Als „gespielt“ zählt wie bisher erst eine abgerechnete Runde.
+Ein Münz-Tageslimit gibt es für die Blitzrunde nicht. Sie ist einmal am Tag spielbar. Ist sie schon gespielt, zeigt der Startbildschirm gleich „Heute schon erledigt“ statt „Bereit?“. Damit ist der Edge Case „Tageslimit“ abgedeckt.
+
+**Fach-Fortschritt – ein Rechenweg.**
+Heute rechnet „Heute“ über alle Fragen eines Fachs, Fachliste und Fachseite nur über die Fragen der gewählten Stufe. Daher kommen die unterschiedlichen Prozentwerte. Künftig nutzen alle drei Stellen dieselbe vorhandene Rechnung aus `lib/learn-library.ts` (Fragen der gewählten Stufe, die mindestens einmal richtig beantwortet wurden; Richtig/Falsch- und Joker-Antworten zählen wie bisher nicht). Das Wort dafür ist „gelernt“. Der Erklärsatz lautet z. B. „Anteil der Fragen deiner Stufe, die du schon einmal richtig beantwortet hast.“
+
+**Fantasienamen – Geschlecht je Nomen (Datenbank).**
+Heute speichert jeder Bereich eine einfache Wortliste. Neu speichert er je Wort auch das Geschlecht:
+```
+Jeder Bereich hat eine Nomen-Liste. Jeder Eintrag hat:
+- das Wort (z. B. „Lieferung“)
+- das Geschlecht: männlich, weiblich oder sächlich
+  (fehlt es, wird das Wort nicht vergeben)
+```
+- Die Adjektive werden als Stamm gespeichert („Gewandt“), die Endung kommt beim Erzeugen dazu: männlich „-er“, weiblich „-e“, sächlich „-es“. Alle 80 heutigen Adjektive enden auf „-er“, der Stamm entsteht also durch Abschneiden. Das wird einmal geprüft und per Test festgehalten.
+- Die Geschlechter für die bestehenden Listen (Spedition, Tourismus, neutraler Rückfall) trägt die Änderung gleich mit ein. Hat ein Bereich danach noch Wörter ohne Geschlecht, gilt „nicht vergeben“. Bleibt kein vergebbares Wort, nimmt der Bereich die neutrale Liste.
+- **Eine Quelle:** Heute gibt es die Namensbildung doppelt, in der Datenbank (bei neuen Konten) und im Code (bei „Neuen Namen würfeln“ im Profil). Künftig ruft auch „Neuen Namen würfeln“ die Datenbankfunktion auf. Die Liste im Code entfällt, damit beide nie auseinanderlaufen.
+- Die Bereichs-Verwaltung (Schnittstelle für den Super-Admin) nimmt künftig Wort **und** Geschlecht an. Eine eigene Oberfläche dafür gibt es heute nicht und wird hier nicht gebaut.
+
+**Einmalige Korrektur der vergebenen Namen.**
+- Ein Lauf liest alle Namen, erkennt Adjektiv und Nomen und setzt die richtige Endung. Adjektiv und Nomen bleiben gleich.
+- Namen, die sich nicht eindeutig zerlegen lassen (z. B. selbst geänderte Listen), bleiben unverändert und stehen im Protokoll.
+- **Wäre ein korrigierter Name schon vergeben**, bekommt er eine Zusatzzahl („Gewandte Lieferung 2“). Begründung: Die Person behält ihren Namen, wie es das Kriterium verlangt, und bleibt in der Rangliste unterscheidbar. Ein ganz neuer Name würde sie verwirren.
+- Der Lauf schreibt ein Protokoll „vorher → nachher“ (eigene Tabelle, nur für Admins lesbar) und hat einen Rückweg, der die alten Namen wiederherstellt.
+- Rangliste, Profil und Lehrkräfte-Ansichten lesen den Namen aus dem Profil. Sie zeigen den neuen Namen ohne weitere Änderung.
+
+### C) Technische Entscheidungen (warum so)
+- **Runde erst auf Tippen anlegen statt Uhr anhalten:** Der Server misst die Zeit ab Anlage des Rundenzettels. Würde die Seite die Runde vorher anlegen und nur die Uhr anhalten, liefe die Zeit am Server trotzdem. Erst auf Tippen anlegen ist der einzige Weg, der ohne Server-Änderung wirklich fair ist. Doppeltes Tippen ist durch Sperren des Knopfs abgefangen.
+- **Fenster statt Tooltip für Zahlen:** Am Handy gibt es kein „Darüberfahren“. Ein Fenster per Antippen (shadcn `Popover`) funktioniert mit Finger, Tastatur und Bildschirmleser und schließt per Tippen daneben, Esc oder „×“.
+- **Fester Bereich statt Hinscrollen:** Automatisches Scrollen zu „Weiter“ springt und verliert bei langen Erklärungen die Frage aus dem Blick. Ein fester Bereich mit eigener Scrollfläche hält Knopf und Erklärung zusammen.
+- **Geschlecht in der Datenbank statt im Code raten:** Endungen wie „-ung“ sind meist weiblich, aber nicht immer sicher („Pool“, „Lounge“, „Gate“). Eine gepflegte Angabe ist zuverlässig. Neue Wörter ohne Angabe werden nicht vergeben, so entstehen keine neuen Fehler.
+- **Datenbankfunktion als einzige Quelle:** Sie wird beim Anlegen jedes Kontos ohnehin genutzt. Der zweite Weg im Code würde sonst die alte Grammatik weiter erzeugen.
+- **Texte zentral prüfen:** Ein Test durchsucht die Schülerseite nach „Ausbilder“, „Opt-out“ und „-Tage-Streak“ (wie `begriffe.test.ts` im Lehrkräfte-Bereich). So kommen alte Wörter nicht zurück.
+
+### D) Tests (neu)
+- Blitzrunde: Beim Öffnen wird **keine** Runde angelegt. Erst „Los geht’s“ legt genau eine an, auch bei Doppeltippen. Bei „schon gespielt“ erscheint sofort „Heute schon erledigt“.
+- Fantasienamen: Endungen für alle drei Geschlechter. Nomen ohne Geschlecht werden nicht vergeben. Korrektur: Zusatzzahl bei Doppelung, unbekannte Namen bleiben.
+- Fach-Fortschritt: „Heute“, Fachliste und Fachseite liefern für dieselben Daten denselben Wert.
+- Texte: kein „Ausbilder“, „Opt-out“ oder „-Tage-Streak“ auf der Schülerseite. Streak-Satz für 0, 1 und viele Tage. Push-Text angepasst (bestehender Test erwartet heute noch „5-Tage-Streak“).
+- E2E bei 360 × 640: „Weiter“ nach langer Erklärung ohne Scrollen sichtbar.
+
+### E) Reihenfolge beim Bauen
+1. `/frontend`: B93, B94, B95, B96, B97, B98, B99, B101 (reine Oberfläche, einzeln auslieferbar).
+2. `/backend`: B100 (Wortliste mit Geschlecht, Funktion, einmalige Korrektur mit Protokoll). **Die Liste der Geschlechter und das Korrektur-Protokoll werden vor dem Lauf auf der echten Datenbank zur Freigabe vorgelegt.**
+
+### F) Pakete
+Keine neuen. `Popover`, `Button` und `Switch` aus shadcn/ui sind vorhanden.
 
 ## QA Test Results
 _To be added by /qa_
