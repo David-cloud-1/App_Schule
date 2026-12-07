@@ -1,0 +1,93 @@
+# PROJ-149: Regal des Kollegiums als Liste – leichter finden
+
+## Status: Planned
+**Created:** 2026-12-07
+**Last Updated:** 2026-12-07
+
+## Idee in einem Satz
+Das Regal zeigt seine Materialien als ruhige Liste im Muster von „Meine Materialien“ (Tabelle am Laptop, Karten am Handy). Jede Zeile hat nur noch einen sichtbaren Knopf. Ein neuer Filter „Von“ trennt die eigenen geteilten Materialien von denen des Kollegiums.
+
+## Ausgangslage (07.12.2026)
+- Jedes Material ist eine große Karte (3 Spalten am Laptop) mit bis zu vier Umriss-Knöpfen untereinander: Ansehen, Lösungen ansehen, Herunterladen, Kopie bearbeiten. Dazu kommen Notiz, Werkzeug, Format, Fach, Besitzer, Datum und „x-mal geladen“.
+- Wenige Einträge füllen schon den ganzen Bildschirm, Titel lassen sich schlecht vergleichen.
+- Eigene geteilte Materialien („von dir“) stehen gemischt zwischen denen der anderen.
+- PROJ-143 hatte „Regal als Liste statt Karten“ noch ausgeschlossen. Dieses Feature holt das nach.
+
+## Entscheidungen (mit dem Nutzer geklärt, 2026-12-07)
+- **E1 – Liste statt Karten:** Das Regal nutzt `AdminList` wie „Meine Materialien“ (ab 1024 px Tabelle, darunter Karten).
+- **E2 – Leichter finden:** neuer Hauptfilter **„Von“**, sortierbare Spalten, Fach-Filter bleibt.
+
+## Dependencies
+- Requires: PROJ-53 (Regal des Kollegiums)
+- Requires: PROJ-139 (Listen- und Filter-Muster `AdminList`, `AdminFilterBar`)
+- Requires: PROJ-143 (Ansehen-Fenster im Regal)
+- Requires: PROJ-136 (Lösungen ansehen)
+- Wird ergänzt von: PROJ-150 (Für Azubis (Link) aus dem Regal), dessen Menüpunkt in dieselbe Zeile kommt
+
+## User Stories
+- Als **Lehrkraft** möchte ich viele Regal-Materialien auf einen Blick überfliegen, damit ich schnell sehe, ob etwas Passendes dabei ist.
+- Als **Lehrkraft** möchte ich nur die Materialien der Kolleginnen und Kollegen sehen, ohne meine eigenen dazwischen.
+- Als **Lehrkraft** möchte ich schnell sehen, was ich selbst ins Regal gestellt habe.
+- Als **Lehrkraft** möchte ich nach Fach, Titel, Datum oder Beliebtheit sortieren, damit ich Neues und Bewährtes finde.
+- Als **Lehrkraft am Handy** möchte ich das Regal ohne seitliches Scrollen und mit großen Tippflächen nutzen.
+
+## Acceptance Criteria
+
+### A. Liste
+- [ ] Das Regal nutzt `AdminList`. Ab 1024 px ist es eine Tabelle, darunter sind es Karten. Gedruckt wird die Tabelle.
+- [ ] Höchstens 5 Spalten in dieser Reihenfolge: **Material** (Titel, zweite Zeile: Werkzeug · Format), **Fach** (`FachKuerzel`, voller Name im `title`), **Von** („dir“ oder Name), **Geteilt** (relatives Datum, genaues Datum im `title`), **Geladen** („3-mal geladen“, „Noch nicht geladen“).
+- [ ] Die Notiz steht nicht mehr in der Liste, sondern im Ansehen-Fenster unter dem Titel. Lange Titel werden mit `line-clamp` gekürzt, der volle Titel steht im `title`.
+- [ ] „mit dir geteilt“ (namentlich freigegeben) erscheint als Text in der zweiten Titelzeile, nicht als Pille.
+- [ ] Ein Klick auf den Titel öffnet das Ansehen-Fenster (wie der Knopf „Ansehen“). Bei H5P öffnet er nichts, der Titel ist dann kein Link.
+
+### B. Aktionen je Zeile
+- [ ] Sichtbar ist rechts nur der Umriss-Knopf **„Ansehen“** (Auge, Vorlesetext „Ansehen: <Titel>“). Bei H5P steht dort **„Herunterladen“**.
+- [ ] Alles Weitere steht im **⋯-Menü** (`AdminRowActions`): „Lösungen ansehen“ (nur Interaktive Seite), „Herunterladen“ (nur mit Datei), „Kopie bearbeiten“ (nur fremde, anpassbare Materialien). PROJ-150 ergänzt hier „Für Azubis (Link) …“.
+- [ ] Was bei einem Material nicht geht, fehlt im Menü. Es gibt keinen ausgegrauten Eintrag und keinen Erklärsatz in der Zeile. Ein Material ohne Datei zeigt im Ansehen-Fenster weiterhin „… keine Datei zum Herunterladen.“
+- [ ] Die Aktionsspalte bleibt beim Scrollen stehen (`ws-table-actions`). In Karten stehen die Aktionen unten rechts.
+- [ ] Das Ansehen-Fenster behält seine Knöpfe „Kopie bearbeiten“ und „Herunterladen“ unverändert.
+
+### C. Finden
+- [ ] Neuer Hauptfilter **„Von“** (`AdminSegmented`-Werte im Filter): **Alle** · **Kollegium** (alles außer den eigenen) · **Von mir**. Vorgabe: „Alle“. Er steht in der Adresse (`regal-von`).
+- [ ] Die Filter „Fach“ und „Werkzeug“ bleiben. Am Laptop sind damit Hauptfilter plus „Filter (2)“ zu sehen, am Handy nur der Hauptfilter (Regel aus PROJ-139).
+- [ ] Sortieren über die Spaltenüberschriften: Material (A–Z), Fach (A–Z, danach neueste), Geteilt (Vorgabe: neueste zuerst), Geladen (häufigste zuerst). Am Handy steht die Sortierung im Filter-Fenster. Die Sortierung steht in der Adresse, der bisherige Wert `regal-sort=geladen` gilt weiter.
+- [ ] Die Suche (Titel oder Notiz) bleibt und steht nicht in der Adresse.
+- [ ] Die Ergebniszahl lautet „N Materialien im Regal“ und erscheint erst nach dem Laden.
+- [ ] „Mehr laden“ ab 30 Einträgen bleibt.
+
+### D. Zustände
+- [ ] Laden: `AdminLoadingState variant="table"` am Laptop, Karten-Skelett am Handy. Kein Drehkreis über die ganze Seite.
+- [ ] Leer ohne Filter: `AdminEmptyState` wie heute („Noch nichts geteilt.“, „Zu Meine Materialien“).
+- [ ] Leer wegen Filter: `AdminFilterEmpty`. Bei „Von mir“ ohne Treffer zusätzlich der Satz „Du hast noch nichts ins Regal gestellt.“
+- [ ] Schnellsuche-Treffer (`?material=…`, PROJ-141) zeigen weiterhin nur diesen Eintrag (jetzt als Listenzeile) und „Ganzes Regal anzeigen“.
+- [ ] Moderation (Umschalter Regal/Moderation für den Super-Admin) bleibt unverändert.
+
+### E. Hilfe und Begriffe
+- [ ] Der Hilfetext „Werkzeugkiste: Regal des Kollegiums“ beschreibt Ansehen, ⋯-Menü und den Filter „Von“. Knopfnamen stehen wörtlich so in der Oberfläche. `hilfe-texte.test.ts` und `begriffe.test.ts` bleiben grün, danach `npm run hilfe:leseseite`.
+
+## Edge Cases
+- **Sehr langer Titel oder Name:** wird mit „…“ gekürzt, der volle Text steht im `title`. Die Tabelle wird nie breiter als der Rahmen.
+- **Material ohne Fach:** Die Spalte Fach zeigt „–“. Beim Sortieren nach Fach stehen diese Einträge am Ende.
+- **Filter „Von mir“, Material wird gerade von der Moderation entnommen:** Die Zeile verschwindet beim nächsten Laden. Ansehen zeigt wie bisher „Dieses Material gibt es im Regal nicht mehr.“
+- **Alter Link mit `regal-sort=geladen`** (Lesezeichen): Die Liste sortiert nach „Geladen“. Unbekannte Werte fallen auf „neueste“ zurück.
+- **Filter „Von“ plus Fach ergibt nichts:** `AdminFilterEmpty` mit „Zurücksetzen“, die Liste verschiebt sich nicht.
+- **Handy, Ansehen-Fenster offen und „Kopie bearbeiten“:** Das Fenster schließt sich vorher (nie Dialog im Dialog).
+- **Super-Admin ohne eigene Materialien:** Der Filter „Von mir“ ist trotzdem wählbar und führt zum Leerzustand-Satz.
+
+## Nicht in diesem Feature
+- Vorschaubilder in der Liste
+- Gruppierte Abschnitte je Fach mit Zwischenüberschriften. Sortieren nach Fach reicht vorerst. Ein Wunsch dazu wird nach dem Ausrollen geprüft.
+- Neue Filter nach Stufe oder Klasse (Regal-Materialien haben dazu keine Angabe)
+- Azubi-Link aus dem Regal → PROJ-150
+
+---
+<!-- Sections below are added by subsequent skills -->
+
+## Tech Design (Solution Architect)
+_To be added by /architecture_
+
+## QA Test Results
+_To be added by /qa_
+
+## Deployment
+_To be added by /deploy_
