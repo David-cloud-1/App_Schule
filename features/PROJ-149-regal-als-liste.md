@@ -1,6 +1,6 @@
 # PROJ-149: Regal des Kollegiums als Liste – leichter finden
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07 (Tech Design)
 
@@ -177,7 +177,87 @@ Keine neuen.
 - **Nicht geprüft:** Ansicht im echten Browser (in dieser Umgebung fehlen die Zugangsdaten zum Anmelden) → in `/qa`.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-07
+**Umgebung:** lokaler Entwicklungsserver mit vorübergehender Prüfseite (`/s/qa-regal-149`, nicht committet), die den echten `RegalReiter` zeigt; die Regal-Schnittstelle wurde im Browser mit Testdaten beantwortet (Filter und Sortierung wie der Server nachgebildet). Datenbank-Prüfungen live in „Spedilern App“ (nur lesend, in zurückgerollten Transaktionen).
+**Tester:** QA Engineer (AI)
+**Browser:** Chromium (Desktop 1440 px, Tablet 768 px, Handy 375 px) und die Geräte-Nachbildung „iPhone 13“ (Touch). Echtes Firefox und Safari sind in dieser Umgebung nicht installiert, **nicht geprüft**.
+
+### Acceptance Criteria Status
+
+#### A. Liste
+- [x] Ab 1024 px Tabelle, darunter Karten (768 und 375 px: Karten); Druck nutzt die Tabelle (AdminList-Regel, unverändert)
+- [x] Spalten Material · Fach · Von · Geteilt · Geladen in dieser Reihenfolge (+ Aktionen)
+- [x] Notiz nicht in der Liste, sondern im Ansehen-Fenster; langer Titel zweizeilig gekürzt, voller Titel im `title`, Tabelle bleibt im Rahmen (scrollWidth = clientWidth)
+- [x] „mit dir geteilt“ als Text in der zweiten Titelzeile, keine Pille
+- [x] Titel öffnet „Ansehen“; bei H5P ist der Titel kein Knopf
+
+#### B. Aktionen je Zeile
+- [x] Sichtbar nur „Ansehen“, bei H5P „Herunterladen“
+- [x] ⋯-Menü: Lösungen ansehen · Herunterladen · Kopie bearbeiten, nur was geht (eigene ohne „Kopie bearbeiten“, H5P ohne Menü)
+- [x] Nichts Ausgegrautes; „nur Texte“ erklärt das Ansehen-Fenster
+- [x] Aktionsspalte rechts, in Karten unten rechts
+- [x] Ansehen-Fenster behält „Kopie bearbeiten“ und „Herunterladen“
+
+#### C. Finden
+- [x] Hauptfilter „Von“ (Alle · Kollegium · Von mir), in der Adresse `regal-von`, Marke „Von: Kollegium“
+- [x] Fach und Werkzeug im Filter-Fenster; am Handy nur der Hauptfilter offen
+- [x] Sortieren über Spaltenköpfe (Material, Fach, Geteilt, Geladen), `aria-sort` gesetzt; Fach-Sortierung: ohne Fach am Ende; zurück auf „Geteilt“ entfernt `regal-sort`; am Handy Auswahl im Filter-Fenster
+- [x] Suche bleibt, nicht in der Adresse
+- [x] „5 Materialien im Regal“ erst nach dem Laden
+- [x] „Mehr laden“ bleibt (Vitest)
+
+#### D. Zustände
+- [x] Laden: Tabellen-Skelett am Laptop, Listen-Skelett am Handy
+- [x] Leer ohne Filter: „Noch nichts geteilt.“ (Vitest)
+- [x] Leer wegen Filter: „Keine Einträge zu diesen Filtern“; bei „Von mir“ zusätzlich „Du hast noch nichts ins Regal gestellt.“
+- [x] Schnellsuche-Treffer (`?material=`) als Listenzeile + „Ganzes Regal anzeigen“ (Code geprüft; Datenbank-Aufruf der Schnellsuche live ok)
+- [x] Moderation unverändert (Vitest)
+
+#### E. Hilfe und Begriffe
+- [x] Hilfetext angepasst, `hilfe-texte.test.ts` und `begriffe.test.ts` grün
+
+### Edge Cases Status
+- [x] Sehr langer Titel/Name: gekürzt, voller Text im `title`, kein seitliches Scrollen (1440/768/375)
+- [x] Material ohne Fach: „–“, beim Sortieren nach Fach am Ende (live und im Browser)
+- [x] Alter Link `regal-sort=geladen` funktioniert; unbekannte Werte → „neueste“; unbekanntes `regal-von` wird übergangen
+- [x] Filter „Von“ + Fach ohne Treffer: Leer-Hinweis mit „Zurücksetzen“
+- [x] „Kopie bearbeiten“ aus dem Ansehen-Fenster schließt das Fenster vorher (Code; nie Dialog im Dialog)
+- [x] Fokus kehrt nach dem Schließen des Ansehen-Fensters zum Titel zurück; sichtbarer Fokusring
+- [x] Touch-Geräte: alle Knöpfe in den Karten 44 px hoch (iPhone 13)
+- [x] Dunkler Modus: Tabelle, Filter und Ansehen-Fenster lesbar (Bildschirmfotos)
+
+### Security Audit Results
+- [x] Ohne Anmeldung: `/admin/werkzeugkiste?tab=regal` → 307 auf `/login`; `GET /api/admin/werkzeugkiste/regal` mit allen neuen Angaben → 401, keine Daten in der Antwort (E2E)
+- [x] Rechte der Datenbank-Funktion: nur `authenticated`, nicht `anon`; genau eine Fassung (keine alte Überladung übrig)
+- [x] „Von“ grenzt nur ein: Sichtbarkeit weiter allein über `regal_darf_sehen`; Alle 7 = Kollegium 5 + Von mir 2 (live)
+- [x] Eingaben: Schnittstelle lässt nur `alle|kollegium|mir` und vier Sortierungen zu (400 sonst); direkt an die Funktion geschickter Unsinn (auch `' or 1=1 --`) verhält sich wie „Alle“
+- [x] Texte (Titel, Notiz, Name) werden als Text gezeigt, nicht als HTML
+- [x] Abwärtskompatibel: Aufruf mit den bisherigen 6 benannten Angaben (ausgerollte App, Schnellsuche) liefert weiter Ergebnisse; Schema-Neuladen der Schnittstelle über `pgrst_ddl_watch` aktiv
+
+### Regression
+- [x] Komplette Vitest-Suite: 423 Dateien, 5751 Tests grün
+- [x] Schnellsuche (`regal_liste` ohne „Von“) live geprüft
+- [ ] Hinweis (keine Regression): Die Login-Weiterleitungs-Tests (auch die bestehenden aus PROJ-147) scheitern lokal, weil die Login-Seite ohne echte Zugangsdaten abbricht; die Weiterleitung selbst (307) ist korrekt.
+
+### Bugs Found
+
+#### BUG-1: Untertitel wiederholt den Werkzeugnamen, wenn der Titel nur der Werkzeugname ist
+- **Severity:** Low
+- **Schritte:** Regal mit dem Material „Kahoot-Quiz“ (live: 1 von 7 Einträgen) öffnen.
+- **Erwartet:** zweite Zeile ohne Wiederholung (oder nur Format).
+- **Tatsächlich:** „Kahoot-Quiz“ / darunter „Kahoot-Quiz“.
+- **Priorität:** Nice to have (Titel-Pflicht aus PROJ-143 verhindert neue Fälle)
+
+### Beobachtungen (kein Fehler)
+- Am Handy zeigt die Fach-Zeile nur das Kürzel (z. B. „STG“); der volle Name steckt im `title` und für Vorleseprogramme im versteckten Text. Das entspricht der Regel `FachKuerzel` aus PROJ-135.
+
+### Summary
+- **Acceptance Criteria:** 22/22 bestanden
+- **Bugs:** 1 (0 kritisch, 0 hoch, 0 mittel, 1 niedrig)
+- **Security:** bestanden
+- **Production Ready:** JA
+- **Empfehlung:** ausrollen; BUG-1 bei Gelegenheit
 
 ## Deployment
 _To be added by /deploy_
