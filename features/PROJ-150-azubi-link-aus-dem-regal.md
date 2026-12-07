@@ -1,6 +1,6 @@
 # PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07 (Umsetzung)
 
@@ -240,4 +240,9 @@ Alle Fälle aus C und die Edge Cases geprüft: zweimal erzeugen = derselbe Link 
 **Gefundene und behobene Fehler während der QA:** keine in der App. Nur Testskripte angepasst.
 
 ## Deployment
-_To be added by /deploy_
+
+**Live seit 2026-12-07** auf https://spedilern.vercel.app und https://touristiklern.vercel.app, Deployment `dpl_83CR5SXwPESD4actyH45fmhDq116`, Commit `6dc449f` (zusammen mit dem Stand von PROJ-149 inkl. BUG-1). Die Datenbank-Änderung (`20261207b_proj150_regal_links`, live als `proj150_regal_links`) lief schon vorher und ist abwärtskompatibel: `regal_liste` hat die neue Angabe `p_nur_mein_link` mit Vorgabe „aus“. Keine neuen Umgebungsvariablen und keine neue Abhängigkeit (`qrcode.react` war schon da).
+
+**Geprüft:** Produktions-Build lokal und auf Vercel grün, Aliase gesetzt, Laufzeitfehler nach dem Ausrollen siehe unten. Nicht geprüft: echter Aufruf eines Regal-Links mit Azubi-Handy (die Logik ist live in der Datenbank geprüft, siehe QA).
+
+**Rollback:** Vercel → Deployments → `dpl_4SwTPCmZCinLTqb4FaYkuLassMGw` „Promote to Production“ (PROJ-149 ohne PROJ-150). Die Datenbank kann bleiben: Die alte App ruft `regal_liste` ohne die neue Angabe auf, und Regal-Links lassen sich dann nicht mehr erzeugen. Bestehende Regal-Links bleiben aber erreichbar, bis man sie in der Link-Übersicht abschaltet oder `20261207b_proj150_regal_links_down.sql` einspielt (schaltet Regal-Links ab und stellt die alten Funktionen wieder her).

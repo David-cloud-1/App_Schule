@@ -38,6 +38,7 @@ Beim „Link für alle“ legt die Lehrkraft mit einem Schalter fest, ob die Sch
 - **Einheit, aus der sich keine Lösungen ableiten lassen:** Der Schalter ist gesperrt und erklärt, warum.
 - **Heruntergeladene Datei:** Der Schalter wirkt nicht darauf. Dafür gibt es die Lösungsdatei (PROJ-136). Der Schalter sagt das.
 - **Mehrere Klassen mit demselben Link:** Die Freigabe gilt für alle, die den Link haben. Der Schalter sagt das.
+- **Link aus dem Regal (PROJ-150):** Ein Link, den eine Kollegin zu einem fremden Material aus dem Regal erzeugt hat, gibt **keine** Lösungen frei. Der Schalter gilt nur für Links der Besitzerin, bis es anders entschieden wird. In der Datenbank sind solche Links an `werkzeug_links.freigabe_id` erkennbar.
 
 ## Ehrliche Grenze
 Aufgaben, die die Seite selbst prüft (Auswahl, Lückentext, Zuordnen …), brauchen ihre Lösung schon heute in der Datei. Wer sich auskennt, findet sie im Quelltext, auch ohne Freigabe. Die Einheit taugt deshalb nicht für benotete Aufgaben.
