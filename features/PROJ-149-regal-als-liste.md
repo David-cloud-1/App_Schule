@@ -1,8 +1,8 @@
 # PROJ-149: Regal des Kollegiums als Liste – leichter finden
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-07
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-07 (Tech Design)
 
 ## Idee in einem Satz
 Das Regal zeigt seine Materialien als ruhige Liste im Muster von „Meine Materialien“ (Tabelle am Laptop, Karten am Handy). Jede Zeile hat nur noch einen sichtbaren Knopf. Ein neuer Filter „Von“ trennt die eigenen geteilten Materialien von denen des Kollegiums.
@@ -84,7 +84,78 @@ Das Regal zeigt seine Materialien als ruhige Liste im Muster von „Meine Materi
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Kurz:** Fast alles ist Oberfläche. Auf dem Server bekommt die bestehende Regal-Abfrage **einen neuen Filter („Von“) und zwei neue Sortierungen** (Titel, Fach). Es gibt keine neue Tabelle, nur eine kleine Datenbank-Änderung an einer Funktion mit Rückweg.
+
+### Was es schon gibt und was sich ändert
+| Baustein | Heute | Mit PROJ-149 |
+|---|---|---|
+| Regal-Reiter (`regal-reiter.tsx`) | Karten-Raster, 4 Knöpfe je Karte | `AdminList` mit 5 Spalten, „Ansehen“ plus ⋯-Menü |
+| Listen-Baustein `AdminList` (PROJ-139) | genutzt in „Meine Materialien“ u. a. | unverändert wiederverwendet |
+| Sortierbare Kopfzeile `SortableTableHead` | genutzt in der Nutzerliste | wiederverwendet für 4 Spalten |
+| Zeilenaktionen `AdminRowActions` | Bearbeiten-Symbol + ⋯ | „Ansehen“ als sichtbarer Knopf + ⋯ |
+| Filterleiste `AdminFilterBar` + `useListFilters` | Fach, Werkzeug, Sortier-Auswahl | dazu Hauptfilter „Von“; Sortier-Auswahl nur noch im Filter-Fenster am Handy |
+| Ansehen-Fenster (`ansehen-dialog.tsx`, PROJ-143) | Titel, „von …“, Vorschau, Knöpfe | zeigt zusätzlich die Notiz |
+| Datenbankfunktion **Regal-Liste** | Suche, Fach, Werkzeug, Sortierung „neueste“ / „geladen“ | **neu:** Filter „Von“ (alle / Kollegium / mir) und Sortierung „Titel“ und „Fach“ |
+| Regal-Schnittstelle (`GET …/werkzeugkiste/regal`) | reicht Filter durch | reicht auch „Von“ und die neuen Sortierungen durch (geprüfte Werteliste) |
+
+### Aufbau der Oberfläche
+```
+Reiter „Regal des Kollegiums“
++-- (nur Super-Admin) Umschalter Regal / Moderation   ← unverändert
++-- Filterleiste
+|   +-- Suche „Titel oder Notiz suchen“
+|   +-- Hauptfilter „Von“: Alle · Kollegium · Von mir
+|   +-- „Filter (n)“: Fach, Werkzeug (am Handy auch Sortierung)
+|   +-- „Filter aktiv:“-Marken mit × und „Zurücksetzen“
++-- Liste (AdminList)
+|   +-- Laptop ab 1024 px: Tabelle
+|   |   +-- Material ↕ (Titel als Link → Ansehen; 2. Zeile: Werkzeug · Format · ggf. „mit dir geteilt“)
+|   |   +-- Fach ↕   (Kürzel, voller Name beim Darüberfahren)
+|   |   +-- Von      („dir“ oder Name)
+|   |   +-- Geteilt ↕ (relativ, genaues Datum beim Darüberfahren)
+|   |   +-- Geladen ↕
+|   |   +-- Aktionen (bleibt stehen): [Ansehen] [⋯]
+|   +-- Handy: Karten mit denselben Angaben, Aktionen unten rechts
+|   +-- ⋯-Menü: Lösungen ansehen · Herunterladen · Kopie bearbeiten (je nur, wenn möglich)
++-- „Mehr laden“ (ab 30 Einträgen)
++-- Zustände: Laden (Tabellen-Skelett) · Leer · Leer wegen Filter · Fehler
++-- Ansehen-Fenster (bestehend) + Notiz
++-- Lösungen-Fenster (bestehend)
++-- Rückfrage „Du hast davon schon eine Kopie“ (bestehend)
+```
+
+### Daten
+Keine neuen Daten. Jede Zeile kommt wie bisher aus der Regal-Liste: Titel, Werkzeug, Format, Fach, Notiz, Name der Besitzerin, „von mir“, „mit mir geteilt“, Datei vorhanden, anpassbar, Zahl der Downloads und Datum. Die Sichtbarkeit entscheidet weiterhin allein die Datenbank (`regal_darf_sehen`). Daran ändert sich nichts.
+
+**Neue Einstellungen in der Adresse** (wie bei allen Listen, PROJ-139):
+- `regal-von` = `kollegium` | `mir` (fehlt = Alle)
+- `regal-sort` = `titel` | `fach` | `geladen` (fehlt = neueste). Der alte Wert `geladen` gilt weiter, Lesezeichen funktionieren also.
+
+### Entscheidungen und Begründung
+1. **Filtern und Sortieren auf dem Server, nicht im Browser.** Das Regal lädt seitenweise (30 Einträge, dann „Mehr laden“). Im Browser zu sortieren hieße, nur die erste Seite zu ordnen. Das sähe richtig aus, wäre aber falsch. Deshalb erweitert die Datenbank-Funktion ihre bestehende Sortier- und Filterlogik.
+2. **Feste Richtung je Spalte statt Auf/Ab-Umschalten.** Titel und Fach von A bis Z, Geteilt neueste zuerst, Geladen häufigste zuerst. Ein zweiter Klick ändert nichts. Das hält die Adresse einfach, und „Z bis A“ braucht im Regal niemand. Die Kopfzeile zeigt den Pfeil der aktiven Spalte (`aria-sort`).
+3. **„Von“ als Hauptfilter.** Das ist die häufigste Frage („Was haben die anderen?“). Er ist deshalb auch am Handy sichtbar. Fach und Werkzeug wandern ins Filter-Fenster, wie es die Filter-Regel für drei Filter vorsieht.
+4. **Nur „Ansehen“ sichtbar, Rest im ⋯-Menü.** Das folgt der Regel „Aktionen in Zeilen sind Umriss, höchstens ein sichtbarer Knopf plus ⋯“ (PROJ-83/135). Die Knöpfe im Ansehen-Fenster bleiben, weil man dort nach dem Ansehen entscheidet.
+5. **Funktion mit neuer Unterschrift, alte entfernt.** Die Datenbank-Funktion bekommt einen zusätzlichen Eingang „Von“ mit Vorgabe „alle“. Die alte Fassung wird ersetzt, damit es nicht zwei gleichnamige Funktionen gibt. Die Schnellsuche (`schnellsuche/_lib/gruppen.ts`) und die Einzeltreffer-Suche rufen die Funktion weiter ohne „Von“ auf und verhalten sich unverändert. Für die Datenbank-Änderung gibt es eine Rückweg-Datei.
+6. **Kein neues Paket.** Alles ist mit vorhandenen Bausteinen gebaut (`AdminList`, `AdminFilterBar`, `SortableTableHead`, `AdminRowActions`, shadcn `DropdownMenu`).
+
+### Vorbereitung für PROJ-150
+Das ⋯-Menü wird so gebaut, dass PROJ-150 den Eintrag „Für Azubis (Link) …“ und den Zeilentext „Link für Azubis an“ ohne Umbau ergänzen kann.
+
+### Tests
+- Unit: Spalten- und Menü-Regel (welcher Eintrag bei welchem Material), Auslesen der Adress-Einstellungen inkl. altem `regal-sort=geladen`, Prüfung der neuen Werte in der Schnittstelle.
+- Schnittstelle: „Von“ und Sortierung werden durchgereicht, ungültige Werte → 400.
+- E2E: Regal am Laptop als Tabelle, am Handy als Karten; Filter „Von mir“; Sortieren nach Titel; „Ansehen“ öffnet das Fenster.
+
+### Reihenfolge beim Bauen
+1. Datenbank: Regal-Liste um „Von“ und Sortierung Titel/Fach erweitern (Backend)
+2. Schnittstelle und Abfrage-Prüfung erweitern (Backend)
+3. Regal-Reiter auf `AdminList` umbauen, Filter „Von“, Sortier-Köpfe, ⋯-Menü, Notiz im Ansehen-Fenster (Frontend)
+4. Hilfetext anpassen, `npm run hilfe:leseseite`
+
+### Abhängigkeiten (Pakete)
+Keine neuen.
 
 ## QA Test Results
 _To be added by /qa_
