@@ -579,7 +579,7 @@ export function RegalReiter() {
 
 /** Titel (öffnet „Ansehen“, außer bei H5P), darunter Werkzeug · Format · „mit dir geteilt“ */
 function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
-  const untertitel = regalUntertitel(findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt, k.meinLink)
+  const untertitel = regalUntertitel(k.titel, findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt, k.meinLink)
   return (
     <div className="min-w-0 max-w-md space-y-0.5">
       {istAnsehbar(k) ? (
@@ -596,7 +596,7 @@ function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
           {k.titel}
         </span>
       )}
-      <p className="text-sm text-ws-muted">{untertitel}</p>
+      {untertitel && <p className="text-sm text-ws-muted">{untertitel}</p>}
     </div>
   )
 }

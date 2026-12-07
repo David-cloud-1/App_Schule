@@ -1,6 +1,6 @@
 # PROJ-149: Regal des Kollegiums als Liste – leichter finden
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07 (Tech Design)
 
@@ -248,6 +248,7 @@ Keine neuen.
 - **Erwartet:** zweite Zeile ohne Wiederholung (oder nur Format).
 - **Tatsächlich:** „Kahoot-Quiz“ / darunter „Kahoot-Quiz“.
 - **Priorität:** Nice to have (Titel-Pflicht aus PROJ-143 verhindert neue Fälle)
+- **Behoben (2026-12-07):** `regalUntertitel` lässt den Werkzeugnamen weg, wenn er dem Titel entspricht (ohne Leerzeichen und Groß-/Kleinschreibung); ist die Zeile dann leer, entfällt sie. Test in `werkzeugkiste-regal-liste.test.ts`.
 
 ### Beobachtungen (kein Fehler)
 - Am Handy zeigt die Fach-Zeile nur das Kürzel (z. B. „STG“); der volle Name steckt im `title` und für Vorleseprogramme im versteckten Text. Das entspricht der Regel `FachKuerzel` aus PROJ-135.
@@ -257,7 +258,11 @@ Keine neuen.
 - **Bugs:** 1 (0 kritisch, 0 hoch, 0 mittel, 1 niedrig)
 - **Security:** bestanden
 - **Production Ready:** JA
-- **Empfehlung:** ausrollen; BUG-1 bei Gelegenheit
+- **Empfehlung:** ausrollen; BUG-1 behoben
 
 ## Deployment
-_To be added by /deploy_
+**Live seit 2026-12-07** auf https://spedilern.vercel.app und https://touristiklern.vercel.app, Deployment `dpl_6S9rJQLwV4okwp5xEfRBNMEnnmsC`, Commit `5f55269` (mit Behebung von BUG-1). Die Datenbank-Änderung (`20261207_proj149_regal_liste`, neue Angabe `p_von` in `regal_liste`) lief schon vorher live und ist abwärtskompatibel. Keine neuen Umgebungsvariablen.
+
+**Geprüft:** Build READY, Aliase gesetzt, keine Laufzeitfehler nach dem Deploy.
+**Nicht geprüft:** Aufruf der Seite von hier aus (Proxy lässt die Adresse nicht durch), Firefox/Safari, Abläufe mit Anmeldung. Von Hand prüfen: Regal am Laptop (Spalten, Sortieren per Überschrift, Filter „Von“/Fach/Werkzeug, Menü ⋯ mit „Kopie bearbeiten“) und am Handy (Karten, Sortier-Auswahl).
+**Rollback:** Vercel → Deployments → `dpl_2SSnRLMXnNAYtgaGEU6U7zHcFdki` „Promote to Production“. Die Datenbank-Funktion kann bleiben (alte App ruft sie ohne `p_von` auf); bei Bedarf `20261207_proj149_regal_liste_down.sql`.
