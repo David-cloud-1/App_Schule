@@ -1,8 +1,8 @@
 # PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-07
-**Last Updated:** 2026-12-07 (Tech Design)
+**Last Updated:** 2026-12-07 (Umsetzung)
 
 ## Idee in einem Satz
 Jede Lehrkraft kann zu einem Material, das sie im Regal sieht, einen eigenen Azubi-Link erzeugen, auch wenn eine Kollegin es erstellt hat. Der Link zeigt immer auf das Original und lebt nur so lange, wie das Material im Regal für sie sichtbar ist.
@@ -194,6 +194,27 @@ Die Aufruf-Prüfung allein würde einen Link wieder aufleben lassen, wenn die Si
 - Datenbank-Logik: Erzeugen nur bei Sichtbarkeit; je Lehrkraft ein Link; eigener Link = derselbe wie in Meine Materialien; alle Ausgeh-Fälle aus C inklusive „Stufe hin und zurück“ und „neu geteilt“.
 - Schnittstellen: ohne Anmeldung 401; fremde Lehrkraft ohne Sichtbarkeit bekommt 404; nur der eigene Link wird abgeschaltet.
 - Oberfläche: Menüpunkt nur bei Interaktiver Seite mit Datei; Fenster vorher/nachher; Text „Link für Azubis an“; Filter in der Adresse; Zusatzsatz nur bei fremden Links; Hilfetext-Test.
+
+## Umsetzung (Frontend + Backend)
+
+**Datenbank** (`supabase/migrations/20261207b_proj150_regal_links.sql`, live eingespielt als `proj150_regal_links`, Rückweg `…_down.sql`):
+- `werkzeug_links.freigabe_id` (Regal-Link hängt an genau einer Freigabe), Eindeutigkeit jetzt je Material **und** Ersteller.
+- `regal_darf_sehen_fuer(freigabe, person)` / `regal_in_bereich_fuer(bereich, person)`: die bestehende Regel für eine bestimmte Person. `regal_darf_sehen` und `regal_in_bereich` rufen sie mit „ich“ auf (Verhalten unverändert). Beide sind nicht direkt aufrufbar.
+- `regal_link_lesen / _erzeugen / _abschalten(freigabe)`: bei eigenem Material derselbe Link wie in Meine Materialien (`link_lesen`/`link_erzeugen`/`link_abschalten`).
+- `link_nachschlagen` prüft bei jedem Aufruf zusätzlich die Rolle der Besitzerin und bei Regal-Links Freigabe + Sichtbarkeit der Erstellerin.
+- Endgültiges Abschalten: `BEFORE DELETE` auf `regal_freigaben` (Nur ich, Löschen, Wieder zulassen) und aufgeschobene Abgleiche (am Ende der Transaktion) auf Freigabe, Bereiche, Personen, `teacher_subject_assignments` und `profiles` (Rolle, Bereich). Rollenentzug schaltet auch fremde Links auf Materialien der Person ab.
+- `link_fremde_anzahl(material)`: nur die Zahl für die Besitzerin. `link_admin_liste` liefert `link_von_name` und `aus_regal`. `regal_liste` hat `link_moeglich`, `mein_link` und den Filter `p_nur_mein_link` (Vorgabe aus, ausgerollte App läuft weiter).
+- Live geprüft (in zurückgerollten Transaktionen mit echten Konten): Erzeugen, zweimal erzeugen = derselbe Link, Besitzerin sieht nur ihren Link, Stufe hin und zurück → aus, Ausgewählte mit der Kollegin → bleibt an, Entnahme und Zulassen → aus, Abschalten, „Nur ich“ → aus (Besitzerlink bleibt), ohne Sichtbarkeit / Kahoot-Datei → Fehler, Fächer und Bereich ausgetragen → aus, Rollenentzug der Besitzerin → aus.
+
+**Schnittstellen:** neu `GET/POST/DELETE /api/admin/werkzeugkiste/regal/:id/link` (prüft zusätzlich, ob die Datei im Speicher liegt: `dateiFehlt`; ohne Datei kein Erzeugen). `GET /ablaeufe/:id/link` liefert `fremdeLinks`. `GET /regal?link=mein`. Link-Übersicht mit „Link von“.
+
+**Oberfläche:**
+- `LinkFeld`/`LinkDialog` haben eine Quelle (eigen | regal). Aus dem Regal: Erklärsatz mit Namen, „Link erzeugen“ (grün) + „Abbrechen“, danach Link, „Link kopieren“, **QR-Code** (E4, jetzt auch bei eigenen Links), Aufrufe, „Link abschalten“. Fehlt die Datei: „Die Datei fehlt, der Link ist nicht aktiv.“
+- Regal: ⋯-Menü „Für Azubis (Link) …“ (letzter Punkt, nur bei Interaktiver Seite mit Datei), dieselbe Aktion im Ansehen-Fenster (schließt es vorher), zweite Titelzeile „Link für Azubis an“, Filter „Für Azubis (Link)“ (`regal-link=mein`, Marke „Nur mit meinem Link“). Mit drei Filtern steht am Laptop nur noch „Von“ offen, Fach und Werkzeug im Filter-Fenster (Regel aus PROJ-139).
+- Teilen-Dialog: Satz unter „Fürs Kollegium (Regal)“, Warnung bei „Nur ich“, wenn es fremde Links gibt. Lösch-Rückfrage nennt fremde Links. Link-Übersicht: Spalte „Link von“ („… (aus dem Regal)“).
+- Hilfe „Regal des Kollegiums“: Aufgabe „Material aus dem Regal mit Azubis teilen“.
+
+**Abweichung:** keine. Hinweis: Eine Stufen-Änderung, die eine Kollegin ausschließt, schaltet deren Link ebenfalls ab (C), der Teilen-Dialog warnt dafür aber nur bei „Nur ich“ (wie in der Spec).
 
 ## QA Test Results
 _To be added by /qa_

@@ -17,11 +17,12 @@ import { LinkFeld } from '@/components/werkzeugkiste/link-fuer-alle'
 import {
   ladeFreigabe,
   ladeFreigabeOptionen,
+  ladeLink,
   speichereFreigabe,
   sucheLehrkraefte,
   WerkzeugFehler,
 } from '@/lib/werkzeugkiste-api'
-import type { LinkStand } from '@/lib/werkzeugkiste-links'
+import { LINK_TEXTE, type LinkStand } from '@/lib/werkzeugkiste-links'
 import {
   HINWEIS_OHNE_FACHBEREICH,
   HINWEIS_SKRIPT_PRIVAT,
@@ -124,12 +125,20 @@ function TeilenInhalt({
 
   const [speichert, setSpeichert] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
+  /** PROJ-150: aktive Links von Kolleginnen und Kollegen aus dem Regal (nur die Zahl, für den Hinweis) */
+  const [fremdeLinks, setFremdeLinks] = useState(0)
 
   async function lade() {
     setLaedt(true)
     setLadeFehler(null)
     try {
-      const [o, f] = await Promise.all([ladeFreigabeOptionen(), ladeFreigabe(ziel.id)])
+      const [o, f, l] = await Promise.all([
+        ladeFreigabeOptionen(),
+        ladeFreigabe(ziel.id),
+        // Nur ein Hinweis: Schlägt das fehl, fehlt der Satz, der Dialog bleibt nutzbar
+        ladeLink(ziel.id).catch(() => null),
+      ])
+      setFremdeLinks(l?.fremdeLinks ?? 0)
       setOptionen(o)
       setStand(f.freigabe)
       setTitelNoetig(!!f.titelNoetig)
@@ -210,7 +219,10 @@ function TeilenInhalt({
         </DialogDescription>
       </DialogHeader>
 
-      <h3 className="text-base font-semibold">Fürs Kollegium (Regal)</h3>
+      <div className="space-y-1">
+        <h3 className="text-base font-semibold">Fürs Kollegium (Regal)</h3>
+        <p className="text-sm text-ws-muted">{LINK_TEXTE.regalTeilenHinweis}</p>
+      </div>
 
       <p className="flex items-start gap-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm leading-relaxed text-ws-blue">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -291,6 +303,11 @@ function TeilenInhalt({
             </div>
           )}
 
+          {wahl === 'privat' && stand && fremdeLinks > 0 && (
+            <p role="status" className="rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm leading-relaxed text-ws-orange">
+              {LINK_TEXTE.fremdeLinksHinweis}
+            </p>
+          )}
           {wahl !== 'privat' && optionen && (
             <div className="space-y-4">
               <div className="space-y-2">

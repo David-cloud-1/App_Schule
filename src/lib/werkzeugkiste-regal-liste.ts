@@ -4,10 +4,10 @@
  * Sortierung in der Adresse steht.
  */
 import { istEditierbar } from '@/lib/werkzeugkiste-editor'
-import { REGAL_SORTIERUNGEN, type RegalKarte, type RegalSortierung, type RegalVon } from '@/lib/werkzeugkiste-regal'
+import { REGAL_SORTIERUNGEN, type RegalKarte, type RegalLinkFilter, type RegalSortierung, type RegalVon } from '@/lib/werkzeugkiste-regal'
 
 /** Einträge im ⋯-Menü einer Regal-Zeile, in dieser Reihenfolge */
-export type RegalMenuePunkt = 'loesungen' | 'herunterladen' | 'kopie'
+export type RegalMenuePunkt = 'loesungen' | 'herunterladen' | 'kopie' | 'link'
 
 export interface RegalAktionen {
   /** Der eine sichtbare Umriss-Knopf; `null` = keiner */
@@ -33,6 +33,8 @@ export function regalAktionen(k: RegalKarte): RegalAktionen {
   if (hatLoesungen(k)) menue.push('loesungen')
   if (k.hatDatei && sichtbar !== 'herunterladen') menue.push('herunterladen')
   if (k.anpassbar && !k.vonMir) menue.push('kopie')
+  // PROJ-150: Link für Azubis bei Interaktiver Seite mit Datei (auch bei eigenen: derselbe Link)
+  if (k.linkMoeglich) menue.push('link')
   return { sichtbar, menue }
 }
 
@@ -41,9 +43,11 @@ export function geladenKurz(n: number): string {
   return n > 0 ? `${n}-mal` : 'Noch nie'
 }
 
-/** Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ */
-export function regalUntertitel(werkzeug: string, format: string | null, mitMirGeteilt: boolean): string {
-  return [werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null].filter(Boolean).join(' · ')
+/** Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ · „Link für Azubis an“ (PROJ-150) */
+export function regalUntertitel(werkzeug: string, format: string | null, mitMirGeteilt: boolean, meinLink = false): string {
+  return [werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null, meinLink ? 'Link für Azubis an' : null]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Jede Spalte hat eine feste Richtung: Titel und Fach A–Z, Geteilt neueste, Geladen häufigste zuerst */
@@ -71,6 +75,12 @@ export const VON_OPTIONEN: readonly { value: RegalVon; label: string }[] = [
   { value: 'alle', label: 'Alle' },
   { value: 'kollegium', label: 'Kollegium' },
   { value: 'mir', label: 'Von mir' },
+]
+
+/** PROJ-150: Filter „Für Azubis (Link)“ */
+export const LINK_OPTIONEN: readonly { value: RegalLinkFilter; label: string }[] = [
+  { value: 'alle', label: 'Alle' },
+  { value: 'mein', label: 'Nur mit meinem Link' },
 ]
 
 /** Genaues Datum für das `title` der Spalte „Geteilt“ */

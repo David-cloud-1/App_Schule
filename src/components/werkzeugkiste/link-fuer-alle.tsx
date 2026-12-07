@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, ClipboardCopy, Globe, Loader2, ShieldAlert } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
+import { Check, ClipboardCopy, FileX, Globe, Loader2, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,8 +19,16 @@ import {
 } from '@/components/ui/alert-dialog'
 import { AdminErrorState } from '@/components/admin/admin-states'
 import { HAUPTAKTION, NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
-import { erzeugeLink, ladeLink, schalteLinkAb, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
-import { LINK_TEXTE, linkAdresse, type LinkStand } from '@/lib/werkzeugkiste-links'
+import {
+  erzeugeLink,
+  erzeugeRegalLink,
+  ladeLink,
+  ladeRegalLink,
+  schalteLinkAb,
+  schalteRegalLinkAb,
+  WerkzeugFehler,
+} from '@/lib/werkzeugkiste-api'
+import { LINK_TEXTE, linkAdresse, regalLinkHinweis, type LinkStand } from '@/lib/werkzeugkiste-links'
 import { relativesDatum } from '@/lib/werkzeugkiste-materialien'
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
@@ -40,23 +49,59 @@ export function aufrufeText(n: number): string {
 }
 
 /**
- * „Link für alle“ (PROJ-67): eine Stelle für Erzeugen, Kopieren und Abschalten,
- * die Schritt „Fertig“, „Meine Materialien“ und der Teilen-Dialog gemeinsam
- * nutzen. Lädt den eigenen Stand selbst. Ohne Link steht der Hinweis, mit
- * Link das Feld zum Kopieren und „Link abschalten“.
+ * Woher der Link kommt (PROJ-150): ein eigenes Material (Kennung des Materials)
+ * oder ein Eintrag im Regal (Kennung der Freigabe). Beim Regal entscheidet die
+ * Schnittstelle, ob es das eigene Material ist; dann ist es derselbe Link.
+ */
+export type LinkQuelle =
+  | { art: 'eigen'; ablaufId: string }
+  | { art: 'regal'; freigabeId: string; besitzerName: string }
+
+/** QR-Code zum Link (E4): Papier-Fläche, damit Handys ihn in beiden Modi lesen */
+function LinkQr({ adresse }: { adresse: string }) {
+  if (!adresse) return null
+  return (
+    <figure className="flex items-center gap-4">
+      <div className="shrink-0 rounded-xl bg-white p-2">
+        <QRCodeSVG value={adresse} size={112} role="img" aria-label="QR-Code zum Link für Azubis" />
+      </div>
+      <figcaption className="text-sm leading-relaxed text-ws-muted">
+        Zum Abscannen mit dem Handy, z. B. am Beamer.
+      </figcaption>
+    </figure>
+  )
+}
+
+/**
+ * „Für Azubis (Link)“ (PROJ-67, PROJ-150): eine Stelle für Erzeugen, Kopieren
+ * und Abschalten, die Schritt „Fertig“, „Meine Materialien“, der Teilen-Dialog
+ * und das Regal gemeinsam nutzen. Lädt den eigenen Stand selbst. Ohne Link
+ * steht der Hinweis, mit Link das Feld zum Kopieren, der QR-Code und
+ * „Link abschalten“.
  */
 export function LinkFeld({
   ablaufId,
+  quelle: quelleRoh,
   geaendert,
   autoKopieren = true,
+  abbrechen,
 }: {
-  ablaufId: string
+  /** Kurzform für `quelle: { art: 'eigen', ablaufId }` */
+  ablaufId?: string
+  quelle?: LinkQuelle
   /** Meldet der Liste den neuen Stand (`null` = kein aktiver Link) */
   geaendert?: (stand: LinkStand | null) => void
   /** Beim Erzeugen die Adresse gleich in die Zwischenablage legen */
   autoKopieren?: boolean
+  /** Zeigt vor dem Erzeugen „Abbrechen“ (im Fenster aus dem Regal) */
+  abbrechen?: () => void
 }) {
+  const quelle: LinkQuelle = quelleRoh ?? { art: 'eigen', ablaufId: ablaufId ?? '' }
+  const schluessel = quelle.art === 'eigen' ? quelle.ablaufId : quelle.freigabeId
   const [stand, setStand] = useState<LinkStand | null | undefined>(undefined)
+  /** Material einer Kollegin oder eines Kollegen (nur aus dem Regal) */
+  const [fremd, setFremd] = useState(false)
+  const [dateiFehlt, setDateiFehlt] = useState(false)
   const [ladeFehler, setLadeFehler] = useState<string | null>(null)
   const [arbeitet, setArbeitet] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -67,11 +112,18 @@ export function LinkFeld({
   const lade = useCallback(async () => {
     setLadeFehler(null)
     try {
-      setStand((await ladeLink(ablaufId)).link)
+      if (quelle.art === 'eigen') {
+        setStand((await ladeLink(schluessel)).link)
+      } else {
+        const antwort = await ladeRegalLink(schluessel)
+        setFremd(!antwort.eigen)
+        setDateiFehlt(!!antwort.dateiFehlt)
+        setStand(antwort.link)
+      }
     } catch (e) {
       setLadeFehler(meldung(e))
     }
-  }, [ablaufId])
+  }, [quelle.art, schluessel])
 
   useEffect(() => {
     setHerkunft(window.location.origin)
@@ -94,7 +146,7 @@ export function LinkFeld({
     setArbeitet(true)
     setFehler(null)
     try {
-      const { link } = await erzeugeLink(ablaufId)
+      const { link } = quelle.art === 'eigen' ? await erzeugeLink(schluessel) : await erzeugeRegalLink(schluessel)
       setStand(link)
       geaendert?.(link)
       if (autoKopieren) await kopieren(link.code, true)
@@ -109,7 +161,8 @@ export function LinkFeld({
     setArbeitet(true)
     setFehler(null)
     try {
-      await schalteLinkAb(ablaufId)
+      if (quelle.art === 'eigen') await schalteLinkAb(schluessel)
+      else await schalteRegalLinkAb(schluessel)
       setStand(null)
       geaendert?.(null)
       setAbschaltenOffen(false)
@@ -132,6 +185,25 @@ export function LinkFeld({
     )
   }
 
+  const hinweis = fremd && quelle.art === 'regal' ? regalLinkHinweis(quelle.besitzerName) : LINK_TEXTE.hinweis
+  const adresse = stand && herkunft ? linkAdresse(herkunft, stand.code) : ''
+
+  if (dateiFehlt) {
+    return (
+      <div className="space-y-4">
+        <p role="status" className="flex items-start gap-2 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm leading-relaxed text-ws-orange">
+          <FileX className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {LINK_TEXTE.dateiFehlt}
+        </p>
+        {abbrechen && (
+          <Button type="button" variant="outline" onClick={abbrechen} className={NEBENAKTION}>
+            Schließen
+          </Button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       {stand === null ? (
@@ -139,7 +211,7 @@ export function LinkFeld({
           <div className="space-y-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm leading-relaxed text-ws-blue">
             <p className="flex items-start gap-2">
               <Globe className="mt-0.5 size-4 shrink-0" aria-hidden />
-              {LINK_TEXTE.hinweis}
+              {hinweis}
             </p>
             <p className="pl-6">{LINK_TEXTE.hinweisFortschritt}</p>
           </div>
@@ -147,10 +219,17 @@ export function LinkFeld({
             <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             {LINK_TEXTE.hinweisDatenschutz}
           </p>
-          <Button type="button" onClick={() => void erzeugen()} disabled={arbeitet} className={HAUPTAKTION}>
-            {arbeitet ? <Loader2 className="mr-2 size-5 animate-spin" aria-hidden /> : <Globe className="mr-2 size-5" aria-hidden />}
-            Link erzeugen und kopieren
-          </Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {abbrechen && (
+              <Button type="button" variant="outline" onClick={abbrechen} disabled={arbeitet} className={NEBENAKTION}>
+                Abbrechen
+              </Button>
+            )}
+            <Button type="button" onClick={() => void erzeugen()} disabled={arbeitet} className={HAUPTAKTION}>
+              {arbeitet ? <Loader2 className="mr-2 size-5 animate-spin" aria-hidden /> : <Globe className="mr-2 size-5" aria-hidden />}
+              {abbrechen ? LINK_TEXTE.regalErzeugen : 'Link erzeugen und kopieren'}
+            </Button>
+          </div>
         </>
       ) : (
         <>
@@ -162,7 +241,7 @@ export function LinkFeld({
               <Input
                 id="wk-link-adresse"
                 readOnly
-                value={herkunft ? linkAdresse(herkunft, stand.code) : ''}
+                value={adresse}
                 onFocus={(e) => e.currentTarget.select()}
                 className="min-h-11 flex-1 rounded-xl border-ws-line bg-ws-bg text-ws-text focus-visible:ring-ws-green"
               />
@@ -176,6 +255,8 @@ export function LinkFeld({
               {stand.letzterAufruf ? ` · zuletzt ${relativesDatum(stand.letzterAufruf)}` : ''}
             </p>
           </div>
+          <LinkQr adresse={adresse} />
+          {fremd && quelle.art === 'regal' && <p className="text-sm leading-relaxed text-ws-muted">{hinweis}</p>}
           <p className="text-sm leading-relaxed text-ws-muted">{LINK_TEXTE.hinweisFortschritt}</p>
           <Button
             type="button"
@@ -226,6 +307,8 @@ export function LinkFeld({
 export interface LinkZiel {
   id: string
   titel: string
+  /** PROJ-150: Eintrag aus dem Regal (`id` = Kennung der Freigabe) */
+  regal?: { besitzerName: string }
 }
 
 /** Dialog um das Link-Feld; wird je Material neu eingehängt, damit nie ein alter Stand gezeigt wird */
@@ -247,7 +330,14 @@ export function LinkDialog({
             {ziel ? `„${ziel.titel}“` : ''}
           </DialogDescription>
         </DialogHeader>
-        {ziel && <LinkFeld key={ziel.id} ablaufId={ziel.id} geaendert={(s) => geaendert?.(ziel.id, s)} />}
+        {ziel && (
+          <LinkFeld
+            key={ziel.id}
+            quelle={ziel.regal ? { art: 'regal', freigabeId: ziel.id, besitzerName: ziel.regal.besitzerName } : { art: 'eigen', ablaufId: ziel.id }}
+            geaendert={(s) => geaendert?.(ziel.id, s)}
+            abbrechen={ziel.regal ? schliessen : undefined}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

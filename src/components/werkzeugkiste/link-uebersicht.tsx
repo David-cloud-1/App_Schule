@@ -40,6 +40,13 @@ const SPALTEN: AdminListColumn<LinkAdminZeile>[] = [
     ),
   },
   { key: 'besitzer', label: 'Besitzer', role: 'detail', cell: (z) => z.besitzerName },
+  // PROJ-150: Wer den Link erzeugt hat (bei Links aus dem Regal eine andere Lehrkraft)
+  {
+    key: 'linkVon',
+    label: 'Link von',
+    role: 'detail',
+    cell: (z) => (z.ausRegal ? `${z.linkVonName} (aus dem Regal)` : z.linkVonName),
+  },
   { key: 'erzeugt', label: 'Erzeugt', role: 'detail', cell: (z) => relativesDatum(z.erzeugtAm) },
   {
     key: 'aufrufe',
@@ -166,8 +173,8 @@ export function LinkUebersicht() {
           <AlertDialogHeader>
             <AlertDialogTitle>{LINK_TEXTE.abschaltenTitel}</AlertDialogTitle>
             <AlertDialogDescription className="text-ws-muted">
-              Der Link zu „{abschalten?.titel ?? ''}“ von {abschalten?.besitzerName ?? ''} funktioniert danach nicht mehr. Die Besitzerin oder der Besitzer kann einen neuen
-              Link erzeugen.
+              Der Link zu „{abschalten?.titel ?? ''}“ von {abschalten?.linkVonName ?? ''} funktioniert danach nicht mehr.{' '}
+              {abschalten?.ausRegal ? 'Wer ihn erzeugt hat, kann einen neuen erzeugen.' : 'Die Besitzerin oder der Besitzer kann einen neuen Link erzeugen.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -57,6 +57,7 @@ import {
   ladeDatei,
   kopiereFuerAnderesWerkzeug,
   kopiereAlsSeite,
+  ladeLink,
   ladeMaterialien,
   loescheAblauf,
   WerkzeugFehler,
@@ -888,7 +889,21 @@ function LoeschenDialog({
 }) {
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
+  /** PROJ-150: aktive Links von Kolleginnen und Kollegen aus dem Regal (nur die Zahl) */
+  const [fremdeLinks, setFremdeLinks] = useState(0)
   const entwurf = zeile?.art === 'entwurf'
+  const imRegal = !!zeile?.regal
+
+  useEffect(() => {
+    if (!zeile || entwurf || !imRegal) return
+    let aktuell = true
+    ladeLink(zeile.id)
+      .then((a) => aktuell && setFremdeLinks(a.fremdeLinks ?? 0))
+      .catch(() => {})
+    return () => {
+      aktuell = false
+    }
+  }, [zeile, entwurf, imRegal])
 
   async function loesche() {
     if (!zeile) return
@@ -913,7 +928,9 @@ function LoeschenDialog({
               ? 'Das hochgeladene Skript und alle Eingaben werden gelöscht.'
               : `„${zeile?.titel ?? ''}“ wird mit allen Dateien gelöscht. Das lässt sich nicht rückgängig machen.`}
             {!entwurf && zeile?.regal && !zeile.regal.entnommen && ' Das Material verschwindet auch aus dem Regal. Kopien, die andere schon angelegt haben, bleiben bestehen.'}
-            {!entwurf && zeile?.oeffentlich && ` ${LINK_TEXTE.loeschenHinweis}`}
+            {!entwurf && fremdeLinks > 0
+              ? ` ${LINK_TEXTE.fremdeLinksHinweis}`
+              : !entwurf && zeile?.oeffentlich && ` ${LINK_TEXTE.loeschenHinweis}`}
           </AlertDialogDescription>
           {fehler && (
             <p role="alert" className="text-sm text-ws-red">

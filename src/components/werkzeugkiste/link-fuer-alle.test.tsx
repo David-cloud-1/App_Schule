@@ -8,6 +8,9 @@ const api = vi.hoisted(() => ({
   ladeLink: vi.fn(),
   erzeugeLink: vi.fn(),
   schalteLinkAb: vi.fn(),
+  ladeRegalLink: vi.fn(),
+  erzeugeRegalLink: vi.fn(),
+  schalteRegalLinkAb: vi.fn(),
   ladeLinkUebersicht: vi.fn(),
   schalteLinkAdminAb: vi.fn(),
   ladeMaterialien: vi.fn(),
@@ -142,6 +145,66 @@ describe('Link-Feld (PROJ-67)', () => {
   })
 })
 
+describe('Link aus dem Regal (PROJ-150)', () => {
+  const quelle = { art: 'regal' as const, freigabeId: 'f1', besitzerName: 'Frau Meier' }
+
+  it('nennt die Besitzerin, fragt mit „Link erzeugen“ und „Abbrechen“', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
+    const abbrechen = vi.fn()
+    render(<LinkFeld quelle={quelle} abbrechen={abbrechen} />)
+    expect(await screen.findByText(/zeigt immer die aktuelle Fassung von Frau Meier\. Nimmt Frau Meier das Material aus dem Regal, ist der Link aus\./)).toBeInTheDocument()
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+    expect(api.ladeLink).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(abbrechen).toHaveBeenCalled()
+    expect(api.erzeugeRegalLink).not.toHaveBeenCalled()
+  })
+
+  it('erzeugt den Link, kopiert ihn und zeigt QR-Code und Abschalten', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
+    api.erzeugeRegalLink.mockResolvedValue({ eigen: false, link: STAND })
+    api.schalteRegalLinkAb.mockResolvedValue({ ok: true })
+    render(<LinkFeld quelle={quelle} abbrechen={() => undefined} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Link erzeugen' }))
+    expect(await screen.findByDisplayValue(ADRESSE)).toBeInTheDocument()
+    expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1')
+    expect(schreiben).toHaveBeenCalledWith(ADRESSE)
+    expect(toast.success).toHaveBeenCalledWith('Link kopiert')
+    expect(screen.getByRole('img', { name: 'QR-Code zum Link für Azubis' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Link abschalten' }))
+    const knoepfe = await screen.findAllByRole('button', { name: 'Link abschalten' })
+    fireEvent.click(knoepfe[knoepfe.length - 1])
+    await waitFor(() => expect(api.schalteRegalLinkAb).toHaveBeenCalledWith('f1'))
+  })
+
+  it('zeigt bei eigenem Material denselben Link ohne Hinweis auf eine andere Person', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: true, link: STAND, dateiFehlt: false })
+    render(<LinkFeld quelle={quelle} abbrechen={() => undefined} />)
+    expect(await screen.findByDisplayValue(ADRESSE)).toBeInTheDocument()
+    expect(screen.queryByText(/Frau Meier/)).not.toBeInTheDocument()
+  })
+
+  it('sagt, wenn die Datei fehlt, und bietet kein Erzeugen an', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: true })
+    render(<LinkFeld quelle={quelle} abbrechen={() => undefined} />)
+    expect(await screen.findByText('Die Datei fehlt, der Link ist nicht aktiv.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Link erzeugen' })).not.toBeInTheDocument()
+  })
+
+  it('eigene Links haben jetzt auch einen QR-Code (E4)', async () => {
+    api.ladeLink.mockResolvedValue({ link: STAND })
+    render(<LinkFeld ablaufId="a1" />)
+    expect(await screen.findByRole('img', { name: 'QR-Code zum Link für Azubis' })).toBeInTheDocument()
+  })
+
+  it('der Dialog aus dem Regal nutzt die Freigabe', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
+    render(<LinkDialog ziel={{ id: 'f1', titel: 'Haftung', regal: { besitzerName: 'Frau Meier' } }} schliessen={() => undefined} />)
+    expect(await screen.findByRole('button', { name: 'Abbrechen' })).toBeInTheDocument()
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+  })
+})
+
 describe('Schritt „Fertig“ (PROJ-67)', () => {
   const ergebnis = (extra: Partial<AblaufErgebnis> = {}): AblaufErgebnis => ({
     titel: 'Haftung', dateiname: 'haftung.html', format: 'seite', kapitel: 2, aufgaben: 12, ...extra,
@@ -205,6 +268,31 @@ describe('Teilen-Dialog (PROJ-67)', () => {
   })
 })
 
+describe('Teilen-Dialog: Links von Kolleg:innen (PROJ-150)', () => {
+  const freigabe = { stufe: 'alle', fachId: null, notiz: null, bereiche: [], personen: [], entnommenAm: null, entnommenGrund: null }
+
+  it('erklärt unter „Fürs Kollegium (Regal)“, dass andere Links erzeugen können', async () => {
+    render(<TeilenDialog ziel={{ id: 'm1', titel: 'T' }} schliessen={() => undefined} gespeichert={() => undefined} />)
+    expect(await screen.findByText('Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.')).toBeInTheDocument()
+  })
+
+  it('warnt bei „Nur ich“ nur, wenn es fremde Links gibt', async () => {
+    api.ladeFreigabe.mockResolvedValue({ freigabe })
+    api.ladeLink.mockResolvedValue({ link: null, fremdeLinks: 2 })
+    render(<TeilenDialog ziel={{ id: 'm1', titel: 'T' }} schliessen={() => undefined} gespeichert={() => undefined} />)
+    fireEvent.click(await screen.findByRole('radio', { name: /Nur ich/ }))
+    expect(await screen.findByText(/auch die von Kolleginnen und Kollegen/)).toBeInTheDocument()
+  })
+
+  it('schweigt bei „Nur ich“ ohne fremde Links', async () => {
+    api.ladeFreigabe.mockResolvedValue({ freigabe })
+    api.ladeLink.mockResolvedValue({ link: null, fremdeLinks: 0 })
+    render(<TeilenDialog ziel={{ id: 'm1', titel: 'T' }} schliessen={() => undefined} gespeichert={() => undefined} />)
+    fireEvent.click(await screen.findByRole('radio', { name: /Nur ich/ }))
+    expect(screen.queryByText(/auch die von Kolleginnen und Kollegen/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Meine Materialien (PROJ-67)', () => {
   const zeile = (extra: Partial<MaterialZeile> = {}): MaterialZeile => ({
     id: 'm1', art: 'material', werkzeug: 'skript', titel: 'Haftung', skriptName: 'h.pdf', format: 'seite', schritt: 5,
@@ -250,12 +338,22 @@ describe('Meine Materialien (PROJ-67)', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: /Löschen/ }))
     expect(await screen.findByText(/Der Link für Azubis wird dabei ebenfalls abgeschaltet/)).toBeInTheDocument()
   })
+
+  it('PROJ-150: nennt beim Löschen auch die Links von Kolleg:innen, wenn es welche gibt', async () => {
+    api.ladeLink.mockResolvedValue({ link: null, fremdeLinks: 1 })
+    api.ladeMaterialien.mockResolvedValue(liste([zeile({ regal: { stufe: 'alle', personen: 0, bereiche: 0, entnommen: false } })]))
+    render(<MeineMaterialien />)
+    await screen.findAllByText('Haftung')
+    menue('Haftung')
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Löschen/ }))
+    expect(await screen.findByText(/auch die von Kolleginnen und Kollegen/)).toBeInTheDocument()
+  })
 })
 
 describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
   const liste = (n: number): LinkAdminListe => ({
     eintraege: Array.from({ length: n }, (_, i) => ({
-      id: `l${i}`, titel: `Material ${i}`, werkzeug: 'skript', besitzerName: 'Frau Muster', linkVonName: 'Frau Muster', ausRegal: false,
+      id: `l${i}`, titel: `Material ${i}`, werkzeug: 'skript', besitzerName: 'Frau Muster', linkVonName: 'Herr Kollege', ausRegal: true,
       erzeugtAm: new Date().toISOString(), aufrufe: 7, letzterAufruf: null,
     })),
     gesamt: n, hatMehr: false,
@@ -266,6 +364,8 @@ describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
     const { container } = render(<LinkUebersicht />)
     expect(await screen.findByText('Material 0')).toBeInTheDocument()
     expect(screen.getByText('Frau Muster')).toBeInTheDocument()
+    // PROJ-150: Wer den Link erzeugt hat
+    expect(screen.getByText('Herr Kollege (aus dem Regal)')).toBeInTheDocument()
     expect(screen.getByText(/7 Aufrufe/)).toBeInTheDocument()
     expect(container.innerHTML).not.toMatch(/[0-9a-f]{48}/)
   })

@@ -485,6 +485,15 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
+        titel: 'Material aus dem Regal mit Azubis teilen',
+        schritte: [
+          'Öffne bei einer Interaktiven Seite das Menü ⋯ und wähle **Für Azubis (Link) …**.',
+          'Wähle **Link erzeugen**. Der Link liegt dann in der Zwischenablage.',
+          'Der Link zeigt immer die aktuelle Fassung. Nimmt die andere Person das Material aus dem Regal, ist er aus.',
+          'Mit **Link abschalten** beendest du ihn jederzeit.',
+        ],
+      },
+      {
         titel: 'Eigenes Material ins Regal stellen',
         schritte: [
           'Öffne den Reiter **Meine Materialien**.',

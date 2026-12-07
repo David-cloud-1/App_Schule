@@ -18,7 +18,7 @@ function karte(extra: Partial<RegalKarte> = {}): RegalKarte {
     anpassbar: false,
     geladen: 0,
     geteiltAm: '2026-12-01T10:00:00Z',
-    linkMoeglich: true,
+    linkMoeglich: false,
     meinLink: false,
     ...extra,
   }
@@ -47,6 +47,18 @@ describe('regalAktionen (PROJ-149)', () => {
   })
 })
 
+describe('Link für Azubis im Menü (PROJ-150)', () => {
+  it('steht als letzter Punkt, wenn ein Link möglich ist – auch bei eigenen Materialien', () => {
+    expect(regalAktionen(karte({ linkMoeglich: true })).menue.at(-1)).toBe('link')
+    expect(regalAktionen(karte({ linkMoeglich: true, vonMir: true })).menue).toContain('link')
+  })
+
+  it('fehlt bei H5P und ohne Datei', () => {
+    expect(regalAktionen(karte({ format: 'h5p', linkMoeglich: false })).menue).not.toContain('link')
+    expect(regalAktionen(karte({ hatDatei: false, linkMoeglich: false })).menue).not.toContain('link')
+  })
+})
+
 describe('Anzeige und Adresse', () => {
   it('Geladen kurz', () => {
     expect(geladenKurz(0)).toBe('Noch nie')
@@ -57,6 +69,8 @@ describe('Anzeige und Adresse', () => {
   it('Untertitel ohne leere Teile', () => {
     expect(regalUntertitel('Ganzes Skript', 'Interaktive Seite', true)).toBe('Ganzes Skript · Interaktive Seite · mit dir geteilt')
     expect(regalUntertitel('Kahoot-Quiz', null, false)).toBe('Kahoot-Quiz')
+    // PROJ-150: eigener Link als Text, keine Pille
+    expect(regalUntertitel('Ganzes Skript', 'Interaktive Seite', false, true)).toBe('Ganzes Skript · Interaktive Seite · Link für Azubis an')
   })
 
   it('liest die Sortierung, auch alte Lesezeichen, und fällt sonst auf „neueste“ zurück', () => {

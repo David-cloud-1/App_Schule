@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
-import { Copy, Download, Eye, ListChecks, Loader2, MoreHorizontal, ShieldAlert, UserRoundSearch } from 'lucide-react'
+import { Copy, Download, Eye, Globe, ListChecks, Loader2, MoreHorizontal, ShieldAlert, UserRoundSearch } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -28,6 +28,8 @@ import { useIsNarrowList } from '@/hooks/use-list-form'
 import type { ListFilterDef } from '@/lib/list-filters'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkUebersicht } from '@/components/werkzeugkiste/link-uebersicht'
+import { LinkDialog } from '@/components/werkzeugkiste/link-fuer-alle'
+import { LINK_TEXTE } from '@/lib/werkzeugkiste-links'
 import { AnsehenDialog } from '@/components/werkzeugkiste/ansehen-dialog'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { RegalModeration } from '@/components/werkzeugkiste/regal-moderation'
@@ -35,13 +37,22 @@ import { ablaufHref, findeWerkzeug, WERKZEUGE } from '@/lib/werkzeugkiste'
 import { baukastenWeg, bearbeitenHref } from '@/lib/werkzeugkiste-editor'
 import { CODE_SCHON_KOPIERT, ladeRegal, ladeRegalDatei, passeAn, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { formatName, relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
-import { SUCHE_MAX, type RegalFilterwerte, type RegalKarte, type RegalListe, type RegalSortierung, type RegalVon } from '@/lib/werkzeugkiste-regal'
+import {
+  SUCHE_MAX,
+  type RegalFilterwerte,
+  type RegalKarte,
+  type RegalLinkFilter,
+  type RegalListe,
+  type RegalSortierung,
+  type RegalVon,
+} from '@/lib/werkzeugkiste-regal'
 import {
   genauesDatum,
   geladenKurz,
   hatLoesungen,
   istAnsehbar,
   leseSortierung,
+  LINK_OPTIONEN,
   regalAktionen,
   regalUntertitel,
   SORT_NAME,
@@ -92,6 +103,16 @@ function regalFilter(filter: RegalFilterwerte | null): readonly ListFilterDef[] 
       mark: (v) => `Werkzeug: ${werkzeugName(v)}`,
       parse: (v) => (WERKZEUGE.some((w) => w.id === v) ? v : null),
     },
+    {
+      // PROJ-150: Einträge, zu denen ich einen Link für Azubis habe
+      key: 'link',
+      param: 'regal-link',
+      label: 'Für Azubis (Link)',
+      neutral: ALLE,
+      options: LINK_OPTIONEN,
+      mark: () => 'Nur mit meinem Link',
+      parse: (v) => (v === 'mein' ? v : null),
+    },
   ]
 }
 /** Für die Adresse zählen nur Kürzel und Prüfung, nicht die Werte */
@@ -118,6 +139,7 @@ export function RegalReiter() {
   const von = filters.values.von as RegalVon
   const fach = filters.values.fach === ALLE ? '' : filters.values.fach
   const werkzeug = filters.values.werkzeug === ALLE ? '' : filters.values.werkzeug
+  const linkFilter = filters.values.link as RegalLinkFilter
   const sortierung = leseSortierung(new URLSearchParams(filters.paramString).get(SORT_PARAM))
 
   const [liste, setListe] = useState<RegalListe | null>(null)
@@ -138,10 +160,19 @@ export function RegalReiter() {
   const [frage, setFrage] = useState<RegalKarte | null>(null)
   const [laedtDatei, setLaedtDatei] = useState<string | null>(null)
   const [kopiert, setKopiert] = useState<string | null>(null)
+  /** PROJ-150: Fenster „Für Azubis (Link)“ zu diesem Eintrag */
+  const [linkZiel, setLinkZiel] = useState<RegalKarte | null>(null)
 
   const abfrage = useMemo(
-    () => ({ suche: suche ?? '', fach, werkzeug, sortierung, ...(von !== ALLE ? { von } : {}) }),
-    [suche, fach, werkzeug, sortierung, von],
+    () => ({
+      suche: suche ?? '',
+      fach,
+      werkzeug,
+      sortierung,
+      ...(von !== ALLE ? { von } : {}),
+      ...(linkFilter === 'mein' ? { link: linkFilter } : {}),
+    }),
+    [suche, fach, werkzeug, sortierung, von, linkFilter],
   )
 
   const lade = useCallback(async () => {
@@ -231,13 +262,24 @@ export function RegalReiter() {
     }
   }
 
+  /** Link-Fenster öffnen; nie Dialog im Dialog: das Ansehen-Fenster schließt vorher */
+  function oeffneLink(k: RegalKarte) {
+    setAnsehen(null)
+    setLinkZiel(k)
+  }
+
+  /** Neuer Link-Stand: nur die betroffene Zeile ändert sich */
+  function linkGeaendert(id: string, an: boolean) {
+    setListe((alt) => (alt ? { ...alt, eintraege: alt.eintraege.map((k) => (k.id === id ? { ...k, meinLink: an } : k)) } : alt))
+  }
+
   // Ein Filter ohne Werte fehlt; ein gesetzter bleibt sichtbar und aufhebbar
   const leisteFilter = useMemo(
     () => regalFilter(filter).filter((d) => d.options.length > 1 || filters.values[d.key] !== ALLE),
     [filter, filters.values],
   )
 
-  const gefiltert = !!suche?.trim() || fach !== '' || werkzeug !== '' || von !== ALLE
+  const gefiltert = !!suche?.trim() || fach !== '' || werkzeug !== '' || von !== ALLE || linkFilter === 'mein'
   const komplettLeer = !laedt && !fehler && !!liste && liste.eintraege.length === 0 && !gefiltert
 
   const besetzt = (k: RegalKarte) => laedtDatei === k.id || kopiert === k.id
@@ -304,6 +346,7 @@ export function RegalReiter() {
       herunterladen={() => void herunterladen(k)}
       loesungen={() => setLoesungen(k)}
       kopie={() => void anpassen(k)}
+      link={() => oeffneLink(k)}
     />
   )
 
@@ -348,10 +391,21 @@ export function RegalReiter() {
                   Herunterladen
                 </Button>
               )}
+              {ansehen.linkMoeglich && (
+                <Button variant="outline" onClick={() => oeffneLink(ansehen)} disabled={besetzt(ansehen)} className={NEBENAKTION}>
+                  <Globe className="mr-2 size-4" aria-hidden />
+                  {LINK_TEXTE.regalMenue}
+                </Button>
+              )}
             </>
           }
         />
       )}
+      <LinkDialog
+        ziel={linkZiel ? { id: linkZiel.id, titel: linkZiel.titel, regal: { besitzerName: linkZiel.besitzerName } } : null}
+        schliessen={() => setLinkZiel(null)}
+        geaendert={(id, stand) => linkGeaendert(id, !!stand)}
+      />
       {loesungen && (
         <LoesungenDialog
           key={loesungen.id}
@@ -491,9 +545,11 @@ export function RegalReiter() {
         <AdminFilterEmpty
           onReset={filters.reset}
           hint={
-            von === 'mir' && !suche?.trim() && !fach && !werkzeug
+            von === 'mir' && !suche?.trim() && !fach && !werkzeug && linkFilter !== 'mein'
               ? 'Du hast noch nichts ins Regal gestellt.'
-              : 'Prüfe bei einer Suche auch die Schreibweise.'
+              : linkFilter === 'mein' && !suche?.trim()
+                ? 'Einen Link erzeugst du im Menü ⋯ einer Zeile mit „Für Azubis (Link) …“.'
+                : 'Prüfe bei einer Suche auch die Schreibweise.'
           }
         />
       ) : (
@@ -523,7 +579,7 @@ export function RegalReiter() {
 
 /** Titel (öffnet „Ansehen“, außer bei H5P), darunter Werkzeug · Format · „mit dir geteilt“ */
 function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
-  const untertitel = regalUntertitel(findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt)
+  const untertitel = regalUntertitel(findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt, k.meinLink)
   return (
     <div className="min-w-0 max-w-md space-y-0.5">
       {istAnsehbar(k) ? (
@@ -545,11 +601,12 @@ function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
   )
 }
 
-const MENUE_ICON: Record<RegalMenuePunkt, typeof Eye> = { loesungen: ListChecks, herunterladen: Download, kopie: Copy }
+const MENUE_ICON: Record<RegalMenuePunkt, typeof Eye> = { loesungen: ListChecks, herunterladen: Download, kopie: Copy, link: Globe }
 const MENUE_TEXT: Record<RegalMenuePunkt, string> = {
   loesungen: 'Lösungen ansehen',
   herunterladen: 'Herunterladen',
   kopie: 'Kopie bearbeiten',
+  link: LINK_TEXTE.regalMenue,
 }
 
 /** Ein sichtbarer Umriss-Knopf plus ⋯-Menü mit allem, was bei diesem Material geht (PROJ-83/149) */
@@ -562,6 +619,7 @@ function ZeilenAktionen({
   herunterladen,
   loesungen,
   kopie,
+  link,
 }: {
   k: RegalKarte
   besetzt: boolean
@@ -571,9 +629,10 @@ function ZeilenAktionen({
   herunterladen: () => void
   loesungen: () => void
   kopie: () => void
+  link: () => void
 }) {
   const { sichtbar, menue } = regalAktionen(k)
-  const tun: Record<RegalMenuePunkt, () => void> = { loesungen, herunterladen, kopie }
+  const tun: Record<RegalMenuePunkt, () => void> = { loesungen, herunterladen, kopie, link }
 
   return (
     <div className="flex items-center justify-end gap-1">

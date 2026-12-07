@@ -9,6 +9,9 @@ const api = vi.hoisted(() => ({
   ladeModeration: vi.fn(),
   entnimmAusRegal: vi.fn(),
   lasseWiederZu: vi.fn(),
+  ladeRegalLink: vi.fn(),
+  erzeugeRegalLink: vi.fn(),
+  schalteRegalLinkAb: vi.fn(),
 }))
 
 vi.mock('@/lib/werkzeugkiste-api', async (original) => ({
@@ -80,6 +83,9 @@ beforeEach(() => {
   api.ladeModeration.mockReset()
   api.entnimmAusRegal.mockReset().mockResolvedValue({ ok: true })
   api.lasseWiederZu.mockReset().mockResolvedValue({ ok: true })
+  api.ladeRegalLink.mockReset().mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
+  api.erzeugeRegalLink.mockReset()
+  api.schalteRegalLinkAb.mockReset()
 })
 afterEach(() => vi.clearAllMocks())
 
@@ -214,6 +220,8 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
     api.ladeRegal.mockResolvedValue(liste([karte()], { filter: { faecher: [{ id: FACH, name: 'Recht' }], werkzeuge: [] } }))
     render(<RegalReiter />)
     await screen.findByText('Haftung im Frachtrecht')
+    // Von, Fach und „Für Azubis (Link)“ (PROJ-150): Fach steht im Filter-Fenster, Werkzeug fehlt ganz
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
     expect(screen.getByLabelText('Fach')).toBeInTheDocument()
     expect(screen.queryByLabelText('Werkzeug')).not.toBeInTheDocument()
   })
@@ -430,5 +438,64 @@ describe('Regal – Lösungen ansehen (PROJ-136)', () => {
     oeffneMenue('Als Seite')
     expect(await screen.findByRole('menuitem', { name: 'Lösungen ansehen' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Weitere Aktionen für Als H5P' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Für Azubis (Link) aus dem Regal (PROJ-150)', () => {
+  const seite = (extra: Partial<RegalKarte> = {}) =>
+    karte({ format: 'seite', hatDatei: true, linkMoeglich: true, ...extra })
+  const STAND = { code: 'ab12'.repeat(12), erzeugtAm: new Date().toISOString(), aufrufe: 0, letzterAufruf: null }
+
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true })
+  })
+
+  it('öffnet das Fenster aus dem ⋯-Menü und markiert die Zeile nach dem Erzeugen', async () => {
+    api.ladeRegal.mockResolvedValue(liste([seite()]))
+    api.erzeugeRegalLink.mockResolvedValue({ eigen: false, link: STAND })
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(screen.queryByText(/Link für Azubis an/)).not.toBeInTheDocument()
+    oeffneMenue('Haftung im Frachtrecht')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Für Azubis (Link) …' }))
+    expect(await screen.findByText(/aktuelle Fassung von Frau Meier/)).toBeInTheDocument()
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+    fireEvent.click(screen.getByRole('button', { name: 'Link erzeugen' }))
+    await waitFor(() => expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1'))
+    expect(await screen.findByText(/Link für Azubis an/)).toBeInTheDocument()
+  })
+
+  it('zeigt „Link für Azubis an“ als Text in der zweiten Titelzeile', async () => {
+    api.ladeRegal.mockResolvedValue(liste([seite({ meinLink: true })]))
+    render(<RegalReiter />)
+    expect(await screen.findByText(/· Link für Azubis an/)).toBeInTheDocument()
+  })
+
+  it('hat keinen Menüpunkt, wenn kein Link möglich ist', async () => {
+    api.ladeRegal.mockResolvedValue(liste([seite({ linkMoeglich: false })]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    oeffneMenue('Haftung im Frachtrecht')
+    await screen.findByRole('menuitem', { name: /Herunterladen/ })
+    expect(screen.queryByRole('menuitem', { name: 'Für Azubis (Link) …' })).not.toBeInTheDocument()
+  })
+
+  it('bietet den Link im Ansehen-Fenster an und schließt es vorher (nie Dialog im Dialog)', async () => {
+    api.ladeRegal.mockResolvedValue(liste([seite()]))
+    render(<RegalReiter />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Haftung im Frachtrecht' }))
+    const knopf = await screen.findByRole('button', { name: 'Für Azubis (Link) …' })
+    fireEvent.click(knopf)
+    expect(await screen.findByRole('button', { name: 'Link erzeugen' })).toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
+  it('liest den Filter „Nur mit meinem Link“ aus der Adresse und zeigt die Marke', async () => {
+    openAt('/admin/werkzeugkiste?tab=regal&regal-link=mein')
+    api.ladeRegal.mockResolvedValue(liste([seite({ meinLink: true })]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ link: 'mein' }))
+    expect(screen.getByRole('button', { name: 'Filter aufheben: Nur mit meinem Link' })).toBeInTheDocument()
   })
 })
