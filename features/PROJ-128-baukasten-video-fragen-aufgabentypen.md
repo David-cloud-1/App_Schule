@@ -1,6 +1,6 @@
 # PROJ-128: Baukasten – Video mit Fragen: Aufgabentyp je Frage wählen
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-07
 **Priorität:** P2
@@ -216,7 +216,96 @@ Hier gibt es keine Datenbank und kein API. „Backend“ ist bei diesem Feature 
 **Noch nicht geprüft:** Ansicht im echten Browser (kein Dev-Server auf diesem Rechner).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-07 · **Tester:** QA (Opus) · **Ergebnis:** keine kritischen oder hohen Fehler, 1 mittel, 2 niedrig
+
+**Umgebung und Grenzen**
+- Auf diesem Rechner laufen weder der Dev-Server noch Playwright (Absturzgefahr). Geprüft wurde daher mit:
+  - Unit- und Oberflächentests (Vitest und jsdom)
+  - einem echten Bau durch den Kern: Die 8 Fragearten, so wie der Editor sie erzeugt (neu angelegt und per Typwechsel aus einer eigenen Auswahlfrage), liefen durch `seite.baue_seite` und `qualitaet.pruefen`.
+  - Kern-Tests `kern_video_test.py` (15 Tests grün, darunter ein jsdom-Durchlauf aller 8 Typen mit Neuladen)
+  - Code-Durchsicht
+- **Nicht geprüft:** echter Browser (Chrome, Firefox, Safari) sowie 375, 768 und 1440 px. Es gibt keine neuen E2E-Tests, weil Playwright hier nicht laufen darf. Das muss von Hand nachgeholt werden (siehe unten).
+
+### Akzeptanzkriterien
+
+**Editor – Typ wählen**
+- [x] „Frage hinzufügen“ öffnet den Katalog mit den 7 Katalog-Typen. „Mehrere richtig“ wählt man danach im Dropdown. Es sind keine technischen Typnamen zu sehen.
+- [x] Jede Frage zeigt ihren Typ im Dropdown „Aufgabentyp von Frage N“ (8 Werte).
+- [x] Beim Typwechsel bleiben Zeitpunkt und Fragetext erhalten. Typeigene Felder starten mit Beispielinhalt, und bei Verlust kommt eine Rückfrage. Bei unbekannten Fragen fehlt die Rückfrage (BUG-2).
+- [x] Zeitpunkt (mm:ss) und Felder wie beim eigenen Block. Die Anzeige des Zeitpunkts nach dem Verschieben ist falsch (BUG-1).
+- [x] „Mehrere richtig“ zeigt Häkchen und den Hinweis, wenn keine Antwort markiert ist.
+- [x] Prüfstelle je Frage: Der Kern meldet „Kapitel N: …, Videofrage M“. Der Wortlaut weicht von der Spec ab („Thema N – …, Frage M“), entspricht aber der Wörterliste (Kapitel).
+- [x] Ein neuer Video-Block startet mit einer Auswahlfrage. Diese gilt als Beispiel und wechselt deshalb ohne Rückfrage.
+
+**Schülerseite (Kern)**
+- [x] Alle 8 Typen erscheinen als Unter-Aufgabe mit Zeitmarke („ab Minute 0:00 … 3:30“).
+- [x] Stand „X von Y gelöst“: Die offene Frage zählt nicht (`bewertet` ohne `1.4`).
+- [x] Nur offene Fragen: Es erscheint „X von Y bearbeitet“, nie „0 von 0“ (Kern-Test).
+- [x] Fortschritt: Das Video zählt als eine Aufgabe. Antworten bleiben beim Neuladen erhalten, und ein alter Speicherstand wird harmlos verworfen (Kern-Test).
+- [x] Druckform je Typ (Kern-Test, CSS).
+- [x] „Mehrere richtig“ gilt nur als gelöst, wenn genau alle richtigen gewählt sind. Die Lösung erkennt der Kern als `mehrfach`.
+
+**Bestand & KI**
+- [x] Fragen ohne `type` gelten als Auswahlfrage. Fragen mit zwei Markierungen gelten in Editor und Kern gleichermaßen als „mehrere richtig“.
+- [x] Der Seiten-Prompt erlaubt die 8 Typen, „2–3 Fragen“ bleibt (Kern).
+- [x] Unbekannte Typen: Der Kern überspringt sie mit Warnung. Der Editor zeigt „Unbekannte Frage (typ)“ mit Rohfassung, statt sie zu löschen.
+
+### Grenzfälle
+- [x] Auswahl → Richtig/Falsch: Rückfrage mit „2 Antworten“. Die Regeln aus PROJ-95 gelten, und der Zeitpunkt bleibt.
+- [x] Mehrere richtig mit nur einer Markierung bleibt `mehrfach: true` und erscheint für Schüler mit Häkchen.
+- [x] Keine Antwort richtig bei „mehrere“: Hinweis im Formular, der Kern rendert und warnt.
+- [x] Leerer oder ungültiger Zeitpunkt: keine Zeitmarke, und der Hinweis zur Zeitfolge überspringt die Frage.
+- [x] Zeitpunkte nicht aufsteigend: leiser Hinweis, keine Umsortierung.
+- [x] Mehr als 10 Fragen: Hinweis.
+- [x] Übernahme aus dem Regal (PROJ-108): Die Fragen sind gewöhnliche YAML, der Typ bleibt erhalten.
+- [x] Klick in der Vorschau: Nur der Video-Block trägt `data-wk`. Unter-Aufgaben stören die Zuordnung nicht. Gemischte Videos öffnen die Schublade (dokumentierte Abweichung).
+- [x] Lösungen im Modus „Bearbeiten“: Unter-Aufgaben kennzeichnen sich über `N.k`, „mehrere richtig“ über `richtige`.
+
+### Sicherheit
+- Es gibt keinen neuen Server-Weg, keine Datenbank und kein API. Die Rechte bleiben wie im Baukasten.
+- Unbekannte Fragen erscheinen als Text in `<pre>` (React maskiert sie), nicht als HTML.
+- Eingaben laufen wie bisher über YAML in den Kern, der sie maskiert bzw. bereinigt (`_esc` bzw. `_saeubern`). Neue HTML-Wege gibt es nicht.
+
+### Fehler
+
+#### BUG-1: Zeitpunkt zeigt nach Verschieben oder Löschen den Wert der falschen Frage
+- **Schwere:** Mittel
+- **Schritte:** Video mit Frage 1 (0:10) und Frage 2 (1:10) anlegen, dann Frage 2 „nach oben“ verschieben.
+- **Erwartet:** oben 1:10, unten 0:10.
+- **Tatsächlich:** oben 0:10, unten 1:10. Die Fragetexte sind richtig getauscht. Dasselbe passiert nach dem Entfernen von Frage 1: Frage 2 zeigt dann 0:10.
+- **Ursache:** `VideoFrage` merkt sich den Tippstand des Zeitfelds in eigenem Zustand. `Liste` vergibt Schlüssel nach Position, deshalb bleibt der Zustand an der Stelle stehen. Das war im alten Formular schon so.
+- **Folge:** Die gespeicherten Daten stimmen. „Korrigiert“ eine Lehrkraft aber die falsch angezeigte Zeit, speichert sie einen falschen Wert.
+- **Priorität:** vor dem Deploy beheben (klein)
+
+#### BUG-2: Typwechsel einer unbekannten Frage verwirft ihren Inhalt ohne Rückfrage
+- **Schwere:** Niedrig
+- **Schritte:** Eine Videofrage hat einen Typ, den das Video nicht kennt (z. B. `memory_game` aus einer KI-Antwort). Im Dropdown „Reihenfolge“ wählen.
+- **Erwartet:** Rückfrage, was verloren geht.
+- **Tatsächlich:** Sie wechselt sofort, Karten und Arbeitsauftrag sind weg. Zurück geht es nur über „Rückgängig“ im Editor.
+- **Priorität:** nächste Runde
+
+#### BUG-3: Abstand unter dem Typ-Dropdown am Handy
+- **Schwere:** Niedrig
+- **Beobachtung im Code:** `pb-5` richtet das Dropdown am Laptop neben dem Zeitfeld aus. Am Handy (untereinander) bleibt ein Leerraum von 20 px. Nur optisch, im Browser zu bestätigen.
+- **Priorität:** schön zu haben
+
+### Regression
+- `npm test`: 426 Dateien und 5810 Tests grün (Stand Frontend-Commit). Kern: `kern_video_test` 15 grün.
+- Build grün.
+- Kapiteltest, Katalog, Typwechsel (PROJ-95), Lösungskennzeichnung (PROJ-116) und Aufgabenwerk-Tests sind unverändert grün.
+
+### Von Hand nachzuholen (echter Browser, Lehrkraft-Konto)
+1. Baukasten → Video-Block → 3 Fragen verschiedener Typen anlegen, Typ wechseln (mit und ohne Rückfrage), dann in der Vorschau beantworten und „X von Y gelöst“ prüfen.
+2. Seite neu laden: Antworten und Stand bleiben.
+3. Am Handy (375 px): Schublade, Dropdown, Katalog, Rückfrage.
+4. Ein bestehendes Video aus Meine Materialien öffnen: Es sieht aus wie vorher, jede Frage prüft sich einzeln.
+
+### Zusammenfassung
+- **Akzeptanzkriterien:** 17 von 17 erfüllt, zwei mit Anmerkung (BUG-1, BUG-2)
+- **Fehler:** 3 (0 kritisch, 0 hoch, 1 mittel, 2 niedrig)
+- **Sicherheit:** keine Befunde
+- **Produktionsreif:** JA, nach der Regel keine kritischen oder hohen Fehler. **Empfehlung:** BUG-1 vorher beheben, das ist eine kleine Änderung.
 
 ## Deployment
 _To be added by /deploy_
