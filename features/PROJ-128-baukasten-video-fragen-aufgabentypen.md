@@ -1,6 +1,6 @@
 # PROJ-128: Baukasten – Video mit Fragen: Aufgabentyp je Frage wählen
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-11-26
 **Last Updated:** 2026-12-07
 **Priorität:** P2
@@ -314,4 +314,8 @@ Hier gibt es keine Datenbank und kein API. „Backend“ ist bei diesem Feature 
 - **Produktionsreif:** JA, nach der Regel keine kritischen oder hohen Fehler. **Empfehlung:** BUG-1 vorher beheben, das ist eine kleine Änderung.
 
 ## Deployment
-_To be added by /deploy_
+**Datum:** 2026-12-07 · **Produktion:** https://spedilern.vercel.app und https://touristiklern.vercel.app (Deployment `dpl_9mUiPxbPA29eTEVmRKb8MhfXK6Vn`)
+- **Kern zuerst:** Der Kern mit PROJ-128 (`a39fe14`) ist seit der Kern-Ausspielung vom 2026-11-30 live (PROJ-136-Fix `5fba6ad` setzt darauf auf). Er wurde nicht neu ausgerollt.
+- **App:** gepusht und per CLI aus einem sauberen Worktree ausgerollt. Build auf Vercel grün, Status Ready. `/` antwortet mit 307 (Weiterleitung zur Anmeldung), und eine geschützte Schnittstelle ohne Anmeldung antwortet mit 401.
+- Es gibt keine Datenbank-Änderung und keine neue Umgebungsvariable.
+- **Nicht geprüft:** Bedienung im echten Browser mit Lehrkraft-Konto. Die vier Schritte stehen unter „Von Hand nachzuholen“ in der QA.
