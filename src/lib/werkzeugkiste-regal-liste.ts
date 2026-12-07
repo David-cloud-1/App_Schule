@@ -41,9 +41,15 @@ export function geladenKurz(n: number): string {
   return n > 0 ? `${n}-mal` : 'Noch nie'
 }
 
-/** Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ */
-export function regalUntertitel(werkzeug: string, format: string | null, mitMirGeteilt: boolean): string {
-  return [werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null].filter(Boolean).join(' · ')
+const gleich = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de')
+
+/**
+ * Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“. Ist der
+ * Titel nur der Werkzeugname (z. B. „Kahoot-Quiz“), fehlt das Werkzeug hier,
+ * damit nichts doppelt steht (PROJ-149, BUG-1).
+ */
+export function regalUntertitel(titel: string, werkzeug: string, format: string | null, mitMirGeteilt: boolean): string {
+  return [gleich(titel, werkzeug) ? null : werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null].filter(Boolean).join(' · ')
 }
 
 /** Jede Spalte hat eine feste Richtung: Titel und Fach A–Z, Geteilt neueste, Geladen häufigste zuerst */

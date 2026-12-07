@@ -53,8 +53,14 @@ describe('Anzeige und Adresse', () => {
   })
 
   it('Untertitel ohne leere Teile', () => {
-    expect(regalUntertitel('Ganzes Skript', 'Interaktive Seite', true)).toBe('Ganzes Skript · Interaktive Seite · mit dir geteilt')
-    expect(regalUntertitel('Kahoot-Quiz', null, false)).toBe('Kahoot-Quiz')
+    expect(regalUntertitel('Haftung', 'Ganzes Skript', 'Interaktive Seite', true)).toBe('Ganzes Skript · Interaktive Seite · mit dir geteilt')
+    expect(regalUntertitel('Quiz zu Incoterms', 'Kahoot-Quiz', null, false)).toBe('Kahoot-Quiz')
+  })
+
+  it('BUG-1: wiederholt den Werkzeugnamen nicht, wenn der Titel nur der Werkzeugname ist', () => {
+    expect(regalUntertitel('Kahoot-Quiz', 'Kahoot-Quiz', null, false)).toBe('')
+    expect(regalUntertitel(' kahoot-quiz ', 'Kahoot-Quiz', null, true)).toBe('mit dir geteilt')
+    expect(regalUntertitel('Ganzes Skript', 'Ganzes Skript', 'Interaktive Seite', false)).toBe('Interaktive Seite')
   })
 
   it('liest die Sortierung, auch alte Lesezeichen, und fällt sonst auf „neueste“ zurück', () => {

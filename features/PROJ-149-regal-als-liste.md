@@ -248,6 +248,7 @@ Keine neuen.
 - **Erwartet:** zweite Zeile ohne Wiederholung (oder nur Format).
 - **Tatsächlich:** „Kahoot-Quiz“ / darunter „Kahoot-Quiz“.
 - **Priorität:** Nice to have (Titel-Pflicht aus PROJ-143 verhindert neue Fälle)
+- **Behoben (2026-12-07):** `regalUntertitel` lässt den Werkzeugnamen weg, wenn er dem Titel entspricht (ohne Leerzeichen und Groß-/Kleinschreibung); ist die Zeile dann leer, entfällt sie. Test in `werkzeugkiste-regal-liste.test.ts`.
 
 ### Beobachtungen (kein Fehler)
 - Am Handy zeigt die Fach-Zeile nur das Kürzel (z. B. „STG“); der volle Name steckt im `title` und für Vorleseprogramme im versteckten Text. Das entspricht der Regel `FachKuerzel` aus PROJ-135.
@@ -257,7 +258,7 @@ Keine neuen.
 - **Bugs:** 1 (0 kritisch, 0 hoch, 0 mittel, 1 niedrig)
 - **Security:** bestanden
 - **Production Ready:** JA
-- **Empfehlung:** ausrollen; BUG-1 bei Gelegenheit
+- **Empfehlung:** ausrollen; BUG-1 behoben
 
 ## Deployment
 _To be added by /deploy_
