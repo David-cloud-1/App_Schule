@@ -125,7 +125,28 @@ describe('Regal – Liste', () => {
       p_sort: 'geladen',
       p_limit: 30,
       p_offset: 30,
+      p_von: 'alle',
     })
+  })
+
+  it('PROJ-149: reicht Filter „Von“ und die Sortierungen Titel und Fach durch', async () => {
+    for (const [von, sortierung] of [['kollegium', 'titel'], ['mir', 'fach'], ['alle', 'neueste']] as const) {
+      rpc.mockClear()
+      anmelden({ regal_liste: { data: [karte()] }, regal_filterwerte: { data: [] } })
+      const res = await regalListe(new Request(`http://t/api?von=${von}&sortierung=${sortierung}`))
+      expect(res.status).toBe(200)
+      expect(rpc).toHaveBeenCalledWith('regal_liste', expect.objectContaining({ p_von: von, p_sort: sortierung }))
+    }
+  })
+
+  it('PROJ-149: ohne „Von“ gilt „alle“, unbekannte Werte werden abgelehnt', async () => {
+    anmelden({ regal_liste: { data: [] }, regal_filterwerte: { data: [] } })
+    await regalListe(new Request('http://t/api'))
+    expect(rpc).toHaveBeenCalledWith('regal_liste', expect.objectContaining({ p_von: 'alle', p_sort: 'neueste' }))
+    for (const q of ['von=andere', 'von=', 'sortierung=besitzer']) {
+      const res = await regalListe(new Request(`http://t/api?${q}`))
+      expect(res.status).toBe(400)
+    }
   })
 
   it('meldet „mehr vorhanden“ ab 30 Einträgen und liefert die Filterwerte nur bei Seite 1', async () => {

@@ -166,7 +166,7 @@
 | PROJ-146 | Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Deployed | [PROJ-146-baukasten-leiste-und-gliederung.md](PROJ-146-baukasten-leiste-und-gliederung.md) | 2026-12-03 |
 | PROJ-147 | Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | Deployed | [PROJ-147-schuelerseite-verstaendlicher.md](PROJ-147-schuelerseite-verstaendlicher.md) | 2026-12-03 |
 | PROJ-148 | Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned | [PROJ-148-themen-reihenfolge-und-aufraeumen.md](PROJ-148-themen-reihenfolge-und-aufraeumen.md) | 2026-12-03 |
-| PROJ-149 | Regal des Kollegiums als Liste – leichter finden | Architected | [PROJ-149-regal-als-liste.md](PROJ-149-regal-als-liste.md) | 2026-12-07 |
+| PROJ-149 | Regal des Kollegiums als Liste – leichter finden | In Progress | [PROJ-149-regal-als-liste.md](PROJ-149-regal-als-liste.md) | 2026-12-07 |
 | PROJ-150 | Für Azubis (Link) auch für Materialien aus dem Regal | Planned | [PROJ-150-azubi-link-aus-dem-regal.md](PROJ-150-azubi-link-aus-dem-regal.md) | 2026-12-07 |
 
 ## Next Available ID: PROJ-151

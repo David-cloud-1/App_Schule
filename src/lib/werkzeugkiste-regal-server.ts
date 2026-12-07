@@ -4,6 +4,8 @@ import {
   MAX_PERSONEN,
   NOTIZ_MAX,
   REGAL_SEITE,
+  REGAL_SORTIERUNGEN,
+  REGAL_VON,
   SUCHE_MAX,
   TITEL_REGAL_MIN,
   type FreigabePerson,
@@ -61,7 +63,9 @@ export const regalAbfrageSchema = z.object({
     .max(40)
     .refine((id) => !!findeWerkzeug(id), { message: 'Dieses Werkzeug gibt es nicht.' })
     .optional(),
-  sortierung: z.enum(['neueste', 'geladen']).default('neueste'),
+  sortierung: z.enum(REGAL_SORTIERUNGEN).default('neueste'),
+  /** PROJ-149: alle, nur Kollegium (ohne die eigenen) oder nur die eigenen */
+  von: z.enum(REGAL_VON).default('alle'),
   seite: z.coerce.number().int().min(1).max(1000).default(1),
 })
 

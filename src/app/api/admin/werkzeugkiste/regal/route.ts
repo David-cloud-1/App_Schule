@@ -36,7 +36,8 @@ async function findeImRegal(supabase: SupabaseClient, id: string): Promise<Regal
  * GET /api/admin/werkzeugkiste/regal (PROJ-53) — das Regal des Kollegiums:
  * eine Seite schmaler Karten (nie Skript, Prompt oder Antwort) mit Suche,
  * Fach- und Werkzeugfilter und Sortierung. Wer was sieht, entscheidet allein
- * die Datenbankfunktion regal_liste. Bei der ersten Seite kommen die
+ * die Datenbankfunktion regal_liste. PROJ-149: dazu Filter „Von“ und Sortierung
+ * nach Titel und Fach. Bei der ersten Seite kommen die
  * Filterwerte (nur, was im sichtbaren Regal vorkommt) mit.
  */
 export async function GET(request: Request) {
@@ -49,10 +50,11 @@ export async function GET(request: Request) {
     fach: params.get('fach') || undefined,
     werkzeug: params.get('werkzeug') || undefined,
     sortierung: params.get('sortierung') ?? undefined,
+    von: params.get('von') ?? undefined,
     seite: params.get('seite') ?? undefined,
   })
   if (!parsed.success) return ungueltig(parsed.error)
-  const { suche, fach, werkzeug, sortierung, seite } = parsed.data
+  const { suche, fach, werkzeug, sortierung, von: herkunft, seite } = parsed.data
 
   // PROJ-141: genau ein Eintrag (Treffer der Schnellsuche). Gleiche Sichtbarkeit wie die Liste:
   // gesucht wird nur in dem, was regal_liste dieser Person zeigt.
@@ -73,6 +75,7 @@ export async function GET(request: Request) {
     p_sort: sortierung,
     p_limit: REGAL_LIMIT,
     p_offset: von,
+    p_von: herkunft,
   })
   if (error) return fehler('Das Regal konnte gerade nicht geladen werden.', 500)
 

@@ -117,7 +117,13 @@ export function stufeKurz(stufe: RegalStufe): string {
   return stufe === 'alle' ? 'Alle Lehrkräfte' : stufe === 'fachbereich' ? 'Bereich' : 'Ausgewählte'
 }
 
-export type RegalSortierung = 'neueste' | 'geladen'
+/** PROJ-149: Titel und Fach von A bis Z, dazu neueste zuerst und häufigste Downloads zuerst */
+export const REGAL_SORTIERUNGEN = ['neueste', 'geladen', 'titel', 'fach'] as const
+export type RegalSortierung = (typeof REGAL_SORTIERUNGEN)[number]
+
+/** PROJ-149: Filter „Von“ — alle, nur Kollegium (ohne die eigenen) oder nur die eigenen */
+export const REGAL_VON = ['alle', 'kollegium', 'mir'] as const
+export type RegalVon = (typeof REGAL_VON)[number]
 
 export interface RegalAbfrage {
   suche: string
@@ -126,6 +132,8 @@ export interface RegalAbfrage {
   /** leer = alle */
   werkzeug: string
   sortierung: RegalSortierung
+  /** PROJ-149: fehlt = alle */
+  von?: RegalVon
   /** Ab 1 */
   seite: number
   /** PROJ-141: genau dieser Eintrag (Treffer der Schnellsuche) */

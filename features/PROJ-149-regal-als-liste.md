@@ -1,6 +1,6 @@
 # PROJ-149: Regal des Kollegiums als Liste – leichter finden
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07 (Tech Design)
 
@@ -156,6 +156,14 @@ Das ⋯-Menü wird so gebaut, dass PROJ-150 den Eintrag „Für Azubis (Link) �
 
 ### Abhängigkeiten (Pakete)
 Keine neuen.
+
+## Implementation Notes (Backend, 2026-12-07)
+- **Datenbank:** `supabase/migrations/20261207_proj149_regal_liste.sql` (Rückweg `…_down.sql`). `regal_liste` hat einen 7. Eingang `p_von` (`alle` als Vorgabe, `kollegium`, `mir`) und die Sortierungen `titel` (A–Z, Umlaute angeglichen über `schnellsuche_falten`) und `fach` (A–Z, ohne Fach am Ende), danach jeweils neueste zuerst. Die alte Fassung mit 6 Eingängen ist entfernt. Rechte wie zuvor (nur `authenticated`, Sichtbarkeit allein über `regal_darf_sehen`).
+- **Live eingespielt** am 07.12.2026 (Projekt „Spedilern App“). Vorher geprüft: Die Live-Fassung entsprach der Datei aus PROJ-141. Danach als Lehrkraft geprüft: Alle 7 = Kollegium 5 + Von mir 2, keine Zeile im falschen Filter, Titel- und Fach-Sortierung korrekt. Der ausgerollte Code (ruft ohne `p_von` auf) läuft unverändert weiter.
+- **Schnittstelle** `GET /api/admin/werkzeugkiste/regal`: neuer Parameter `von` (`alle` | `kollegium` | `mir`, Vorgabe `alle`), `sortierung` nimmt zusätzlich `titel` und `fach`. Andere Werte → 400. Schnellsuche und Einzeltreffer unverändert.
+- **Gemeinsame Werte** in `src/lib/werkzeugkiste-regal.ts`: `REGAL_SORTIERUNGEN`, `REGAL_VON`, Typ `RegalVon`. `ladeRegal()` schickt `von` mit, wenn er nicht „alle“ ist.
+- **Tests:** zwei neue Fälle in `regal.test.ts` (Durchreichen von „Von“ und Sortierung; Vorgabe „alle“ und 400 bei unbekannten Werten). `src/lib`, `src/components/werkzeugkiste` und Regal-/Schnellsuche-Tests grün, Typprüfung und Lint sauber.
+- **Offen für /frontend:** Regal-Reiter auf `AdminList`, Filter „Von“, Sortier-Köpfe, ⋯-Menü, Notiz im Ansehen-Fenster, Hilfetext.
 
 ## QA Test Results
 _To be added by /qa_
