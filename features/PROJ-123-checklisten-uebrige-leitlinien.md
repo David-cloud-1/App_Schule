@@ -2,7 +2,7 @@
 
 ## Status: Planned
 **Created:** 2026-11-20
-**Last Updated:** 2026-11-20
+**Last Updated:** 2026-12-07
 
 ## Kontext
 PROJ-122 liefert das Grundgerüst (Liste, Haken, Durchläufe, Original daneben, Stand-Warnung) und die Pilot-Listen „Dienstreise beantragen“ und „Reisekosten abrechnen“. Dieses Feature bringt die **übrigen 14 Checklisten** auf dieses Gerüst. Es ist reine **Inhaltsarbeit** plus Filter in der Übersicht; am Gerüst ändert sich nichts.
@@ -92,7 +92,125 @@ Quellen sind die PDFs in `docs/HLL/` (Stand 2026-11-19) und der geprüfte Text i
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Überblick in einem Absatz
+Das Gerüst aus PROJ-122 trägt die 14 Listen fast unverändert: Jede Liste ist wieder eine **feste Datei in der App**, das Original kommt aus der vorhandenen **Momentaufnahme der Leitlinien** (alle 14 Quellen sind schon darin), Haken und Durchläufe liegen in den vorhandenen Tabellen. **Die Datenbank ändert sich nicht.** Neu sind vier Dinge: die Übersicht wird zu einer **filterbaren Liste** (Für wen, Anlass, Suche mit Alltagswörtern), eine Liste kann auf **mehrere andere Listen verweisen**, **Formulare** gelten als zweite Quelle neben der Leitlinie, und **strengere Tests** belegen jeden Schritt mit einer Fundstelle.
+
+### Entscheidungen aus der Architektur-Runde (Nutzer, 2026-12-07)
+- **A1 – Zeugnisse: nur die Zeugnisart als Variante** (Jahres-, Abschluss-, Entlassungszeugnis). Reiseverkehr und Spedition unterscheiden sich nur bei den Bemerkungsnummern, also im Regelwerk; das steht im Original.
+- **A2 – Formulare als Zweitquelle:** Die zwei Formular-PDFs (Fächerbefreiung, chronische Erkrankung) kommen ins Repository (`docs/HLL/`). Angaben daraus tragen „Laut Formular (Stand …)“, ohne Sprung ins Original.
+- **A3 – Funktionspostfach darf stehen:** Die Krankmeldungs-Liste nennt die Adresse des Schulpostfachs mit Stand und einem Knopf zum Kopieren. Personennamen bleiben verboten.
+
+### A) Seiten und Bausteine
+
+```
+Seite „Checklisten“ (Übersicht) – umgebaut
++-- Seitenkopf (Titel, ein Satz, Hilfe-Knopf)
++-- Filterleiste (AdminFilterBar)
+|   +-- Suche (Titel, Beschreibung und Alltagswörter wie „Attest“, „Zeugnis“, „Reise“)
+|   +-- Hauptfilter „Für wen“: Alle · Lehrkraft · Klassenleitung · Sekretariat · Fachbetreuung (Dropdown, 5 Werte)
+|   +-- Filter „Anlass“ (Dropdown, 6 Werte)
+|   +-- „Filter aktiv:“ mit Marken und „Zurücksetzen“
++-- Liste (AdminList; Laptop Tabelle, Handy Karten), sortiert nach Anlass, dann Titel
+|   +-- Titel (zweite Zeile: Anlass · ein Satz Beschreibung)
+|   +-- Für wen
+|   +-- Fortschritt in Worten („3 von 8 erledigt“, sonst „Nicht begonnen“)
+|   +-- Stand der Leitlinie
++-- Leer wegen Filter: AdminFilterEmpty
+
+Seite „Checkliste“ (eine Liste) – wie PROJ-122, ergänzt um
++-- Hinweis „Das macht das Sekretariat: …“ (Schritte anderer Personen als Info, nicht als Haken)
++-- Frist-Zeile mit Kennzeichen „Laut Formular (Stand …)“ bzw. „In den Unterlagen steht Unterschiedliches“ (E6)
++-- Funktionspostfach mit Knopf „Adresse kopieren“ (nur Krankmeldung)
++-- „Siehe auch“: Verweise auf andere Listen (z. B. Klassenfahrt → Dienstreise beantragen, Reisekosten abrechnen)
++-- Original-Ansicht: der Setzer lernt nummerierte Listen (14 Mappenpunkte) und einfache Tabellen (Ablaufplan Abschlussfeier)
+```
+
+Wiederverwendet: `AdminFilterBar` mit `useListFilters`, `AdminList`, `AdminFilterEmpty`, `AdminSegmented` (Variantenwahl bis 4 Werte), die ganze Checklisten-Seite, Setzer, Original-Ansicht, Schnittstellen und Tabellen aus PROJ-122.
+
+### B) Daten – was ändert sich?
+
+**1. Datenbank: nichts.** Durchläufe und Haken kennen nur Kennungen von Liste, Variante und Schritt. Die neuen Listen und Varianten werden im Katalog (`katalog.ts`) eingetragen; damit nehmen die Schnittstellen sie an.
+
+**2. Jede Liste (feste Datei) bekommt zusätzlich:**
+- **Anlass:** eine von sechs Gruppen aus dem Alltag (siehe C).
+- **Suchwörter:** Alltagswörter, unter denen man die Liste sucht („Attest“, „krank“, „Zeugnis“, „Klassenbuch“ …).
+- **Siehe auch:** beliebig viele Verweise auf andere Listen. Das bisherige „Weiter mit …“ am Ende bleibt für die eine Folge-Liste.
+- **Reihenfolge wie im Original** (Ja/Nein): Bei Ja prüft ein Test, dass die Schritte in derselben Reihenfolge wie im Original stehen (Klassentagebuch-Mappe, WebUntis-Schritte, Attestpflicht, chronische Erkrankung).
+
+**3. Quellen:** Eine Quelle ist entweder eine **Leitlinie** (wie bisher, mit Prüfsumme) oder ein **Formular** (A2). Formulare bekommen eine eigene kleine Momentaufnahme (Text aus dem PDF, Stand, Prüfsumme), erzeugt vom selben Skript wie die Leitlinien. Sie dient nur den Tests und der Kennzeichnung, sie wird nicht als Original angezeigt.
+
+**4. Schritte und Hinweise:** Jeder Schritt und jeder Hinweis hat einen **Textanker** (wörtliche Wendung aus Leitlinie oder Formular). Eine Frist kann eine **zweite, abweichende Angabe** tragen (E6: 15. und 10. Oktober, mit Empfehlung „das frühere Datum“).
+
+### C) Anlass-Gruppen (Übersicht)
+
+| Anlass | Listen |
+|---|---|
+| Schuljahresende | Zeugnisse abgeben · Abschlussfeier vorbereiten · Klassentagebuch abgeben |
+| Unterwegs | Dienstreise beantragen · Reisekosten abrechnen · Klassenfahrt, Erasmus-Fahrt oder Auslandspraktikum planen |
+| Klasse führen | Außerordentliche Attestpflicht anordnen · Fächerbefreiung/Wahlunterricht erfassen · Chronische Erkrankung oder Allergie melden |
+| Krank und Vertretung | Krank- und Gesundmeldung · Vertretung abgeben (außerordentlich) |
+| Arbeitszeit und Dienst | Teilzeitantrag stellen · Betriebspraktikum für Lehrkräfte · Freier Tag für Wahlhelfer/innen · Teilnahme am Prüfungswesen melden |
+| Schulhaus | Mangel an die Hausverwaltung melden |
+
+### D) Varianten
+
+| Liste | Varianten | Auswahl |
+|---|---|---|
+| Zeugnisse abgeben | Jahreszeugnis · Abschlusszeugnis · Entlassungszeugnis (A1) | Segment |
+| Fächerbefreiung/Wahlunterricht | Deutsch · Religion/Ethik · Sport · Ungünstige Zugverbindung | Segment |
+| Klassenfahrt, Erasmus, Auslandspraktikum | Klassenfahrt · Erasmus-Fahrt · Auslandspraktikum | Segment |
+| alle übrigen 11 | keine, die Liste startet sofort | – |
+
+Kennungen werden einmal festgelegt und nie umbenannt (Haken verweisen darauf).
+
+### E) Schritte anderer Personen
+Steht in einer Leitlinie, was das Sekretariat, die Schulleitung oder die Klassenleitung tut, wird das in der Liste der **angesprochenen Person** ein Info-Hinweis („Das Sekretariat siegelt und unterschreibt die Zeugnisse“), kein Haken. Listen mit mehreren Zielgruppen (Betriebspraktikum, Klassenfahrt, chronische Erkrankung) führen je Schritt, wer ihn tut. Bis es die Rolle Sekretariat gibt, sehen alle Lehrer-Rollen alle Listen. Der Filter „Für wen“ funktioniert trotzdem.
+
+### F) Belegt statt erfunden (Tests)
+Neue Pflege-Tests, die beim Bau und bei jeder späteren Änderung laufen:
+1. **Jeder Schritt und jeder Hinweis hat einen Anker**, und der Anker steht wörtlich in der genannten Leitlinie oder im Formular.
+2. **Reihenfolge:** Bei Listen mit „Reihenfolge wie im Original“ stehen die Anker im Original in aufsteigender Reihenfolge.
+3. **Katalog und Listen passen zusammen:** Jede Liste steht im Katalog und umgekehrt, die Varianten stimmen überein, Schritt-Kennungen sind innerhalb einer Liste eindeutig.
+4. **Verweise** zeigen nur auf vorhandene Listen.
+5. **Keine Personendaten:** keine E-Mail-Adressen außer dem freigegebenen Funktionspostfach (A3), keine Telefonnummern, keine Namen aus den Leitlinien (Unterschriftszeilen werden wie in PROJ-122 aus der Momentaufnahme entfernt).
+6. **Prüfsumme und Stand** jeder Quelle passen zur Momentaufnahme (wie bisher, jetzt auch für Formulare).
+7. **Setzer Wort für Wort:** Der vorhandene Test über alle 25 Leitlinien deckt auch die neuen Formen (Nummern, Tabelle) ab.
+
+Dazu kommt, wie in PROJ-122, die **unabhängige Gegenprüfung (Opus)** jeder Liste gegen das PDF. Ihre Befunde kommen in die Spec, danach prüfst du fachlich.
+
+### G) Technische Entscheidungen (mit Begründung)
+| Entscheidung | Warum |
+|---|---|
+| Keine Datenbank-Änderung | Haken und Durchläufe sind schon allgemein gebaut; neue Listen sind nur neue Kennungen. Kein Migrationsschritt, kein Risiko beim Livegang. |
+| Übersicht als `AdminList` mit `AdminFilterBar` statt Kartenraster | Bei 16 Listen braucht man Filter und Suche; Listen- und Filtermuster gibt es schon einheitlich im Bereich (PROJ-139). |
+| Anlass als Filter und Sortierung, nicht als Überschriften-Gruppen | Das Listen-Muster kennt keine Gruppen; Sortierung plus Anlass in der zweiten Zeile ist genauso übersichtlich und bleibt im Muster. |
+| „Für wen“ als Dropdown | 5 Werte; laut Bedienmuster sind ab 5 Werten Dropdowns vorgesehen. |
+| Formulare als eigene Quellen-Art | Die Fristen und Schritte aus Formularen bleiben belegbar (Test), ohne dass sie mit der Leitlinie verwechselt werden. |
+| Pflicht-Anker für jeden Schritt | Spec verlangt, dass jeder Schritt in der Quelle steht. Ein Test erzwingt das, nicht die Erinnerung. |
+| Zeugnisart als einzige Variante (A1) | Weniger Klicks; der Unterschied Reiseverkehr/Spedition ist Regelwerk, nicht Ablauf. |
+| Inhalt in drei Paketen bauen | Jede Liste braucht Schreiben, Gegenprüfung und deine fachliche Durchsicht. Kleine Pakete halten die Prüfung lesbar. |
+
+### H) Bau in Paketen
+- **Paket 0 – Gerüst ergänzen:** Übersicht mit Filter und Suche, „Siehe auch“, Formular-Quellen samt Momentaufnahme, Doppel-Frist, Kopier-Knopf, Setzer für Nummern und Tabellen, die neuen Pflege-Tests.
+- **Paket 1 – Schuljahresende und Klasse führen** (6 Listen): Zeugnisse, Abschlussfeier, Klassentagebuch, Attestpflicht, Fächerbefreiung, chronische Erkrankung.
+- **Paket 2 – Dienst und Abwesenheit** (7 Listen): Krankmeldung, Vertretung abgeben, Teilzeit, Betriebspraktikum, Wahlhelfer, Prüfungswesen, Mangel melden.
+- **Paket 3 – Unterwegs** (1 Liste): Klassenfahrt/Erasmus/Auslandspraktikum mit Verweisen auf die Pilot-Listen.
+Nach jedem Paket: Opus-Gegenprüfung, deine Durchsicht, dann das nächste. Live gehen kann nach Paket 0 und jedem fertigen Paket; was noch nicht fertig ist, fehlt einfach in der Übersicht.
+
+### I) Modellwahl
+1. **`/frontend` Paket 0 – Sonnet** (Bausteine und Tests, keine Inhalte).
+2. **`/frontend` Pakete 1–3 – Sonnet** schreibt die Listen; **Opus** prüft jede gegen das PDF.
+3. **`/qa` – Opus:** Belege, Reihenfolgen, Filter, Druck, Barrierefreiheit, Kontrast, keine Personendaten.
+`/backend` entfällt (keine Datenbank- oder Schnittstellen-Änderung außer Katalog-Einträgen).
+
+### J) Dependencies
+Keine neuen Pakete. Für das Auslesen der Formular-PDFs nutzt das Momentaufnahme-Skript ein PDF-Werkzeug, das auf dem Rechner schon vorhanden ist oder einmalig installiert wird. Es läuft nur beim Erzeugen der Momentaufnahme, nicht in der App.
+
+### K) Vor dem Bau von dir zu liefern
+- Die zwei **Formular-PDFs** (Fächerbefreiung/Wahlunterricht, chronische Erkrankung/Allergie) nach `docs/HLL/` legen (A2).
+- Offene Frage **Zeugniserstellung Seite 3**. Empfehlung: kein eigener Haken, nur ein Hinweis „Voraussetzungen im Original prüfen“ in den Varianten Abschluss- und Entlassungszeugnis; das Regelwerk selbst kommt in PROJ-124.
+- Die Frist bei der Fächerbefreiung (15./10. Oktober) bleibt doppelt, bis die stellvertretende Schulleitung entscheidet (E6).
 
 ## QA Test Results
 _To be added by /qa_
