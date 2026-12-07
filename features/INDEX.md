@@ -167,6 +167,6 @@
 | PROJ-147 | Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | Deployed | [PROJ-147-schuelerseite-verstaendlicher.md](PROJ-147-schuelerseite-verstaendlicher.md) | 2026-12-03 |
 | PROJ-148 | Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned | [PROJ-148-themen-reihenfolge-und-aufraeumen.md](PROJ-148-themen-reihenfolge-und-aufraeumen.md) | 2026-12-03 |
 | PROJ-149 | Regal des Kollegiums als Liste – leichter finden | Approved | [PROJ-149-regal-als-liste.md](PROJ-149-regal-als-liste.md) | 2026-12-07 |
-| PROJ-150 | Für Azubis (Link) auch für Materialien aus dem Regal | In Progress | [PROJ-150-azubi-link-aus-dem-regal.md](PROJ-150-azubi-link-aus-dem-regal.md) | 2026-12-07 |
+| PROJ-150 | Für Azubis (Link) auch für Materialien aus dem Regal | Approved | [PROJ-150-azubi-link-aus-dem-regal.md](PROJ-150-azubi-link-aus-dem-regal.md) | 2026-12-07 |
 
 ## Next Available ID: PROJ-151

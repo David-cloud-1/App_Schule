@@ -1,6 +1,6 @@
 # PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-07
 **Last Updated:** 2026-12-07 (Umsetzung)
 
@@ -34,38 +34,38 @@ Jede Lehrkraft kann zu einem Material, das sie im Regal sieht, einen eigenen Azu
 ## Acceptance Criteria
 
 ### A. Link erzeugen im Regal
-- [ ] Im ⋯-Menü einer Regal-Zeile (PROJ-149) steht **„Für Azubis (Link) …“**, wenn ein Link möglich ist: Interaktive Seite, fertige Datei vorhanden. Bei H5P und Materialien ohne Datei fehlt der Eintrag.
-- [ ] Der Eintrag steht auch im Ansehen-Fenster als Umriss-Knopf neben „Kopie bearbeiten“ und „Herunterladen“.
-- [ ] Bei **eigenen** Materialien („von dir“) öffnet der Eintrag denselben Link wie in „Meine Materialien“. Es entsteht kein zweiter Link.
-- [ ] Der Eintrag öffnet ein Fenster „Für Azubis (Link)“ mit dem Satz: „Jeder, der diesen Link hat, kann das Material öffnen. Der Link zeigt immer die aktuelle Fassung von <Name>. Nimmt <Name> das Material aus dem Regal, ist der Link aus.“ Darunter „Link erzeugen“ (grün) und „Abbrechen“.
-- [ ] Nach „Link erzeugen“ wird der Link angezeigt, in die Zwischenablage kopiert und „Link kopiert“ gemeldet. Das Fenster zeigt dann „Link kopieren“, QR-Code (wie bei eigenen Links), Aufrufe, letzter Aufruf und „Link abschalten“ (rot, mit `AlertDialog`).
-- [ ] Hat die Lehrkraft schon einen aktiven Link zu diesem Material, zeigt das Fenster gleich diesen Link. Es entsteht kein zweiter.
-- [ ] Der Code erfüllt dieselben Regeln wie in PROJ-67: mindestens 128 Bit Zufall, keine Material-ID und kein Name darin.
+- [x] Im ⋯-Menü einer Regal-Zeile (PROJ-149) steht **„Für Azubis (Link) …“**, wenn ein Link möglich ist: Interaktive Seite, fertige Datei vorhanden. Bei H5P und Materialien ohne Datei fehlt der Eintrag.
+- [x] Der Eintrag steht auch im Ansehen-Fenster als Umriss-Knopf neben „Kopie bearbeiten“ und „Herunterladen“.
+- [x] Bei **eigenen** Materialien („von dir“) öffnet der Eintrag denselben Link wie in „Meine Materialien“. Es entsteht kein zweiter Link.
+- [x] Der Eintrag öffnet ein Fenster „Für Azubis (Link)“ mit dem Satz: „Jeder, der diesen Link hat, kann das Material öffnen. Der Link zeigt immer die aktuelle Fassung von <Name>. Nimmt <Name> das Material aus dem Regal, ist der Link aus.“ Darunter „Link erzeugen“ (grün) und „Abbrechen“.
+- [x] Nach „Link erzeugen“ wird der Link angezeigt, in die Zwischenablage kopiert und „Link kopiert“ gemeldet. Das Fenster zeigt dann „Link kopieren“, QR-Code (wie bei eigenen Links), Aufrufe, letzter Aufruf und „Link abschalten“ (rot, mit `AlertDialog`).
+- [x] Hat die Lehrkraft schon einen aktiven Link zu diesem Material, zeigt das Fenster gleich diesen Link. Es entsteht kein zweiter.
+- [x] Der Code erfüllt dieselben Regeln wie in PROJ-67: mindestens 128 Bit Zufall, keine Material-ID und kein Name darin.
 
 ### B. Was die Azubis sehen
-- [ ] Der Link liefert die zuletzt übernommene Fassung des **Originals**, genau wie ein Link der Besitzerin: ohne Anmeldung, ohne Namen, `noindex`, Mengenbremse, ohne Skript und Antwort der KI.
-- [ ] Übernimmt die Besitzerin Änderungen („Änderungen übernehmen“), zeigen alle Links auf das Material beim nächsten Aufruf die neue Fassung.
+- [x] Der Link liefert die zuletzt übernommene Fassung des **Originals**, genau wie ein Link der Besitzerin: ohne Anmeldung, ohne Namen, `noindex`, Mengenbremse, ohne Skript und Antwort der KI.
+- [x] Übernimmt die Besitzerin Änderungen („Änderungen übernehmen“), zeigen alle Links auf das Material beim nächsten Aufruf die neue Fassung.
 
 ### C. Wann der Link ausgeht (sofort, ohne Zwischenspeicher)
 Ein Link einer Lehrkraft auf ein fremdes Material liefert „Dieser Link ist nicht mehr aktiv.“ (404), sobald einer dieser Fälle eintritt:
-- [ ] Die Besitzerin stellt das Material auf „Nur ich“ oder löscht es.
-- [ ] Die Moderation nimmt das Material aus dem Regal.
-- [ ] Die Lehrkraft sieht das Material nicht mehr, z. B. weil die Stufe von „Alle Lehrkräfte“ auf „Bereich“ oder „Ausgewählte“ geändert wurde und sie nicht mehr dazugehört.
-- [ ] Die Besitzerin oder die Lehrkraft mit dem Link verliert die Lehrer-Rolle. Ihr Konto wird gelöscht.
-- [ ] Wird das Material später wieder ins Regal gestellt, bleiben alte Links aus. Die Lehrkraft muss einen neuen erzeugen (wie bei PROJ-67: abgeschaltet heißt abgeschaltet).
+- [x] Die Besitzerin stellt das Material auf „Nur ich“ oder löscht es.
+- [x] Die Moderation nimmt das Material aus dem Regal.
+- [x] Die Lehrkraft sieht das Material nicht mehr, z. B. weil die Stufe von „Alle Lehrkräfte“ auf „Bereich“ oder „Ausgewählte“ geändert wurde und sie nicht mehr dazugehört.
+- [x] Die Besitzerin oder die Lehrkraft mit dem Link verliert die Lehrer-Rolle. Ihr Konto wird gelöscht.
+- [x] Wird das Material später wieder ins Regal gestellt, bleiben alte Links aus. Die Lehrkraft muss einen neuen erzeugen (wie bei PROJ-67: abgeschaltet heißt abgeschaltet).
 
 ### D. Überblick behalten
-- [ ] Im Regal trägt eine Zeile, zu der die Lehrkraft einen aktiven Azubi-Link hat, in der zweiten Titelzeile den Text „Link für Azubis an“. Das ist keine Pille.
-- [ ] Neuer Filter im Regal **„Für Azubis (Link)“**: Alle · Nur mit meinem Link (in der Adresse, Vorgabe „Alle“).
-- [ ] Die Link-Übersicht des Super-Admins (`LinkUebersicht`) zeigt auch diese Links mit Material, Besitzer des Materials, **Link von** (Lehrkraft, die ihn erzeugt hat), erzeugt am und Aufrufe. Jeder Link lässt sich dort abschalten.
-- [ ] Die Besitzerin sieht in „Meine Materialien“ weiterhin nur ihren eigenen Link (E2: keine Benachrichtigung). Im Teilen-Dialog steht unter „Fürs Kollegium (Regal)“ der Satz: „Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.“
-- [ ] Der Lösch-Dialog und das Umstellen auf „Nur ich“ sagen: „Alle Links für Azubis zu diesem Material werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.“ Der zweite Teil erscheint nur, wenn es solche Links gibt.
+- [x] Im Regal trägt eine Zeile, zu der die Lehrkraft einen aktiven Azubi-Link hat, in der zweiten Titelzeile den Text „Link für Azubis an“. Das ist keine Pille.
+- [x] Neuer Filter im Regal **„Für Azubis (Link)“**: Alle · Nur mit meinem Link (in der Adresse, Vorgabe „Alle“).
+- [x] Die Link-Übersicht des Super-Admins (`LinkUebersicht`) zeigt auch diese Links mit Material, Besitzer des Materials, **Link von** (Lehrkraft, die ihn erzeugt hat), erzeugt am und Aufrufe. Jeder Link lässt sich dort abschalten.
+- [x] Die Besitzerin sieht in „Meine Materialien“ weiterhin nur ihren eigenen Link (E2: keine Benachrichtigung). Im Teilen-Dialog steht unter „Fürs Kollegium (Regal)“ der Satz: „Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.“
+- [x] Der Lösch-Dialog und das Umstellen auf „Nur ich“ sagen: „Alle Links für Azubis zu diesem Material werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.“ Der zweite Teil erscheint nur, wenn es solche Links gibt.
 
 ### E. Lösungen (Abgrenzung zu PROJ-137)
-- [ ] Ein Link aus dem Regal gibt **keine** Lösungen frei. Gibt PROJ-137 später Lösungen am Link frei, gilt das nur für Links der Besitzerin, bis es anders entschieden wird.
+- [x] Ein Link aus dem Regal gibt **keine** Lösungen frei. Gibt PROJ-137 später Lösungen am Link frei, gilt das nur für Links der Besitzerin, bis es anders entschieden wird.
 
 ### F. Hilfe
-- [ ] Der Hilfetext „Werkzeugkiste: Regal des Kollegiums“ bekommt die Aufgabe „Material aus dem Regal mit Azubis teilen“ (höchstens 5 Schritte, Knopfname **Für Azubis (Link) …** wörtlich). `hilfe-texte.test.ts` bleibt grün.
+- [x] Der Hilfetext „Werkzeugkiste: Regal des Kollegiums“ bekommt die Aufgabe „Material aus dem Regal mit Azubis teilen“ (höchstens 5 Schritte, Knopfname **Für Azubis (Link) …** wörtlich). `hilfe-texte.test.ts` bleibt grün.
 
 ## Edge Cases
 - **Zwei Klicks oder zwei Tabs gleichzeitig:** Es bleibt genau ein aktiver Link je Material und Lehrkraft.
@@ -217,7 +217,27 @@ Die Aufruf-Prüfung allein würde einen Link wieder aufleben lassen, wenn die Si
 **Abweichung:** keine. Hinweis: Eine Stufen-Änderung, die eine Kollegin ausschließt, schaltet deren Link ebenfalls ab (C), der Teilen-Dialog warnt dafür aber nur bei „Nur ich“ (wie in der Spec).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Datum:** 2026-12-07 · **Ergebnis:** bestanden, keine offenen Fehler (kritisch 0 · hoch 0 · mittel 0 · niedrig 0)
+
+**Automatische Tests**
+- Vitest: 424 Dateien, 5782 Tests grün. Neu: `regal-link.test.ts` (Schnittstelle: 401 ohne Anmeldung, 404 „nicht mehr im Regal“ auch bei kaputter ID, 409 bei fehlender Datei oder falschem Format, keine Kennung oder Speicherort der Besitzerin in der Antwort, `link=mein` und 400 bei unbekanntem Wert). Erweitert: `links.test.ts` (`fremdeLinks`), `regal.test.ts` (`link=mein`), `link-fuer-alle.test.tsx` (Regal-Fenster, QR, Teilen-Hinweise, Lösch-Hinweis, „Link von“), `regal-reiter.test.tsx` (Menüpunkt nur bei Interaktiver Seite mit Datei, Ansehen-Knopf, Zeilentext, Filter), `werkzeugkiste-regal-liste.test.ts`, `hilfe-texte.test.ts`.
+- Playwright `tests/PROJ-150-azubi-link-aus-dem-regal.spec.ts`: 6 Tests grün (Regal-Link GET/POST/DELETE und `regal?link=mein` ohne Anmeldung 401 ohne Datenpreisgabe, Seite leitet zum Login, unbekannter Azubi-Link 404). PROJ-149-Spec weiter grün.
+- `tsc` sauber. Lint: nur die 2 bekannten Fehler aus anderen Dateien (Shop-Test, Quizrunde), keiner aus PROJ-150.
+
+**Datenbank (live, in zurückgerollten Transaktionen mit echten Konten)**
+Alle Fälle aus C und die Edge Cases geprüft: zweimal erzeugen = derselbe Link (auch Ausgangspunkt für zwei Tabs, eindeutiger Index), Besitzerin- und Kollegen-Link unabhängig, Stufe hin und zurück → aus und bleibt aus, „Ausgewählte“ mit der Kollegin → bleibt an, Entnahme durch Moderation → aus, „Nur ich“ → aus (Besitzerlink bleibt), Bereich/Fächer ausgetragen → aus, Rollenentzug der Besitzerin → aus, ohne Sichtbarkeit oder bei Kahoot-Datei → Fehler.
+
+**Oberfläche (Browser, Schnittstellen nachgestellt, 1440/768/375 px, hell und dunkel)**
+- Kein seitliches Scrollen. Menüpunkt „Für Azubis (Link) …“ als letzter Punkt, bei Kahoot nicht vorhanden. Erklärsatz mit Namen wörtlich wie in der Spec.
+- Nach „Link erzeugen“: Link in der Zwischenablage, „Link kopiert“, QR-Code auf weißem Grund, „Link abschalten“ 44 px hoch. Zeile zeigt danach „Link für Azubis an“.
+- Aus dem Ansehen-Fenster: das Ansehen-Fenster schließt sich, es ist nur ein Dialog offen (kein Dialog im Dialog).
+- Filter „Nur mit meinem Link“: Marke sichtbar, Adresse `regal-link=mein`. Link-Übersicht: „Herr Kollege (aus dem Regal)“.
+
+**Sicherheit**
+- Neue Schnittstelle prüft Anmeldung und Lehrer-Rolle; alle Regeln stehen zusätzlich in der Datenbank (SECURITY DEFINER, `…_fuer`-Funktionen nicht direkt aufrufbar). Code mit 128 Bit Zufall aus `link_erzeugen` (PROJ-67), keine IDs oder Namen. Regal-Links geben keine Lösungen frei. Die Besitzerin erfährt nur die Zahl fremder Links, keine Namen.
+
+**Gefundene und behobene Fehler während der QA:** keine in der App. Nur Testskripte angepasst.
 
 ## Deployment
 _To be added by /deploy_
