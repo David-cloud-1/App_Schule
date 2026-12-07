@@ -178,7 +178,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-146: Baukasten – Leiste verdeckt keine Überschrift, Gliederung zeigt ganze Kapitelnamen (Phase 6, Nachtrag) | Deployed |
 | P1 | PROJ-147: Schülerseite verständlicher – Starts, Zahlen und Texte (Phase 7, Teil 1) | Deployed |
 | P1 | PROJ-148: Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned |
-| P1 | PROJ-149: Regal des Kollegiums als Liste – leichter finden | Approved |
+| P1 | PROJ-149: Regal des Kollegiums als Liste – leichter finden | Deployed |
 | P1 | PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal | Planned |
 
 ## Success Metrics
