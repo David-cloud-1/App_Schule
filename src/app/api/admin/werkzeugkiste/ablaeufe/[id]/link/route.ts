@@ -14,7 +14,8 @@ const NICHT_GEFUNDEN = 'Dieses Material gibt es nicht mehr.'
  * der Besitzer, nur fertige Interaktive Seiten. Alle Prüfungen (Besitz, Format,
  * höchstens ein aktiver Link) liegen in den Datenbankfunktionen.
  *
- *   GET     aktueller Link (`link: null` = keiner)
+ *   GET     aktueller Link (`link: null` = keiner), dazu `fremdeLinks`: wie viele
+ *           aktive Links Kolleginnen und Kollegen aus dem Regal haben (PROJ-150, nur die Zahl)
  *   POST    Link erzeugen; gibt es schon einen aktiven, kommt dieser zurück
  *   DELETE  Link abschalten (wirkt sofort, der Code bleibt tot)
  */
@@ -29,9 +30,14 @@ export async function GET(_request: Request, { params }: Kontext) {
   const id = (await params).id
   if (!(await eigenesMaterial(auth, id))) return fehler(NICHT_GEFUNDEN, 404)
 
-  const { data, error } = await auth.supabase.rpc('link_lesen', { p_ablauf_id: id })
-  if (error) return fehlerAusFunktion(error)
-  return NextResponse.json({ link: linkZuStand(data) }, { headers: { 'Cache-Control': 'no-store' } })
+  const [lesen, fremde] = await Promise.all([
+    auth.supabase.rpc('link_lesen', { p_ablauf_id: id }),
+    auth.supabase.rpc('link_fremde_anzahl', { p_ablauf_id: id }),
+  ])
+  if (lesen.error) return fehlerAusFunktion(lesen.error)
+  // Die Zahl ist nur ein Hinweis; fehlt sie, bleibt der Satz weg
+  const fremdeLinks = fremde.error ? 0 : Math.max(0, Number(fremde.data) || 0)
+  return NextResponse.json({ link: linkZuStand(lesen.data), fremdeLinks }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(_request: Request, { params }: Kontext) {

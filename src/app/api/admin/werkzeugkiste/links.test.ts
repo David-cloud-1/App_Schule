@@ -74,14 +74,14 @@ describe('GET /ablaeufe/:id/link', () => {
     anmelden({ antworten: { link_lesen: { data: linkJson } } })
     const res = await linkLesen(new Request('http://x'), ctxA)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ link: linkJson })
+    expect(await res.json()).toEqual({ link: linkJson, fremdeLinks: 0 })
     expect(res.headers.get('Cache-Control')).toBe('no-store')
     expect(rpc).toHaveBeenCalledWith('link_lesen', { p_ablauf_id: A1 })
   })
 
   it('liefert link: null, wenn keiner aktiv ist', async () => {
     anmelden({ antworten: { link_lesen: { data: null } } })
-    expect(await (await linkLesen(new Request('http://x'), ctxA)).json()).toEqual({ link: null })
+    expect(await (await linkLesen(new Request('http://x'), ctxA)).json()).toEqual({ link: null, fremdeLinks: 0 })
   })
 
   it('sagt 404 bei kaputter ID, fremdem oder fehlendem Material', async () => {

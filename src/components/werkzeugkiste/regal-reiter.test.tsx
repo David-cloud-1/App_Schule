@@ -50,6 +50,8 @@ function karte(extra: Partial<RegalKarte> = {}): RegalKarte {
     anpassbar: false,
     geladen: 3,
     geteiltAm: new Date().toISOString(),
+    linkMoeglich: false,
+    meinLink: false,
     ...extra,
   }
 }

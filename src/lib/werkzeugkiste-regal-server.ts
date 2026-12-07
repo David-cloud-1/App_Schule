@@ -5,6 +5,7 @@ import {
   NOTIZ_MAX,
   REGAL_SEITE,
   REGAL_SORTIERUNGEN,
+  REGAL_LINK,
   REGAL_VON,
   SUCHE_MAX,
   TITEL_REGAL_MIN,
@@ -66,6 +67,8 @@ export const regalAbfrageSchema = z.object({
   sortierung: z.enum(REGAL_SORTIERUNGEN).default('neueste'),
   /** PROJ-149: alle, nur Kollegium (ohne die eigenen) oder nur die eigenen */
   von: z.enum(REGAL_VON).default('alle'),
+  /** PROJ-150: nur Einträge, zu denen ich einen aktiven Link für Azubis habe */
+  link: z.enum(REGAL_LINK).default('alle'),
   seite: z.coerce.number().int().min(1).max(1000).default(1),
 })
 
@@ -84,6 +87,8 @@ export interface RegalZeile {
   anpassbar?: boolean
   geladen: number | string
   geteilt_am: string
+  link_moeglich?: boolean | null
+  mein_link?: boolean | null
   gesamt: number | string
 }
 
@@ -103,6 +108,8 @@ export function zeileZuKarte(z: RegalZeile): RegalKarte {
     anpassbar: !!z.anpassbar,
     geladen: Number(z.geladen) || 0,
     geteiltAm: z.geteilt_am,
+    linkMoeglich: !!z.link_moeglich && !!z.hat_datei,
+    meinLink: !!z.mein_link,
   }
 }
 

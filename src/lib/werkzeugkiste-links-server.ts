@@ -28,6 +28,8 @@ export interface LinkAdminRoh {
   titel: string
   werkzeug: string
   besitzer_name: string
+  link_von_name?: string | null
+  aus_regal?: boolean | null
   erzeugt_am: string
   aufrufe: number | string
   letzter_aufruf: string | null
@@ -40,6 +42,8 @@ export function linkAdminZeile(z: LinkAdminRoh): LinkAdminZeile {
     titel: z.titel,
     werkzeug: z.werkzeug,
     besitzerName: z.besitzer_name,
+    linkVonName: z.link_von_name || z.besitzer_name,
+    ausRegal: !!z.aus_regal,
     erzeugtAm: z.erzeugt_am,
     aufrufe: Number(z.aufrufe) || 0,
     letzterAufruf: z.letzter_aufruf,

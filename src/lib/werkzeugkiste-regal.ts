@@ -70,6 +70,10 @@ export interface RegalKarte {
   anpassbar: boolean
   geladen: number
   geteiltAm: string
+  /** PROJ-150: Interaktive Seite mit HTML-Datei – „Für Azubis (Link) …“ geht */
+  linkMoeglich: boolean
+  /** PROJ-150: Ich habe zu diesem Eintrag einen aktiven Link für Azubis */
+  meinLink: boolean
 }
 
 export interface RegalFilterwerte {
@@ -125,6 +129,10 @@ export type RegalSortierung = (typeof REGAL_SORTIERUNGEN)[number]
 export const REGAL_VON = ['alle', 'kollegium', 'mir'] as const
 export type RegalVon = (typeof REGAL_VON)[number]
 
+/** PROJ-150: Filter „Für Azubis (Link)“ — alle oder nur Einträge mit meinem Link */
+export const REGAL_LINK = ['alle', 'mein'] as const
+export type RegalLinkFilter = (typeof REGAL_LINK)[number]
+
 export interface RegalAbfrage {
   suche: string
   /** leer = alle */
@@ -134,6 +142,8 @@ export interface RegalAbfrage {
   sortierung: RegalSortierung
   /** PROJ-149: fehlt = alle */
   von?: RegalVon
+  /** PROJ-150: fehlt = alle */
+  link?: RegalLinkFilter
   /** Ab 1 */
   seite: number
   /** PROJ-141: genau dieser Eintrag (Treffer der Schnellsuche) */

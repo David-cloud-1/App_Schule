@@ -29,7 +29,19 @@ export const LINK_TEXTE = {
   abschaltenText: 'Der Link funktioniert danach nicht mehr. Wer ihn schon hat, sieht „nicht mehr aktiv“.',
   loeschenHinweis: 'Der Link für Azubis wird dabei ebenfalls abgeschaltet.',
   ueberarbeitenHinweis: 'Dein Link für Azubis zeigt danach die neue Fassung.',
+  // PROJ-150: Links aus dem Regal
+  regalMenue: 'Für Azubis (Link) …',
+  regalZeile: 'Link für Azubis an',
+  regalErzeugen: 'Link erzeugen',
+  dateiFehlt: 'Die Datei fehlt, der Link ist nicht aktiv.',
+  regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.',
+  fremdeLinksHinweis: 'Alle Links für Azubis zu diesem Material werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
 } as const
+
+/** PROJ-150: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
+export function regalLinkHinweis(besitzerName: string): string {
+  return `Jeder, der diesen Link hat, kann das Material öffnen. Der Link zeigt immer die aktuelle Fassung von ${besitzerName}. Nimmt ${besitzerName} das Material aus dem Regal, ist der Link aus.`
+}
 
 export interface LinkStand {
   code: string
@@ -47,7 +59,12 @@ export interface LinkAdminZeile {
   id: string
   titel: string
   werkzeug: string
+  /** Besitzerin oder Besitzer des Materials */
   besitzerName: string
+  /** PROJ-150: Lehrkraft, die den Link erzeugt hat */
+  linkVonName: string
+  /** PROJ-150: Link einer Kollegin oder eines Kollegen aus dem Regal */
+  ausRegal: boolean
   erzeugtAm: string
   aufrufe: number
   letzterAufruf: string | null

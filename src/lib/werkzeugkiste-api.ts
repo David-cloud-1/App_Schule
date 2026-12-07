@@ -74,6 +74,7 @@ import type {
  *
  * Öffentlicher Link „Link für alle“ (PROJ-67):
  *   GET/POST/DELETE /ablaeufe/:id/link    eigenen Link lesen · erzeugen · abschalten
+ *   GET/POST/DELETE /regal/:id/link       eigenen Link zu einem Regal-Eintrag (PROJ-150)
  *   GET    /links?seite=                   alle aktiven Links (nur Super-Admin)
  *   DELETE /links/:id                      fremden Link abschalten (nur Super-Admin)
  */
@@ -349,9 +350,10 @@ export function kopiereFuerAnderesWerkzeug(id: string) {
 
 // ── Regal des Kollegiums (PROJ-53) ────────────────────────────────────────
 
-export function ladeRegal({ suche, fach, werkzeug, sortierung, von, seite, id }: RegalAbfrage) {
+export function ladeRegal({ suche, fach, werkzeug, sortierung, von, link, seite, id }: RegalAbfrage) {
   const params = new URLSearchParams({ seite: String(seite), sortierung })
   if (von && von !== 'alle') params.set('von', von)
+  if (link && link !== 'alle') params.set('link', link)
   if (suche.trim()) params.set('suche', suche.trim())
   if (fach) params.set('fach', fach)
   if (werkzeug) params.set('werkzeug', werkzeug)
@@ -502,9 +504,9 @@ export function ladeHoch(auftrag: HochladeAuftrag, datei: File, fortschritt: (pr
 
 const linkPfad = (ablaufId: string) => `/ablaeufe/${encodeURIComponent(ablaufId)}/link`
 
-/** `link: null` heißt „kein aktiver Link“ */
+/** `link: null` heißt „kein aktiver Link“; `fremdeLinks` = aktive Links von Kolleg:innen aus dem Regal (PROJ-150) */
 export function ladeLink(ablaufId: string) {
-  return anfrage<{ link: LinkStand | null }>(linkPfad(ablaufId))
+  return anfrage<{ link: LinkStand | null; fremdeLinks?: number }>(linkPfad(ablaufId))
 }
 
 /** Gibt es schon einen aktiven Link, kommt dieser zurück (kein zweiter) */
@@ -514,6 +516,29 @@ export function erzeugeLink(ablaufId: string) {
 
 export function schalteLinkAb(ablaufId: string) {
   return anfrage<{ ok: true }>(linkPfad(ablaufId), { method: 'DELETE' })
+}
+
+/** PROJ-150: Link zu einem Regal-Eintrag (Kennung der Freigabe). `eigen` = mein eigenes Material */
+export interface RegalLinkAntwort {
+  eigen: boolean
+  link: LinkStand | null
+  /** Die Datei des Materials fehlt im Speicher: Der Link liefert nichts aus */
+  dateiFehlt?: boolean
+}
+
+const regalLinkPfad = (freigabeId: string) => `/regal/${encodeURIComponent(freigabeId)}/link`
+
+export function ladeRegalLink(freigabeId: string) {
+  return anfrage<RegalLinkAntwort>(regalLinkPfad(freigabeId))
+}
+
+/** Gibt es schon einen aktiven Link dieser Person, kommt dieser zurück (kein zweiter) */
+export function erzeugeRegalLink(freigabeId: string) {
+  return anfrage<RegalLinkAntwort & { link: LinkStand }>(regalLinkPfad(freigabeId), { method: 'POST' })
+}
+
+export function schalteRegalLinkAb(freigabeId: string) {
+  return anfrage<{ ok: true }>(regalLinkPfad(freigabeId), { method: 'DELETE' })
 }
 
 export function ladeLinkUebersicht(seite: number) {

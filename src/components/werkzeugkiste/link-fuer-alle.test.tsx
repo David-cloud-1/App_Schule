@@ -255,7 +255,7 @@ describe('Meine Materialien (PROJ-67)', () => {
 describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
   const liste = (n: number): LinkAdminListe => ({
     eintraege: Array.from({ length: n }, (_, i) => ({
-      id: `l${i}`, titel: `Material ${i}`, werkzeug: 'skript', besitzerName: 'Frau Muster',
+      id: `l${i}`, titel: `Material ${i}`, werkzeug: 'skript', besitzerName: 'Frau Muster', linkVonName: 'Frau Muster', ausRegal: false,
       erzeugtAm: new Date().toISOString(), aufrufe: 7, letzterAufruf: null,
     })),
     gesamt: n, hatMehr: false,

@@ -18,6 +18,8 @@ function karte(extra: Partial<RegalKarte> = {}): RegalKarte {
     anpassbar: false,
     geladen: 0,
     geteiltAm: '2026-12-01T10:00:00Z',
+    linkMoeglich: true,
+    meinLink: false,
     ...extra,
   }
 }

@@ -126,6 +126,7 @@ describe('Regal – Liste', () => {
       p_limit: 30,
       p_offset: 30,
       p_von: 'alle',
+      p_nur_mein_link: false,
     })
   })
 
