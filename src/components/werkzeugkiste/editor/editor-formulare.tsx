@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
@@ -11,6 +12,7 @@ import { KAPITELTEST_KATALOG, beispielBlock, merkeZuletzt } from '@/lib/werkzeug
 import { TypWechselKnopf } from '@/components/werkzeugkiste/editor/typ-wechsel'
 import { KatalogDialog } from '@/components/werkzeugkiste/editor/katalog-dialog'
 import { KATALOG_FORMULARE } from '@/components/werkzeugkiste/editor/editor-formulare-katalog'
+import { VideoFormular } from '@/components/werkzeugkiste/editor/editor-formulare-video'
 import { Feld, Liste, TextListe, liste, s, texte, type Eintrag, type FormProps } from '@/components/werkzeugkiste/editor/formular-bausteine'
 
 export type { FormProps } from '@/components/werkzeugkiste/editor/formular-bausteine'
@@ -23,11 +25,12 @@ export type { FormProps } from '@/components/werkzeugkiste/editor/formular-baust
 
 // ── Auswahlfrage (multiple_choice, single_choice) ───────────────────────
 
-export function AuswahlFormular({ block, onChange }: FormProps) {
+export function AuswahlFormular({ block, onChange, mehrfach }: FormProps & { mehrfach?: boolean }) {
   const name = useId()
   const antworten = liste(block.answers)
   const richtig = antworten.findIndex((a) => a.correct === true)
   const setzeAntworten = (a: Eintrag[]) => onChange({ ...block, answers: a }, 'answers')
+  if (mehrfach) return <AuswahlMehrereFormular block={block} onChange={onChange} />
   return (
     <div className="space-y-4">
       <Feld label="Frage" pflicht mehrzeilig wert={s(block.question)} onChange={(v) => onChange({ ...block, question: v }, 'question')} />
@@ -58,6 +61,45 @@ export function AuswahlFormular({ block, onChange }: FormProps) {
           )}
         </Liste>
       </RadioGroup>
+    </div>
+  )
+}
+
+/** PROJ-128: Auswahlfrage mit mehreren richtigen Antworten (nur im Video) – Häkchen statt Radioknopf */
+function AuswahlMehrereFormular({ block, onChange }: FormProps) {
+  const name = useId()
+  const antworten = liste(block.answers)
+  const keineRichtig = antworten.length > 0 && !antworten.some((a) => a.correct === true)
+  return (
+    <div className="space-y-4">
+      <Feld label="Frage" pflicht mehrzeilig wert={s(block.question)} onChange={(v) => onChange({ ...block, question: v }, 'question')} />
+      <Liste
+        titel="Antworten (mindestens eine ist richtig)"
+        einzahl="Antwort"
+        mindestens={2}
+        eintraege={antworten}
+        neu={() => ({ text: '', correct: false, feedback: '' })}
+        onChange={(a) => onChange({ ...block, answers: a }, 'answers')}
+      >
+        {(a, i, setze) => (
+          <>
+            <div className="flex min-h-11 items-center gap-2">
+              <Checkbox
+                id={`${name}-${i}`}
+                checked={a.correct === true}
+                onCheckedChange={(c) => setze({ ...a, correct: c === true })}
+                aria-label={`Antwort ${i + 1} ist richtig`}
+              />
+              <Label htmlFor={`${name}-${i}`} className={cn('text-xs', a.correct === true ? 'text-ws-green' : 'text-ws-muted')}>
+                {a.correct === true ? 'Richtige Antwort' : 'Als richtig markieren'}
+              </Label>
+            </div>
+            <Feld label={`Antwort ${i + 1}`} wert={s(a.text)} onChange={(v) => setze({ ...a, text: v })} />
+            <Feld label="Rückmeldung" wert={s(a.feedback)} onChange={(v) => setze({ ...a, feedback: v })} />
+          </>
+        )}
+      </Liste>
+      {keineRichtig && <p className="text-sm text-ws-orange">Markiere mindestens eine Antwort als richtig.</p>}
     </div>
   )
 }
@@ -447,6 +489,7 @@ export const FORMULARE: Record<string, (p: FormProps) => React.ReactNode> = {
   summary: ZusammenfassungFormular,
   question_set: KapiteltestFormular,
   ...KATALOG_FORMULARE,
+  interactive_video: VideoFormular,
 }
 
 export function hatFormular(typ: string): boolean {

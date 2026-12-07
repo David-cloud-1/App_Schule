@@ -145,7 +145,7 @@ const ROH: Roh[] = [
   {
     typ: 'interactive_video',
     gruppe: 'abfragen',
-    beschreibung: 'Ein verlinktes Video mit Fragen zu bestimmten Zeitpunkten.',
+    beschreibung: 'Ein verlinktes Video mit Fragen zu bestimmten Zeitpunkten – Auswahl, Richtig/Falsch, Lücken, Reihenfolge und mehr.',
     gutFuer: 'Lernvideos aktiv anschauen statt nur nebenbei laufen lassen.',
     suchbegriffe: ['Video', 'Interactive Video', 'YouTube', 'Film', 'Zeitmarke'],
   },

@@ -105,6 +105,7 @@ import {
 } from '@/components/werkzeugkiste/editor/schreiben'
 import { rundreiseOk } from '@/lib/werkzeugkiste-text'
 import type { AufgabeBefehl, AufgabeStart, SchreibBefehl, SchreibStart } from '@/components/werkzeugkiste/editor/editor-vorschau'
+import { videoInSeite } from '@/lib/werkzeugkiste-video-fragen'
 import { LOESCH_TEXTE, eintragFuerBlock, hatBauplan, uebernimmAufgabe, type EintragOrt } from '@/components/werkzeugkiste/editor/aufgabenwerk/bauplan'
 
 /** PROJ-114: Eine offene Aufgabe in der Seite (je Marke; eine alte darf ihre letzten Meldungen noch schicken) */
@@ -150,6 +151,12 @@ interface Vormerkung {
 export const VORMERKUNG_MS = 30_000
 
 /** Alles in der Struktur außer dem Block an `ort` – eigene Änderungen der Aufgabe verändern das nie */
+/** PROJ-128: Aufgabe an Ort und Stelle bearbeitbar? Videos nur, wenn alle Fragen Auswahlfragen (eine richtig) sind */
+function kannInSeite(b: Block): boolean {
+  if (!hatBauplan(b.type)) return false
+  return b.type !== 'interactive_video' || videoInSeite(b)
+}
+
 export function restSignatur(struktur: { chapters: Array<{ elements: unknown[] }> }, ort: Ort): string {
   return JSON.stringify(struktur.chapters.map((k, t) => (t === ort.thema ? { ...k, elements: k.elements.filter((_, i) => i !== ort.block) } : k)))
 }
@@ -409,7 +416,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
     const out: Record<string, string> = {}
     z.struktur.chapters.forEach((k, thema) =>
       k.elements.forEach((b, block) => {
-        if (hatBauplan(b.type)) out[sprungmarke({ thema, block })] = b.type
+        if (kannInSeite(b)) out[sprungmarke({ thema, block })] = b.type
       }),
     )
     return out
@@ -972,7 +979,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   function oeffneAufgabe(ort: Ort, eintrag: EintragOrt | null): boolean {
     if (z.gesperrt || modus !== 'bearbeiten' || viele || schreibRef.current) return false
     const b = z.struktur.chapters[ort.thema]?.elements[ort.block]
-    if (!b || !hatBauplan(b.type)) return false
+    if (!b || !kannInSeite(b)) return false
     const marke = sprungmarke(ort)
     setAuswahlRoh({ art: 'block', thema: ort.thema, block: ort.block })
     setSchubladeOffen(false)
@@ -1002,8 +1009,10 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
     if (a?.art === 'block' && !z.gesperrt && modus === 'bearbeiten') {
       const ort = { thema: a.thema, block: a.block }
       const marke = sprungmarke(ort)
-      const t = typ ?? z.struktur.chapters[a.thema]?.elements[a.block]?.type
-      if (t && hatBauplan(t)) {
+      const vorhanden = z.struktur.chapters[a.thema]?.elements[a.block]
+      const t = typ ?? vorhanden?.type
+      // Ein Video mit anderen Fragen als Auswahlfragen geht in die Schublade (PROJ-128)
+      if (t && hatBauplan(t) && (typ !== undefined || !vorhanden || kannInSeite(vorhanden))) {
         // Zweiter Klick auf die schon in der Seite offene Aufgabe: nichts ändern (sie bleibt offen, nichts geht verloren)
         if (typ === undefined && aktiveAufgabe.current === marke) return
         if (istMobil) setAnsicht('vorschau')
@@ -1143,7 +1152,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
     }
     const text = JSON.stringify(b)
     if (vm.block === null) {
-      if (!hatBauplan(b.type)) vormerkungAusweg()
+      if (!kannInSeite(b)) vormerkungAusweg()
       else setVormerkung({ ...vm, block: text, bau: v.bauFertig })
       return
     }

@@ -87,7 +87,10 @@ function lkWeg(wurzel){
 }
 function lkAuswahl(wurzel,richtig){
   // Der Kern prüft genau eine Antwort: gekennzeichnet wird, was die Seite wirklich als richtig prüft
-  if(typeof richtig==="number"){
+  if(Array.isArray(richtig)){
+    // PROJ-128: Auswahlfrage mit mehreren richtigen Antworten
+    wurzel.querySelectorAll(".antwort[data-i]").forEach(function(b){if(richtig.indexOf(lkNr(b))>=0)lkSetze(b,"wk-lk-ok",{title:"Lösung"})});
+  }else if(typeof richtig==="number"){
     wurzel.querySelectorAll(".antwort[data-i]").forEach(function(b){if(lkNr(b)===richtig)lkSetze(b,"wk-lk-ok",{title:"Lösung"})});
   }else if(typeof richtig==="string"){
     var treffer=[].filter.call(wurzel.querySelectorAll(".antwort"),function(b){return b.textContent===richtig});
@@ -113,7 +116,7 @@ function lkFragen(wurzel,fragen,wahl){
   });
 }
 function lkTyp(sec,typ,l){
-  if(typ==="multiple_choice"||typ==="single_choice"||typ==="true_false")lkAuswahl(sec,l.richtig);
+  if(typ==="multiple_choice"||typ==="single_choice"||typ==="true_false")lkAuswahl(sec,l.mehrfach&&Array.isArray(l.richtige)?l.richtige:l.richtig);
   else if(typ==="fill_blanks"||typ==="advanced_fill_blanks")lkLuecken(sec,l.loesungen);
   else if(typ==="drag_words"&&Array.isArray(l.woerter)){
     var ziele=sec.querySelectorAll("button.luecke");

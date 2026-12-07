@@ -573,76 +573,7 @@ export function ausZeit(text: string): number | string {
   return /^\d+$/.test(t) ? Number(t) : t
 }
 
-function VideoFrage({ frage, setze, nr }: { frage: Eintrag; setze: (f: Eintrag) => void; nr: number }) {
-  const name = useId()
-  const antworten = liste(frage.answers)
-  const richtig = antworten.findIndex((a) => a.correct === true)
-  const [zeit, setZeit] = useState(alsZeit(frage.time))
-  return (
-    <>
-      <div className="grid gap-2 sm:grid-cols-[8rem_1fr]">
-        <Feld
-          label="Zeitpunkt"
-          wert={zeit}
-          onChange={(v) => {
-            setZeit(v)
-            setze({ ...frage, time: ausZeit(v) })
-          }}
-          hinweis="mm:ss"
-        />
-        <Feld label={`Frage ${nr}`} pflicht wert={s(frage.question)} onChange={(v) => setze({ ...frage, question: v })} />
-      </div>
-      <RadioGroup
-        value={richtig >= 0 ? String(richtig) : ''}
-        onValueChange={(v) => setze({ ...frage, answers: antworten.map((a, i) => ({ ...a, correct: String(i) === v })) })}
-        aria-label={`Richtige Antwort zu Frage ${nr}`}
-      >
-        <Liste
-          titel="Antworten (eine ist richtig)"
-          einzahl="Antwort"
-          mindestens={2}
-          eintraege={antworten}
-          neu={() => ({ text: '', correct: false })}
-          onChange={(a) => setze({ ...frage, answers: a })}
-        >
-          {(a, i, setzeA) => (
-            <div className="flex items-end gap-2">
-              <RadioGroupItem value={String(i)} id={`${name}-${i}`} aria-label={`Antwort ${i + 1} ist richtig`} className="mb-4" />
-              <div className="flex-1">
-                <Feld label={`Antwort ${i + 1}${a.correct === true ? ' (richtig)' : ''}`} wert={s(a.text)} onChange={(v) => setzeA({ ...a, text: v })} />
-              </div>
-            </div>
-          )}
-        </Liste>
-      </RadioGroup>
-    </>
-  )
-}
-
-export function VideoFormular({ block, onChange }: FormProps) {
-  const url = s(block.url)
-  return (
-    <div className="space-y-4">
-      <Feld
-        label="Adresse des Videos"
-        pflicht
-        wert={url}
-        onChange={(v) => onChange({ ...block, url: v.trim() }, 'url')}
-        hinweis={url && !/^https?:\/\//i.test(url) ? 'Die Adresse sollte mit https:// beginnen.' : 'Das Video öffnet sich in einem neuen Tab, z. B. von YouTube oder der Mediathek.'}
-      />
-      <Liste
-        titel="Fragen"
-        einzahl="Frage"
-        mindestens={1}
-        eintraege={liste(block.questions)}
-        neu={() => ({ time: 0, type: 'multiple_choice', question: '', answers: [{ text: '', correct: true }, { text: '', correct: false }] })}
-        onChange={(l) => onChange({ ...block, questions: l }, 'questions')}
-      >
-        {(f, i, setze) => <VideoFrage frage={f} nr={i + 1} setze={setze} />}
-      </Liste>
-    </div>
-  )
-}
+// Das Formular „Video mit Fragen“ steht seit PROJ-128 in `editor-formulare-video.tsx`.
 
 // ── Offene Frage (freitext) ─────────────────────────────────────────────────
 
@@ -1334,7 +1265,6 @@ export const KATALOG_FORMULARE: Record<string, (p: FormProps) => React.ReactNode
   reihenfolge: ReihenfolgeFormular,
   calculation_example: RechenbeispielFormular,
   arithmetic_quiz: KopfrechnenFormular,
-  interactive_video: VideoFormular,
   freitext: FreitextFormular,
   trainer: TrainerFormular,
   bildzuordnung: BildzuordnungFormular,

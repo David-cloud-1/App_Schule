@@ -2,7 +2,7 @@
 
 ## Status: In Progress
 **Created:** 2026-11-26
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-12-07
 **Priorität:** P2
 
 ## Dependencies
@@ -188,6 +188,32 @@ Hier gibt es keine Datenbank und kein API. „Backend“ ist bei diesem Feature 
   - Gesamt 416 Tests. Davon schlagen 2 Schulrecht-Tests (`kern_recht_test.Schnittstelle`) nur im Gesamtlauf fehl. Das war auch vor der Änderung so (Reihenfolge der Tests), einzeln laufen sie grün.
 - **Für /frontend:** Der Editor muss `mehrfach: true` setzen. Der Typ steht in `type`, Fragen ohne Typ gelten als Auswahlfrage. `VIDEO_TYPEN` in der App muss `seite.VIDEO_ERLAUBT` entsprechen; ein Gegentest in der App ist sinnvoll. Für den Klick in der Vorschau trägt jede Unter-Aufgabe `data-q` = Platz in der YAML.
 - **Noch nicht ausgerollt.** Der Kern muss vor der App live gehen.
+
+## Umsetzung Editor (/frontend, 2026-12-07)
+- **`src/lib/werkzeugkiste-video-fragen.ts`** (neu, reine Rechenfunktionen)
+  - `VIDEO_TYPEN` (8 Typen wie `seite.VIDEO_ERLAUBT`). Der Test liest `seite.py` und prüft den Gleichstand, wenn der Kern-Ordner daneben liegt.
+  - `VIDEO_ARTEN`: die 8 Arten aus E2 für das Dropdown. „Auswahlfrage, eine richtig“ und „… mehrere richtig“ sind beide `multiple_choice`. Die zweite trägt `mehrfach: true`, so wie der Kern es liest.
+  - `wechsleVideoFrage`: Zeitpunkt und Fragetext/Arbeitsauftrag bleiben immer erhalten (`question`, `task` oder `description`, je nach Zieltyp). Auswahl ↔ Richtig/Falsch nutzt `planeWechsel` aus PROJ-95. Alle anderen Wechsel starten die typeigenen Felder mit Beispielinhalt und nennen, was verloren geht. Bei „mehrere → eine richtig“ bleibt nur die erste Markierung erhalten.
+  - Eigenes Beispiel für „mehrere richtig“ (Säugetiere, zwei richtige Antworten), weil das Katalog-Beispiel genau eine richtige Antwort hat. Die Startfrage eines neuen Video-Blocks gilt ebenfalls als Beispiel, deshalb wechselt sie ohne Rückfrage.
+  - `videoHinweise`: „Frage N liegt vor Frage M im Video“ und „Viele Fragen – das Video ggf. teilen“ stehen direkt unter der Liste.
+- **`editor-formulare-video.tsx`** (neu, ersetzt das alte Formular in `editor-formulare-katalog.tsx`)
+  - Je Frage: Zeitpunkt (mm:ss) und Dropdown „Aufgabentyp von Frage N“ (mehr als 4 Werte, PROJ-83). Darunter steht das Formular desselben Typs als eigener Block.
+  - „Frage hinzufügen“ öffnet den Katalog, gefiltert auf die 7 Katalog-Typen (wie der Kapiteltest). Die neue Frage übernimmt den Zeitpunkt der letzten Frage.
+  - Typwechsel mit Verlust fragt per `AlertDialog` nach. Das ist eine erlaubte Rückfrage, kein Dialog im Dialog.
+  - Unbekannte Typen bleiben stehen. Sie erscheinen als „Unbekannte Frage (typ)“ mit Rohfassung (JSON, nur lesen), lassen sich verschieben und entfernen, und das Dropdown macht sie zu einem gültigen Typ.
+- **`AuswahlFormular`** hat den Modus `mehrfach`: Häkchen (shadcn `Checkbox`) statt Radioknopf und den Hinweis „Markiere mindestens eine Antwort als richtig“. Er wird nur im Video genutzt.
+- **Bearbeiten in der Seite:** `baukasten-editor.tsx` öffnet ein Video nur dann in der Seite, wenn **alle** Fragen Auswahlfragen mit einer richtigen Antwort sind (`videoInSeite`). Gemischte Videos öffnen die Schublade. Der Bauplan des Aufgabenwerks ist unverändert, deshalb muss kein Bundle neu gebaut werden.
+- **Lösungen im Modus „Bearbeiten“ (PROJ-116):** `lkAuswahl` kennzeichnet bei `mehrfach` alle Antworten aus `richtige`. Die übrigen Unter-Aufgaben kennzeichnen sich über ihre eigenen Schlüssel `N.k` selbst.
+- **Katalogtext** des Video-Blocks nennt die neuen Fragearten.
+- **Tests:** `werkzeugkiste-video-fragen.test.ts` (17 Tests, darunter der Kern-Gleichstand) und `editor-formulare-video.test.tsx` (10 Tests). Gesamt 5810 Tests grün, Build grün.
+
+**Abweichungen vom Tech Design**
+- Ein Klick in der Vorschau auf eine Frage eines **gemischten** Videos öffnet die Schublade am Block, nicht an genau dieser Frage. Ein Sprung zur Frage in der Schublade bräuchte eine neue Schnittstelle zwischen Schublade und Formular. Bei Videos aus reinen Auswahlfragen öffnet der Klick wie bisher genau die Frage in der Seite.
+- Die Prüfstelle des Editors bekommt keine eigenen Meldungen je Frage. Der Kern meldet sie schon („Videofrage M: …“, Zeitfolge, mehr als 10 Fragen). Das Formular zeigt Zeitfolge und Anzahl zusätzlich direkt an der Liste.
+
+**Kern-Stand:** Der Kern mit PROJ-128 (`a39fe14`) liegt unter den später ausgerollten Kern-Ständen von PROJ-136 und PROJ-99 (Sie-Form). Er ist also schon live. Vor dem App-Deploy kurz mit `vercel ls` im Kern-Projekt bestätigen.
+
+**Noch nicht geprüft:** Ansicht im echten Browser (kein Dev-Server auf diesem Rechner).
 
 ## QA Test Results
 _To be added by /qa_
