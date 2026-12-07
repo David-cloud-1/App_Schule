@@ -84,21 +84,25 @@ function VideoFrage({
   wechsle: (ziel: VideoArt) => void
 }) {
   const typId = useId()
-  const [zeit, setZeit] = useState(alsZeit(frage.time))
+  // Tippstand des Zeitfelds (z. B. „1:“ beim Tippen). Er gilt nur, solange er zum gespeicherten Zeitpunkt gehört:
+  // Nach Verschieben oder Löschen steht an dieser Stelle eine andere Frage, dann zählt ihr eigener Zeitpunkt (BUG-1).
+  const [zeit, setZeit] = useState<{ text: string; fuer: unknown }>({ text: alsZeit(frage.time), fuer: frage.time })
+  const zeitText = Object.is(zeit.fuer, frage.time) ? zeit.text : alsZeit(frage.time)
   const art = videoArt(frage)
   return (
     <>
       <div className="grid items-end gap-2 sm:grid-cols-[8rem_1fr]">
         <Feld
           label="Zeitpunkt"
-          wert={zeit}
+          wert={zeitText}
           onChange={(v) => {
-            setZeit(v)
-            setze({ ...frage, time: ausZeit(v) })
+            const sek = ausZeit(v)
+            setZeit({ text: v, fuer: sek })
+            setze({ ...frage, time: sek })
           }}
           hinweis="mm:ss"
         />
-        <div className="space-y-1.5 pb-5">
+        <div className="space-y-1.5 sm:pb-5">
           <Label htmlFor={typId}>Aufgabentyp von Frage {nr}</Label>
           <Select value={art ?? ''} onValueChange={(v) => wechsle(v as VideoArt)}>
             <SelectTrigger id={typId} className="min-h-11 w-full rounded-xl">

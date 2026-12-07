@@ -301,6 +301,12 @@ Hier gibt es keine Datenbank und kein API. „Backend“ ist bei diesem Feature 
 3. Am Handy (375 px): Schublade, Dropdown, Katalog, Rückfrage.
 4. Ein bestehendes Video aus Meine Materialien öffnen: Es sieht aus wie vorher, jede Frage prüft sich einzeln.
 
+### Nachprüfung nach den Korrekturen (2026-12-07)
+- **BUG-1 behoben:** Der Tippstand des Zeitfelds gilt nur noch, solange er zum gespeicherten Zeitpunkt der Frage an dieser Stelle gehört. Sonst zeigt das Feld den Zeitpunkt der Frage. Test: Verschieben und Löschen, Tippen von „2:“.
+- **BUG-2 behoben:** Eine unbekannte Frage nennt beim Typwechsel „Inhalt der unbekannten Frage (typ)“, und es kommt eine Rückfrage. Ihr Fragetext (`question`, `task` oder `description`) wird übernommen.
+- **BUG-3 behoben:** Der Ausgleichsabstand gilt nur noch nebeneinander (`sm:pb-5`).
+- `npm test`: 5813 grün, Build grün. **Offene Fehler: keine.**
+
 ### Zusammenfassung
 - **Akzeptanzkriterien:** 17 von 17 erfüllt, zwei mit Anmerkung (BUG-1, BUG-2)
 - **Fehler:** 3 (0 kritisch, 0 hoch, 1 mittel, 2 niedrig)

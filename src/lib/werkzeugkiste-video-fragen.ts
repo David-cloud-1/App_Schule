@@ -85,6 +85,8 @@ function leitFeld(typ: string): string {
 export function leitText(frage: Block): string {
   const t = frageTyp(frage)
   if (t === 'freitext') return str(frage.question ?? frage.task)
+  // Unbekannter Typ: den ersten vorhandenen Fragetext mitnehmen
+  if (!istVideoTyp(t)) return str(frage.question ?? frage.task ?? frage.description)
   return str(frage[leitFeld(t)])
 }
 
@@ -219,7 +221,9 @@ function verlorenBeim(frage: Block): string[] {
     return n ? [zahl(n, 'Begriff', 'Begriffe')] : []
   }
   if (t === 'calculation_exercise') return str(frage.result).trim() ? ['Ergebnis'] : []
-  return []
+  // Unbekannter Typ (BUG-2): alles außer Zeitpunkt und Typ geht verloren – vorher nachfragen
+  const rest = Object.keys(frage).filter((k) => k !== 'time' && k !== 'type' && frage[k] !== undefined && frage[k] !== '')
+  return rest.length ? [`Inhalt der unbekannten Frage (${t})`] : []
 }
 
 /** Zeitpunkt in Sekunden, oder `null`, wenn er fehlt oder ungültig ist */

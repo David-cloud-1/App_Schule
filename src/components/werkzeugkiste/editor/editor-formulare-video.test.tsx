@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { VideoFormular } from './editor-formulare-video'
 import { FORMULARE } from './editor-formulare'
@@ -117,5 +118,42 @@ describe('Video mit Fragen (PROJ-128)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Frage hinzufügen/ }))
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('Zeitpunkt wandert beim Verschieben und Löschen mit (BUG-1)', () => {
+    const q = (time: number, question: string): Block => ({ ...auswahl, time, question })
+    function Host() {
+      const [b, setB] = useState<Block>(video([q(10, 'Erste'), q(70, 'Zweite')]))
+      return <VideoFormular block={b} onChange={(n) => setB(n)} />
+    }
+    render(<Host />)
+    const zeiten = () => screen.getAllByLabelText('Zeitpunkt').map((e) => (e as HTMLInputElement).value)
+    fireEvent.click(screen.getByRole('button', { name: 'Frage 2 nach oben' }))
+    expect(zeiten()).toEqual(['1:10', '0:10'])
+    fireEvent.click(screen.getByRole('button', { name: 'Frage 1 entfernen' }))
+    expect(zeiten()).toEqual(['0:10'])
+  })
+
+  it('Tippen im Zeitfeld bleibt stehen, auch wenn der Text noch keine gültige Zeit ist', () => {
+    function Host() {
+      const [b, setB] = useState<Block>(video([auswahl]))
+      return <VideoFormular block={b} onChange={(n) => setB(n)} />
+    }
+    render(<Host />)
+    const feld = screen.getByLabelText('Zeitpunkt')
+    fireEvent.change(feld, { target: { value: '2:' } })
+    expect(feld).toHaveValue('2:')
+    fireEvent.change(feld, { target: { value: '2:05' } })
+    expect(feld).toHaveValue('2:05')
+  })
+
+  it('unbekannte Frage: Typwechsel fragt vorher nach (BUG-2)', () => {
+    const onChange = vi.fn()
+    render(<VideoFormular block={video([{ time: 5, type: 'memory_game', description: 'Paare', cards: [{ front: 'A', back: 'B' }] }])} onChange={onChange} />)
+    waehleTyp(1, 'Reihenfolge')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Inhalt der unbekannten Frage (memory_game)')
+    fireEvent.click(screen.getByRole('button', { name: 'Wechseln' }))
+    expect((letzter(onChange)[0].questions as Block[])[0]).toMatchObject({ time: 5, type: 'reihenfolge', description: 'Paare' })
   })
 })
