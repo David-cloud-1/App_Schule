@@ -19,6 +19,7 @@ export function AnsehenDialog({
   freigabeId,
   titel,
   von,
+  notiz,
   interaktiv,
   aktionen,
   schliessen,
@@ -26,6 +27,8 @@ export function AnsehenDialog({
   freigabeId: string
   titel: string
   von: string
+  /** PROJ-149: Notiz zum Material (steht nicht mehr in der Liste) */
+  notiz?: string | null
   interaktiv: boolean
   /** Aktionen der Karte (Umriss-Knöpfe) */
   aktionen?: React.ReactNode
@@ -66,6 +69,7 @@ export function AnsehenDialog({
             {titel}
           </DialogTitle>
           <DialogDescription className="text-ws-muted">{von}</DialogDescription>
+          {notiz && <p className="line-clamp-3 max-w-prose break-words text-sm leading-relaxed text-ws-text">{notiz}</p>}
         </DialogHeader>
         {html !== null ? (
           <iframe

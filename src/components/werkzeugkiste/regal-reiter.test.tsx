@@ -54,6 +54,17 @@ function karte(extra: Partial<RegalKarte> = {}): RegalKarte {
   }
 }
 
+/** Menü einer Zeile öffnen (Radix öffnet es per Tastatur zuverlässig auch in jsdom) */
+function oeffneMenue(titel: string) {
+  fireEvent.keyDown(screen.getByRole('button', { name: `Weitere Aktionen für ${titel}` }), { key: 'Enter' })
+}
+
+/** „Kopie bearbeiten“ über das ⋯-Menü (PROJ-149) */
+async function kopieBearbeiten(titel = 'Haftung im Frachtrecht') {
+  oeffneMenue(titel)
+  fireEvent.click(await screen.findByRole('menuitem', { name: /Kopie bearbeiten/ }))
+}
+
 function liste(eintraege: RegalKarte[], extra: Partial<RegalListe> = {}): RegalListe {
   return { eintraege, gesamt: eintraege.length, hatMehr: false, filter: { faecher: [], werkzeuge: [] }, ...extra }
 }
@@ -79,28 +90,97 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
     expect(screen.getByRole('link', { name: 'Zu Meine Materialien' })).toHaveAttribute('href', '?tab=materialien')
   })
 
-  it('zeigt auf jeder Karte Werkzeug · Format, Titel, Notiz, Absender und Zähler', async () => {
+  it('PROJ-149: zeigt eine Tabelle mit Material, Fach, Von, Geteilt, Geladen – die Notiz steht nicht in der Liste', async () => {
     api.ladeRegal.mockResolvedValue(
       liste([karte({ notiz: 'Für die 11. Klasse, ca. 2 Doppelstunden', fachName: 'Recht', geladen: 12 })]),
     )
     render(<RegalReiter />)
-    expect(await screen.findByText('Haftung im Frachtrecht')).toBeInTheDocument()
-    expect(screen.getByText(/H5P für Moodle/)).toBeInTheDocument()
-    expect(screen.getByText('Recht')).toBeInTheDocument()
-    expect(screen.getByText('Für die 11. Klasse, ca. 2 Doppelstunden')).toBeInTheDocument()
-    expect(screen.getByText(/von Frau Meier/)).toBeInTheDocument()
-    expect(screen.getByText(/12× geladen/)).toBeInTheDocument()
+    const tabelle = await screen.findByRole('table', { name: 'Regal des Kollegiums' })
+    const koepfe = within(tabelle).getAllByRole('columnheader').map((h) => h.textContent?.trim())
+    expect(koepfe.slice(0, 5)).toEqual(['Material', 'Fach', 'Von', 'Geteilt', 'Geladen'])
+    expect(within(tabelle).getByText('Haftung im Frachtrecht')).toBeInTheDocument()
+    expect(within(tabelle).getByText(/Ganzes Skript · H5P für Moodle/)).toBeInTheDocument()
+    expect(within(tabelle).getByText('Recht')).toBeInTheDocument()
+    expect(within(tabelle).getByText('Frau Meier')).toBeInTheDocument()
+    expect(within(tabelle).getByText('12-mal')).toBeInTheDocument()
+    expect(screen.queryByText('Für die 11. Klasse, ca. 2 Doppelstunden')).not.toBeInTheDocument()
   })
 
-  it('kennzeichnet eigene Karten mit „von dir“ und persönlich geteilte mit „mit dir geteilt“', async () => {
+  it('PROJ-149: am Handy Karten statt Tabelle', async () => {
+    mockViewport(375)
+    api.ladeRegal.mockResolvedValue(liste([karte({ geladen: 0 })]))
+    render(<RegalReiter />)
+    const karten = await screen.findByRole('list', { name: 'Regal des Kollegiums' })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(within(karten).getByText('Noch nie')).toBeInTheDocument()
+  })
+
+  it('kennzeichnet eigene Zeilen mit „dir“ und persönlich geteilte mit „mit dir geteilt“ (als Text)', async () => {
     api.ladeRegal.mockResolvedValue(
       liste([karte({ id: 'a', vonMir: true, titel: 'Meins' }), karte({ id: 'b', mitMirGeteilt: true, titel: 'Für mich' })]),
     )
     render(<RegalReiter />)
     await screen.findByText('Meins')
-    expect(screen.getByText(/von dir/)).toBeInTheDocument()
-    expect(screen.getByText('mit dir geteilt')).toBeInTheDocument()
-    expect(screen.queryByText(/von Frau Meier/)).toBeInTheDocument()
+    expect(screen.getByText('dir')).toBeInTheDocument()
+    expect(screen.getByText(/· mit dir geteilt$/)).toBeInTheDocument()
+    expect(screen.getByText('Frau Meier')).toBeInTheDocument()
+  })
+
+  it('PROJ-149: „Ansehen“ sichtbar, Titel öffnet das Fenster mit Notiz; der Rest steht im ⋯-Menü', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte({ format: 'seite', notiz: 'Für die 11. Klasse', anpassbar: true })]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(screen.getByRole('button', { name: 'Ansehen: Haftung im Frachtrecht' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Herunterladen/ })).not.toBeInTheDocument()
+
+    oeffneMenue('Haftung im Frachtrecht')
+    const punkte = (await screen.findAllByRole('menuitem')).map((m) => m.textContent)
+    expect(punkte).toEqual(['Lösungen ansehen', 'Herunterladen', 'Kopie bearbeiten'])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Haftung im Frachtrecht' }))
+    const fenster = await screen.findByRole('dialog')
+    expect(within(fenster).getByText('Für die 11. Klasse')).toBeInTheDocument()
+    expect(within(fenster).getByText('von Frau Meier')).toBeInTheDocument()
+  })
+
+  it('PROJ-149: Filter „Von“ ist der Hauptfilter, steht in der Adresse und wird mitgeschickt', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte()]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.not.objectContaining({ von: expect.anything() }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Kollegium' }))
+    await waitFor(() => expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ von: 'kollegium' })))
+    expect(window.location.search).toContain('regal-von=kollegium')
+  })
+
+  it('PROJ-149: „Von mir“ ohne Treffer sagt, dass noch nichts geteilt ist', async () => {
+    openAt('/admin/werkzeugkiste?tab=regal&regal-von=mir')
+    api.ladeRegal.mockResolvedValue(liste([]))
+    render(<RegalReiter />)
+    expect(await screen.findByText('Du hast noch nichts ins Regal gestellt.')).toBeInTheDocument()
+    expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ von: 'mir' }))
+  })
+
+  it('PROJ-149: sortiert über die Spaltenüberschriften', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte()]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    fireEvent.click(screen.getByRole('button', { name: /^Material/ }))
+    await waitFor(() => expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ sortierung: 'titel' })))
+    expect(window.location.search).toContain('regal-sort=titel')
+    fireEvent.click(screen.getByRole('button', { name: /^Geteilt/ }))
+    await waitFor(() => expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.objectContaining({ sortierung: 'neueste' })))
+    expect(window.location.search).not.toContain('regal-sort')
+  })
+
+  it('PROJ-149: H5P zeigt „Herunterladen“ statt „Ansehen“, der Titel ist kein Knopf', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte()]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(screen.queryByRole('button', { name: /^Ansehen/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Haftung im Frachtrecht' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Weitere Aktionen/ })).not.toBeInTheDocument()
   })
 
   it('lädt die Datei herunter und meldet Fehler ruhig', async () => {
@@ -115,12 +195,14 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Die Datei ist nicht mehr vorhanden.'))
   })
 
-  it('bietet bei reinen Texten keinen Download an', async () => {
-    api.ladeRegal.mockResolvedValue(liste([karte({ hatDatei: false })]))
+  it('bietet bei reinen Texten keinen Download an, das Ansehen-Fenster sagt warum', async () => {
+    api.ladeRegal.mockResolvedValue(liste([karte({ hatDatei: false, werkzeug: 'arbeitsblatt', format: 'docx' })]))
     render(<RegalReiter />)
     await screen.findByText('Haftung im Frachtrecht')
     expect(screen.queryByRole('button', { name: /Herunterladen/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/besteht nur aus Texten/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Weitere Aktionen/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Ansehen/ }))
+    expect(await screen.findByText(/besteht nur aus Texten/)).toBeInTheDocument()
   })
 
   const FACH = '11111111-1111-4111-8111-111111111111'
@@ -155,17 +237,28 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
     expect(api.ladeRegal).toHaveBeenLastCalledWith({ suche: '', fach: '', werkzeug: '', sortierung: 'neueste', seite: 1 })
   })
 
-  it('Laptop: Sortieren im Fenster; Handy: auch das Werkzeug in der Schublade', async () => {
+  it('PROJ-149: übergeht einen unbekannten „Von“-Wert', async () => {
+    openAt('/admin/werkzeugkiste?tab=regal&regal-von=andere')
+    api.ladeRegal.mockResolvedValue(liste([karte()]))
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    expect(api.ladeRegal).toHaveBeenLastCalledWith(expect.not.objectContaining({ von: expect.anything() }))
+  })
+
+  it('Laptop: Fach und Werkzeug im Fenster, sortiert wird in den Spalten; Handy: Sortierung im Fenster', async () => {
     api.ladeRegal.mockResolvedValue(liste([karte()], { filter: { faecher: [{ id: FACH, name: 'Recht' }], werkzeuge: ['skript'] } }))
     render(<RegalReiter />)
     await screen.findByText('Haftung im Frachtrecht')
+    // Drei Filter: nur der Hauptfilter „Von“ steht offen
+    expect(screen.getByRole('radiogroup', { name: 'Von' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Werkzeug')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
     expect(screen.getByLabelText('Werkzeug')).toBeInTheDocument()
     expect(screen.queryByLabelText('Sortierung')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
-    expect(screen.getByLabelText('Sortierung')).toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     resizeViewport(375)
-    expect(screen.queryByLabelText('Werkzeug')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+    expect(await screen.findByLabelText('Sortierung')).toBeInTheDocument()
   })
 
   it('kommt mit Suchtext zurück, ohne vorher ungesucht zu laden', async () => {
@@ -235,22 +328,28 @@ describe('Regal – Anpassen (PROJ-53, Paket 2)', () => {
   it('zeigt „Kopie bearbeiten“ nur bei anpassbaren Karten anderer Lehrkräfte', async () => {
     api.ladeRegal.mockResolvedValue(
       liste([
-        karte({ id: 'a', titel: 'Anpassbar', anpassbar: true }),
-        karte({ id: 'b', titel: 'Ohne Auszug', anpassbar: false }),
-        karte({ id: 'c', titel: 'Eigenes', anpassbar: true, vonMir: true }),
+        karte({ id: 'a', titel: 'Anpassbar', anpassbar: true, format: 'seite' }),
+        karte({ id: 'b', titel: 'Ohne Auszug', anpassbar: false, format: 'seite' }),
+        karte({ id: 'c', titel: 'Eigenes', anpassbar: true, vonMir: true, format: 'seite' }),
       ]),
     )
     render(<RegalReiter />)
     await screen.findByText('Anpassbar')
-    expect(screen.getAllByRole('button', { name: /^Kopie bearbeiten/ })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /^Kopie bearbeiten.*Anpassbar/ })).toBeInTheDocument()
+    for (const [titel, erwartet] of [['Anpassbar', true], ['Ohne Auszug', false], ['Eigenes', false]] as const) {
+      oeffneMenue(titel)
+      await screen.findAllByRole('menuitem')
+      expect(!!screen.queryByRole('menuitem', { name: /Kopie bearbeiten/ })).toBe(erwartet)
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+    }
   })
 
   it('legt eine Kopie an und öffnet sie bei Schritt 4', async () => {
     api.ladeRegal.mockResolvedValue(liste([karte({ id: 'f1', anpassbar: true })]))
     api.passeAn.mockResolvedValue({ ablauf: { id: 'neu1' } })
     render(<RegalReiter />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Kopie bearbeiten/ }))
+    await screen.findByText('Haftung im Frachtrecht')
+    await kopieBearbeiten()
     await waitFor(() => expect(api.passeAn).toHaveBeenCalledWith('f1', false))
     await waitFor(() => expect(window.location.href).toBe('/admin/werkzeugkiste/ablauf/neu1?schritt=4'))
   })
@@ -259,7 +358,8 @@ describe('Regal – Anpassen (PROJ-53, Paket 2)', () => {
     api.ladeRegal.mockResolvedValue(liste([karte({ id: 'f1', anpassbar: true })]))
     api.passeAn.mockResolvedValue({ ablauf: { id: 'neu1', werkzeug: 'skript', status: 'fertig', ergebnis: { format: 'seite' } } })
     render(<RegalReiter />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Kopie bearbeiten/ }))
+    await screen.findByText('Haftung im Frachtrecht')
+    await kopieBearbeiten()
     await waitFor(() => expect(window.location.href).toBe('/admin/werkzeugkiste/bearbeiten/neu1'))
   })
 
@@ -268,7 +368,8 @@ describe('Regal – Anpassen (PROJ-53, Paket 2)', () => {
     api.passeAn.mockRejectedValueOnce(new WerkzeugFehler('Schon eine Kopie.', 409, undefined, 'schon_kopiert'))
     api.passeAn.mockResolvedValueOnce({ ablauf: { id: 'neu2' } })
     render(<RegalReiter />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Kopie bearbeiten/ }))
+    await screen.findByText('Haftung im Frachtrecht')
+    await kopieBearbeiten()
     expect(await screen.findByText('Du hast davon schon eine Kopie')).toBeInTheDocument()
     expect(toast.error).not.toHaveBeenCalled()
     expect(window.location.href).toBe('http://localhost/')
@@ -281,10 +382,11 @@ describe('Regal – Anpassen (PROJ-53, Paket 2)', () => {
     api.ladeRegal.mockResolvedValue(liste([karte({ anpassbar: true })]))
     api.passeAn.mockRejectedValue(new WerkzeugFehler('Dein Speicher ist voll.', 409))
     render(<RegalReiter />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Kopie bearbeiten/ }))
+    await screen.findByText('Haftung im Frachtrecht')
+    await kopieBearbeiten()
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Dein Speicher ist voll.'))
     expect(window.location.href).toBe('http://localhost/')
-    expect(screen.getByRole('button', { name: /^Kopie bearbeiten/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Weitere Aktionen für Haftung im Frachtrecht' })).toBeEnabled()
   })
 })
 
@@ -317,14 +419,14 @@ describe('Regal – Moderationsschalter (PROJ-53, Paket 2)', () => {
 })
 
 describe('Regal – Lösungen ansehen (PROJ-136)', () => {
-  it('bietet die Lösungen nur bei Interaktiven Seiten an, bei H5P steht der Grund', async () => {
+  it('bietet die Lösungen nur bei Interaktiven Seiten an (im ⋯-Menü), bei H5P fehlt der Eintrag', async () => {
     api.ladeRegal.mockResolvedValue(
       liste([karte({ id: 'f1', titel: 'Als Seite', format: 'seite' }), karte({ id: 'f2', titel: 'Als H5P', format: 'h5p' })]),
     )
     render(<RegalReiter />)
     await screen.findByText('Als Seite')
-    expect(screen.getAllByRole('button', { name: /Lösungen ansehen/ })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Lösungen ansehen: Als Seite' })).toBeInTheDocument()
-    expect(screen.getByText('Lösungen ansehen: Nur bei Interaktiver Seite')).toBeInTheDocument()
+    oeffneMenue('Als Seite')
+    expect(await screen.findByRole('menuitem', { name: 'Lösungen ansehen' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Weitere Aktionen für Als H5P' })).not.toBeInTheDocument()
   })
 })

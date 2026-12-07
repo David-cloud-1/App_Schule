@@ -1,0 +1,82 @@
+/**
+ * Regal des Kollegiums als Liste (PROJ-149), rein und ohne React: was eine
+ * Zeile zeigt, welcher Knopf sichtbar ist, was ins ⋯-Menü kommt und wie die
+ * Sortierung in der Adresse steht.
+ */
+import { istEditierbar } from '@/lib/werkzeugkiste-editor'
+import { REGAL_SORTIERUNGEN, type RegalKarte, type RegalSortierung, type RegalVon } from '@/lib/werkzeugkiste-regal'
+
+/** Einträge im ⋯-Menü einer Regal-Zeile, in dieser Reihenfolge */
+export type RegalMenuePunkt = 'loesungen' | 'herunterladen' | 'kopie'
+
+export interface RegalAktionen {
+  /** Der eine sichtbare Umriss-Knopf; `null` = keiner */
+  sichtbar: 'ansehen' | 'herunterladen' | null
+  menue: RegalMenuePunkt[]
+}
+
+/** H5P hat keine Vorschau (PROJ-143) */
+export const istAnsehbar = (k: Pick<RegalKarte, 'format'>): boolean => k.format !== 'h5p'
+
+/** Lösungen nur bei Interaktiver Seite – gleiche Regel wie der Server (PROJ-136) */
+export const hatLoesungen = (k: Pick<RegalKarte, 'werkzeug' | 'format'>): boolean =>
+  istEditierbar({ werkzeug: k.werkzeug, status: 'fertig', format: k.format })
+
+/**
+ * Sichtbar ist nur „Ansehen“; bei H5P (keine Vorschau) stattdessen
+ * „Herunterladen“. Alles andere steht im ⋯-Menü, und nur, wenn es geht.
+ */
+export function regalAktionen(k: RegalKarte): RegalAktionen {
+  const ansehbar = istAnsehbar(k)
+  const sichtbar = ansehbar ? 'ansehen' : k.hatDatei ? 'herunterladen' : null
+  const menue: RegalMenuePunkt[] = []
+  if (hatLoesungen(k)) menue.push('loesungen')
+  if (k.hatDatei && sichtbar !== 'herunterladen') menue.push('herunterladen')
+  if (k.anpassbar && !k.vonMir) menue.push('kopie')
+  return { sichtbar, menue }
+}
+
+/** Spalte „Geladen“: „Noch nie“, „1-mal“, „12-mal“ (in der Karte steht „Geladen“ davor) */
+export function geladenKurz(n: number): string {
+  return n > 0 ? `${n}-mal` : 'Noch nie'
+}
+
+/** Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ */
+export function regalUntertitel(werkzeug: string, format: string | null, mitMirGeteilt: boolean): string {
+  return [werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null].filter(Boolean).join(' · ')
+}
+
+/** Jede Spalte hat eine feste Richtung: Titel und Fach A–Z, Geteilt neueste, Geladen häufigste zuerst */
+export const SORT_RICHTUNG: Record<RegalSortierung, 'asc' | 'desc'> = {
+  titel: 'asc',
+  fach: 'asc',
+  neueste: 'desc',
+  geladen: 'desc',
+}
+
+export const SORT_NAME: Record<RegalSortierung, string> = {
+  titel: 'Titel (A–Z)',
+  fach: 'Fach (A–Z)',
+  neueste: 'Neueste zuerst',
+  geladen: 'Am häufigsten geladen',
+}
+
+/** Sortierung aus der Adresse; Unbekanntes und Fehlendes = neueste */
+export function leseSortierung(wert: string | null | undefined): RegalSortierung {
+  return (REGAL_SORTIERUNGEN as readonly string[]).includes(wert ?? '') ? (wert as RegalSortierung) : 'neueste'
+}
+
+/** Filter „Von“ als Werte der Filterleiste (der erste ist neutral) */
+export const VON_OPTIONEN: readonly { value: RegalVon; label: string }[] = [
+  { value: 'alle', label: 'Alle' },
+  { value: 'kollegium', label: 'Kollegium' },
+  { value: 'mir', label: 'Von mir' },
+]
+
+/** Genaues Datum für das `title` der Spalte „Geteilt“ */
+export function genauesDatum(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
+}

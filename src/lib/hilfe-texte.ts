@@ -462,13 +462,16 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         titel: 'Passendes Material finden',
         schritte: [
           'Such nach Titel oder Notiz.',
+          'Wähle **Kollegium**, um nur Material der anderen zu sehen. **Von mir** zeigt, was du geteilt hast.',
           'Unter **Filter** grenzt du auf Fach oder Werkzeug ein.',
+          'Zum Sortieren wählst du eine Spaltenüberschrift, zum Beispiel Fach.',
         ],
       },
       {
         titel: 'Material nutzen',
         schritte: [
           'Mit **Ansehen** schaust du es dir an, ohne es zu laden.',
+          'Weitere Aktionen findest du im Menü ⋯ der Zeile.',
           'Wähle **Herunterladen**, wenn du es unverändert nutzen willst.',
           'Mit **Lösungen ansehen** siehst du die Lösungen einer Interaktiven Seite.',
         ],
@@ -476,7 +479,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       {
         titel: 'Material für dich anpassen',
         schritte: [
-          'Wähle **Kopie bearbeiten**.',
+          'Öffne das Menü ⋯ und wähle **Kopie bearbeiten**.',
           'Die Kopie gehört dir und liegt unter **Meine Materialien**.',
           'Das Original der anderen Person bleibt, wie es ist.',
         ],

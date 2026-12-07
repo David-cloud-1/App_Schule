@@ -163,7 +163,18 @@ Keine neuen.
 - **Schnittstelle** `GET /api/admin/werkzeugkiste/regal`: neuer Parameter `von` (`alle` | `kollegium` | `mir`, Vorgabe `alle`), `sortierung` nimmt zusätzlich `titel` und `fach`. Andere Werte → 400. Schnellsuche und Einzeltreffer unverändert.
 - **Gemeinsame Werte** in `src/lib/werkzeugkiste-regal.ts`: `REGAL_SORTIERUNGEN`, `REGAL_VON`, Typ `RegalVon`. `ladeRegal()` schickt `von` mit, wenn er nicht „alle“ ist.
 - **Tests:** zwei neue Fälle in `regal.test.ts` (Durchreichen von „Von“ und Sortierung; Vorgabe „alle“ und 400 bei unbekannten Werten). `src/lib`, `src/components/werkzeugkiste` und Regal-/Schnellsuche-Tests grün, Typprüfung und Lint sauber.
-- **Offen für /frontend:** Regal-Reiter auf `AdminList`, Filter „Von“, Sortier-Köpfe, ⋯-Menü, Notiz im Ansehen-Fenster, Hilfetext.
+
+## Implementation Notes (Frontend, 2026-12-07)
+- **Regal-Reiter** (`src/components/werkzeugkiste/regal-reiter.tsx`) nutzt jetzt `AdminList`: Spalten Material · Fach · Von · Geteilt · Geladen; ab 1024 px Tabelle, darunter Karten. Die Karten-Komponente ist entfallen; Ansehen-, Lösungen- und Rückfrage-Fenster gehören jetzt der Liste (je ein Fenster, nicht je Zeile).
+- **Zeilenaktionen:** sichtbar nur „Ansehen“ (bei H5P „Herunterladen“), Rest im ⋯-Menü (Lösungen ansehen · Herunterladen · Kopie bearbeiten, je nur wenn möglich). Der Titel öffnet ebenfalls „Ansehen“ (nicht bei H5P). „Kopie bearbeiten“ schließt ein offenes Ansehen-Fenster vorher.
+- **Regeln ohne React** in `src/lib/werkzeugkiste-regal-liste.ts` (`regalAktionen`, `geladenKurz`, `regalUntertitel`, `leseSortierung`, `SORT_RICHTUNG`, `VON_OPTIONEN`), getestet in `werkzeugkiste-regal-liste.test.ts`.
+- **Filter:** Hauptfilter „Von“ (Alle · Kollegium · Von mir, Adresse `regal-von`), dazu Fach und Werkzeug im Filter-Fenster. „Von mir“ ohne Treffer: „Du hast noch nichts ins Regal gestellt.“
+- **Sortieren:** am Laptop über `SortableTableHead` in Material, Fach, Geteilt, Geladen (feste Richtung je Spalte), am Handy als Auswahl im Filter-Fenster. Adresse `regal-sort` (alte Lesezeichen mit `geladen` gelten weiter).
+- **Ansehen-Fenster** (`ansehen-dialog.tsx`): zeigt die Notiz unter „von …“. Bei Materialien ohne Datei steht dort „… keine Datei zum Herunterladen.“
+- **Abweichung von der Spezifikation:** Spalte „Geladen“ zeigt „12-mal“ bzw. „Noch nie“ (die Spaltenüberschrift sagt „Geladen“), statt „12-mal geladen“.
+- **Hilfe:** Text „Werkzeugkiste: Regal des Kollegiums“ nennt Kollegium/Von mir, Sortieren und das Menü ⋯; `docs/vorschau/proj140-hilfetexte.html` neu erzeugt.
+- **Tests:** `regal-reiter.test.tsx` an Liste und Menü angepasst, 9 neue Fälle (Tabelle/Karten, Filter „Von“, Sortier-Köpfe, ⋯-Menü, H5P, nur Texte). Werkzeugkiste-, Admin-, Lib- und API-Tests: 4050 grün. Typprüfung sauber, keine neuen Lint-Warnungen.
+- **Nicht geprüft:** Ansicht im echten Browser (in dieser Umgebung fehlen die Zugangsdaten zum Anmelden) → in `/qa`.
 
 ## QA Test Results
 _To be added by /qa_
