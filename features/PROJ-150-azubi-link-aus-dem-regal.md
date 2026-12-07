@@ -1,8 +1,8 @@
 # PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-07
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-07 (Tech Design)
 
 ## Idee in einem Satz
 Jede Lehrkraft kann zu einem Material, das sie im Regal sieht, einen eigenen Azubi-Link erzeugen, auch wenn eine Kollegin es erstellt hat. Der Link zeigt immer auf das Original und lebt nur so lange, wie das Material im Regal für sie sichtbar ist.
@@ -15,6 +15,7 @@ Jede Lehrkraft kann zu einem Material, das sie im Regal sieht, einen eigenen Azu
 - **E1 – Link zeigt aufs Original:** Es wird nichts kopiert. Übernimmt die Besitzerin Änderungen, sehen die Azubis die neue Fassung. Nimmt sie das Material aus dem Regal, ist der Link aus.
 - **E2 – Immer erlaubt:** Wer ins Regal teilt, erlaubt damit automatisch, dass Lehrkräfte, die das Material sehen, Azubi-Links dazu erzeugen. Es gibt keinen eigenen Schalter und keine Benachrichtigung. Die Azubi-Seite zeigt ohnehin keinen Namen (PROJ-67, E4).
 - **E3 – Jede Lehrkraft hat ihren eigenen Link** (abgeleitet aus E1/E2): Erzeugen zwei Lehrkräfte einen Link zum selben Material, bekommt jede einen eigenen Code. Jede schaltet nur ihren eigenen ab und sieht nur ihre eigenen Aufrufe. Die Regel „höchstens ein aktiver Link“ gilt künftig **je Material und Lehrkraft**.
+- **E4 – QR-Code für alle Azubi-Links:** Das Link-Feld zeigt bei eigenen und Regal-Links einen QR-Code.
 
 ## Dependencies
 - Requires: PROJ-67 (Für Azubis (Link), öffentliche Auslieferung)
@@ -92,7 +93,107 @@ Ein Link einer Lehrkraft auf ein fremdes Material liefert „Dieser Link ist nic
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Überblick
+Es entsteht **kein neues System**. Der Azubi-Link aus PROJ-67 (Tabelle der Links, öffentliche Seite `/s/<code>`, Mengenbremse, Link-Übersicht) wird so erweitert, dass ein Link auch von einer Lehrkraft stammen darf, der das Material nicht gehört. Die Regal-Regeln (wer sieht was) bleiben gleich. Sie werden nur zusätzlich **für eine bestimmte Person** abfragbar, nicht bloß für die gerade angemeldete.
+
+Zwei Arten von Links, die sich allein daraus ergeben, wer ihn erzeugt hat:
+
+| | Eigener Link | Regal-Link |
+|---|---|---|
+| Wer erzeugt | Besitzerin des Materials | jede andere Lehrkraft, die das Material im Regal sieht |
+| Hängt am Regal? | nein (wie heute, PROJ-67) | ja, an genau **dieser** Freigabe |
+| Geht aus, wenn … | Besitzerin schaltet ab, Material gelöscht, Rolle weg | zusätzlich: Material aus dem Regal, entnommen, Lehrkraft sieht es nicht mehr, Lehrkraft oder Besitzerin verliert die Rolle |
+
+So erfüllt sich A3 („bei eigenen Materialien derselbe Link wie in Meine Materialien“) von selbst: Die Besitzerin bekommt im Regal ihren eigenen Link, weil die Regel „höchstens ein aktiver Link“ künftig je **Material und Ersteller** gilt.
+
+### A) Oberfläche (Bausteine)
+
+```
+Regal (PROJ-149, regal-reiter)
++-- Filterleiste
+|   +-- Von (Hauptfilter, unverändert)
+|   +-- Filter-Fenster: Fach · Werkzeug · NEU „Für Azubis (Link)“: Alle | Nur mit meinem Link
++-- Liste (AdminList)
+|   +-- Zeile
+|       +-- Titel, 2. Zeile: … · NEU „Link für Azubis an“ (Text, keine Pille)
+|       +-- ⋯-Menü: Lösungen ansehen · Herunterladen · Kopie bearbeiten · NEU „Für Azubis (Link) …“
++-- Ansehen-Fenster
+|   +-- Kopie bearbeiten · Herunterladen · NEU „Für Azubis (Link) …“ (Umriss)
++-- NEU: Fenster „Für Azubis (Link)“ (bestehender LinkDialog, Quelle „Regal“)
+    +-- Erklärsatz mit dem Namen der Besitzerin (nur bei fremdem Material)
+    +-- vorher: „Link erzeugen“ (grün) · „Abbrechen“
+    +-- nachher: Link-Feld · „Link kopieren“ · QR-Code · Aufrufe · letzter Aufruf · „Link abschalten“ (rot → AlertDialog)
+    +-- Datei fehlt: „Die Datei fehlt, der Link ist nicht aktiv.“
+
+Teilen-Dialog (PROJ-143)
++-- Abschnitt „Fürs Kollegium (Regal)“: NEU Satz „Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.“
++-- Umstellen auf „Nur ich“: Hinweis auf fremde Links (nur, wenn es welche gibt)
+
+Meine Materialien – Lösch-Rückfrage: gleicher Hinweis auf fremde Links
+
+Link-Übersicht des Super-Admins (link-uebersicht)
++-- Spalten: Material (2. Zeile Werkzeug) · Besitzer · NEU „Link von“ · Erzeugt · Aufrufe; Abschalten wie bisher
+```
+
+- **Ein Link-Baustein für beide Wege:** Das bestehende Link-Feld (`LinkFeld`/`LinkDialog`) bekommt eine Angabe, woher es kommt (eigenes Material oder Regal-Eintrag). Aussehen, Wörter und Abschalten bleiben gleich. Es wird keine zweite Optik gebaut.
+- **Das Regal-Fenster fragt vor dem Erzeugen** („Link erzeugen“ / „Abbrechen“). Bei eigenen Materialien verhält es sich genau wie in Meine Materialien.
+- **QR-Code (E4, mit dem Nutzer geklärt 2026-12-07):** Eigene Azubi-Links hatten bisher **keinen** QR-Code. Er kommt jetzt in das gemeinsame Link-Feld, gilt also für eigene und Regal-Links (`qrcode.react` ist schon installiert, siehe Leistungsnachweis).
+- Die Zeile und das Menü kennen den Link-Stand aus der Regal-Liste. Nach Erzeugen oder Abschalten wird nur die betroffene Zeile aktualisiert (wie bei Meine Materialien).
+
+### B) Daten (in Worten)
+
+**Link (bestehende Tabelle, erweitert)**
+- Code, Material, **Ersteller** (bisher immer die Besitzerin, künftig jede Lehrkraft), erzeugt am, abgeschaltet am/von, Aufrufe, letzter Aufruf: wie bisher
+- NEU: **Regal-Freigabe**, an der der Link hängt. Bei eigenen Links leer, bei Regal-Links immer gefüllt.
+- Regel neu: höchstens **ein aktiver Link je Material und Ersteller** (bisher: je Material). Auch zwei gleichzeitige Klicks ergeben nur einen Link.
+- Bestehende Links sind alle eigene Links und bleiben unverändert gültig.
+
+**Regal-Liste (bestehende Abfrage, erweitert)**
+- je Zeile NEU: „ich habe einen aktiven Link“ (ja/nein) und „Link möglich“ (Interaktive Seite mit Datei)
+- NEU: optionaler Filter „nur mit meinem Link“. Ohne Angabe verhält sich die Liste wie heute, die ausgerollte App läuft also weiter (wie bei PROJ-149).
+
+**Für die Besitzerin:** Anzahl aktiver fremder Links zu einem eigenen Material (nur eine Zahl, keine Namen, E2). Damit entscheiden Lösch-Rückfrage und „Nur ich“, ob der Zusatzsatz erscheint.
+
+**Link-Übersicht:** liefert zusätzlich den Namen der Person, die den Link erzeugt hat. „Besitzer“ ist künftig ausdrücklich die Besitzerin des Materials.
+
+Alles bleibt in Supabase, es gibt keine neue Tabelle.
+
+### C) Wann ein Regal-Link ausgeht – zwei Sicherungen
+
+1. **Prüfung bei jedem Aufruf** (öffentliche Seite): Der Link liefert nur, wenn die Freigabe, an der er hängt, noch existiert und nicht entnommen ist, die Erstellerin das Material laut Regal-Regel **jetzt** sieht und beide noch eine Lehrer-Rolle haben. Kein Zwischenspeicher, das Ergebnis gilt sofort.
+2. **Endgültiges Abschalten** (damit „aus“ auch aus bleibt, C letzter Punkt und Edge Case „Stufe hin und zurück“): Die Datenbank schaltet Regal-Links dauerhaft ab, sobald
+   - die Freigabe gelöscht („Nur ich“) oder entnommen wird. Wird sie später wieder zugelassen oder neu geteilt, bleiben die alten Links aus. Ein neues Teilen erzeugt ohnehin eine neue Freigabe.
+   - sich Stufe, Bereiche oder ausgewählte Personen der Freigabe ändern und die Erstellerin dadurch nichts mehr sieht.
+   - sich die Fächer bzw. der Bereich einer Lehrkraft ändern und sie das Material dadurch nicht mehr sieht.
+   - die Besitzerin oder die Erstellerin die Lehrer-Rolle verliert (der Auslöser aus PROJ-67 wird auf „Besitzerin des Materials“ erweitert).
+   - Konto gelöscht: Die Links verschwinden mit dem Konto bzw. mit dem Material (wie heute).
+
+Die Aufruf-Prüfung allein würde einen Link wieder aufleben lassen, wenn die Sichtbarkeit zurückkommt. Das endgültige Abschalten allein könnte einen Fall übersehen. Deshalb gibt es beide.
+
+### D) Schnittstellen (neu bzw. erweitert)
+- **NEU** Link zu einem Regal-Eintrag: lesen, erzeugen, abschalten. Angesprochen über den Regal-Eintrag, nicht über das Material, weil die Lehrkraft das Material selbst nicht lesen darf. Nur angemeldete Lehrkräfte; jede sieht und schaltet nur ihren eigenen Link.
+- **Erweitert** Regal-Liste: neuer Filter, neue Felder (siehe B).
+- **Erweitert** Link-Übersicht des Super-Admins: Spalte „Link von“.
+- **Erweitert** Teilen- und Lösch-Ablauf in Meine Materialien: Zahl der fremden Links für den Zusatzsatz.
+- **Unverändert** die öffentliche Seite `/s/<code>`. Sie holt die Datei schon heute über die Besitzerin des Materials, nicht über den Ersteller des Links. Nur die Nachschlag-Prüfung dahinter wird strenger (C1).
+
+### E) Begründete Entscheidungen
+- **Erweitern statt zweite Link-Art bauen:** Eine Tabelle, eine öffentliche Seite, eine Übersicht, eine Mengenbremse. Die Admin-Übersicht und das Abschalten funktionieren damit für beide Arten ohne Doppelarbeit.
+- **Regal-Regel einmal, nur „für Person X“ abfragbar:** Die öffentliche Seite hat keine angemeldete Person. Die bestehende Regel wird so umgebaut, dass sie eine Person übergeben bekommt. Das Regal ruft sie wie bisher mit „ich“ auf. So bleibt es bei **einer** Stelle, die über Sichtbarkeit entscheidet (PROJ-53).
+- **Link hängt an der Freigabe, nicht nur am Material:** Damit ist ein neu geteiltes Material automatisch ein neuer Fall, und alte Links bleiben aus (C, letzter Punkt).
+- **Rechte in der Datenbank, nicht in der Oberfläche:** Erzeugen prüft dort „sieht das Material im Regal“, „Interaktive Seite mit Datei“ und „Lehrer-Rolle“. Die öffentliche Nachschlag-Funktion bleibt nur mit dem Server-Schlüssel aufrufbar.
+- **Lösungen (E):** Ein Regal-Link gibt nie Lösungen frei. PROJ-137 muss später „nur eigene Links“ berücksichtigen. Das ist in der Spec von PROJ-137 zu vermerken.
+- **Zählen:** Aufrufe zählen je Link. „Geladen“ im Regal zählt weiter nur Downloads.
+
+### F) Abhängigkeiten / Pakete
+- Keine neuen Pakete. Für den QR-Code `qrcode.react`, bereits installiert.
+- Eine Datenbank-Änderung (mit Rückweg), die die Link-Tabelle, die Regal-Regel „für Person X“, die Regal-Liste, die Link-Übersicht und die Abschalt-Auslöser erweitert.
+
+### G) Tests (Plan)
+- Datenbank-Logik: Erzeugen nur bei Sichtbarkeit; je Lehrkraft ein Link; eigener Link = derselbe wie in Meine Materialien; alle Ausgeh-Fälle aus C inklusive „Stufe hin und zurück“ und „neu geteilt“.
+- Schnittstellen: ohne Anmeldung 401; fremde Lehrkraft ohne Sichtbarkeit bekommt 404; nur der eigene Link wird abgeschaltet.
+- Oberfläche: Menüpunkt nur bei Interaktiver Seite mit Datei; Fenster vorher/nachher; Text „Link für Azubis an“; Filter in der Adresse; Zusatzsatz nur bei fremden Links; Hilfetext-Test.
 
 ## QA Test Results
 _To be added by /qa_
