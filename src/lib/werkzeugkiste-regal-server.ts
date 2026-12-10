@@ -89,6 +89,7 @@ export interface RegalZeile {
   geteilt_am: string
   link_moeglich?: boolean | null
   mein_link?: boolean | null
+  mein_loesungslink?: boolean | null
   gesamt: number | string
 }
 
@@ -110,6 +111,7 @@ export function zeileZuKarte(z: RegalZeile): RegalKarte {
     geteiltAm: z.geteilt_am,
     linkMoeglich: !!z.link_moeglich && !!z.hat_datei,
     meinLink: !!z.mein_link,
+    meinLoesungslink: !!z.mein_loesungslink,
   }
 }
 

@@ -50,6 +50,8 @@ export interface MaterialZeile {
   regal?: MaterialRegal | null
   /** Öffentlicher Link „Link für alle“ (PROJ-67); leer = keiner aktiv */
   oeffentlich?: MaterialLink | null
+  /** PROJ-151: eigener Lösungslink aktiv */
+  loesungsLink?: boolean
   /** PROJ-89: unveröffentlichte Änderungen im Baukasten-Editor */
   entwurfOffen?: boolean
   /** PROJ-94: eigene Seite, die noch nie veröffentlicht wurde – Herunterladen, Link und Regal gehen erst danach */

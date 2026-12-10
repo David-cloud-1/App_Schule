@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LINK_CODE_MUSTER, type LinkAdminZeile, type LinkStand } from '@/lib/werkzeugkiste-links'
+import { LINK_ARTEN, LINK_CODE_MUSTER, type LinkAdminZeile, type LinkArt, type LinkStand } from '@/lib/werkzeugkiste-links'
 
 /**
  * Server-Seite des öffentlichen Links (PROJ-67): Umwandlung der Zeilen aus den
@@ -9,6 +9,16 @@ import { LINK_CODE_MUSTER, type LinkAdminZeile, type LinkStand } from '@/lib/wer
 
 export const codeSchema = z.string().regex(LINK_CODE_MUSTER)
 export const idSchema = z.string().uuid()
+
+/** PROJ-151: `?art=` der Link-Schnittstellen. Ohne Angabe „azubis“ (wie vor PROJ-151). */
+export const artSchema = z.enum(LINK_ARTEN).default('azubis')
+
+/** Art aus der Adresse lesen; ungültige Angabe = null (die Route antwortet dann mit 400) */
+export function artAusAnfrage(request: Request): LinkArt | null {
+  const roh = new URL(request.url).searchParams.get('art') ?? undefined
+  const r = artSchema.safeParse(roh)
+  return r.success ? r.data : null
+}
 
 /** Zeile aus link_lesen / link_erzeugen (JSON) */
 export function linkZuStand(roh: unknown): LinkStand | null {
@@ -30,6 +40,7 @@ export interface LinkAdminRoh {
   besitzer_name: string
   link_von_name?: string | null
   aus_regal?: boolean | null
+  art?: string | null
   erzeugt_am: string
   aufrufe: number | string
   letzter_aufruf: string | null
@@ -44,6 +55,7 @@ export function linkAdminZeile(z: LinkAdminRoh): LinkAdminZeile {
     besitzerName: z.besitzer_name,
     linkVonName: z.link_von_name || z.besitzer_name,
     ausRegal: !!z.aus_regal,
+    art: z.art === 'loesungen' ? 'loesungen' : 'azubis',
     erzeugtAm: z.erzeugt_am,
     aufrufe: Number(z.aufrufe) || 0,
     letzterAufruf: z.letzter_aufruf,

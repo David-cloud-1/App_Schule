@@ -76,7 +76,7 @@ describe('GET /regal/:id/link', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ eigen: false, link: linkJson, dateiFehlt: false })
     expect(res.headers.get('Cache-Control')).toBe('no-store')
-    expect(rpc).toHaveBeenCalledWith('regal_link_lesen', { p_freigabe_id: F1 })
+    expect(rpc).toHaveBeenCalledWith('regal_link_lesen', { p_freigabe_id: F1, p_art: 'azubis' })
   })
 
   it('meldet eine fehlende Datei', async () => {
@@ -109,7 +109,7 @@ describe('POST /regal/:id/link', () => {
     const res = await erzeugen(new Request('http://x', { method: 'POST' }), ctx)
     expect(res.status).toBe(200)
     expect((await res.json()).link.code).toBe(CODE)
-    expect(rpc).toHaveBeenCalledWith('regal_link_erzeugen', { p_freigabe_id: F1 })
+    expect(rpc).toHaveBeenCalledWith('regal_link_erzeugen', { p_freigabe_id: F1, p_art: 'azubis' })
   })
 
   it('erzeugt keinen Link, wenn die Datei fehlt (409)', async () => {
@@ -142,7 +142,7 @@ describe('DELETE /regal/:id/link', () => {
     anmelden()
     const res = await abschalten(new Request('http://x', { method: 'DELETE' }), ctx)
     expect(res.status).toBe(200)
-    expect(rpc).toHaveBeenCalledWith('regal_link_abschalten', { p_freigabe_id: F1 })
+    expect(rpc).toHaveBeenCalledWith('regal_link_abschalten', { p_freigabe_id: F1, p_art: 'azubis' })
   })
 })
 

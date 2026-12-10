@@ -200,7 +200,8 @@ export async function loescheEntwurfVorschau(service: SupabaseClient, zeile: Abl
 /** Ist das Material öffentlich verlinkt bzw. im Regal? (für den Veröffentlichen-Dialog) */
 export async function geteiltStatus(supabase: SupabaseClient, id: string): Promise<{ oeffentlich: boolean; imRegal: boolean }> {
   const [link, regal] = await Promise.all([
-    supabase.from('werkzeug_links').select('id').eq('ablauf_id', id).is('abgeschaltet_am', null).maybeSingle(),
+    // Nur „Für Azubis“; ein Lösungslink (PROJ-151) zählt hier nicht. Höchstens einer je Person (RLS: nur eigene).
+    supabase.from('werkzeug_links').select('id').eq('ablauf_id', id).eq('art', 'azubis').is('abgeschaltet_am', null).maybeSingle(),
     supabase.from('regal_freigaben').select('id').eq('ablauf_id', id).is('entnommen_am', null).maybeSingle(),
   ])
   return { oeffentlich: !!link.data, imRegal: !!regal.data }

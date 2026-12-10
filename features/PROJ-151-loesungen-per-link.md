@@ -1,8 +1,8 @@
 # PROJ-151: Werkzeugkiste – Lösungen per Link teilen
 
-## Status: Planned
+## Status: In Progress
 **Created:** 2026-12-10
-**Last Updated:** 2026-12-10
+**Last Updated:** 2026-12-10 (Backend)
 
 ## Idee in einem Satz
 Die Lehrkraft erzeugt zu einer interaktiven Seite einen Link, der ohne Anmeldung sofort die Lösungsansicht zeigt (wie in „Lösungen ansehen“), damit Kolleginnen und Kollegen die Lösungen direkt öffnen können. Den Link kann sie jederzeit wieder abschalten.
@@ -41,7 +41,7 @@ Die Lehrkraft erzeugt zu einer interaktiven Seite einen Link, der ohne Anmeldung
 - [ ] Im Fenster **„Teilen …“** einer interaktiven Seite steht der neue Abschnitt **„Lösungen (Link)“** unter „Für Azubis (Link)“.
 - [ ] Der Abschnitt erklärt in einem Satz: „Wer diesen Link hat, sieht alle Lösungen dieser Seite ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.“
 - [ ] Ist noch kein Link aktiv, steht dort der Umriss-Knopf **„Link erzeugen“**. Danach wird der Link angezeigt, in die Zwischenablage kopiert und „Link kopiert“ gemeldet.
-- [ ] Bei aktivem Link zeigt der Abschnitt: den Link, „Link kopieren“, Aufrufe, letzter Aufruf und **„Link abschalten“** (rot, mit `AlertDialog`).
+- [ ] Bei aktivem Link zeigt der Abschnitt: den Link, „Link kopieren“, Aufrufe, letzter Aufruf und **„Link abschalten“** (rot, mit `AlertDialog`). Es gibt keinen QR-Code (Tech Design A; mit dem Start von `/backend` übernommen).
 - [ ] Pro Material und Lehrkraft gibt es höchstens einen aktiven Lösungslink. Wer erneut „Teilen …“ öffnet, sieht denselben Link.
 - [ ] Bei H5P-Material und bei Materialien, aus denen sich keine Lösungen ableiten lassen (siehe PROJ-136), fehlt der Abschnitt nicht, sondern ist gesperrt und nennt den Grund (z. B. „Nur bei Interaktiver Seite“ oder „Erst Änderungen übernehmen“).
 - [ ] In „Meine Materialien“ steht bei einer Zeile mit aktivem Lösungslink in der zweiten Titelzeile der Text „Lösungen per Link an“. Das ist keine Pille.
@@ -89,7 +89,7 @@ Ein Lösungslink liefert „Dieser Link ist nicht mehr aktiv.“ (404), sobald e
 - **Azubi-Link und Lösungslink zum selben Material:** unabhängig. Abschalten des einen lässt den anderen an.
 - **PROJ-138 (Musterlösung bei offenen Fragen erst nach Freigabe):** Der Lösungslink ist für Lehrkräfte gedacht und zeigt die Musterlösungen immer, auch wenn PROJ-138 sie in der Einheit sperrt. Das wird im Hinweissatz nicht extra erklärt.
 - **Material wird umbenannt:** Der Link bleibt gleich, Seite und Vorschau-Karte zeigen den neuen Titel.
-- **Datei fehlt im Speicher:** Der Link zeigt „Dieser Link ist nicht mehr aktiv.“, im Teilen-Fenster steht „Die Datei fehlt, der Link ist nicht aktiv.“
+- **Datei fehlt im Speicher:** Der Lösungslink bleibt an. Das Lösungsblatt wird aus dem gespeicherten Inhalt gebaut und braucht die Datei nicht (Tech Design D; mit dem Start von `/backend` übernommen). Erst wenn auch der Inhalt fehlt, zeigt der Link „Dieser Link ist nicht mehr aktiv.“
 - **Sehr lange Einheit:** Die Seite lädt vollständig. Es gibt kein Blättern in Seiten, damit „Drucken“ alles erfasst.
 
 ## Nicht Teil dieser Spec
@@ -103,7 +103,7 @@ Ein Lösungslink liefert „Dieser Link ist nicht mehr aktiv.“ (404), sobald e
 
 ## Tech Design (Solution Architect)
 
-**Stand:** 2026-12-10 · wartet auf Freigabe
+**Stand:** 2026-12-10 · mit dem Start von `/backend` übernommen, samt beiden Abweichungen (kein QR-Code, Link bleibt bei fehlender Datei an); ausdrückliche Bestätigung steht noch aus
 
 ### Überblick
 Es entsteht **kein neues System**. Zwei fertige Teile werden zusammengesteckt:
@@ -205,6 +205,34 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 1. **Backend** (`/backend`): Datenbank-Änderung, Schnittstellen, öffentliche Seite `/l/`. → **Opus** (Sicherheit: öffentliche Seite, Rechte, Art-Trennung)
 2. **Frontend** (`/frontend`): Link-Baustein mit Art, Teilen-Abschnitt, Regal-Menü, Zeilentexte, Übersicht, Begriffe, Hilfe. → **Sonnet**
 3. **QA** (`/qa`): Schwerpunkt Art-Trennung, Ausgehen, keine Lösungen am Azubi-Link. → **Opus**
+
+## Umsetzung (Backend, 2026-12-10)
+
+**Datenbank** (`supabase/migrations/20261210_proj151_loesungslinks.sql`, Rückweg `…_down.sql`). **Noch nicht live eingespielt.**
+- `werkzeug_links.art` (`azubis` | `loesungen`, Vorgabe `azubis`, mit Prüfregel). Eindeutigkeit jetzt je Material, Ersteller **und Art** (`werkzeug_links_ein_aktiver_je_art_idx`).
+- `link_lesen / link_erzeugen / link_abschalten` und `regal_link_lesen / _erzeugen / _abschalten` haben den zusätzlichen Parameter `p_art` (Vorgabe `azubis`). Die ausgerollte App ruft sie ohne Art auf und läuft unverändert weiter. Unbekannte Art = Fehler, nie stillschweigend `azubis` (`link_art_pruefen`).
+- `link_loesungen_moeglich`: dieselbe Regel wie „Lösungen ansehen“ (fertig, Interaktive oder eigene Seite, gespeicherter Inhalt). Ein Lösungslink braucht **keine** HTML-Datei.
+- `link_nachschlagen` (`/s/`) findet nur `azubis`. **Neu** `loesungslink_nachschlagen` (`/l/`) findet nur `loesungen` und liefert Titel, Werkzeug, Inhalt und Einstellungen für den Kern. Beide prüfen bei jedem Aufruf Rolle von Besitzerin und Erstellerin und bei Regal-Links die Sichtbarkeit (wie PROJ-150). Nur mit dem Server-Schlüssel aufrufbar.
+- `link_admin_liste` liefert `art`. `regal_liste` liefert `mein_loesungslink`. `mein_link` und der Filter „Nur mit meinem Link“ zählen nur noch Azubi-Links.
+- Die Abschalt-Auslöser aus PROJ-67/150 und `link_fremde_anzahl` fragen nicht nach der Art und gelten damit unverändert für beide Arten.
+- **Lokal geprüft** (Postgres 16 im Container, Minimal-Schema, Migrationen 67 → 150 → 151): je Material, Person und Art ein Link; zweimal erzeugen = derselbe Link; ohne Art = Azubi-Link; Azubi-Code findet keine Lösungen und umgekehrt; H5P, fehlender Inhalt und unbekannte Art → Fehler; Kollege aus dem Regal bekommt eigenen Lösungslink; Besitzerin im Regal = derselbe Link; Abschalten trifft nur die eine Art; Stufe weg und zurück → Lösungslink bleibt aus; Azubi-Konto → „Nicht erlaubt“; Rollenentzug → alles aus; Admin-Übersicht zeigt die Art; Rückweg entfernt die Art und lässt Azubi-Links an; erneutes Einspielen geht.
+
+**Schnittstellen**
+- `GET/POST/DELETE /api/admin/werkzeugkiste/ablaeufe/:id/link?art=loesungen` und `…/regal/:id/link?art=loesungen`. Ohne `art` gilt `azubis`, unbekannte Art → 400. Beim Erzeugen eines Lösungslinks für eigenes Material prüft die Route vorab „nur Interaktive Seite“ und „Inhalt vorhanden“ (409 mit Satz aus PROJ-136). Im Regal sperrt eine fehlende Datei nur noch den Azubi-Link; beim Lösungslink ist `dateiFehlt` immer `false`.
+- `GET /api/admin/werkzeugkiste/materialien`: `oeffentlich` und der Filter „Nur öffentliche“ zählen nur Azubi-Links, neu `loesungsLink: true`. Der Hinweis im Übernehmen-Dialog (`geteiltStatus`) zählt nur Azubi-Links.
+- `GET /api/admin/werkzeugkiste/regal`: neu `meinLoesungslink`. `GET /api/admin/werkzeugkiste/links`: neu `art`.
+
+**Öffentliche Seite `/l/<code>`** (`src/app/l/[code]/route.ts`, `src/lib/werkzeugkiste-loesungslink-server.ts`)
+- Anmelde-Schranke lässt `/l/` durch (`src/proxy.ts`). Gleiche Mengenbremse wie `/s/`. Ungültig, abgeschaltet, falsche Art oder ohne Inhalt → dasselbe 404. Kern nicht erreichbar → ruhige Seite mit 503, ohne technischen Text.
+- Das Blatt baut der Kern bei jedem Aufruf frisch (`baueLoesungsblatt`, aus `loesungsblattAntwort` herausgelöst; „Lösungen ansehen“ nutzt dieselbe Funktion). Die Hinweise aus dem Fenster der Lehrkraft gehen nie nach außen.
+- Vor der Auslieferung: Sicherheitsregel im Dokument und vorsorglich jedes Skript entfernt, Titel „Lösungen: <Titel>“ (maskiert), `noindex`, oben eine Leiste mit „Drucken“ (beim Drucken ausgeblendet).
+- Kopfzeilen: Sandbox ohne `allow-same-origin`, `script-src` nur mit der Prüfsumme des Druck-Skripts, kein Nachladen, keine Formulare, nur eingebettete Bilder, `no-store`, `noindex`, kein Referrer.
+
+**Tests:** `src/app/l/[code]/route.test.ts` (Auslieferung, Art-Trennung, 404-Fälle, 503, Mengenbremse, Druck-Skript und Prüfsumme, Maskierung) und `src/app/api/admin/werkzeugkiste/loesungslink.test.ts` (Art bei allen Link-Routen, 400/401/404/409, Datei fehlt, Listen, Admin-Übersicht). Bestehende Tests erwarten jetzt `p_art: 'azubis'`.
+
+**Reihenfolge beim Livegang:** Erst die Migration einspielen, dann die App ausrollen. Die neue App fragt `werkzeug_links.art` ab, die es vorher nicht gibt. Die alte App läuft mit der neuen Datenbank weiter.
+
+**Offen für `/frontend`:** Link-Baustein mit Art (ohne QR-Code), Abschnitt „Lösungen (Link)“ im Teilen-Fenster samt Sperrgründen, Regal-Menüpunkt „Lösungen (Link) …“ mit Fenster, Zeilentext „Lösungen per Link an“ in Meine Materialien und Regal, Satz unter „Fürs Kollegium (Regal)“, Lösch- und „Nur ich“-Hinweis, Art in der Link-Übersicht, Begriff in `begriffe.ts` und `DESIGN.md`, Hilfetexte. Die Texte stehen schon in `LOESUNGSLINK_TEXTE` (`src/lib/werkzeugkiste-links.ts`).
 
 ## QA Test Results
 _To be added by /qa_
