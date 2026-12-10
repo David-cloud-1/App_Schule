@@ -208,7 +208,9 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 
 ## Umsetzung (Backend, 2026-12-10)
 
-**Datenbank** (`supabase/migrations/20261210_proj151_loesungslinks.sql`, Rückweg `…_down.sql`). **Noch nicht live eingespielt.**
+**Datenbank** (`supabase/migrations/20261210_proj151_loesungslinks.sql`, Rückweg `…_down.sql`). **Live eingespielt am 2026-12-10** als `proj151_loesungslinks` (Projekt „Spedilern App“), mit Zustimmung des Nutzers.
+- Live geprüft: Vorher-Stand = PROJ-150. Nachher: Spalte `art`, neuer Eindeutigkeits-Index, alle Funktionen mit `p_art`. `loesungslink_nachschlagen` nur für den Server-Schlüssel (nicht `anon`, nicht `authenticated`). Die 2 aktiven Azubi-Links sind unverändert `azubis`.
+- Live-Funktionstest mit einem echten Lehrkraft-Material in einer Transaktion: Lösungslink erzeugt (48 Zeichen), zweimal erzeugen = derselbe, Azubi-Link unberührt, `/l/` findet ihn, `/s/` nicht, unbekannte Art → Fehler, Abschalten wirkt nur auf den Lösungslink. Danach geprüft: kein Testlink in der Datenbank geblieben.
 - `werkzeug_links.art` (`azubis` | `loesungen`, Vorgabe `azubis`, mit Prüfregel). Eindeutigkeit jetzt je Material, Ersteller **und Art** (`werkzeug_links_ein_aktiver_je_art_idx`).
 - `link_lesen / link_erzeugen / link_abschalten` und `regal_link_lesen / _erzeugen / _abschalten` haben den zusätzlichen Parameter `p_art` (Vorgabe `azubis`). Die ausgerollte App ruft sie ohne Art auf und läuft unverändert weiter. Unbekannte Art = Fehler, nie stillschweigend `azubis` (`link_art_pruefen`).
 - `link_loesungen_moeglich`: dieselbe Regel wie „Lösungen ansehen“ (fertig, Interaktive oder eigene Seite, gespeicherter Inhalt). Ein Lösungslink braucht **keine** HTML-Datei.
