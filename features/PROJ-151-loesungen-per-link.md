@@ -1,8 +1,8 @@
 # PROJ-151: Werkzeugkiste – Lösungen per Link teilen
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-10
-**Last Updated:** 2026-12-10 (Frontend)
+**Last Updated:** 2026-12-10 (QA)
 
 ## Idee in einem Satz
 Die Lehrkraft erzeugt zu einer interaktiven Seite einen Link, der ohne Anmeldung sofort die Lösungsansicht zeigt (wie in „Lösungen ansehen“), damit Kolleginnen und Kollegen die Lösungen direkt öffnen können. Den Link kann sie jederzeit wieder abschalten.
@@ -280,7 +280,75 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
   - Bestehende Erwartungen nennen jetzt die Art `'azubis'`.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Datum:** 2026-12-10 · **Ergebnis:** bestanden. Kritisch 0 · hoch 0 · mittel 0 · niedrig 2 (beide offen, kein Hindernis für den Livegang).
+
+### Abnahmekriterien
+| Bereich | Kriterien | Ergebnis | Geprüft durch |
+|---|---|---|---|
+| A. Eigene Materialien | 7 | ✅ 7/7 | Vitest (Abschnitt, Satz, Umriss-Knopf, Kopieren, kein QR-Code, Abschalten mit Rückfrage, gesperrt mit Grund, Zeilentext), Datenbank (ein Link je Material, Person und Art) |
+| B. Aus dem Regal | 4 | ✅ 4/4 | Vitest (Menüpunkt direkt nach „Lösungen ansehen“, Fenster mit Namen, grün + „Abbrechen“, Satz unter „Fürs Kollegium (Regal)“), Datenbank (eigenes Material = derselbe Link) |
+| C. Öffentliche Seite | 8 | ✅ 8/8 | Vitest `l/[code]/route.test.ts`, Browser-Prüfung der Seite (siehe Sicherheit), Playwright |
+| D. Wann der Link ausgeht | 6 | ✅ 6/6 | Datenbank (Backend-Prüfung lokal und live: Abschalten, Löschen, „Nur ich“, Entnahme, Sichtbarkeit, Rollenentzug, bleibt aus), Vitest (Lösch- und „Nur ich“-Hinweis) |
+| E. Überblick | 2 | ✅ 2/2 | Vitest (Art „Lösungen“ in der Übersicht, Zeilentext im Regal) |
+| F. Begriffe und Hilfe | 2 | ✅ 2/2 | `begriffe.test.ts`, `hilfe-texte.test.ts` (Knopfnamen wörtlich), Leseseite neu erzeugt |
+
+**Edge Cases:** Zwei Klicks bzw. zwei Tabs (eindeutiger Index), Besitzerin und Kollegin je ein Link, Azubi- und Lösungslink unabhängig, Datei fehlt (Lösungslink bleibt an), Kern nicht erreichbar (503 ohne Technik-Text): alle ✅.
+
+### Automatische Tests
+- Vitest: 428 Dateien, 5851 von 5852 grün. Einziger Fehlschlag: `bulk-account-import.test.tsx` (PROJ-62, nicht berührt). Er tritt nur unter Last im Gesamtlauf auf; allein laufen alle 20 Tests grün.
+- Playwright `tests/PROJ-151-loesungen-per-link.spec.ts` (neu, 10 Tests) plus die PROJ-150-Spec zur Kontrolle: 32 von 32 grün, Desktop und Handygröße. Geprüft werden:
+  - alle Link-Schnittstellen mit `?art=loesungen` ohne Anmeldung: 401, nichts verraten;
+  - unbekannte Art ohne Anmeldung: auch 401;
+  - ungültiger Lösungslink: 404 „nicht mehr aktiv“ mit `noindex` und `no-store`, ohne Umleitung zum Login;
+  - Link-Übersicht ohne Anmeldung: 401.
+- `tsc` sauber, ESLint auf den geänderten Dateien sauber.
+
+### Sicherheit (Red Team)
+- **Öffentliche Seite im echten Chromium:** Die Ausgabe von `oeffentlichesLoesungsblatt` lief mit den echten Kopfzeilen über einen kleinen Server, gefüttert mit einem präparierten Blatt. Es enthielt:
+  - eine eigene, offene Sicherheitsregel im Dokument;
+  - `<script>` und `<SCRIPT >`;
+  - `onerror`/`onload`/`onclick`;
+  - ein fremdes Bild, einen `iframe`, ein Formular;
+  - einen Titel mit `"<script>`.
+
+  Ergebnis bei 1440 und 375 px:
+  - 0 von 5 Skripten liefen. Der Titel erscheint als Text.
+  - Die Seite hat eine fremde Herkunft (`origin = null`), `document.cookie` wirft einen Fehler. Die Anmeldung der App ist von dort nicht erreichbar.
+  - Das fremde Bild wird von der Sicherheitsregel geblockt (`csp`).
+  - „Drucken“ ruft `window.print()` auf, der Knopf ist 44 px hoch, und beim Drucken ist die Leiste ausgeblendet.
+  - Kein seitliches Scrollen bei 375 px.
+- **Rechte:**
+  - `loesungslink_nachschlagen` und `link_aufruf_zaehlen` sind weder für `anon` noch für `authenticated` ausführbar, nur für den Server.
+  - Erzeugen geht nur mit Lehrer-Rolle, im Regal nur bei Sichtbarkeit. Das ist in der Datenbank geprüft, live.
+  - `link_fremde_anzahl` zählt beide Arten, deshalb stimmt der Hinweis bei „Nur ich“ und beim Löschen.
+- **Code:** 48 Hex-Zeichen Zufall, ohne Bezug zum Azubi-Code. Ein Azubi-Code findet unter `/l/` nichts, und umgekehrt.
+- **Mengenbremse:** wie bei `/s/` je Adresse und Code. Jeder Aufruf baut das Blatt neu beim Kern (gewollt: immer aktuell, Abschalten wirkt sofort).
+
+### Gefundene Fehler
+- **BUG-1 (niedrig, offen) – Gleich lautende Knöpfe im Teilen-Fenster:**
+  - Sind Azubi-Link und Lösungslink beide an, stehen „Link kopieren“ und „Link abschalten“ je zweimal mit gleichem Namen im Fenster.
+  - Sehende ordnen sie über die Überschriften zu, ein Screenreader liest bei der Knopf-Liste aber zweimal dasselbe.
+  - Vorschlag: unsichtbarer Zusatz „: Lösungen“ bzw. „: Azubis“ (`sr-only`).
+  - Nachstellen: Interaktive Seite → **Teilen …** → beide Links erzeugen → Knopf-Liste im Screenreader.
+- **BUG-2 (niedrig, offen) – Vorschau-Karte hängt vom Blatt des Kerns ab:**
+  - Die Seite setzt den Titel „Lösungen: <Titel>“, entfernt aber keine `description`- oder `og:`-Angaben aus dem Blatt.
+  - Heute liefert der Kern keine solchen Angaben, die Karte zeigt nur den Titel.
+  - Fügt der Kern später eine Beschreibung mit Lösungstext hinzu, stünde sie in der Messenger-Vorschau.
+  - Vorschlag: diese Angaben in `oeffentlichesLoesungsblatt` vorsorglich entfernen.
+
+**Hinweis ohne Fehler:** Chromium baut für Adressen im Blatt vorab Verbindungen auf, bevor die Regel greift. Daten gehen dabei nicht hinaus. Das Blatt kommt nur vom eigenen Kern.
+
+### Nicht geprüft (Grenzen dieser Umgebung)
+- **Oberfläche mit echter Anmeldung:** keine Supabase-Schlüssel im Container. Teilen-Fenster, Regal-Menü und Übersicht sind über Vitest/jsdom geprüft, nicht in einem angemeldeten Browser.
+- **Lösungsblatt vom echten Kern:** Der Kern ist hier nicht erreichbar. Inhalt und Aufbau des Blatts sind in PROJ-136 abgenommen.
+- **Firefox und Safari:** nicht installiert. Die Handy-Größe lief in Chromium.
+
+**Empfehlung:** Bereit für den Livegang (keine kritischen oder hohen Fehler). Nach dem Ausrollen einmal mit einem echten Konto testen:
+- Lösungslink erzeugen;
+- in einem privaten Fenster öffnen;
+- drucken;
+- abschalten.
 
 ## Deployment
 _To be added by /deploy_
