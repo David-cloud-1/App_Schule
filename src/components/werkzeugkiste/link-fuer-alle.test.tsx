@@ -434,7 +434,7 @@ describe('Lösungslink (PROJ-151)', () => {
     api.ladeLink.mockResolvedValue({ link: STAND })
     api.schalteLinkAb.mockResolvedValue({ ok: true })
     render(<LinkFeld ablaufId="a1" art="loesungen" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Link abschalten' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Link abschalten: Lösungslink' }))
     expect(await screen.findByText(/gedruckt oder gespeichert wurde, lässt sich nicht zurückholen/)).toBeInTheDocument()
     const knoepfe = await screen.findAllByRole('button', { name: 'Link abschalten' })
     fireEvent.click(knoepfe[knoepfe.length - 1])
@@ -471,6 +471,17 @@ describe('Lösungslink (PROJ-151)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Link erzeugen' }))
     await waitFor(() => expect(api.erzeugeLink).toHaveBeenCalledWith('m1', 'loesungen'))
     expect(geaendert).toHaveBeenCalledWith('m1', STAND, 'loesungen')
+  })
+
+  it('BUG-1: Mit beiden Links haben die Knöpfe unterscheidbare Namen', async () => {
+    api.ladeLink.mockResolvedValue({ link: STAND })
+    render(
+      <TeilenDialog ziel={{ id: 'm1', titel: 'T', linkMoeglich: true, loesungslinkGesperrt: null }} schliessen={() => undefined} gespeichert={() => undefined} />,
+    )
+    expect(await screen.findByRole('button', { name: 'Link kopieren: Lösungslink' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Link kopieren' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Link abschalten' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Link abschalten: Lösungslink' })).toHaveLength(1)
   })
 
   it('Teilen-Fenster: gesperrt mit Grund und ohne Knopf', async () => {

@@ -53,6 +53,7 @@ function maskieren(text: string): string {
  *  • eigene Sicherheitsregeln im Dokument entfernen (es gilt die strengere Kopfzeile oben,
  *    sonst würde eine Regel im Blatt den Druck-Knopf sperren)
  *  • vorsorglich jedes Skript entfernen (der Kern liefert keine; die Kopfzeile verböte sie ohnehin)
+ *  • Beschreibung, `og:`- und `twitter:`-Angaben sowie Weiterleitungen per meta entfernen
  *  • Seitentitel „Lösungen: <Titel>“ (auch die Vorschau-Karte in Messengern), `noindex`
  *  • Leiste mit „Drucken“ oben, beim Drucken ausgeblendet
  */
@@ -61,6 +62,10 @@ export function oeffentlichesLoesungsblatt(html: string, titel: string): string 
     .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?content-security-policy["']?[^>]*>/gi, '')
     .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
     .replace(/<script\b[^>]*>/gi, '')
+    // BUG-2 (QA PROJ-151): Die Vorschau-Karte in Messengern zeigt nur den Titel, nie eine Beschreibung
+    // aus dem Blatt (die könnte Lösungstext enthalten). Auch keine Weiterleitung per meta.
+    .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["']?(?:description|og:[\w:.-]*|twitter:[\w:.-]*)["']?[^>]*>/gi, '')
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh["']?[^>]*>/gi, '')
 
   const kopf = `<title>${maskieren(`Lösungen: ${titel}`)}</title><meta name="robots" content="noindex, nofollow, noarchive">${LEISTE_STIL}`
   s = s.replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, '')

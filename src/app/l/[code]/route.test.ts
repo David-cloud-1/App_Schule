@@ -160,6 +160,19 @@ describe('Öffentliches Blatt (oeffentlichesLoesungsblatt)', () => {
     expect(html.match(/<script/gi)).toHaveLength(1)
   })
 
+  it('BUG-2: entfernt Beschreibung, og:/twitter:-Angaben und Weiterleitungen, damit die Vorschau-Karte nur den Titel zeigt', () => {
+    const kopf =
+      '<meta name="description" content="Aufgabe 1: Lösung B">' +
+      '<meta property="og:description" content="Lösung B"><meta property=og:title content="Lösung B">' +
+      "<meta name='twitter:description' content='Lösung B'>" +
+      '<meta http-equiv="refresh" content="0;url=https://example.com">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    const html = oeffentlichesLoesungsblatt(BLATT.replace('</head>', `${kopf}</head>`), 'Haftung')
+    expect(html).not.toMatch(/description|og:|twitter:|refresh/i)
+    expect(html).toContain('name="viewport"')
+    expect(html).toContain('<title>Lösungen: Haftung</title>')
+  })
+
   it('kommt auch mit einem Blatt ohne head und body zurecht', () => {
     const html = oeffentlichesLoesungsblatt('<p>Lösung</p>', 'T')
     expect(html).toContain('<title>Lösungen: T</title>')

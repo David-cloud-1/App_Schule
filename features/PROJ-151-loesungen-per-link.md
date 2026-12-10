@@ -281,7 +281,7 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 
 ## QA Test Results
 
-**Datum:** 2026-12-10 · **Ergebnis:** bestanden. Kritisch 0 · hoch 0 · mittel 0 · niedrig 2 (beide offen, kein Hindernis für den Livegang).
+**Datum:** 2026-12-10 · **Ergebnis:** bestanden. Kritisch 0 · hoch 0 · mittel 0 · niedrig 2 (beide behoben, siehe unten).
 
 ### Abnahmekriterien
 | Bereich | Kriterien | Ergebnis | Geprüft durch |
@@ -326,16 +326,21 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 - **Mengenbremse:** wie bei `/s/` je Adresse und Code. Jeder Aufruf baut das Blatt neu beim Kern (gewollt: immer aktuell, Abschalten wirkt sofort).
 
 ### Gefundene Fehler
-- **BUG-1 (niedrig, offen) – Gleich lautende Knöpfe im Teilen-Fenster:**
+- **BUG-1 (niedrig, behoben) – Gleich lautende Knöpfe im Teilen-Fenster:**
   - Sind Azubi-Link und Lösungslink beide an, stehen „Link kopieren“ und „Link abschalten“ je zweimal mit gleichem Namen im Fenster.
   - Sehende ordnen sie über die Überschriften zu, ein Screenreader liest bei der Knopf-Liste aber zweimal dasselbe.
   - Vorschlag: unsichtbarer Zusatz „: Lösungen“ bzw. „: Azubis“ (`sr-only`).
   - Nachstellen: Interaktive Seite → **Teilen …** → beide Links erzeugen → Knopf-Liste im Screenreader.
-- **BUG-2 (niedrig, offen) – Vorschau-Karte hängt vom Blatt des Kerns ab:**
+- **BUG-2 (niedrig, behoben) – Vorschau-Karte hängt vom Blatt des Kerns ab:**
   - Die Seite setzt den Titel „Lösungen: <Titel>“, entfernt aber keine `description`- oder `og:`-Angaben aus dem Blatt.
   - Heute liefert der Kern keine solchen Angaben, die Karte zeigt nur den Titel.
   - Fügt der Kern später eine Beschreibung mit Lösungstext hinzu, stünde sie in der Messenger-Vorschau.
   - Vorschlag: diese Angaben in `oeffentlichesLoesungsblatt` vorsorglich entfernen.
+
+**Behebung (2026-12-10):**
+- BUG-1: Beim Lösungslink tragen „Link kopieren“ und „Link abschalten“ den unsichtbaren Zusatz „: Lösungslink“. Sichtbar bleibt der Text gleich. Test: `link-fuer-alle.test.tsx` („BUG-1 …“).
+- BUG-2: `oeffentlichesLoesungsblatt` entfernt `description`-, `og:`- und `twitter:`-Angaben sowie Weiterleitungen per `meta refresh`. Test: `l/[code]/route.test.ts` („BUG-2 …“).
+- Nachprüfung: 1667 Vitest-Tests der betroffenen Bereiche grün, `tsc` und ESLint sauber.
 
 **Hinweis ohne Fehler:** Chromium baut für Adressen im Blatt vorab Verbindungen auf, bevor die Regel greift. Daten gehen dabei nicht hinaus. Das Blatt kommt nur vom eigenen Kern.
 

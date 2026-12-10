@@ -207,6 +207,9 @@ export function LinkFeld({
   // Im Teilen-Fenster ist der Lösungslink nur Nebenaktion (Umriss); grün bleibt die Hauptaktion des Fensters
   const erzeugenText = abbrechen || loesungen ? LINK_TEXTE.regalErzeugen : 'Link erzeugen und kopieren'
   const erzeugenOptik = loesungen && !abbrechen ? NEBENAKTION : HAUPTAKTION
+  // BUG-1 (QA PROJ-151): Im Teilen-Fenster stehen beide Link-Felder untereinander. Der unsichtbare
+  // Zusatz unterscheidet die Knöpfe für Screenreader; sichtbar bleibt der Text gleich.
+  const zusatz = loesungen ? <span className="sr-only">: Lösungslink</span> : null
 
   if (dateiFehlt && !loesungen) {
     return (
@@ -276,6 +279,7 @@ export function LinkFeld({
               <Button type="button" variant="outline" onClick={() => void kopieren(stand.code)} className={`${NEBENAKTION} px-4`}>
                 {kopiert ? <Check className="mr-2 size-4" aria-hidden /> : <ClipboardCopy className="mr-2 size-4" aria-hidden />}
                 {kopiert ? 'Kopiert' : LINK_TEXTE.kopieren}
+                {zusatz}
               </Button>
             </div>
             <p className="text-sm text-ws-muted" aria-live="polite">
@@ -294,6 +298,7 @@ export function LinkFeld({
             className="min-h-11 rounded-xl border-ws-red/30 bg-transparent text-ws-red hover:bg-ws-red/15 hover:text-ws-red"
           >
             {LINK_TEXTE.abschalten}
+            {zusatz}
           </Button>
         </>
       )}
