@@ -2,7 +2,7 @@
 
 ## Status: In Progress
 **Created:** 2026-12-10
-**Last Updated:** 2026-12-10 (Backend)
+**Last Updated:** 2026-12-10 (Frontend)
 
 ## Idee in einem Satz
 Die Lehrkraft erzeugt zu einer interaktiven Seite einen Link, der ohne Anmeldung sofort die Lösungsansicht zeigt (wie in „Lösungen ansehen“), damit Kolleginnen und Kollegen die Lösungen direkt öffnen können. Den Link kann sie jederzeit wieder abschalten.
@@ -234,7 +234,50 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 
 **Reihenfolge beim Livegang:** Erst die Migration einspielen, dann die App ausrollen. Die neue App fragt `werkzeug_links.art` ab, die es vorher nicht gibt. Die alte App läuft mit der neuen Datenbank weiter.
 
-**Offen für `/frontend`:** Link-Baustein mit Art (ohne QR-Code), Abschnitt „Lösungen (Link)“ im Teilen-Fenster samt Sperrgründen, Regal-Menüpunkt „Lösungen (Link) …“ mit Fenster, Zeilentext „Lösungen per Link an“ in Meine Materialien und Regal, Satz unter „Fürs Kollegium (Regal)“, Lösch- und „Nur ich“-Hinweis, Art in der Link-Übersicht, Begriff in `begriffe.ts` und `DESIGN.md`, Hilfetexte. Die Texte stehen schon in `LOESUNGSLINK_TEXTE` (`src/lib/werkzeugkiste-links.ts`).
+**Offen für `/frontend`:** erledigt, siehe unten.
+
+## Umsetzung (Frontend, 2026-12-10)
+
+- **Link-Baustein mit Art** (`link-fuer-alle.tsx`): `LinkFeld` und `LinkDialog` nehmen `art` ('azubis' als Vorgabe, 'loesungen'). Beim Lösungslink:
+  - Adresse unter `/l/<code>` (`linkAdresse(…, art)`), Feld „Dein Lösungslink“, kein QR-Code.
+  - Kein Lernfortschritts- und kein Datenschutz-Satz. Abschalten fragt mit dem Satz, dass Gesehenes und Gedrucktes nicht zurückkommt.
+  - Im Teilen-Fenster ist „Link erzeugen“ ein Umriss-Knopf. Im eigenen Fenster aus dem Regal ist er grün, mit „Abbrechen“.
+- **API-Aufrufe** (`werkzeugkiste-api.ts`): Alle Link-Funktionen nehmen `art`; bei 'loesungen' hängen sie `?art=loesungen` an.
+- **Teilen-Fenster** (`teilen-dialog.tsx`):
+  - Neuer Abschnitt „Lösungen (Link)“ unter „Für Azubis (Link)“, gesteuert über `loesungslinkGesperrt`:
+    - `null` heißt möglich.
+    - Ein Text heißt gesperrt: Der Grund steht mit Schloss da, ohne Knopf.
+    - Fehlt das Feld, fehlt der Abschnitt.
+  - Unter „Fürs Kollegium (Regal)“ folgt der Satz „… kann dazu auch einen Lösungslink erzeugen.“, wenn der Lösungslink möglich ist.
+  - `linkGeaendert` meldet die Art mit.
+- **Meine Materialien:**
+  - Teilen übergibt den Sperrgrund nach der Regel von „Lösungen ansehen“: „Erst Änderungen übernehmen“ oder „Nur bei Interaktiver Seite“.
+  - Neue Zeile „Lösungen per Link an“ unter dem Titel, als Text und keine Pille.
+  - Der Lösch-Dialog nennt den eigenen Lösungslink, oder beide Links, wenn beide an sind.
+  - Der Filter „Nur öffentliche“ meint weiter nur Azubi-Links.
+- **Schritt „Fertig“:** Bei der Interaktiven Seite zeigt das Teilen-Fenster den Abschnitt. Der Knopf „Link kopieren“ bleibt beim Azubi-Link.
+- **Regal:**
+  - Im ⋯-Menü steht „Lösungen (Link) …“ direkt nach „Lösungen ansehen“, nach derselben Regel (`hatLoesungen`). Bei eigenen Materialien öffnet er denselben Link.
+  - Die zweite Titelzeile zeigt „Lösungen per Link an“ (`meinLoesungslink`).
+- **„Nur ich“ und Löschen bei fremden Links:** `fremdeLinksHinweis` sagt jetzt „Alle Links zu diesem Material (für Azubis und für Lösungen) …, auch die von Kolleginnen und Kollegen.“ Die Zahl vom Server zählt beide Arten.
+- **Link-Übersicht:**
+  - Die zweite Titelzeile nennt die Art: „Für Azubis“ oder „Lösungen“.
+  - Die Überschrift heißt jetzt „Links ohne Anmeldung“, der Leerzustand „Keine Links.“
+  - Die Abschalt-Rückfrage nennt die Art.
+- **Begriffe und Hilfe:**
+  - `BEGRIFFE.loesungenLink` und eine Zeile in der Wörterliste von `docs/DESIGN.md`.
+  - Je Seite sind höchstens 5 Aufgaben erlaubt, deshalb kamen keine neuen Aufgaben dazu. Bestehende wurden umgebaut:
+    - Meine Materialien: „Lösungen ansehen und an Kolleginnen und Kollegen geben“ ersetzt „Lösungen ansehen“.
+    - Regal: „Per Link teilen: mit Azubis oder die Lösungen mit Kolleginnen und Kollegen“ ersetzt „Material aus dem Regal mit Azubis teilen“.
+  - `npm run hilfe:leseseite` ist gelaufen.
+- **Tests:**
+  - Neuer Block „Lösungslink (PROJ-151)“ in `link-fuer-alle.test.tsx`:
+    - Hinweis, Umriss-Knopf, Adresse `/l/`, kein QR-Code, Abschalten.
+    - Regal-Fenster, Teilen-Abschnitt (Reihenfolge, Satz, gesperrt).
+    - Zeilentext und Lösch-Hinweis, Art in der Übersicht.
+  - Neuer Test in `regal-reiter.test.tsx`: Menüpunkt öffnet die Art „Lösungen“ und markiert die Zeile.
+  - `werkzeugkiste-regal-liste.test.ts`: Menü-Reihenfolge und Untertitel.
+  - Bestehende Erwartungen nennen jetzt die Art `'azubis'`.
 
 ## QA Test Results
 _To be added by /qa_

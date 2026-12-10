@@ -431,10 +431,13 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
-        titel: 'Lösungen ansehen',
+        titel: 'Lösungen ansehen und an Kolleginnen und Kollegen geben',
         schritte: [
-          'Öffne bei einer Interaktiven Seite das Menü ⋯.',
-          'Wähle **Lösungen ansehen**. Das Lösungsblatt kannst du drucken.',
+          'Wähle bei einer Interaktiven Seite im Menü ⋯ **Lösungen ansehen**. Das Lösungsblatt kannst du drucken.',
+          'Für einen Link wähle im Menü ⋯ **Teilen …**.',
+          'Wähle unter **Lösungen (Link)** den Knopf **Link erzeugen**. Er liegt dann in der Zwischenablage.',
+          'Wer den Link hat, sieht alle Lösungen ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
+          'Mit **Link abschalten** beendest du ihn jederzeit.',
         ],
       },
       {
@@ -485,12 +488,13 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
-        titel: 'Material aus dem Regal mit Azubis teilen',
+        titel: 'Per Link teilen: mit Azubis oder die Lösungen mit Kolleginnen und Kollegen',
         schritte: [
-          'Öffne bei einer Interaktiven Seite das Menü ⋯ und wähle **Für Azubis (Link) …**.',
+          'Öffne bei einer Interaktiven Seite das Menü ⋯.',
+          'Wähle **Für Azubis (Link) …** oder für die Lösungen **Lösungen (Link) …**.',
           'Wähle **Link erzeugen**. Der Link liegt dann in der Zwischenablage.',
-          'Der Link zeigt immer die aktuelle Fassung. Nimmt die andere Person das Material aus dem Regal, ist er aus.',
-          'Mit **Link abschalten** beendest du ihn jederzeit.',
+          'Der Lösungslink zeigt alle Lösungen ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
+          'Nimmt die andere Person das Material aus dem Regal, ist der Link aus. **Link abschalten** beendet ihn sofort.',
         ],
       },
       {

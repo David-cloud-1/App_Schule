@@ -77,7 +77,7 @@ describe('Link-Feld (PROJ-67)', () => {
     render(<LinkFeld ablaufId="a1" geaendert={geaendert} />)
     fireEvent.click(await screen.findByRole('button', { name: /Link erzeugen und kopieren/ }))
     expect(await screen.findByDisplayValue(ADRESSE)).toBeInTheDocument()
-    expect(api.erzeugeLink).toHaveBeenCalledWith('a1')
+    expect(api.erzeugeLink).toHaveBeenCalledWith('a1', 'azubis')
     expect(schreiben).toHaveBeenCalledWith(ADRESSE)
     expect(toast.success).toHaveBeenCalledWith('Link kopiert')
     expect(geaendert).toHaveBeenCalledWith(STAND)
@@ -116,7 +116,7 @@ describe('Link-Feld (PROJ-67)', () => {
     expect(api.schalteLinkAb).not.toHaveBeenCalled()
     const buttons = screen.getAllByRole('button', { name: 'Link abschalten' })
     fireEvent.click(buttons[buttons.length - 1])
-    await waitFor(() => expect(api.schalteLinkAb).toHaveBeenCalledWith('a1'))
+    await waitFor(() => expect(api.schalteLinkAb).toHaveBeenCalledWith('a1', 'azubis'))
     expect(geaendert).toHaveBeenCalledWith(null)
     expect(await screen.findByRole('button', { name: /Link erzeugen und kopieren/ })).toBeInTheDocument()
   })
@@ -141,7 +141,7 @@ describe('Link-Feld (PROJ-67)', () => {
   it('der Dialog nennt das Material und lädt je Material neu', async () => {
     render(<LinkDialog ziel={{ id: 'a1', titel: 'Haftung' }} schliessen={() => undefined} />)
     expect(await screen.findByText('„Haftung“')).toBeInTheDocument()
-    expect(api.ladeLink).toHaveBeenCalledWith('a1')
+    expect(api.ladeLink).toHaveBeenCalledWith('a1', 'azubis')
   })
 })
 
@@ -153,7 +153,7 @@ describe('Link aus dem Regal (PROJ-150)', () => {
     const abbrechen = vi.fn()
     render(<LinkFeld quelle={quelle} abbrechen={abbrechen} />)
     expect(await screen.findByText(/zeigt immer die aktuelle Fassung von Frau Meier\. Nimmt Frau Meier das Material aus dem Regal, ist der Link aus\./)).toBeInTheDocument()
-    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1', 'azubis')
     expect(api.ladeLink).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(abbrechen).toHaveBeenCalled()
@@ -167,14 +167,14 @@ describe('Link aus dem Regal (PROJ-150)', () => {
     render(<LinkFeld quelle={quelle} abbrechen={() => undefined} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Link erzeugen' }))
     expect(await screen.findByDisplayValue(ADRESSE)).toBeInTheDocument()
-    expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1')
+    expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1', 'azubis')
     expect(schreiben).toHaveBeenCalledWith(ADRESSE)
     expect(toast.success).toHaveBeenCalledWith('Link kopiert')
     expect(screen.getByRole('img', { name: 'QR-Code zum Link für Azubis' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Link abschalten' }))
     const knoepfe = await screen.findAllByRole('button', { name: 'Link abschalten' })
     fireEvent.click(knoepfe[knoepfe.length - 1])
-    await waitFor(() => expect(api.schalteRegalLinkAb).toHaveBeenCalledWith('f1'))
+    await waitFor(() => expect(api.schalteRegalLinkAb).toHaveBeenCalledWith('f1', 'azubis'))
   })
 
   it('zeigt bei eigenem Material denselben Link ohne Hinweis auf eine andere Person', async () => {
@@ -201,7 +201,7 @@ describe('Link aus dem Regal (PROJ-150)', () => {
     api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
     render(<LinkDialog ziel={{ id: 'f1', titel: 'Haftung', regal: { besitzerName: 'Frau Meier' } }} schliessen={() => undefined} />)
     expect(await screen.findByRole('button', { name: 'Abbrechen' })).toBeInTheDocument()
-    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1', 'azubis')
   })
 })
 
@@ -263,7 +263,7 @@ describe('Teilen-Dialog (PROJ-67)', () => {
     const gespeichert = vi.fn()
     render(<TeilenDialog ziel={{ id: 'm1', titel: 'T', linkMoeglich: true }} schliessen={() => undefined} gespeichert={gespeichert} linkGeaendert={linkGeaendert} />)
     fireEvent.click(await screen.findByRole('button', { name: /Link erzeugen und kopieren/ }))
-    await waitFor(() => expect(linkGeaendert).toHaveBeenCalledWith('m1', STAND))
+    await waitFor(() => expect(linkGeaendert).toHaveBeenCalledWith('m1', STAND, 'azubis'))
     expect(gespeichert).not.toHaveBeenCalled()
   })
 })
@@ -373,7 +373,7 @@ describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
   it('zeigt einen ruhigen Leerzustand', async () => {
     api.ladeLinkUebersicht.mockResolvedValue(liste(0))
     render(<LinkUebersicht />)
-    expect(await screen.findByText('Keine Links für Azubis.')).toBeInTheDocument()
+    expect(await screen.findByText('Keine Links.')).toBeInTheDocument()
   })
 
   it('schaltet nach Bestätigung ab und lädt die Liste neu', async () => {
@@ -385,7 +385,7 @@ describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
     const knoepfe = await screen.findAllByRole('button', { name: 'Link abschalten' })
     fireEvent.click(knoepfe[knoepfe.length - 1])
     await waitFor(() => expect(api.schalteLinkAdminAb).toHaveBeenCalledWith('l0'))
-    expect(await screen.findByText('Keine Links für Azubis.')).toBeInTheDocument()
+    expect(await screen.findByText('Keine Links.')).toBeInTheDocument()
     expect(toast.success).toHaveBeenCalledWith('Link abgeschaltet')
   })
 
@@ -394,5 +394,120 @@ describe('Link-Übersicht für den Super-Admin (PROJ-67)', () => {
     render(<LinkUebersicht />)
     expect(await screen.findByText('Die Übersicht konnte gerade nicht geladen werden.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Erneut versuchen/ })).toBeInTheDocument()
+  })
+})
+
+describe('Lösungslink (PROJ-151)', () => {
+  const LOESUNGS_ADRESSE = `${window.location.origin}/l/${CODE}`
+  const materialZeile = (extra: Partial<MaterialZeile> = {}): MaterialZeile => ({
+    id: 'm1', art: 'material', werkzeug: 'skript', titel: 'Haftung', skriptName: 'h.pdf', format: 'seite', schritt: 5,
+    hatDatei: true, hatVorschau: true, hatAntwort: true, skriptEntfernt: false,
+    erstelltAm: new Date().toISOString(), aktualisiertAm: new Date().toISOString(), laeuftAbAm: null, ...extra,
+  })
+  const liste = (eintraege: MaterialZeile[]): MaterialListe => ({
+    eintraege, gesamt: eintraege.length, hatMehr: false, speicher: { genutztBytes: 1, grenzeBytes: 2 * 1024 ** 3 },
+  })
+  const menue = (titel: string) => fireEvent.keyDown(screen.getAllByRole('button', { name: `Weitere Aktionen für ${titel}` })[0], { key: 'Enter' })
+
+  it('erklärt den Lösungslink und bietet „Link erzeugen“ als Umriss, ohne Azubi-Hinweise', async () => {
+    render(<LinkFeld ablaufId="a1" art="loesungen" />)
+    expect(await screen.findByText(/sieht alle Lösungen dieser Seite ohne Anmeldung\. Gib ihn nur an Lehrkräfte weiter\./)).toBeInTheDocument()
+    expect(api.ladeLink).toHaveBeenCalledWith('a1', 'loesungen')
+    expect(screen.queryByText(/Lernfortschritt/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/keine Namen oder Noten/)).not.toBeInTheDocument()
+    const knopf = screen.getByRole('button', { name: 'Link erzeugen' })
+    expect(knopf.className).not.toMatch(/bg-ws-green/)
+  })
+
+  it('erzeugt einen Link unter /l/, kopiert ihn und zeigt keinen QR-Code', async () => {
+    api.erzeugeLink.mockResolvedValue({ link: STAND })
+    render(<LinkFeld ablaufId="a1" art="loesungen" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Link erzeugen' }))
+    expect(await screen.findByDisplayValue(LOESUNGS_ADRESSE)).toBeInTheDocument()
+    expect(api.erzeugeLink).toHaveBeenCalledWith('a1', 'loesungen')
+    expect(schreiben).toHaveBeenCalledWith(LOESUNGS_ADRESSE)
+    expect(screen.getByLabelText('Dein Lösungslink')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /QR-Code/ })).not.toBeInTheDocument()
+  })
+
+  it('schaltet nur den Lösungslink ab und warnt, dass Gedrucktes bleibt', async () => {
+    api.ladeLink.mockResolvedValue({ link: STAND })
+    api.schalteLinkAb.mockResolvedValue({ ok: true })
+    render(<LinkFeld ablaufId="a1" art="loesungen" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Link abschalten' }))
+    expect(await screen.findByText(/gedruckt oder gespeichert wurde, lässt sich nicht zurückholen/)).toBeInTheDocument()
+    const knoepfe = await screen.findAllByRole('button', { name: 'Link abschalten' })
+    fireEvent.click(knoepfe[knoepfe.length - 1])
+    await waitFor(() => expect(api.schalteLinkAb).toHaveBeenCalledWith('a1', 'loesungen'))
+  })
+
+  it('aus dem Regal: Fenster „Lösungen (Link)“ nennt die Besitzerin und fragt grün mit „Abbrechen“', async () => {
+    api.ladeRegalLink.mockResolvedValue({ eigen: false, link: null, dateiFehlt: false })
+    render(
+      <LinkDialog ziel={{ id: 'f1', titel: 'Haftung', regal: { besitzerName: 'Frau Meier' }, art: 'loesungen' }} schliessen={() => undefined} />,
+    )
+    expect(await screen.findByRole('heading', { name: 'Lösungen (Link)' })).toBeInTheDocument()
+    expect(screen.getByText(/sieht alle Lösungen ohne Anmeldung\. Der Link zeigt immer die aktuelle Fassung von Frau Meier\./)).toBeInTheDocument()
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1', 'loesungen')
+    expect(screen.getByRole('button', { name: 'Link erzeugen' }).className).toMatch(/bg-ws-green/)
+    expect(screen.getByRole('button', { name: 'Abbrechen' })).toBeInTheDocument()
+  })
+
+  it('Teilen-Fenster: Abschnitt „Lösungen (Link)“ unter „Für Azubis (Link)“ samt Satz unter „Fürs Kollegium (Regal)“', async () => {
+    const geaendert = vi.fn()
+    api.erzeugeLink.mockResolvedValue({ link: STAND })
+    render(
+      <TeilenDialog
+        ziel={{ id: 'm1', titel: 'T', linkMoeglich: true, loesungslinkGesperrt: null }}
+        schliessen={() => undefined}
+        gespeichert={() => undefined}
+        linkGeaendert={geaendert}
+      />,
+    )
+    const ueberschriften = await screen.findAllByRole('heading', { level: 3 })
+    const namen = ueberschriften.map((h) => h.textContent)
+    expect(namen.indexOf('Lösungen (Link)')).toBeGreaterThan(namen.indexOf('Für Azubis (Link)'))
+    expect(await screen.findByText(/kann dazu auch einen Lösungslink erzeugen\./)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Link erzeugen' }))
+    await waitFor(() => expect(api.erzeugeLink).toHaveBeenCalledWith('m1', 'loesungen'))
+    expect(geaendert).toHaveBeenCalledWith('m1', STAND, 'loesungen')
+  })
+
+  it('Teilen-Fenster: gesperrt mit Grund und ohne Knopf', async () => {
+    render(
+      <TeilenDialog
+        ziel={{ id: 'm1', titel: 'T', loesungslinkGesperrt: 'Nur bei Interaktiver Seite' }}
+        schliessen={() => undefined}
+        gespeichert={() => undefined}
+      />,
+    )
+    expect(await screen.findByRole('heading', { name: 'Lösungen (Link)' })).toBeInTheDocument()
+    expect(screen.getByText('Nur bei Interaktiver Seite')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Link erzeugen' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/kann dazu auch einen Lösungslink erzeugen/)).not.toBeInTheDocument()
+  })
+
+  it('Meine Materialien: Zeilentext „Lösungen per Link an“ und Hinweis beim Löschen', async () => {
+    api.ladeMaterialien.mockResolvedValue(liste([materialZeile({ loesungsLink: true })]))
+    render(<MeineMaterialien />)
+    expect((await screen.findAllByText('Lösungen per Link an')).length).toBeGreaterThan(0)
+    menue('Haftung')
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Löschen/ }))
+    expect(await screen.findByText(/Der Lösungslink wird dabei ebenfalls abgeschaltet\./)).toBeInTheDocument()
+  })
+
+  it('Link-Übersicht: zeigt die Art „Lösungen“', async () => {
+    api.ladeLinkUebersicht.mockResolvedValue({
+      eintraege: [
+        {
+          id: 'l1', titel: 'Material L', werkzeug: 'skript', besitzerName: 'Frau Muster', linkVonName: 'Frau Muster', ausRegal: false,
+          art: 'loesungen' as const, erzeugtAm: new Date().toISOString(), aufrufe: 1, letzterAufruf: null,
+        },
+      ],
+      gesamt: 1,
+      hatMehr: false,
+    })
+    render(<LinkUebersicht />)
+    expect((await screen.findAllByText(/· Lösungen$/)).length).toBeGreaterThan(0)
   })
 })

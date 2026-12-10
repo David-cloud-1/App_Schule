@@ -39,6 +39,8 @@ export const LOESUNGSLINK_TEXTE = {
   keineGrundlage: 'Aus diesem Material lassen sich keine Lösungen ableiten.',
   artAdmin: 'Lösungen',
   artAdminAzubis: 'Für Azubis',
+  loeschenHinweis: 'Der Lösungslink wird dabei ebenfalls abgeschaltet.',
+  loeschenHinweisBeide: 'Der Link für Azubis und der Lösungslink werden dabei ebenfalls abgeschaltet.',
 } as const
 
 /** PROJ-151: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
@@ -68,7 +70,9 @@ export const LINK_TEXTE = {
   regalErzeugen: 'Link erzeugen',
   dateiFehlt: 'Die Datei fehlt, der Link ist nicht aktiv.',
   regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.',
-  fremdeLinksHinweis: 'Alle Links für Azubis zu diesem Material werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
+  // PROJ-151: zählt Links für Azubis und Lösungslinks mit
+  fremdeLinksHinweis:
+    'Alle Links zu diesem Material (für Azubis und für Lösungen) werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
 } as const
 
 /** PROJ-150: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
@@ -117,6 +121,6 @@ export function kannLinkHaben(format: string | null | undefined, hatDatei: boole
 }
 
 /** Vollständige Adresse für die Zwischenablage; `herkunft` ist `window.location.origin` */
-export function linkAdresse(herkunft: string, code: string): string {
-  return `${herkunft.replace(/\/+$/, '')}/s/${code}`
+export function linkAdresse(herkunft: string, code: string, art: LinkArt = 'azubis'): string {
+  return `${herkunft.replace(/\/+$/, '')}${linkPfad(art, code)}`
 }

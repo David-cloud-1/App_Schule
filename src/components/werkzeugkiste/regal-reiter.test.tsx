@@ -143,7 +143,7 @@ describe('Regal des Kollegiums (PROJ-53)', () => {
 
     oeffneMenue('Haftung im Frachtrecht')
     const punkte = (await screen.findAllByRole('menuitem')).map((m) => m.textContent)
-    expect(punkte).toEqual(['Lösungen ansehen', 'Herunterladen', 'Kopie bearbeiten'])
+    expect(punkte).toEqual(['Lösungen ansehen', 'Lösungen (Link) …', 'Herunterladen', 'Kopie bearbeiten'])
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Haftung im Frachtrecht' }))
@@ -459,10 +459,25 @@ describe('Für Azubis (Link) aus dem Regal (PROJ-150)', () => {
     oeffneMenue('Haftung im Frachtrecht')
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Für Azubis (Link) …' }))
     expect(await screen.findByText(/aktuelle Fassung von Frau Meier/)).toBeInTheDocument()
-    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1')
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1', 'azubis')
     fireEvent.click(screen.getByRole('button', { name: 'Link erzeugen' }))
-    await waitFor(() => expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1'))
+    await waitFor(() => expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1', 'azubis'))
     expect(await screen.findByText(/Link für Azubis an/)).toBeInTheDocument()
+  })
+
+  it('PROJ-151: „Lösungen (Link) …“ öffnet das Fenster mit Art „Lösungen“ und markiert die Zeile', async () => {
+    api.ladeRegal.mockResolvedValue(liste([seite()]))
+    api.erzeugeRegalLink.mockResolvedValue({ eigen: false, link: STAND })
+    render(<RegalReiter />)
+    await screen.findByText('Haftung im Frachtrecht')
+    oeffneMenue('Haftung im Frachtrecht')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Lösungen (Link) …' }))
+    expect(await screen.findByText(/sieht alle Lösungen ohne Anmeldung/)).toBeInTheDocument()
+    expect(api.ladeRegalLink).toHaveBeenCalledWith('f1', 'loesungen')
+    fireEvent.click(screen.getByRole('button', { name: 'Link erzeugen' }))
+    await waitFor(() => expect(api.erzeugeRegalLink).toHaveBeenCalledWith('f1', 'loesungen'))
+    expect(await screen.findByText(/Lösungen per Link an/)).toBeInTheDocument()
+    expect(screen.queryByText(/Link für Azubis an/)).not.toBeInTheDocument()
   })
 
   it('zeigt „Link für Azubis an“ als Text in der zweiten Titelzeile', async () => {

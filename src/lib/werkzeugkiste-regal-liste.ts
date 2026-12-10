@@ -4,10 +4,11 @@
  * Sortierung in der Adresse steht.
  */
 import { istEditierbar } from '@/lib/werkzeugkiste-editor'
+import { LOESUNGSLINK_TEXTE } from '@/lib/werkzeugkiste-links'
 import { REGAL_SORTIERUNGEN, type RegalKarte, type RegalLinkFilter, type RegalSortierung, type RegalVon } from '@/lib/werkzeugkiste-regal'
 
 /** Einträge im ⋯-Menü einer Regal-Zeile, in dieser Reihenfolge */
-export type RegalMenuePunkt = 'loesungen' | 'herunterladen' | 'kopie' | 'link'
+export type RegalMenuePunkt = 'loesungen' | 'loesungslink' | 'herunterladen' | 'kopie' | 'link'
 
 export interface RegalAktionen {
   /** Der eine sichtbare Umriss-Knopf; `null` = keiner */
@@ -30,7 +31,8 @@ export function regalAktionen(k: RegalKarte): RegalAktionen {
   const ansehbar = istAnsehbar(k)
   const sichtbar = ansehbar ? 'ansehen' : k.hatDatei ? 'herunterladen' : null
   const menue: RegalMenuePunkt[] = []
-  if (hatLoesungen(k)) menue.push('loesungen')
+  // PROJ-151: Lösungslink nach derselben Regel wie „Lösungen ansehen“ (auch bei eigenen: derselbe Link)
+  if (hatLoesungen(k)) menue.push('loesungen', 'loesungslink')
   if (k.hatDatei && sichtbar !== 'herunterladen') menue.push('herunterladen')
   if (k.anpassbar && !k.vonMir) menue.push('kopie')
   // PROJ-150: Link für Azubis bei Interaktiver Seite mit Datei (auch bei eigenen: derselbe Link)
@@ -46,12 +48,27 @@ export function geladenKurz(n: number): string {
 const gleich = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de')
 
 /**
- * Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ · „Link für Azubis an“ (PROJ-150).
+ * Zweite Zeile des Titels: Werkzeug · Format · „mit dir geteilt“ · „Link für Azubis an“ (PROJ-150)
+ * · „Lösungen per Link an“ (PROJ-151).
  * Ist der Titel nur der Werkzeugname (z. B. „Kahoot-Quiz“), fehlt das Werkzeug hier,
  * damit nichts doppelt steht (PROJ-149, BUG-1).
  */
-export function regalUntertitel(titel: string, werkzeug: string, format: string | null, mitMirGeteilt: boolean, meinLink = false): string {
-  return [gleich(titel, werkzeug) ? null : werkzeug, format, mitMirGeteilt ? 'mit dir geteilt' : null, meinLink ? 'Link für Azubis an' : null]
+export function regalUntertitel(
+  titel: string,
+  werkzeug: string,
+  format: string | null,
+  mitMirGeteilt: boolean,
+  meinLink = false,
+  meinLoesungslink = false,
+): string {
+  return [
+    gleich(titel, werkzeug) ? null : werkzeug,
+    format,
+    mitMirGeteilt ? 'mit dir geteilt' : null,
+    meinLink ? 'Link für Azubis an' : null,
+    // PROJ-151
+    meinLoesungslink ? LOESUNGSLINK_TEXTE.zeile : null,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

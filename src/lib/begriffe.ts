@@ -24,6 +24,8 @@ export const BEGRIFFE = {
   abwesenheiten: 'Abwesenheiten',
   vertretungFehlt: 'Vertretung fehlt',
   fuerAzubis: 'Für Azubis (Link)',
+  /** PROJ-151: Link ohne Anmeldung zum Lösungsblatt, nur für Lehrkräfte gedacht */
+  loesungenLink: 'Lösungen (Link)',
   fuersKollegium: 'Fürs Kollegium (Regal)',
   aenderungenUebernehmen: 'Änderungen übernehmen',
   kopieBearbeiten: 'Kopie bearbeiten',
