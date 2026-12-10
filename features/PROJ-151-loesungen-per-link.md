@@ -102,7 +102,109 @@ Ein Lösungslink liefert „Dieser Link ist nicht mehr aktiv.“ (404), sobald e
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Stand:** 2026-12-10 · wartet auf Freigabe
+
+### Überblick
+Es entsteht **kein neues System**. Zwei fertige Teile werden zusammengesteckt:
+- der **Azubi-Link** (PROJ-67/150): Tabelle der Links, Codes, Mengenbremse, Abschalten, Ausgeh-Regeln fürs Regal, Link-Übersicht
+- das **Lösungsblatt** (PROJ-136): Der Kern baut bei jedem Abruf frisch eine schlichte Seite ohne Skripte mit allen Aufgaben und Lösungen
+
+Der Link bekommt eine **Art**: „Azubis“ (wie bisher) oder „Lösungen“. Alles, was es für Links schon gibt, gilt damit automatisch auch für Lösungslinks, vor allem die Regeln aus PROJ-150, wann ein Regal-Link ausgeht.
+
+### A) Oberfläche (Bausteine)
+
+```
+Meine Materialien
++-- Zeile: 2. Titelzeile NEU „Lösungen per Link an“ (Text, keine Pille)
++-- ⋯-Menü → „Teilen …“
+    +-- Teilen-Fenster (PROJ-143)
+        +-- Fürs Kollegium (Regal)      … NEU Satz: „… kann dazu auch einen Lösungslink erzeugen.“
+        +-- Für Azubis (Link)           (unverändert)
+        +-- NEU Lösungen (Link)
+            +-- Hinweissatz „Wer diesen Link hat, sieht alle Lösungen …“
+            +-- vorher: „Link erzeugen“ (Umriss)
+            +-- nachher: Link-Feld · „Link kopieren“ · Aufrufe · letzter Aufruf · „Link abschalten“ (rot → AlertDialog)
+            +-- gesperrt mit Grund: „Nur bei Interaktiver Seite“ / „Erst Änderungen übernehmen“
+
+Regal des Kollegiums
++-- Zeile: 2. Titelzeile NEU „Lösungen per Link an“
++-- ⋯-Menü: Lösungen ansehen · NEU „Lösungen (Link) …“ · Herunterladen · Kopie bearbeiten · Für Azubis (Link) …
++-- NEU Fenster „Lösungen (Link)“ (dasselbe Link-Fenster wie PROJ-150, Art „Lösungen“)
+
+Link-Übersicht des Super-Admins
++-- Spalte „Material“: 2. Zeile NEU „Lösungen“ bzw. „Für Azubis“ (Text)
+
+Öffentliche Seite /l/<code>   (NEU, ohne Anmeldung)
++-- Lösungsblatt: „Lösungen: <Titel>“ · Kapitel · Aufgabe · Frage · Lösung
++-- Knopf „Drucken“
+```
+
+- **Ein Link-Baustein:** Das bestehende Link-Feld und Link-Fenster (`link-fuer-alle`) bekommen neben der Quelle (eigen | Regal) die **Art** (Azubis | Lösungen). Die Art bestimmt Überschrift, Hinweissatz und Wörter. Abschalten, Zähler und Kopieren bleiben gleich. Es wird keine zweite Optik gebaut.
+- **Kein QR-Code beim Lösungslink:** Ein QR-Code wird oft an die Wand geworfen. Dort scannen ihn die Azubis zuerst. Kollegen bekommen den Link per Nachricht.
+- Nach Erzeugen oder Abschalten wird nur die betroffene Zeile aktualisiert, wie beim Azubi-Link.
+
+### B) Daten (in Worten)
+
+**Link (bestehende Tabelle, erweitert)**
+- NEU: **Art** („Azubis“ oder „Lösungen“). Alle bestehenden Links sind „Azubis“.
+- Regel neu: höchstens **ein aktiver Link je Material, Ersteller und Art**. Auch zwei gleichzeitige Klicks ergeben nur einen Link.
+- Alles andere bleibt: Code (128 Bit Zufall), Material, Ersteller, Regal-Freigabe, Aufrufe, letzter Aufruf, abgeschaltet am/von.
+
+**Listen**
+- „Meine Materialien“ und „Regal“ liefern je Zeile zusätzlich „mein Lösungslink an“ (ja/nein).
+- Die Zahl fremder Links für die Lösch-Rückfrage und für „Nur ich“ zählt Lösungslinks mit.
+- Die Link-Übersicht liefert die Art mit.
+
+Es gibt keine neue Tabelle. Gespeichert wird weiterhin **kein Lösungsblatt**. Es entsteht bei jedem Aufruf frisch.
+
+### C) Die öffentliche Seite `/l/<code>`
+1. **Eigene Adresse** statt `/s/`: Ein Azubi-Code öffnet nie die Lösungen, ein Lösungscode nie die Einheit. Die Nachschlag-Prüfung bekommt die Art mit und liefert nur bei passender Art ein Ergebnis. Sonst kommt dasselbe „Dieser Link ist nicht mehr aktiv.“ (404) wie bei jedem ungültigen Code.
+2. **Prüfung bei jedem Aufruf** (aus PROJ-150 übernommen): Link aktiv, Material vorhanden, Besitzerin und Erstellerin haben die Lehrer-Rolle, bei Regal-Links ist die Freigabe noch da und die Erstellerin sieht das Material jetzt. Kein Zwischenspeicher.
+3. **Blatt bauen:** Der Server liest die zuletzt übernommene Fassung des Materials und lässt den Kern das Lösungsblatt bauen, genau wie bei „Lösungen ansehen“. Die Hinweise aus dem Fenster (z. B. „Datei hat einen anderen Stand“) erscheinen **nicht**. Sie sind nur für die Lehrkraft im Fenster gedacht, und das Blatt mischt nie zwei Stände.
+4. **Antwort:** das fertige Blatt als Seite. `noindex`, kein Zwischenspeicher, kein Referrer. Der Seitentitel und die Vorschau-Karte in Messengern lauten nur „Lösungen: <Titel>“, ohne Beschreibungstext.
+5. **Skripte:** Das Blatt bleibt ohne Skripte, und die Sicherheitsregeln der Seite verbieten jedes Skript und jedes Nachladen. Einzige Ausnahme ist der Knopf „Drucken“: ein fest eingebautes, winziges Stück, das die Seite namentlich erlaubt (über eine Prüfsumme). Fremder Text im Blatt kann sich das nicht zunutze machen.
+6. **Mengenbremse:** dieselbe wie bei `/s/`, je Link. Ein Blatt zu bauen kostet den Kern einige Sekunden. Die Bremse schützt ihn vor vielen Aufrufen.
+7. **Zählen:** Aufrufe und letzter Aufruf zählen wie beim Azubi-Link, danach im Hintergrund.
+8. Die Anmelde-Schranke lässt `/l/` durch, wie `/s/`.
+
+### D) Wann ein Lösungslink ausgeht
+Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht, gelten alle Abschalt-Regeln aus PROJ-67 und PROJ-150 unverändert:
+- Abschalten durch die Lehrkraft oder den Super-Admin
+- Material gelöscht (der Link verschwindet mit ihm)
+- Rolle verloren, Konto gelöscht
+- Regal-Links: „Nur ich“, Entnahme, Stufe/Bereich/Personen geändert, Fächer der Lehrkraft geändert. Die Links gehen endgültig aus, auch wenn die Sichtbarkeit zurückkommt.
+
+**Abweichung zur Spec (Vorschlag):** Fehlt die fertige Datei im Speicher, bleibt der Lösungslink **an**. Das Lösungsblatt wird aus dem gespeicherten Inhalt gebaut und braucht die Datei nicht (PROJ-136, „Datei fehlt: Blatt aus dem Inhalt“). Erst wenn auch der Inhalt fehlt, zeigt der Link „Dieser Link ist nicht mehr aktiv.“ Der Edge Case „Datei fehlt“ in der Spec wird entsprechend angepasst.
+
+### E) Schnittstellen
+- **Erweitert:** Link eines eigenen Materials (lesen, erzeugen, abschalten) und Link zu einem Regal-Eintrag bekommen die Angabe **Art**. Ohne Angabe gilt „Azubis“, damit die ausgerollte App unverändert weiterläuft.
+- **Beim Erzeugen eines Lösungslinks** prüft die Datenbank zusätzlich: Interaktive Seite, schon einmal übernommen, Inhalt vorhanden. Bei Regal-Einträgen gelten dieselben Sichtbarkeitsprüfungen wie in PROJ-150.
+- **Erweitert:** Listen „Meine Materialien“ und „Regal“ (Feld „mein Lösungslink an“), Link-Übersicht (Art), Zahl fremder Links.
+- **NEU:** öffentliche Seite `/l/<code>` (siehe C).
+
+### F) Begründete Entscheidungen
+- **Art an der bestehenden Tabelle statt neuer Tabelle:** Die Ausgeh-Regeln aus PROJ-150 sind der aufwendigste und heikelste Teil. Sie gelten so ohne eine Zeile Doppelarbeit. Dasselbe gilt für Admin-Übersicht, Abschalten, Mengenbremse und Zähler.
+- **Eigene Adresse `/l/`:** Getrennte Wege sind leichter zu prüfen als eine Seite, die je nach Art zwei verschiedene Dinge ausliefert. Ein Fehler bei der Art kann so nie Lösungen an einem Azubi-Link zeigen.
+- **Frisch statt gespeichert:** wie PROJ-136. Der Link zeigt immer den aktuellen Stand, und Abschalten wirkt sofort. Der Preis sind einige Sekunden Ladezeit je Aufruf. Bei Lösungen, die man einmal öffnet und liest, ist das vertretbar.
+- **Verhältnis zu PROJ-150, E:** Dort steht, ein Regal-Link gibt keine Lösungen frei. Das betrifft den Azubi-Link und bleibt so. Der Lösungslink ist eine eigene Art mit eigenem Code und ändert daran nichts.
+- **Verhältnis zu PROJ-138:** Das Lösungsblatt zeigt Musterlösungen offener Fragen aus dem gespeicherten Inhalt, also auch dann, wenn PROJ-138 sie aus der Schülerfassung nimmt (wie in der Spec gewünscht).
+
+### G) Abhängigkeiten / Pakete
+- Keine neuen Pakete.
+- Eine Datenbank-Änderung (mit Rückweg): Art an der Link-Tabelle, angepasste Eindeutigkeit, Art in den Link-Funktionen, in der Nachschlag-Prüfung, in den Listen und in der Übersicht.
+- Der Kern bleibt unverändert. Das Lösungsblatt aus PROJ-136 wird nur von einer weiteren Stelle abgerufen.
+
+### H) Tests (Plan)
+- **Datenbank:** je Material, Lehrkraft und Art ein Link. Azubi- und Lösungslink sind unabhängig. Ein Azubi-Code findet mit Art „Lösungen“ nichts, und umgekehrt. Alle Ausgeh-Fälle aus PROJ-150 gelten auch für Lösungslinks. Kein Lösungslink bei H5P oder nie übernommenem Material.
+- **Öffentliche Seite:** gültig → Blatt. Abgeschaltet, falsche Art oder Unsinn → überall gleiches 404. Keine Fenster-Hinweise im Blatt. Kein Name. `noindex`. Nur das erlaubte Druck-Skript. Mengenbremse greift.
+- **Schnittstellen:** ohne Art verhalten sie sich wie bisher. Ohne Anmeldung kommt 401. Fremde Lehrkraft ohne Sichtbarkeit bekommt 404.
+- **Oberfläche:** Abschnitt im Teilen-Fenster mit Sperrgründen, Regal-Menüpunkt, kein QR-Code beim Lösungslink, Text „Lösungen per Link an“, Begriffs- und Hilfetext-Tests.
+
+### I) Umfang, Reihenfolge, Modellwahl
+1. **Backend** (`/backend`): Datenbank-Änderung, Schnittstellen, öffentliche Seite `/l/`. → **Opus** (Sicherheit: öffentliche Seite, Rechte, Art-Trennung)
+2. **Frontend** (`/frontend`): Link-Baustein mit Art, Teilen-Abschnitt, Regal-Menü, Zeilentexte, Übersicht, Begriffe, Hilfe. → **Sonnet**
+3. **QA** (`/qa`): Schwerpunkt Art-Trennung, Ausgehen, keine Lösungen am Azubi-Link. → **Opus**
 
 ## QA Test Results
 _To be added by /qa_
