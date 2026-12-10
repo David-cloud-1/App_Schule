@@ -1,8 +1,8 @@
 # PROJ-151: Werkzeugkiste – Lösungen per Link teilen
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-10
-**Last Updated:** 2026-12-10 (QA)
+**Last Updated:** 2026-12-10 (Deploy)
 
 ## Idee in einem Satz
 Die Lehrkraft erzeugt zu einer interaktiven Seite einen Link, der ohne Anmeldung sofort die Lösungsansicht zeigt (wie in „Lösungen ansehen“), damit Kolleginnen und Kollegen die Lösungen direkt öffnen können. Den Link kann sie jederzeit wieder abschalten.
@@ -356,4 +356,26 @@ Hier kommt nichts Neues hinzu. Weil der Lösungslink in derselben Tabelle steht,
 - abschalten.
 
 ## Deployment
-_To be added by /deploy_
+
+**Live seit 2026-12-10** auf https://spedilern.vercel.app und https://touristiklern.vercel.app, Deployment `dpl_3be2q5xgvTQar6odBMot7BMi1EcG`, Commit `acdfe83` (über den Push auf `main`).
+
+**Reihenfolge:** Die Datenbank-Änderung `20261210_proj151_loesungslinks` lief vorher, live als `proj151_loesungslinks`. Spalte `werkzeug_links.art` und Migration sind vor dem Ausrollen erneut geprüft. Keine neuen Umgebungsvariablen und keine neue Abhängigkeit.
+
+**Vor dem Ausrollen:**
+- Produktions-Build lokal grün, `/l/[code]` als Funktion gebaut.
+- Lint: nur die 2 bekannten Fehler aus anderen Dateien (Shop-Test, Quizrunde).
+- Keine Geheimnisse im Unterschied zu `main`.
+
+**Nach dem Ausrollen:**
+- Build auf Vercel grün, Status Ready.
+- Aliase `spedilern.vercel.app` und `touristiklern.vercel.app` gesetzt.
+- `/l/gibt-es-nicht-151`: 404 „Dieser Link ist nicht mehr aktiv.“ mit `noindex`, `no-store`, Sandbox, ohne Umleitung zum Login.
+- `…/link?art=loesungen` ohne Anmeldung: 401.
+- Keine Laufzeitfehler.
+
+**Nicht geprüft:** echter Ablauf mit Lehrkraft-Konto, also Lösungslink erzeugen, im privaten Fenster öffnen, drucken und abschalten. Das bitte einmal von Hand nachholen.
+
+**Rollback:** Vercel → Deployments → `dpl_AV2WcWG4kaUKiZXLfL6BdVn5qRMd` (PROJ-128, Stand vor PROJ-151) → „Promote to Production“.
+- Die Datenbank kann bleiben: Die alte App ruft die Link-Funktionen ohne `p_art` auf, das ergibt `azubis` wie bisher.
+- Bestehende Lösungslinks sind dann nicht mehr erreichbar, weil es `/l/` in der alten App nicht gibt.
+- Ganz zurück: `20261210_proj151_loesungslinks_down.sql` einspielen. Das schaltet Lösungslinks ab und stellt den Stand von PROJ-150 her.
