@@ -56,6 +56,8 @@ export interface IndexEintrag {
   text: Set<string>
   titelNorm: string
   woerterNorm: string
+  /** Jedes Alltagswort ganz, normalisiert */
+  woerterGanz: Set<string>
 }
 
 export function baueIndex(eintraege: readonly LeitlinieSuchEintrag[]): IndexEintrag[] {
@@ -66,6 +68,7 @@ export function baueIndex(eintraege: readonly LeitlinieSuchEintrag[]): IndexEint
     text: new Set(zerlege(eintrag.text)),
     titelNorm: normalisiere(eintrag.titel),
     woerterNorm: normalisiere(eintrag.woerter.join(' | ')),
+    woerterGanz: new Set(eintrag.woerter.map(normalisiere)),
   }))
 }
 
@@ -87,9 +90,18 @@ export function ausschnittFuer(text: string, suchwoerter: readonly string[]): st
   for (const absatz of absaetze) {
     const tokens = zerlege(absatz)
     if (!suchwoerter.some((w) => tokens.some((t) => passt(w, t)))) continue
-    const klein = absatz.toLowerCase()
+    // Zeichen für Zeichen umgesetzt wie beim Stamm („ü“ → „u“), damit die Stelle im Original wiederzufinden ist
+    let klein = ''
+    const stelle: number[] = []
+    for (let i = 0; i < absatz.length; i++) {
+      const z = absatz[i].toLowerCase().replace('ä', 'a').replace('ö', 'o').replace('ü', 'u').replace('ß', 'ss')
+      for (const c of z) {
+        klein += c
+        stelle.push(i)
+      }
+    }
     const roh = suchwoerter.map((w) => klein.indexOf(w.slice(0, Math.max(4, w.length - 2)))).filter((i) => i >= 0)
-    const pos = roh.length > 0 ? Math.min(...roh) : 0
+    const pos = roh.length > 0 ? stelle[Math.min(...roh)] : 0
     const von = Math.max(0, pos - 50)
     const bis = Math.min(absatz.length, von + 150)
     return `${von > 0 ? '…' : ''}${absatz.slice(von, bis).trim()}${bis < absatz.length ? '…' : ''}`
@@ -124,6 +136,8 @@ export function suche(index: readonly IndexEintrag[], eingabe: string): Treffer[
     if (!alle) continue
     if (gesamt.length >= 3 && i.titelNorm.includes(gesamt)) punkte += 50
     if (gesamt.length >= 3 && i.woerterNorm.includes(gesamt)) punkte += 30
+    // Das Suchwort ist genau ein Alltagswort dieser Leitlinie („Krankmeldung“, „Teilzeit“)
+    if (i.woerterGanz.has(gesamt)) punkte += 70
     treffer.push({
       eintrag: i.eintrag,
       punkte,

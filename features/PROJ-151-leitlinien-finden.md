@@ -49,7 +49,7 @@ Dieses Feature macht **jede** Leitlinie in wenigen Sekunden auffindbar, auch sol
 ### Übersicht „Leitlinien“
 - [ ] Seitenkopf über `AdminPageHeader`: Titel „Leitlinien“, ein Satz Beschreibung, Hilfe-Knopf mit eigenem Text (`hilfe-seiten.ts`, `hilfe-texte.ts`, danach `npm run hilfe:leseseite`).
 - [ ] Oben ein Suchfeld. Darunter **„Ich möchte …“** mit 8 Kacheln für häufige Anlässe: *mich krank- oder gesundmelden*, *eine Dienstreise beantragen*, *Reisekosten abrechnen*, *eine Klassenfahrt planen*, *Zeugnisse erstellen*, *das Klassentagebuch abgeben*, *Teilzeit oder Stunden beantragen*, *bei einem Notfall helfen*. Jede Kachel führt zur passenden Leitlinie (bzw. Checkliste), nie ins Leere.
-- [ ] Darunter **alle 25 Leitlinien** als Liste über `AdminList`: Titel, Bereich (z. B. „Interne Kommunikation“), Stand als Datum, Hinweis „mit Checkliste“, wenn es eine gibt. Sortierung nach Titel; Filter über `AdminFilterBar` nach Bereich.
+- [ ] Darunter **alle 25 Leitlinien** als Liste über `AdminList`: Titel, Gebiet (z. B. „Interne Kommunikation“; „Bereich“ bleibt Spedition/Tourismus), Stand als Datum, Hinweis „mit Checkliste“, wenn es eine gibt. Sortierung nach Titel; Filter über `AdminFilterBar` nach Gebiet.
 - [ ] Ist etwas **angeheftet**, steht oben ein Abschnitt „Angeheftet“; darunter **„Zuletzt geöffnet“** mit den letzten 5. Ohne Einträge erscheinen die Abschnitte nicht (kein leerer Kasten).
 - [ ] Angefangene Checklisten (heute auf der Checklisten-Übersicht) erscheinen weiterhin, als Abschnitt „Angefangen“ mit „3 von 8 erledigt“.
 - [ ] Der Hinweis „Verbindlich ist das PDF der Schulleitung.“ steht auf der Übersicht.
@@ -68,7 +68,7 @@ Dieses Feature macht **jede** Leitlinie in wenigen Sekunden auffindbar, auch sol
 - [ ] Die Schnellsuche wird dadurch nicht spürbar langsamer (Treffer erscheinen wie bisher beim Tippen).
 
 ### Seite einer Leitlinie
-- [ ] Seitenkopf mit Brotkrumen „Leitlinien > Titel“, darunter Bereich, Stand („Stand: 07.04.2025“) und, wo vorhanden, Zuständigkeit und „Gültig ab“.
+- [ ] Seitenkopf mit Brotkrumen „Leitlinien > Titel“, darunter Gebiet und Stand („Stand: 07.04.2025“). (Zuständigkeit und „Gültig ab“ gestrichen, Entscheidung des Nutzers 2026-12-11: Die Angaben liegen nicht einheitlich vor und stehen im Text.)
 - [ ] Der Leitlinientext ist mit der vorhandenen Darstellung aus PROJ-122 einheitlich gesetzt (Überschriften, Absätze, Listen, Warnhinweise, Tabellen). Lange Tabellen scrollen in sich, die Seite nie seitlich.
 - [ ] **Gibt es eine Checkliste**, steht oben eine Aktion „Checkliste öffnen“ (Hauptaktion, grün), bei angefangenem Durchlauf mit Fortschritt („3 von 8 erledigt“). Die Checkliste selbst funktioniert wie bisher (Original daneben bzw. als Tab).
 - [ ] **Herunterladen:** „Original als PDF“ (Umriss) für alle Leitlinien außer den in E4 genannten; bei „Fächerbefreiungen“ und „Erste Hilfe“ zusätzlich das jeweilige Formular. Dateinamen sind lesbar (z. B. `Leitlinie Dienst- und Fortbildungsreise.pdf`).
@@ -321,7 +321,9 @@ Keine Critical- oder High-Bugs, formal also freigabefähig. **Empfehlung: noch n
 - M1 behoben: Suchwörter unter 4 Zeichen („AU“) passen nur als ganzes Wort.
 - M2 behoben: „Krankheit“, „erkrankt“, „Erkrankung“ als Alltagswörter der Krankmeldung (Test ergänzt).
 - M3 behoben: Mehrere Checklisten heißen „Checkliste öffnen: <Name>“; Hilfe-Text passt dazu.
-- M4 offen (Entscheidung des Nutzers): „Zuständigkeit“ und „Gültig ab“ auf der Leitlinien-Seite – Daten fehlen; nachziehen oder Kriterium streichen.
+- M4 erledigt: Kriterium „Zuständigkeit“ und „Gültig ab“ gestrichen (Entscheidung des Nutzers).
+- L1 behoben (Ausschnitt findet Umlaute), L2/L3 behoben (ein ganzes Alltagswort zählt +70; „Teilzeit“ und „Krankmeldung“ führen auf Platz 1), L4 behoben (`AdminFilterEmpty` mit eigenem Satz), L5 behoben (Gliederung heißt „Gebiet“, in `begriffe.ts` und DESIGN.md), L6 behoben (Kommentar der Migration), L7 behoben („angefangen“ erst ab einem Haken, wie auf der Detailseite), L8 behoben (Anheften bleibt benutzbar, wenn der Stand nicht geladen werden kann).
+- L9: Commit-Verlauf bereinigt, fremde PROJ-18-Änderungen liegen wieder uncommittet im Arbeitsverzeichnis.
 - Bekannt: Commit 5fa7bc8 enthält versehentlich fremde PROJ-18-Änderungen (Push-Cron); vor dem Push trennen.
 
 ## Deployment

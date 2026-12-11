@@ -241,6 +241,7 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 | Wir sagen | Bedeutung | Nicht mehr |
 |---|---|---|
 | **Bereich** | Spedition oder Tourismus | Fachbereich, Zielbereich |
+| **Gebiet** | Gliederung der Leitlinien (z. B. „Interne Kommunikation“) | Bereich (das bleibt Spedition/Tourismus) |
 | **Abteilung** (mit Erklärsatz) | Abteilung der Schule, nur bei den Abwesenheiten | – |
 | **Übungsprüfung** | frei, ohne Note | Prüfungssimulation, Prüfungsset, Prüfung üben |
 | **Stufe** | Jahrgangsstufe 10, 11, 12 | Klasse, Klassenstufe, „Kl.“ |

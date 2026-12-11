@@ -5,7 +5,8 @@
 -- nur mit Lehrer-Rolle. Beim Löschen des Kontos verschwindet alles (ON DELETE CASCADE, PROJ-60).
 --
 --   angeheftet_am  gesetzt = angeheftet (höchstens 10 je Person)
---   zuletzt_am     zuletzt geöffnet; nur die letzten 5 nicht angehefteten bleiben
+--   zuletzt_am     zuletzt geöffnet; nur die letzten 5 Zeitpunkte bleiben (auch Angeheftetes zählt mit,
+--                  bleibt als angeheftet aber immer erhalten)
 --
 -- Fehlercodes: LLM01 ungültige Kennung (400), LLM02 schon 10 angeheftet (409)
 -- Rückweg: 20261211_proj151_leitlinien_merker_down.sql

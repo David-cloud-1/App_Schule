@@ -123,6 +123,17 @@ describe('Suche in den Leitlinien', () => {
     expect(mitAusschnitt === undefined || mitAusschnitt.ausschnitt!.length > 0).toBe(true)
   })
 
+  it('ein ganzes Alltagswort steht vor Teiltreffern (Teilzeit, Krankmeldung)', () => {
+    expect(erste('Teilzeit', 1)).toEqual(['antraege-und-stundenmeldungen'])
+    expect(erste('Krankmeldung', 1)).toEqual(['krank-und-gesundmeldung-personal'])
+  })
+
+  it('der Ausschnitt enthält das Suchwort auch bei Umlauten', () => {
+    const t = suche(index, 'Prüfung').filter((x) => x.ausschnitt)
+    expect(t.length).toBeGreaterThan(0)
+    for (const x of t) expect(x.ausschnitt!.toLowerCase()).toMatch(/pr[üu]fung/)
+  })
+
   it('leere Eingabe liefert alle, Unsinn liefert nichts', () => {
     expect(suche(index, '')).toHaveLength(25)
     expect(suche(index, 'xyzqwv')).toHaveLength(0)

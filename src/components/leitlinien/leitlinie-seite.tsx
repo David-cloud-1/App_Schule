@@ -29,7 +29,8 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
     meldeGeoeffnet(detail.slug)
     ladeMeine()
       .then((m) => setAngeheftet(m.angeheftet.includes(detail.slug)))
-      .catch(() => undefined)
+      // Stand unbekannt: der Knopf bleibt benutzbar; die Anfrage nennt den gewünschten Zustand und meldet Fehler selbst
+      .catch(() => setAngeheftet(false))
     if (detail.checklisten.length === 0) return
     ladeOffene()
       .then((r) => {

@@ -97,7 +97,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     kennung: 'Freie Unterrichtstage bei Vollzeit und Teilzeit',
     titel: 'Freie Unterrichtstage bei Vollzeit und Teilzeit',
     pruefsumme: '8b93caeffda4',
-    woerter: ['freier Tag', 'unterrichtsfreier Tag', 'Teilzeit', 'Vollzeit', 'Stundenplan', 'Einsatzplanung', 'freie Tage', 'Wunschtag', 'Tag frei', 'Unterrichtstage'],
+    woerter: ['freier Tag', 'unterrichtsfreier Tag', 'Stundenplan', 'Einsatzplanung', 'freie Tage', 'Wunschtag', 'Tag frei', 'Unterrichtstage'],
     pdf: true,
     formulare: [],
   },

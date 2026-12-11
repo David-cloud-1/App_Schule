@@ -25,6 +25,8 @@ export const BEGRIFFE = {
   /** PROJ-151: die Handlungsleitlinien der Schule und ihre Checklisten (vorher „Checklisten“) */
   leitlinien: 'Leitlinien',
   leitlinie: 'Leitlinie',
+  /** PROJ-151: Gliederung der Leitlinien (z. B. „Interne Kommunikation“); „Bereich“ bleibt Spedition/Tourismus */
+  gebiet: 'Gebiet',
   vertretungFehlt: 'Vertretung fehlt',
   fuerAzubis: 'Für Azubis (Link)',
   fuersKollegium: 'Fürs Kollegium (Regal)',

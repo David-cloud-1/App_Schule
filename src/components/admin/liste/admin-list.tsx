@@ -189,11 +189,22 @@ export function AdminList<T>({
 const hasContent = (node: ReactNode) => node !== null && node !== undefined && node !== false && node !== ''
 
 /** Leer wegen Filter: überall gleich. Leer ohne Filter zeigt weiter `AdminEmptyState` mit der Hauptaktion. */
-export function AdminFilterEmpty({ onReset, hint, extra }: { onReset: () => void; hint?: string; extra?: ReactNode }) {
+export function AdminFilterEmpty({
+  onReset,
+  hint,
+  extra,
+  title = 'Keine Einträge zu diesen Filtern',
+}: {
+  onReset: () => void
+  hint?: string
+  extra?: ReactNode
+  /** Eigener Satz, wenn die Seite auch eine Suche hat (z. B. Leitlinien) */
+  title?: string
+}) {
   return (
     <AdminEmptyState
       icon={SearchX}
-      title="Keine Einträge zu diesen Filtern"
+      title={title}
       description={hint}
       action={
         <div className="flex flex-wrap justify-center gap-2">

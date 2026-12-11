@@ -2,15 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ListChecks, Pin, SearchX } from 'lucide-react'
+import { ListChecks, Pin } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
-import { AdminEmptyState } from '@/components/admin/admin-states'
 import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
-import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
-import { Button } from '@/components/ui/button'
+import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
 import { ladeOffene } from '@/components/checklisten/checklisten-client'
 import { ladeMeine } from '@/components/leitlinien/leitlinien-client'
 import { useListFilters } from '@/hooks/use-list-filters'
+import { BEGRIFFE } from '@/lib/begriffe'
 import { ANLAESSE } from '@/lib/leitlinien/anlaesse'
 import { leitlinieHref } from '@/lib/leitlinien/adressen'
 import { baueIndex, suche } from '@/lib/leitlinien/such-logik'
@@ -42,10 +41,10 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
       {
         key: 'bereich',
         param: 'bereich',
-        label: 'Bereich',
+        label: BEGRIFFE.gebiet,
         neutral: 'alle',
-        options: [{ value: 'alle', label: 'Alle Bereiche' }, ...bereiche.map((b) => ({ value: b, label: b }))],
-        mark: (v) => `Bereich: ${v}`,
+        options: [{ value: 'alle', label: 'Alle Gebiete' }, ...bereiche.map((b) => ({ value: b, label: b }))],
+        mark: (v) => `${BEGRIFFE.gebiet}: ${v}`,
         parse: (v) => (bereiche.includes(v) ? v : null),
       },
     ]
@@ -75,7 +74,7 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
     const liste = CHECKLISTEN_LISTEN.find((l) => l.id === d.checkliste)
     if (!liste) return []
     const f = berechneFortschritt(liste, d.variante, d.haken)
-    return f.gesamt > 0 && !f.fertig ? [{ liste, text: `${fortschrittText(f)} erledigt` }] : []
+    return f.erledigt > 0 && !f.fertig ? [{ liste, text: `${fortschrittText(f)} erledigt` }] : []
   })
 
   const sucht = filters.query.trim() !== ''
@@ -114,7 +113,7 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
           </span>
         ) : null,
     },
-    { key: 'bereich', label: 'Bereich', role: 'detail', cell: ({ eintrag }) => eintrag.bereich },
+    { key: 'bereich', label: BEGRIFFE.gebiet, role: 'detail', cell: ({ eintrag }) => eintrag.bereich },
     {
       key: 'stand',
       label: 'Stand',
@@ -202,21 +201,7 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
 
       <Abschnitt titel={sucht ? 'Treffer' : 'Alle Leitlinien'}>
         {treffer.length === 0 ? (
-          <AdminEmptyState
-            icon={SearchX}
-            title={KEINE_TREFFER}
-            action={
-              gefiltert ? (
-                <Button
-                  variant="outline"
-                  onClick={filters.reset}
-                  className="min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text"
-                >
-                  Suche zurücksetzen
-                </Button>
-              ) : undefined
-            }
-          />
+          <AdminFilterEmpty title={KEINE_TREFFER} onReset={filters.reset} />
         ) : (
           <AdminList label="Leitlinien" columns={columns} rows={treffer} rowKey={(t) => t.eintrag.slug} rowLabel={(t) => t.eintrag.titel} />
         )}
