@@ -433,7 +433,7 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
               <Flame size={28} className={result.new_streak > 0 ? 'text-[#FF9600]' : 'text-[#4B5563]'} />
             </div>
 
-            <ReminderOptInCard variant="result" className="mb-6" />
+            <ReminderOptInCard correct={result.score} total={total} className="mb-6" />
             <RoundReview questions={questions} outcomes={outcomes} />
 
             <div className="flex flex-col gap-3 w-full">

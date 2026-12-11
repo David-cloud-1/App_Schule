@@ -1,33 +1,47 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BellRing, Share, SquarePlus, Smartphone, CheckCircle2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { usePushReminder } from '@/hooks/use-push-reminder'
-import { REMINDER_DAYS_LABEL, REMINDER_HOUR, shouldShowOptInCard } from '@/lib/push-client'
+import { REMINDER_DAYS_LABEL, isGoodRound, shouldShowOptInCard } from '@/lib/push-client'
 import { cn } from '@/lib/utils'
 
 interface ReminderOptInCardProps {
-  /**
-   * `result`: Ergebnis-Bildschirm nach einer Runde (Spec: nach der ersten Runde).
-   * `home`: „Heute“-Screen, damit die Einrichtung im Unterricht gleich am
-   * Anmeldetag klappt (Nachtrag 6).
-   */
-  variant: 'result' | 'home'
+  /** Richtige Antworten der Runde (PROJ-153: die Karte erscheint nur nach einer guten Runde) */
+  correct: number
+  /** Beantwortete Fragen der Runde */
+  total: number
   className?: string
 }
 
 type Outcome = 'enabled' | 'denied' | 'error' | 'dismissed' | null
 
 /**
- * Opt-in-Karte „Erinnert werden?“ (PROJ-18). Erscheint, bis sich der
- * Schüler entschieden hat. Der Browser fragt erst nach dem Tippen auf „Ja“.
+ * Opt-in-Karte nach einer guten Runde (PROJ-18, PROJ-153). Erscheint, bis sich
+ * der Azubi entschieden hat. Der Browser fragt erst nach dem Tippen auf „Ja“.
  */
-export function ReminderOptInCard({ variant, className }: ReminderOptInCardProps) {
+export function ReminderOptInCard({ correct, total, className }: ReminderOptInCardProps) {
   const reminder = usePushReminder()
   const [outcome, setOutcome] = useState<Outcome>(null)
+  const countedRef = useRef(false)
 
-  if (reminder.loading || !reminder.server) return null
+  const visible =
+    isGoodRound(correct, total) &&
+    !reminder.loading &&
+    !!reminder.server &&
+    shouldShowOptInCard(reminder.server, new Date()) &&
+    reminder.support !== 'unsupported' &&
+    reminder.permission !== 'denied'
+
+  // Einblendung zählen: einmal je Ergebnis-Bildschirm, im Hintergrund, Fehler egal
+  useEffect(() => {
+    if (!visible || countedRef.current) return
+    countedRef.current = true
+    fetch('/api/push/shown', { method: 'POST' }).catch((err) => console.error('[ReminderOptInCard] shown', err))
+  }, [visible])
+
+  if (!isGoodRound(correct, total) || reminder.loading || !reminder.server) return null
 
   // Rückmeldung nach einer Entscheidung in dieser Karte
   if (outcome === 'enabled') {
@@ -36,7 +50,7 @@ export function ReminderOptInCard({ variant, className }: ReminderOptInCardProps
         <div className="flex items-center gap-3" role="status">
           <CheckCircle2 className="size-6 shrink-0 text-[#58CC02]" />
           <p className="text-sm text-[#F9FAFB]">
-            Erinnerung ist an. Wir melden uns {REMINDER_DAYS_LABEL} um {REMINDER_HOUR} Uhr, aber nur, wenn du an dem Tag noch nicht gelernt hast.
+            Erinnerung ist an. Wir melden uns {REMINDER_DAYS_LABEL} abends, aber nur, wenn du an dem Tag noch nicht gelernt hast.
           </p>
         </div>
       </Shell>
@@ -70,13 +84,14 @@ export function ReminderOptInCard({ variant, className }: ReminderOptInCardProps
     await reminder.decline()
   }
 
-  const title = variant === 'home' ? 'Erinnerung einrichten' : 'Erinnert werden?'
+  const title = 'Starke Runde!'
 
   // iPhone/iPad in Safari: erst zum Home-Bildschirm hinzufügen
   if (reminder.support === 'ios-install-needed') {
     return (
       <Shell className={className}>
         <Header title={title} />
+        <p className="mt-1 text-sm text-[#F9FAFB]">Möchtest du erinnert werden, damit du im Rhythmus bleibst?</p>
         <p className="mt-1 text-sm text-[#9CA3AF]">
           Auf dem iPhone geht das nur, wenn die App auf deinem Home-Bildschirm liegt. So geht&apos;s:
         </p>
@@ -107,8 +122,9 @@ export function ReminderOptInCard({ variant, className }: ReminderOptInCardProps
   return (
     <Shell className={className}>
       <Header title={title} />
+      <p className="mt-1 text-sm text-[#F9FAFB]">Möchtest du erinnert werden, damit du im Rhythmus bleibst?</p>
       <p className="mt-1 text-sm text-[#9CA3AF]">
-        Höchstens zweimal pro Woche eine kurze Meldung ({REMINDER_DAYS_LABEL} um {REMINDER_HOUR} Uhr), nur wenn du an
+        Höchstens zweimal pro Woche eine kurze Meldung ({REMINDER_DAYS_LABEL} abends), nur wenn du an
         dem Tag noch nicht gelernt hast. Im Profil jederzeit abschaltbar.
       </p>
       {outcome === 'error' && (

@@ -1,3 +1,4 @@
+import { isGoodRound } from '@/lib/push-client'
 import { describe, expect, it } from 'vitest'
 import {
   appIconPrefix,
@@ -93,5 +94,18 @@ describe('urlBase64ToUint8Array', () => {
   })
   it('wandelt - und _ zurück', () => {
     expect(Array.from(urlBase64ToUint8Array('-_8'))).toEqual([251, 255])
+  })
+})
+
+describe('isGoodRound (PROJ-153)', () => {
+  it.each([
+    [4, 4, false],
+    [5, 5, true],
+    [3, 5, false],
+    [4, 5, true],
+    [69, 100, false],
+    [70, 100, true],
+  ])('%i von %i → %s', (c, t, expected) => {
+    expect(isGoodRound(c, t)).toBe(expected)
   })
 })

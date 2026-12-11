@@ -1,6 +1,6 @@
 # PROJ-153: Erinnerungs-Karte nach einer guten Runde
 
-## Status: Planned
+## Status: In Review
 **Created:** 2026-12-11
 **Last Updated:** 2026-12-11
 
@@ -90,10 +90,84 @@ Idee: Die Frage kommt dann, wenn der Azubi gerade etwas Gutes erlebt hat, nämli
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Umfang:** kleine Änderung an Bestehendem. Kein neuer Bildschirm, keine neue Tabelle, kein neues Paket. Backend nötig, aber nur eine kleine Erweiterung (zwei Zählfelder und eine Schnittstelle).
+
+### A) Aufbau der Oberfläche
+```
+Ergebnis-Bildschirm Quiz (zwei Varianten: Lernrunde und Runde mit Ergebnis-Auswertung)
++-- Ergebnis, XP, Streak (unverändert)
++-- Erinnerungs-Karte (NEU: nur bei guter Runde)
+|   +-- Lob-Titel („Starke Runde!“) + Frage darunter
+|   +-- Normalfall: „Nein danke“ | „Ja, bitte“
+|   +-- iPhone in Safari: drei Schritte „Zum Home-Bildschirm“ + „Nein danke“
+|   +-- Rückmeldung nach „Ja“ / blockiert (wie bisher)
++-- Rückblick auf die Fragen (unverändert)
+
+„Heute“-Screen
++-- Erinnerungs-Karte (ENTFÄLLT)
+```
+Die vorhandene Karte wird umgebaut, nicht neu gebaut. Die Variante „Heute“ fällt weg, der Titel wechselt vom Fragesatz zum Lob.
+
+### B) Wer entscheidet, ob die Karte kommt
+- **Gute Runde = mindestens 5 beantwortete Fragen und mindestens 70 % richtig.** Das ist eine einzige kleine Regel an einer Stelle (neben den bestehenden Erinnerungs-Regeln), damit beide Ergebnis-Bildschirme dasselbe meinen und sie sich ohne Oberfläche testen lässt.
+- Jeder Ergebnis-Bildschirm kennt Richtige und Gesamtzahl schon und reicht sie an die Karte weiter. Ist die Runde nicht gut, wird die Karte gar nicht erst eingebaut, also auch nichts gezählt.
+- Alle übrigen Bedingungen (nur Azubis, noch kein Gerät angemeldet, Browser kann es und hat es nicht blockiert, 14-Tage-Regel nach „Nein danke“) bleiben unverändert in der Karte.
+
+### C) Datenmodell (in Alltagssprache)
+Die bestehende Zeile je Konto (`push_reminder_state`) bekommt drei neue Angaben:
+- **Wie oft die Karte angezeigt wurde** (Zahl, startet bei 0)
+- **Wann sie zum ersten Mal angezeigt wurde** (Zeitpunkt)
+- **Wann zuletzt** (Zeitpunkt, hilft bei der Auswertung)
+
+Bestehende Konten behalten ihre Zeile; sie starten bei 0 und „nie angezeigt“. Es werden nur Zahlen und Zeitpunkte gespeichert. Die Tabelle bleibt nur für die Service-Rolle zugänglich, wie bisher.
+
+Die Auswertung (Einblendungen gesamt, Konten mit mindestens einer Einblendung, davon Ja / Nein / ohne Entscheidung) ergibt sich aus diesen Zahlen zusammen mit den angemeldeten Geräten und der vorhandenen Ablehnungs-Zahl. „Ja“ heißt: Gerät angemeldet. Sie läuft als Abfrage für den Betreiber (und den Fun-Auditor), nicht als neue Seite in der App.
+
+### D) Wie gezählt wird
+- Sobald die Karte **wirklich sichtbar** wird (alle Bedingungen erfüllt, nicht bei „nichts anzeigen“), meldet sie das **einmal** im Hintergrund an eine neue kleine Schnittstelle (nach dem Muster von „Nein danke“).
+- „Einmal je Ergebnis-Bildschirm“ sichert ein Merker in der Karte selbst: Rendert die Seite neu, wird nicht erneut gemeldet.
+- Die Schnittstelle erhöht den Zähler **in einem Schritt in der Datenbank** (nicht erst lesen, dann schreiben), damit zwei gleichzeitige Meldungen nichts überschreiben. Das Konto kommt immer aus der Anmeldung, nie aus der Anfrage.
+- Die Meldung wird ohne Warten abgeschickt, Fehler werden still verschluckt (nur ein Eintrag im Protokoll). Die Karte erscheint immer, auch wenn das Zählen scheitert.
+
+### E) Tech-Entscheidungen (Warum)
+- **Zählen beim Sichtbarwerden statt beim Laden der Seite:** Nur so entspricht die Zahl dem, was Azubis wirklich gesehen haben. Das ist der Zweck der Änderung (echte Zustimmungsquote).
+- **Zählfelder in der vorhandenen Tabelle statt einer neuen Ereignis-Tabelle:** Gefordert sind Anzahl und erster Zeitpunkt, keine Einzelereignisse. Eine Zeile je Konto ist einfach, datensparsam und löscht sich beim Konto-Löschen (DSGVO) von selbst mit.
+- **Schwelle als eigene reine Regel:** Kann ohne Oberfläche getestet werden und lässt sich später leicht auf 65 oder 75 % schieben.
+- **Keine Änderung an Versand, Cron, Profil-Schalter und Test-Meldung:** Die bleiben ausdrücklich unberührt.
+- **Wörterliste/Texte:** Duzen, „abends“ statt „19 Uhr“, „Erinnerung“ als Wort. Der genaue Wortlaut kommt im Frontend-Schritt.
+
+### F) Betroffene Stellen
+- Karte `reminder-opt-in-card` (Variante „Heute“ entfernen, Lob-Titel, „abends“, Zählmeldung, neue Eingaben für die Runde)
+- Beide Ergebnis-Bildschirme (`quiz-client`, `quiz-round-client`): Karte nur bei guter Runde
+- „Heute“-Seite `page.tsx`: Karte entfernen
+- Erinnerungs-Regeln `push-reminder` (neue Regel „gute Runde“)
+- Schnittstellen unter `/api/push`: neue für das Zählen (`shown`), neue Angaben im bestehenden Status nicht nötig
+- Datenbank: eine Migration (drei Spalten + kleine Zähl-Funktion), mit Rückweg-Datei wie bei PROJ-18
+
+### G) Tests
+- Regel „gute Runde“: Grenzfälle 4 Fragen / 5 Fragen, 69 % / 70 %
+- Karte: erscheint nicht bei schlechter Runde; zählt genau einmal; zeigt sich auch, wenn das Zählen fehlschlägt
+- Schnittstelle: 401 ohne Anmeldung, erhöht den Zähler, setzt „erstes Mal“ nur beim ersten Mal
+- Wächter: „Heute“-Seite bindet die Karte nicht mehr ein
+
+### H) Dependencies
+Keine neuen Pakete.
+
+### I) Offen für dich
+- Vorschlag Ziel (aus der Spec): mindestens 40 % Ja unter denen, die die Karte sahen, und mindestens 20 Geräte nach 4 Wochen. Bitte bestätigen oder ändern.
+- Modellempfehlung: Frontend und Backend sind überschaubar, **Sonnet** reicht. Die Auswertung nach zwei Wochen übernimmt der Fun-Auditor.
+
+## Implementierung (Frontend + Backend)
+- Regel `isGoodRound` (≥ 5 Fragen, ≥ 70 %) in `src/lib/push-client.ts`.
+- `ReminderOptInCard` nimmt `correct` und `total` statt `variant`, prüft die Regel selbst (Abweichung vom Entwurf: die Prüfung steckt in der Karte, nicht in den Bildschirmen; beide Bildschirme reichen nur Zahlen weiter). Lob-Titel „Starke Runde!“, „abends“ statt Uhrzeit. Zählt per `POST /api/push/shown` einmal je Einblendung (Merker per `useRef`), Fehler werden nur protokolliert.
+- Karte vom „Heute“-Screen entfernt.
+- Migration `20261211_proj153_erinnerungs_karte_einblendungen.sql`: drei Spalten + Funktion `push_card_shown` (atomar, nur Service-Rolle). Rückweg: `…_down.sql`.
+- Tests: Karte, Schnittstelle, Regel; gesamte Suite (5881) grün, `tsc` und ESLint sauber.
+- Auswertung: Abfrage auf `push_reminder_state` + `push_subscriptions` (kein UI).
 
 ## QA Test Results
-_To be added by /qa_
+Automatisch geprüft (Unit-/Komponententests). Browser-Prüfung am Handy offen.
 
 ## Deployment
 _To be added by /deploy_

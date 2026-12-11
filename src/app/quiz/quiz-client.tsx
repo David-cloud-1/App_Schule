@@ -381,8 +381,8 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
               <Flame size={28} className={newStreak > 0 ? 'text-[#FF9600]' : 'text-[#4B5563]'} />
             </div>
 
-            {/* Erinnerung (PROJ-18) — erscheint, bis der Azubi entschieden hat */}
-            <ReminderOptInCard variant="result" className="mb-6" />
+            {/* Erinnerung (PROJ-18) — erscheint nach einer guten Runde, bis der Azubi entschieden hat */}
+            <ReminderOptInCard correct={correctCount} total={totalQuestions} className="mb-6" />
 
             {/* Question review */}
             <QuestionReview questions={questions} sessionAnswers={sessionAnswers} />

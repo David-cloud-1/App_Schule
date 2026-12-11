@@ -11,6 +11,7 @@ import { GET as statusGET } from './status/route'
 import { POST as subscribePOST } from './subscribe/route'
 import { POST as unsubscribePOST } from './unsubscribe/route'
 import { POST as declinePOST } from './decline/route'
+import { POST as shownPOST } from './shown/route'
 
 const USER = { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abcdefghijklmnop'
@@ -209,5 +210,30 @@ describe('POST /api/push/decline', () => {
     serviceWith({ push_reminder_state: [builder({ data: null, error: null }), write] })
     await declinePOST()
     expect(write.calls.find((c) => c.method === 'upsert')!.args[0]).toMatchObject({ decline_count: 1 })
+  })
+})
+
+describe('POST /api/push/shown (PROJ-153)', () => {
+  it('401 ohne Anmeldung', async () => {
+    authAs(null)
+    const rpc = vi.fn()
+    vi.mocked(createServiceClient).mockReturnValue({ rpc } as never)
+    expect((await shownPOST()).status).toBe(401)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('zählt für das angemeldete Konto', async () => {
+    authAs(USER)
+    const rpc = vi.fn().mockResolvedValue({ error: null })
+    vi.mocked(createServiceClient).mockReturnValue({ rpc } as never)
+    expect((await shownPOST()).status).toBe(200)
+    expect(rpc).toHaveBeenCalledWith('push_card_shown', { p_user_id: USER.id })
+  })
+
+  it('500 bei Datenbankfehler', async () => {
+    authAs(USER)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(createServiceClient).mockReturnValue({ rpc: vi.fn().mockResolvedValue({ error: { message: 'x' } }) } as never)
+    expect((await shownPOST()).status).toBe(500)
   })
 })

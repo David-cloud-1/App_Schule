@@ -152,7 +152,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-120: Abwesenheitskalender für Lehrkräfte (mit Vertretungsplanung) | Deployed |
 | P1 | PROJ-121: Lehrkräfte geben bei der ersten Anmeldung Vor- und Nachnamen an (Pflicht) | Deployed |
 | P1 | PROJ-122: Checklisten zu den Handlungsleitlinien – Grundgerüst & Pilot „Dienstreise und Reisekosten“ | Deployed |
-| P1 | PROJ-123: Checklisten – die übrigen Leitlinien (14 Listen) | Planned |
+| P1 | PROJ-123: Checklisten – die übrigen Leitlinien (14 Listen) | Architected |
 | P2 | PROJ-124: Leitlinien nachschlagen – Info-Seiten, Entscheidungshilfe und Notfall-Ansicht | Planned |
 | P2 | PROJ-125: Onboarding neuer Lehrkräfte – Mentor/in hakt ab | Planned |
 | P2 | PROJ-126: Checklisten – Fristen aus einem Termin berechnen | Planned |
@@ -182,7 +182,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal | Deployed |
 | P1 | PROJ-151: Werkzeugkiste – Lösungen per Link teilen | Deployed |
 | P1 | PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed |
-| P1 | PROJ-153: Erinnerungs-Karte nach einer guten Runde | Planned |
+| P1 | PROJ-153: Erinnerungs-Karte nach einer guten Runde | In Review |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche

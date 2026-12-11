@@ -12,6 +12,18 @@ export const REMINDER_HOUR = 19
 /** Erinnerungstage als Text (Dienstag und Donnerstag, PROJ-18 Nachtrag 10); der Versand läuft im Cron */
 export const REMINDER_DAYS_LABEL = 'dienstags und donnerstags'
 
+/** „Gute Runde“ (PROJ-153): so viele Fragen mindestens, damit die Prozentzahl etwas sagt */
+export const GOOD_ROUND_MIN_QUESTIONS = 5
+/** … und so viel Prozent richtig */
+export const GOOD_ROUND_MIN_PERCENT = 70
+
+/** Eine Runde, nach der die Erinnerungs-Karte erscheinen darf */
+export function isGoodRound(correct: number, total: number): boolean {
+  if (!Number.isFinite(correct) || !Number.isFinite(total)) return false
+  if (total < GOOD_ROUND_MIN_QUESTIONS) return false
+  return (correct / total) * 100 >= GOOD_ROUND_MIN_PERCENT
+}
+
 /** Server-Stand der Erinnerungen eines Kontos (GET /api/push/status) */
 export interface PushServerStatus {
   /** Mindestens ein Gerät des Kontos ist angemeldet */

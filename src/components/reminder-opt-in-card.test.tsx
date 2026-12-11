@@ -28,19 +28,55 @@ describe('ReminderOptInCard (PROJ-18)', () => {
   })
 
   it('zeigt beide Antworten, solange nicht entschieden', () => {
-    render(<ReminderOptInCard variant="result" />)
-    expect(screen.getByText('Erinnert werden?')).toBeInTheDocument()
+    render(<ReminderOptInCard correct={8} total={10} />)
+    expect(screen.getByText('Starke Runde!')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ja, bitte' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nein danke' })).toBeInTheDocument()
   })
 
-  it('heißt auf „Heute“ „Erinnerung einrichten“', () => {
-    render(<ReminderOptInCard variant="home" />)
-    expect(screen.getByText('Erinnerung einrichten')).toBeInTheDocument()
+  it('lobt zuerst und fragt darunter', () => {
+    render(<ReminderOptInCard correct={8} total={10} />)
+    expect(screen.getByText('Starke Runde!')).toBeInTheDocument()
+    expect(screen.getByText(/abends/)).toBeInTheDocument()
+  })
+
+  it.each([[7, 10], [5, 5], [4, 5]])('zeigt sich je nach Runde (%i von %i)', (c, t) => {
+    const { container } = render(<ReminderOptInCard correct={c} total={t} />)
+    if (c / t >= 0.7) expect(container).not.toBeEmptyDOMElement()
+    else expect(container).toBeEmptyDOMElement()
+  })
+
+  it('bleibt bei schlechter oder zu kurzer Runde unsichtbar und zählt nicht', () => {
+    const f = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', f)
+    const a = render(<ReminderOptInCard correct={6} total={10} />)
+    expect(a.container).toBeEmptyDOMElement()
+    const b = render(<ReminderOptInCard correct={4} total={4} />)
+    expect(b.container).toBeEmptyDOMElement()
+    expect(f).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('zählt die Einblendung genau einmal, auch bei neuem Rendern', async () => {
+    const f = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', f)
+    const { rerender } = render(<ReminderOptInCard correct={8} total={10} />)
+    rerender(<ReminderOptInCard correct={8} total={10} className="x" />)
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(f).toHaveBeenCalledWith('/api/push/shown', { method: 'POST' })
+    vi.unstubAllGlobals()
+  })
+
+  it('zeigt die Karte auch, wenn das Zählen scheitert', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<ReminderOptInCard correct={8} total={10} />)
+    expect(screen.getByRole('button', { name: 'Ja, bitte' })).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 
   it('fragt den Browser erst nach „Ja“ und bestätigt danach', async () => {
-    render(<ReminderOptInCard variant="result" />)
+    render(<ReminderOptInCard correct={8} total={10} />)
     expect(state.current.enable).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Ja, bitte' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Erinnerung ist an'))
@@ -49,13 +85,13 @@ describe('ReminderOptInCard (PROJ-18)', () => {
 
   it('erklärt ruhig, wenn der Browser die Erlaubnis verweigert', async () => {
     state.current = make({ enable: vi.fn().mockResolvedValue('denied') })
-    render(<ReminderOptInCard variant="result" />)
+    render(<ReminderOptInCard correct={8} total={10} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ja, bitte' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Wir fragen nicht noch einmal'))
   })
 
   it('„Nein danke“ speichert die Ablehnung und blendet die Karte aus', async () => {
-    const { container } = render(<ReminderOptInCard variant="home" />)
+    const { container } = render(<ReminderOptInCard correct={8} total={10} />)
     fireEvent.click(screen.getByRole('button', { name: 'Nein danke' }))
     await waitFor(() => expect(container).toBeEmptyDOMElement())
     expect(state.current.decline).toHaveBeenCalledOnce()
@@ -63,7 +99,7 @@ describe('ReminderOptInCard (PROJ-18)', () => {
 
   it('zeigt auf dem iPhone in Safari die Anleitung statt eines Ja-Knopfs', () => {
     state.current = make({ support: 'ios-install-needed' })
-    render(<ReminderOptInCard variant="home" />)
+    render(<ReminderOptInCard correct={8} total={10} />)
     expect(screen.getByText('Zum Home-Bildschirm')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ja, um/ })).not.toBeInTheDocument()
   })
@@ -77,7 +113,7 @@ describe('ReminderOptInCard (PROJ-18)', () => {
     ['wenn der Browser schon blockiert', { permission: 'denied' }],
   ])('bleibt unsichtbar %s', (_name, over) => {
     state.current = make(over)
-    const { container } = render(<ReminderOptInCard variant="home" />)
+    const { container } = render(<ReminderOptInCard correct={8} total={10} />)
     expect(container).toBeEmptyDOMElement()
   })
 })
