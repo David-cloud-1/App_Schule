@@ -625,7 +625,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       {
         titel: 'Eine Checkliste abarbeiten',
         schritte: [
-          'Wähle auf der Leitlinie **Checkliste öffnen**.',
+          'Wähle auf der Leitlinie **Checkliste öffnen**. Gibt es mehrere, steht der Name der Checkliste dahinter.',
           'Steht dort **Welcher Fall trifft zu?**, wähle zuerst deinen Fall.',
           'Hake ab, was erledigt ist. Das wird sofort gespeichert.',
           'Zum Nachlesen wähle beim Schritt **Im Original ansehen**.',

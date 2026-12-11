@@ -168,6 +168,6 @@
 | PROJ-148 | Themen in Unterrichtsreihenfolge und leicht aufzuräumen (Phase 7, Teil 2) | Planned | [PROJ-148-themen-reihenfolge-und-aufraeumen.md](PROJ-148-themen-reihenfolge-und-aufraeumen.md) | 2026-12-03 |
 | PROJ-149 | Regal des Kollegiums als Liste – leichter finden | Deployed | [PROJ-149-regal-als-liste.md](PROJ-149-regal-als-liste.md) | 2026-12-07 |
 | PROJ-150 | Für Azubis (Link) auch für Materialien aus dem Regal | Deployed | [PROJ-150-azubi-link-aus-dem-regal.md](PROJ-150-azubi-link-aus-dem-regal.md) | 2026-12-07 |
-| PROJ-151 | Leitlinien finden – alle Handlungsleitlinien an einem Ort | In Progress | [PROJ-151-leitlinien-finden.md](PROJ-151-leitlinien-finden.md) | 2026-12-11 |
+| PROJ-151 | Leitlinien finden – alle Handlungsleitlinien an einem Ort | In Review | [PROJ-151-leitlinien-finden.md](PROJ-151-leitlinien-finden.md) | 2026-12-11 |
 
 ## Next Available ID: PROJ-152

@@ -115,7 +115,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     kennung: 'Krank- und Gesundmeldung – Personal',
     titel: 'Krank- und Gesundmeldung – Personal',
     pruefsumme: '14ad489720c4',
-    woerter: ['krank', 'Krankmeldung', 'gesund', 'Gesundmeldung', 'fehle', 'Arzt', 'AU', 'Krankschreibung', 'ich bin krank', 'Attest Lehrkraft', 'Sekretariat melden'],
+    woerter: ['krank', 'Krankmeldung', 'gesund', 'Gesundmeldung', 'fehle', 'Arzt', 'AU', 'Krankschreibung', 'ich bin krank', 'Krankheit', 'erkrankt', 'Erkrankung', 'Attest Lehrkraft', 'Sekretariat melden'],
     pdf: true,
     formulare: [],
   },

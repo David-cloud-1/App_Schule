@@ -81,7 +81,7 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
               >
                 <Link href={leitlinieCheckHref(detail.slug, c.id)}>
                   <ListChecks className="mr-2 size-4" aria-hidden />
-                  {detail.checklisten.length > 1 ? `Checkliste: ${c.titel}` : 'Checkliste öffnen'}
+                  {detail.checklisten.length > 1 ? `Checkliste öffnen: ${c.titel}` : 'Checkliste öffnen'}
                   {fortschritt[c.id] && <span className="ml-2 font-normal">· {fortschritt[c.id]}</span>}
                 </Link>
               </Button>

@@ -72,6 +72,9 @@ describe('Suche in den Leitlinien', () => {
 
   const FRAGEN: [string, string][] = [
     ['krank', 'krank-und-gesundmeldung-personal'],
+    ['AU', 'krank-und-gesundmeldung-personal'],
+    ['Krankheit', 'krank-und-gesundmeldung-personal'],
+    ['erkrankt', 'krank-und-gesundmeldung-personal'],
     ['ich bin krank', 'krank-und-gesundmeldung-personal'],
     ['Ausflug', 'voraussetzungen-klassenfahrt'],
     ['Klassenfahrten', 'voraussetzungen-klassenfahrt'],

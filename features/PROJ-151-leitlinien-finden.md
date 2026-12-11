@@ -1,6 +1,6 @@
 # PROJ-151: Leitlinien finden – alle Handlungsleitlinien an einem Ort
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-11
 **Last Updated:** 2026-12-11
 
@@ -219,7 +219,110 @@ Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, L
 **Vor dem Livegang:** Migration einspielen (Probe zuerst), dann Deploy; Browser-Prüfung mit Lehrkraft-Konto (Anheften, Zuletzt, PDF-Download, Schnellsuche).
 
 ## QA Test Results
-_To be added by /qa_
+**Geprüft:** 2026-12-11, Code-Review der Commits 003cb8e (Frontend) und 5fa7bc8 (Backend). Kein Dev-Server, kein Playwright, Migration noch nicht eingespielt.
+**Automatisch:** `npx tsc --noEmit` ohne Fehler. `npx vitest run` über Leitlinien, Checklisten, Schnellsuche, Weitermachen, Admin-Komponenten, roles, hilfe-texte, begriffe, admin-nav, workspace-theme und nachschlagen: 64 Dateien, 936 Tests, alle grün. Dazu eine eigene Such-Probe mit 60 Alltagsanfragen gegen den echten Index (nur in einer Scratch-Datei, nicht im Repo). `npm run build` lief nicht.
+
+### Acceptance Criteria
+
+**Menü und Adressen**
+- [x] Menüpunkt „Leitlinien“ (`/admin/leitlinien`, `teacherVisible`, `BEGRIFFE.leitlinien`). Die Proxy-Listen enthalten `/admin/leitlinien` und `/api/admin/leitlinien` (`roles.ts:148`, `roles.ts:205`). Alle Schnittstellen rufen `requireTeacherOrAdmin`. Ob Azubis tatsächlich umgeleitet werden: im Browser prüfen.
+- [x] `/admin/checklisten` → `/admin/leitlinien`. `/admin/checklisten/[id]` → Checkliste unter ihrer Leitlinie. Unbekannte Kennung → Übersicht. Haken und Durchläufe bleiben unverändert, weil Schnittstellen und Tabellen gleich sind.
+- [x] Beide Proxy-Freigabelisten sind eingetragen, `roles.test.ts` ist grün.
+- [x] Der Begriff steht in `begriffe.ts`; Seitenleiste und Schnellsuche lesen ihn von dort.
+
+**Übersicht**
+- [x] `AdminPageHeader` mit Titel, einem Satz und Hilfe. Die Hilfe ist über `hilfe-seiten.ts` zugeordnet und wird mit `ERBEN` an die Unterseiten weitergegeben. Ob `npm run hilfe:leseseite` gelaufen ist, wurde nicht geprüft.
+- [x] Suchfeld und 8 Kacheln „Ich möchte …“, alle mit gültigem Ziel (Test). Am Handy zwei Spalten.
+- [x] 25 Leitlinien über `AdminList`: Titel, „mit Checkliste“, Bereich, Stand. Sortiert nach Titel, Filter Bereich über `AdminFilterBar`. Zur Wortwahl „Bereich“ siehe L5.
+- [x] Die Abschnitte „Angeheftet“ und „Zuletzt geöffnet“ erscheinen nur, wenn es Einträge gibt; höchstens 5 zuletzt geöffnete. Funktioniert erst nach der Migration.
+- [x] Abschnitt „Angefangen“ mit „x von y erledigt“. Kleine Abweichung zur Detailseite, siehe L8.
+- [x] Der Hinweis „Verbindlich ist das PDF der Schulleitung.“ steht auf der Übersicht (`leitlinien-uebersicht.tsx:225`).
+
+**Suche**
+- [x] Jede Leitlinie hat mindestens 6 Alltagswörter (Test).
+- [x] Durchsucht werden Titel, Alltagswörter und Text, gewichtet 100 / 60 / 10.
+- [~] Groß-/Kleinschreibung, Umlaute und Bindestriche funktionieren. Wortformen nur teilweise: siehe M2.
+- [~] Ein reiner Text-Treffer zeigt einen Ausschnitt. Bei Suchwörtern mit Umlaut fehlt das Wort im Ausschnitt oft, siehe L1.
+- [x] Die Suche wirkt beim Tippen, der Suchtext steht nicht in der Adresse (`useListFilters`). Dass sich die Seite dabei nicht verschiebt, lässt sich nur im Browser prüfen.
+- [x] Test mit 24 Alltagsanfragen ist grün. Das Spec-Beispiel „AU“ besteht ihn aber nicht, siehe M1.
+- [~] Ohne Treffer erscheint der richtige Satz, aber über `AdminEmptyState` statt `AdminFilterEmpty`, siehe L4.
+
+**Schnellsuche**
+- [x] Eigene Gruppe „Leitlinien“ mit derselben Such-Logik (`gruppen.ts:316-329`); der Treffer verlinkt auf die Leitlinien-Seite. Der Index wird einmal je Server-Instanz gebaut, das dürfte die Suche nicht spürbar langsamer machen. Gemessen ist das nicht, nur im Browser prüfbar.
+
+**Seite einer Leitlinie**
+- [ ] Brotkrumen und Titel sind da, Bereich und Stand stehen in der Beschreibung. **Zuständigkeit und „Gültig ab“ fehlen**, siehe M4.
+- [x] Der Text wird mit der Darstellung aus PROJ-122 gesetzt (`OriginalAnsichtView`, `mitKopf={false}`). Ob lange Tabellen in sich scrollen: im Browser prüfen.
+- [~] Die grüne Hauptaktion zur Checkliste mit Fortschritt ist gebaut. Den Knopf „Checkliste öffnen“ gibt es heute aber nirgends, siehe M3.
+- [x] „Original als PDF“ als Umriss-Knopf, ausgenommen „Wahl Ausschüsse“; Formulare bei „Erste Hilfe“ und „Fächerbefreiungen“. Dateiname z. B. `Leitlinie Dienst- und Fortbildungsreise.pdf` über `filename*`.
+- [x] PDFs liegen nur hinter `requireTeacherOrAdmin`, nicht unter `public/`.
+- [x] Knopf „Anheften“ / „Angeheftet“ mit `aria-pressed`, Optik `GEWAEHLT`, Wechsel von Wort und Icon. Funktioniert erst nach der Migration.
+- [x] „Zuletzt geöffnet“ wird beim Öffnen still eingetragen (`meldeGeoeffnet`).
+- [x] Der Hinweis „Verbindlich …“ kommt über `OriginalAnsichtView` (`original-ansicht.tsx:28`).
+- [x] Gelber Hinweis bei abweichender Prüfsumme (`leitlinie-seite.tsx:124`). Alle 25 Prüfsummen stimmen heute (Test).
+- [x] Druckansicht: Seitenkopf mit Titel und Bereich/Stand, Aktionen `print:hidden`, Druck hell. Das tatsächliche Druckbild nur im Browser prüfbar.
+
+**Angeheftet und Zuletzt**
+- [x] Gilt je Konto: die RLS lässt nur eigene Zeilen mit Lehrer-Rolle zu. Wirksam erst nach der Migration.
+- [x] Höchstens 10, atomar über eine Sperre je Person; beim elften Fehler 409 mit dem Satz „Du hast schon 10 Leitlinien angeheftet. Löse zuerst eine.“, angezeigt als Toast.
+- [x] `ON DELETE CASCADE` auf `auth.users`.
+
+**Allgemein**
+- [x] `loading.tsx` mit `AdminLoadingState`. Die Liste ist sofort da, Angeheftet/Zuletzt/Angefangen laden still nach.
+- [~] Kein `AdminErrorState` mit „Erneut versuchen“. Das ist nach dem Spec-Satz „zeigen bis dahin nichts“ vertretbar.
+- [x] Nur `ws-*`-Tokens, höchstens 1 Pille je Zeile, Bedienelemente `min-h-11`, eine grüne Aktion.
+- [~] Der Hilfe-Text ersetzt den alten und `hilfe-texte.test.ts` ist grün. Der Knopf **Checkliste öffnen** kommt in der Oberfläche aber nie vor, siehe M3.
+
+**Edge Cases:** „Stand: nicht angegeben“ ✓. Teilzeit: nur die gültige Fassung ✓, Suche führt dorthin aber erst auf Platz 2 (L2). „Wahl Ausschüsse“: der Text enthält keine Personennamen und es gibt kein PDF ✓. Keine Kopplung an den Kalender ✓. Alte Lesezeichen ✓. Verschwundene angeheftete Leitlinie wird übersprungen (`meine/route.ts:24`, Übersicht `flatMap`) ✓. Kein Netz: still, ohne Fehler über die ganze Seite ✓.
+
+### Bugs
+
+**Critical:** keine. **High:** keine.
+
+**Medium**
+- **M1 – „AU“ findet die Krankmeldung nicht.** Das Spec-Beispiel und Alltagswort „AU“ liefert alle 25 Leitlinien. Vorne stehen Aufsichtspflicht, Außerordentliche Attestpflicht, Außerordentliche Vertretungen und Klassenfahrt (Titel-Präfix „au“ = 100 Punkte); „Krank- und Gesundmeldung“ steht nicht unter den ersten 4. Ursache: Suchwörter ab 2 Zeichen passen als Präfix auf jedes Wort (`such-logik.ts:40`, `such-logik.ts:45`). Vorschlag: Suchwörter unter 3 Zeichen nur als ganzes Wort werten. Nachstellen: Übersicht → „AU“ tippen.
+- **M2 – Häufige Wortformen fehlen.** „Krankheit“ liefert nur 2 reine Text-Treffer (Attestpflicht, Vertretungen), aber nicht die Krankmeldung. „erkrankt“ liefert 0 Treffer, „Urlaub“ nur einen Text-Treffer. Ursache: `stamm` (`such-logik.ts:31-34`) kürzt nur eine Endung, und `passt` (`such-logik.ts:47`) erlaubt höchstens 2 Zeichen Überlänge. Vorschlag: Alltagswörter ergänzen („Krankheit“, „erkrankt“) und/oder Endungen wie -heit/-ung/-keit abschneiden. Dazu ein Test.
+- **M3 – Den Knopf „Checkliste öffnen“ gibt es heute nirgends, Hilfe-Text und AC passen nicht.** Beide Checklisten (Dienstreise beantragen, Reisekosten abrechnen) hängen an „Dienst- und Fortbildungsreise“. Diese Seite zeigt deshalb „Checkliste: Dienstreise beantragen“ (grün) und „Checkliste: Reisekosten abrechnen“ (Umriss) (`leitlinie-seite.tsx:84`). Die Hilfe sagt „Wähle auf der Leitlinie **Checkliste öffnen**“ (`hilfe-texte.ts`, Aufgabe „Eine Checkliste abarbeiten“). Der Test merkt das nicht, weil der Text im Code vorkommt. Vorschlag: den Hilfe-Text neutral formulieren („Wähle auf der Leitlinie die Checkliste.“) oder die Knopfnamen angleichen.
+- **M4 – Zuständigkeit und „Gültig ab“ fehlen auf der Leitlinien-Seite.** Das AC verlangt sie „wo vorhanden“. Gezeigt werden nur Bereich und Stand (`leitlinie-seite.tsx:67`); weder Momentaufnahme noch `inhalt.ts` enthalten diese Felder. Entweder nachziehen oder das AC bewusst streichen (Entscheidung des Nutzers).
+
+**Low**
+- **L1 – Im Ausschnitt fehlt bei Umlauten das Suchwort.** Die Stelle im Absatz wird mit der umlautfreien Stammform gesucht (`such-logik.ts:89`: „prufung“ in „…prüfung…“). Wird sie nicht gefunden, beginnt der Ausschnitt am Absatzanfang. Belegt: „Prüfung“ → Ausschnitte von „Eintragung Kalender – Anleitung – Horde“ und „Stundenausfall und Stundenmehrung“ enthalten kein „Prüfung“. Vorschlag: auch im Absatz normalisiert suchen.
+- **L2 – „Teilzeit“ zeigt die gültige Fassung erst auf Platz 2.** Vorne steht „Freie Unterrichtstage bei Vollzeit und Teilzeit“ (Titel-Treffer, 180 Punkte), dahinter „Anträge und Stundenmeldungen“ (90). Laut Edge Case soll die Suche „dorthin“ führen. Vorschlag: „Teilzeit“ in den Titel-Vergleich einbeziehen oder einen Gewichtsbonus geben.
+- **L3 – „Krankmeldung“:** „Außerordentliche Attestpflicht“ (Alltagswort „Krankmeldung Schüler“) steht vor „Krank- und Gesundmeldung – Personal“ (beide 90 Punkte, Gleichstand nach Alphabet).
+- **L4 – Leer-Zustand über `AdminEmptyState` statt `AdminFilterEmpty`** (`leitlinien-uebersicht.tsx:205`), mit eigenem Knopf „Suche zurücksetzen“. Text und Verhalten stimmen, das Muster weicht ab.
+- **L5 – Wörterliste: „Bereich“ bedeutet laut DESIGN.md nur Spedition/Tourismus.** Filter, Spalte und Marke „Bereich: Interne Kommunikation“ sowie „Alle Bereiche“ (`leitlinien-uebersicht.tsx:45-48`, `:117`) benutzen das Wort für die Gliederung des Qualitätshandbuchs. Die Spec fordert „Bereich“ selbst. Bitte entscheiden: z. B. „Gebiet“/„Thema der Schule“ oder eine Ausnahme in `begriffe.ts` festhalten.
+- **L6 – Kommentar und Code der Migration widersprechen sich.** Kopf: „nur die letzten 5 nicht angehefteten bleiben“ (`20261211_proj151_leitlinien_merker.sql:8`). Der Code behält die letzten 5 einschließlich angehefteter (`:89-93`). Das Verhalten passt zum AC, nur der Kommentar ist falsch.
+- **L7 – Abweichende „angefangen“-Regel.** Die Übersicht zeigt eine Checkliste schon ab „0 von N erledigt“ als angefangen (`leitlinien-uebersicht.tsx:78`), die Detailseite erst ab einem Haken (`leitlinie-seite.tsx:41`).
+- **L8 – Vor der Migration bleibt „Anheften“ ohne Erklärung ausgegraut.** `ladeMeine` schlägt fehl, `angeheftet` bleibt `null` (`leitlinie-seite.tsx:93`). Nach der Migration erledigt; bei einem Fehler der Schnittstelle fehlt aber jeder Hinweis.
+- **L9 – Commit-Hygiene.** Der Backend-Commit 5fa7bc8 enthält auch PROJ-18-Änderungen (push-erinnerung, push-lauf-protokoll, rate-limit). Das hat nichts mit PROJ-151 zu tun, beim Deploy beachten.
+
+### Sicherheits-Audit
+- **Zugriff:** Seiten und Schnittstellen stehen in beiden Proxy-Listen. Jede Route (`meine`, `anheften`, `geoeffnet`, `pdf`) ruft zuerst `requireTeacherOrAdmin`. Unbekannte Kennungen ergeben 404, ohne dass die Datenbank gefragt wird. ✓
+- **PDF-Route:** Der Dateiname kommt nur aus `inhalt.ts` (Slug über Nachschlagen, `datei` nur `original` oder `^formular-(\d{1,2})$`). `../`, `%2e%2e` und absolute Pfade sind nicht möglich. Dateien liegen in `private/leitlinien/` außerhalb von `public/`. `Cache-Control: private, no-store`, `nosniff`, `attachment`. „Wahl Ausschüsse“ hat kein PDF und die alte Teilzeit-Fassung ist nicht abgelegt ✓. Kleinigkeit: `formular-00` liefert 404 „gerade nicht verfügbar“ plus Log-Eintrag; harmlos.
+- **`outputFileTracingIncludes`:** Der Schlüssel `'/api/admin/leitlinien/[slug]/pdf'` passt laut picomatch-Prüfung auf die Route. Ob die PDFs wirklich in der Vercel-Funktion landen, ist nicht belegt: kein Build gelaufen. **Vor dem Livegang prüfen** (siehe unten).
+- **RLS und Funktionen:** RLS ist an, `REVOKE ALL … FROM anon` für Tabelle und Funktionen, `EXECUTE` nur für `authenticated`. Alle vier Regeln prüfen `owner_id = auth.uid() AND has_teacher_role()`. Die Funktionen laufen als SECURITY INVOKER, die RLS gilt also auch dort. Die Kennung wird in der Datenbank per Regex und CHECK geprüft. Die Grenze 10 sitzt atomar hinter `pg_advisory_xact_lock` je Person. „Letzte 5“ wird beim Schreiben aufgeräumt. ✓
+- **Eingaben:** Zod `.strict()` auf `{angeheftet: boolean}`, ungültiges JSON ergibt 400. Fehlertexte sind deutsche Sätze ohne Technik; Datenbank-Fehler werden nur im Server-Log protokolliert. ✓
+- **Server/Client-Grenze:** Die Server-Seiten übergeben nur einfache Daten (`eintraege`, `detail`). Icons werden nur innerhalb von Client-Komponenten benutzt (`SearchX` an `AdminEmptyState` client→client). ✓
+- **Datenschutz:** Der Suchtext steht nicht in der Adresse, die Schnellsuche protokolliert ihn nicht. Der volle Text aller 25 Leitlinien (~70 KB) geht nur auf `/admin/leitlinien` an angemeldete Lehrer-Rollen. Ist so geplant ✓. Namen in „Zuständigkeiten – Abwesenheit Schulleitung“ sind nur für Lehrer-Rollen sichtbar ✓.
+
+### Nur im Browser oder nach der Migration prüfbar
+1. Erst die Probe `supabase/tests/proj151_leitlinien_merker_probe.sql`, dann die Migration einspielen. Danach: Anheften, Lösen, beim elften Anheften den Toast, Zuletzt geöffnet (höchstens 5), dasselbe Konto auf zweitem Gerät, Konto löschen räumt auf.
+2. PDFs im Deploy (Vorschau): Download „Original als PDF“ und beide Formulare, Dateiname im Browser, 401/403 ohne Anmeldung bzw. als Azubi. Alternativ lokal `npm run build` und prüfen, ob `.next/server/app/api/admin/leitlinien/[slug]/pdf/route.js.nft.json` die Dateien unter `private/leitlinien` enthält.
+3. Azubi wird von `/admin/leitlinien` umgeleitet; Schnittstellen antworten 403.
+4. Weiterleitungen `/admin/checklisten` und `/admin/checklisten/dienstreise-beantragen`; Brotkrumen auf der Checkliste unter der Leitlinie (es gibt keinen Schritt zurück zur Leitlinie selbst).
+5. Schnellsuche ⌘K: Gruppe „Leitlinien“, Ausschnitt, Tempo.
+6. Handy 375 px (Kacheln zweispaltig, Karten, Knöpfe untereinander), 768 px, 1440 px; Hell/Dunkel; Tastatur und Vorlesen; Druckbild.
+7. `npm run hilfe:leseseite` nach der Hilfe-Änderung.
+
+### Empfehlung
+Keine Critical- oder High-Bugs, formal also freigabefähig. **Empfehlung: noch nicht „Approved“.** Vorher M1–M3 beheben (kleine Änderungen an Such-Logik, Alltagswörtern und Hilfe-Text), M4 entscheiden, die Migration einspielen und die Browser-Prüfung (Punkte 1–3) machen.
+
+### Nachbesserung nach QA (2026-12-11)
+- M1 behoben: Suchwörter unter 4 Zeichen („AU“) passen nur als ganzes Wort.
+- M2 behoben: „Krankheit“, „erkrankt“, „Erkrankung“ als Alltagswörter der Krankmeldung (Test ergänzt).
+- M3 behoben: Mehrere Checklisten heißen „Checkliste öffnen: <Name>“; Hilfe-Text passt dazu.
+- M4 offen (Entscheidung des Nutzers): „Zuständigkeit“ und „Gültig ab“ auf der Leitlinien-Seite – Daten fehlen; nachziehen oder Kriterium streichen.
+- Bekannt: Commit 5fa7bc8 enthält versehentlich fremde PROJ-18-Änderungen (Push-Cron); vor dem Push trennen.
 
 ## Deployment
 _To be added by /deploy_

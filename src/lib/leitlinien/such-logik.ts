@@ -42,6 +42,8 @@ export function zerlege(s: string): string[] {
 }
 
 function passt(suchwort: string, token: string): boolean {
+  // Sehr kurze Suchwörter („AU“) passen nur als ganzes Wort, nicht als Wortanfang
+  if (suchwort.length < 4) return token === suchwort
   if (token.startsWith(suchwort)) return true
   // Suchwort ist nur wenig länger („klassenfahrte“ zu „klassenfahrt“), nie ein ganz anderes Wort
   return token.length >= 5 && suchwort.length - token.length <= 2 && suchwort.startsWith(token)
