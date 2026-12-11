@@ -79,7 +79,7 @@ import {
   type MaterialListe,
   type MaterialZeile,
 } from '@/lib/werkzeugkiste-materialien'
-import { kannLinkHaben, LINK_TEXTE, type LinkStand } from '@/lib/werkzeugkiste-links'
+import { kannLinkHaben, LINK_TEXTE, LOESUNGSLINK_TEXTE, type LinkArt, type LinkStand } from '@/lib/werkzeugkiste-links'
 import { regalPill, type MaterialRegal } from '@/lib/werkzeugkiste-regal'
 import { bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 
@@ -228,7 +228,14 @@ export function MeineMaterialien({
   }
 
   /** Link für alle wurde erzeugt oder abgeschaltet: Kennzeichen in der Liste nachziehen */
-  function setzeOeffentlich(id: string, stand: LinkStand | null) {
+  function setzeOeffentlich(id: string, stand: LinkStand | null, art: LinkArt = 'azubis') {
+    if (art === 'loesungen') {
+      // PROJ-151: nur der Zeilentext; der Filter „Nur öffentliche“ meint die Links für Azubis
+      setListe((alt) =>
+        alt ? { ...alt, eintraege: alt.eintraege.map((z) => (z.id === id ? { ...z, loesungsLink: !!stand } : z)) } : alt,
+      )
+      return
+    }
     setListe((alt) => {
       if (!alt) return alt
       // Im Filter „Nur öffentliche“ verschwindet ein abgeschalteter Link aus der Liste
@@ -459,6 +466,7 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
           {klein}
         </p>
       )}
+      {z.loesungsLink && <p className="text-sm font-normal text-ws-muted">{LOESUNGSLINK_TEXTE.zeile}</p>}
       {frist && <p className="text-sm font-medium text-ws-orange">{frist}</p>}
       {z.skriptEntfernt && !z.ausRegal && <p className="text-xs font-normal text-ws-faint">Skript entfernt</p>}
     </div>
@@ -712,7 +720,16 @@ function ZeilenMenue({
           <DropdownMenuItem
             disabled={erst}
             className={`${punkt} ${erst ? 'items-start' : ''}`}
-            onSelect={() => setTeilen({ id: z.id, titel: z.titel, werkzeug: z.werkzeug, linkMoeglich: kannLinkHaben(z.format, z.hatDatei) })}
+            onSelect={() =>
+              setTeilen({
+                id: z.id,
+                titel: z.titel,
+                werkzeug: z.werkzeug,
+                linkMoeglich: kannLinkHaben(z.format, z.hatDatei),
+                // PROJ-151: Lösungslink nach derselben Regel wie „Lösungen ansehen“
+                loesungslinkGesperrt: interaktiv ? (erst ? 'Erst Änderungen übernehmen' : null) : LOESUNGSLINK_TEXTE.nurSeite,
+              })
+            }
           >
             <Share2 className={`size-4 ${erst ? 'mt-0.5' : ''}`} aria-hidden />
             <span className="grid">
@@ -878,6 +895,15 @@ function UmbenennenDialog({
   )
 }
 
+/** Welche eigenen Links beim Löschen mit ausgehen (PROJ-67, PROJ-151) */
+function loeschLinkHinweis(z: MaterialZeile | null): string | null {
+  if (!z) return null
+  if (z.oeffentlich && z.loesungsLink) return LOESUNGSLINK_TEXTE.loeschenHinweisBeide
+  if (z.oeffentlich) return LINK_TEXTE.loeschenHinweis
+  if (z.loesungsLink) return LOESUNGSLINK_TEXTE.loeschenHinweis
+  return null
+}
+
 function LoeschenDialog({
   zeile,
   schliessen,
@@ -930,7 +956,7 @@ function LoeschenDialog({
             {!entwurf && zeile?.regal && !zeile.regal.entnommen && ' Das Material verschwindet auch aus dem Regal. Kopien, die andere schon angelegt haben, bleiben bestehen.'}
             {!entwurf && fremdeLinks > 0
               ? ` ${LINK_TEXTE.fremdeLinksHinweis}`
-              : !entwurf && zeile?.oeffentlich && ` ${LINK_TEXTE.loeschenHinweis}`}
+              : !entwurf && loeschLinkHinweis(zeile) && ` ${loeschLinkHinweis(zeile)}`}
           </AlertDialogDescription>
           {fehler && (
             <p role="alert" className="text-sm text-ws-red">

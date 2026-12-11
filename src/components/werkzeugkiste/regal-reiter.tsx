@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { GIBT_ES_NICHT_MEHR } from '@/lib/schnellsuche'
-import { Copy, Download, Eye, Globe, ListChecks, Loader2, MoreHorizontal, ShieldAlert, UserRoundSearch } from 'lucide-react'
+import { Copy, Download, Eye, Globe, Link2, ListChecks, Loader2, MoreHorizontal, ShieldAlert, UserRoundSearch } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -29,7 +29,7 @@ import type { ListFilterDef } from '@/lib/list-filters'
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { LinkUebersicht } from '@/components/werkzeugkiste/link-uebersicht'
 import { LinkDialog } from '@/components/werkzeugkiste/link-fuer-alle'
-import { LINK_TEXTE } from '@/lib/werkzeugkiste-links'
+import { LINK_TEXTE, LOESUNGSLINK_TEXTE, type LinkArt } from '@/lib/werkzeugkiste-links'
 import { AnsehenDialog } from '@/components/werkzeugkiste/ansehen-dialog'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { RegalModeration } from '@/components/werkzeugkiste/regal-moderation'
@@ -160,8 +160,8 @@ export function RegalReiter() {
   const [frage, setFrage] = useState<RegalKarte | null>(null)
   const [laedtDatei, setLaedtDatei] = useState<string | null>(null)
   const [kopiert, setKopiert] = useState<string | null>(null)
-  /** PROJ-150: Fenster „Für Azubis (Link)“ zu diesem Eintrag */
-  const [linkZiel, setLinkZiel] = useState<RegalKarte | null>(null)
+  /** PROJ-150: Fenster „Für Azubis (Link)“ zu diesem Eintrag; PROJ-151: oder „Lösungen (Link)“ */
+  const [linkZiel, setLinkZiel] = useState<{ k: RegalKarte; art: LinkArt } | null>(null)
 
   const abfrage = useMemo(
     () => ({
@@ -263,14 +263,15 @@ export function RegalReiter() {
   }
 
   /** Link-Fenster öffnen; nie Dialog im Dialog: das Ansehen-Fenster schließt vorher */
-  function oeffneLink(k: RegalKarte) {
+  function oeffneLink(k: RegalKarte, art: LinkArt = 'azubis') {
     setAnsehen(null)
-    setLinkZiel(k)
+    setLinkZiel({ k, art })
   }
 
   /** Neuer Link-Stand: nur die betroffene Zeile ändert sich */
-  function linkGeaendert(id: string, an: boolean) {
-    setListe((alt) => (alt ? { ...alt, eintraege: alt.eintraege.map((k) => (k.id === id ? { ...k, meinLink: an } : k)) } : alt))
+  function linkGeaendert(id: string, an: boolean, art: LinkArt) {
+    const feld = art === 'loesungen' ? 'meinLoesungslink' : 'meinLink'
+    setListe((alt) => (alt ? { ...alt, eintraege: alt.eintraege.map((k) => (k.id === id ? { ...k, [feld]: an } : k)) } : alt))
   }
 
   // Ein Filter ohne Werte fehlt; ein gesetzter bleibt sichtbar und aufhebbar
@@ -347,6 +348,7 @@ export function RegalReiter() {
       loesungen={() => setLoesungen(k)}
       kopie={() => void anpassen(k)}
       link={() => oeffneLink(k)}
+      loesungslink={() => oeffneLink(k, 'loesungen')}
     />
   )
 
@@ -402,9 +404,13 @@ export function RegalReiter() {
         />
       )}
       <LinkDialog
-        ziel={linkZiel ? { id: linkZiel.id, titel: linkZiel.titel, regal: { besitzerName: linkZiel.besitzerName } } : null}
+        ziel={
+          linkZiel
+            ? { id: linkZiel.k.id, titel: linkZiel.k.titel, regal: { besitzerName: linkZiel.k.besitzerName }, art: linkZiel.art }
+            : null
+        }
         schliessen={() => setLinkZiel(null)}
-        geaendert={(id, stand) => linkGeaendert(id, !!stand)}
+        geaendert={(id, stand) => linkZiel && linkGeaendert(id, !!stand, linkZiel.art)}
       />
       {loesungen && (
         <LoesungenDialog
@@ -579,7 +585,7 @@ export function RegalReiter() {
 
 /** Titel (öffnet „Ansehen“, außer bei H5P), darunter Werkzeug · Format · „mit dir geteilt“ */
 function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
-  const untertitel = regalUntertitel(k.titel, findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt, k.meinLink)
+  const untertitel = regalUntertitel(k.titel, findeWerkzeug(k.werkzeug)?.name ?? k.werkzeug, formatName(k.format), k.mitMirGeteilt, k.meinLink, k.meinLoesungslink)
   return (
     <div className="min-w-0 max-w-md space-y-0.5">
       {istAnsehbar(k) ? (
@@ -601,9 +607,16 @@ function TitelZelle({ k, oeffnen }: { k: RegalKarte; oeffnen: () => void }) {
   )
 }
 
-const MENUE_ICON: Record<RegalMenuePunkt, typeof Eye> = { loesungen: ListChecks, herunterladen: Download, kopie: Copy, link: Globe }
+const MENUE_ICON: Record<RegalMenuePunkt, typeof Eye> = {
+  loesungen: ListChecks,
+  loesungslink: Link2,
+  herunterladen: Download,
+  kopie: Copy,
+  link: Globe,
+}
 const MENUE_TEXT: Record<RegalMenuePunkt, string> = {
   loesungen: 'Lösungen ansehen',
+  loesungslink: LOESUNGSLINK_TEXTE.menue,
   herunterladen: 'Herunterladen',
   kopie: 'Kopie bearbeiten',
   link: LINK_TEXTE.regalMenue,
@@ -620,6 +633,7 @@ function ZeilenAktionen({
   loesungen,
   kopie,
   link,
+  loesungslink,
 }: {
   k: RegalKarte
   besetzt: boolean
@@ -630,9 +644,10 @@ function ZeilenAktionen({
   loesungen: () => void
   kopie: () => void
   link: () => void
+  loesungslink: () => void
 }) {
   const { sichtbar, menue } = regalAktionen(k)
-  const tun: Record<RegalMenuePunkt, () => void> = { loesungen, herunterladen, kopie, link }
+  const tun: Record<RegalMenuePunkt, () => void> = { loesungen, loesungslink, herunterladen, kopie, link }
 
   return (
     <div className="flex items-center justify-end gap-1">

@@ -81,5 +81,7 @@ describe('rateLimitPolicy – Schnellsuche (PROJ-141)', () => {
   it('hat einen eigenen Zähler, damit Tippen nichts anderes bremst', () => {
     expect(rateLimitPolicy('POST', '/api/admin/schnellsuche')).toEqual({ bucket: 'suche', max: 60, windowSeconds: 60 })
     expect(rateLimitPolicy('POST', '/api/admin/schnellsuche/x')?.bucket).toBe('schreiben')
+    expect(rateLimitPolicy('POST', '/api/push/test')).toEqual({ bucket: 'push-test', max: 5, windowSeconds: 600 })
+    expect(rateLimitPolicy('POST', '/api/push/subscribe')?.bucket).toBe('schreiben')
   })
 })

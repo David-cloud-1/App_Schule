@@ -28,16 +28,24 @@ import {
   schalteRegalLinkAb,
   WerkzeugFehler,
 } from '@/lib/werkzeugkiste-api'
-import { LINK_TEXTE, linkAdresse, regalLinkHinweis, type LinkStand } from '@/lib/werkzeugkiste-links'
+import {
+  LINK_TEXTE,
+  linkAdresse,
+  LOESUNGSLINK_TEXTE,
+  regalLinkHinweis,
+  regalLoesungslinkHinweis,
+  type LinkArt,
+  type LinkStand,
+} from '@/lib/werkzeugkiste-links'
 import { relativesDatum } from '@/lib/werkzeugkiste-materialien'
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
 const meldung = (e: unknown) => (e instanceof WerkzeugFehler ? e.message : FEHLER_ALLGEMEIN)
 
 /** Kopiert die volle Adresse in die Zwischenablage; `false`, wenn der Browser es nicht erlaubt */
-export async function kopiereLinkAdresse(code: string): Promise<boolean> {
+export async function kopiereLinkAdresse(code: string, art: LinkArt = 'azubis'): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(linkAdresse(window.location.origin, code))
+    await navigator.clipboard.writeText(linkAdresse(window.location.origin, code, art))
     return true
   } catch {
     return false
@@ -73,15 +81,16 @@ function LinkQr({ adresse }: { adresse: string }) {
 }
 
 /**
- * „Für Azubis (Link)“ (PROJ-67, PROJ-150): eine Stelle für Erzeugen, Kopieren
- * und Abschalten, die Schritt „Fertig“, „Meine Materialien“, der Teilen-Dialog
- * und das Regal gemeinsam nutzen. Lädt den eigenen Stand selbst. Ohne Link
- * steht der Hinweis, mit Link das Feld zum Kopieren, der QR-Code und
- * „Link abschalten“.
+ * „Für Azubis (Link)“ (PROJ-67, PROJ-150) und „Lösungen (Link)“ (PROJ-151):
+ * eine Stelle für Erzeugen, Kopieren und Abschalten, die Schritt „Fertig“,
+ * „Meine Materialien“, der Teilen-Dialog und das Regal gemeinsam nutzen. Lädt
+ * den eigenen Stand selbst. Ohne Link steht der Hinweis, mit Link das Feld zum
+ * Kopieren, beim Azubi-Link der QR-Code, und „Link abschalten“.
  */
 export function LinkFeld({
   ablaufId,
   quelle: quelleRoh,
+  art = 'azubis',
   geaendert,
   autoKopieren = true,
   abbrechen,
@@ -89,6 +98,8 @@ export function LinkFeld({
   /** Kurzform für `quelle: { art: 'eigen', ablaufId }` */
   ablaufId?: string
   quelle?: LinkQuelle
+  /** PROJ-151: Link für Azubis (Vorgabe) oder Lösungslink für Lehrkräfte (ohne QR-Code) */
+  art?: LinkArt
   /** Meldet der Liste den neuen Stand (`null` = kein aktiver Link) */
   geaendert?: (stand: LinkStand | null) => void
   /** Beim Erzeugen die Adresse gleich in die Zwischenablage legen */
@@ -113,9 +124,9 @@ export function LinkFeld({
     setLadeFehler(null)
     try {
       if (quelle.art === 'eigen') {
-        setStand((await ladeLink(schluessel)).link)
+        setStand((await ladeLink(schluessel, art)).link)
       } else {
-        const antwort = await ladeRegalLink(schluessel)
+        const antwort = await ladeRegalLink(schluessel, art)
         setFremd(!antwort.eigen)
         setDateiFehlt(!!antwort.dateiFehlt)
         setStand(antwort.link)
@@ -123,7 +134,7 @@ export function LinkFeld({
     } catch (e) {
       setLadeFehler(meldung(e))
     }
-  }, [quelle.art, schluessel])
+  }, [quelle.art, schluessel, art])
 
   useEffect(() => {
     setHerkunft(window.location.origin)
@@ -131,7 +142,7 @@ export function LinkFeld({
   }, [lade])
 
   async function kopieren(code: string, erzeugt = false) {
-    if (await kopiereLinkAdresse(code)) {
+    if (await kopiereLinkAdresse(code, art)) {
       setKopiert(true)
       toast.success(LINK_TEXTE.kopiert)
       setTimeout(() => setKopiert(false), 2000)
@@ -146,7 +157,7 @@ export function LinkFeld({
     setArbeitet(true)
     setFehler(null)
     try {
-      const { link } = quelle.art === 'eigen' ? await erzeugeLink(schluessel) : await erzeugeRegalLink(schluessel)
+      const { link } = quelle.art === 'eigen' ? await erzeugeLink(schluessel, art) : await erzeugeRegalLink(schluessel, art)
       setStand(link)
       geaendert?.(link)
       if (autoKopieren) await kopieren(link.code, true)
@@ -161,8 +172,8 @@ export function LinkFeld({
     setArbeitet(true)
     setFehler(null)
     try {
-      if (quelle.art === 'eigen') await schalteLinkAb(schluessel)
-      else await schalteRegalLinkAb(schluessel)
+      if (quelle.art === 'eigen') await schalteLinkAb(schluessel, art)
+      else await schalteRegalLinkAb(schluessel, art)
       setStand(null)
       geaendert?.(null)
       setAbschaltenOffen(false)
@@ -185,10 +196,22 @@ export function LinkFeld({
     )
   }
 
-  const hinweis = fremd && quelle.art === 'regal' ? regalLinkHinweis(quelle.besitzerName) : LINK_TEXTE.hinweis
-  const adresse = stand && herkunft ? linkAdresse(herkunft, stand.code) : ''
+  const loesungen = art === 'loesungen'
+  const fremdImRegal = fremd && quelle.art === 'regal'
+  const hinweis = fremdImRegal
+    ? (loesungen ? regalLoesungslinkHinweis : regalLinkHinweis)(quelle.besitzerName)
+    : loesungen
+      ? LOESUNGSLINK_TEXTE.hinweis
+      : LINK_TEXTE.hinweis
+  const adresse = stand && herkunft ? linkAdresse(herkunft, stand.code, art) : ''
+  // Im Teilen-Fenster ist der Lösungslink nur Nebenaktion (Umriss); grün bleibt die Hauptaktion des Fensters
+  const erzeugenText = abbrechen || loesungen ? LINK_TEXTE.regalErzeugen : 'Link erzeugen und kopieren'
+  const erzeugenOptik = loesungen && !abbrechen ? NEBENAKTION : HAUPTAKTION
+  // BUG-1 (QA PROJ-151): Im Teilen-Fenster stehen beide Link-Felder untereinander. Der unsichtbare
+  // Zusatz unterscheidet die Knöpfe für Screenreader; sichtbar bleibt der Text gleich.
+  const zusatz = loesungen ? <span className="sr-only">: Lösungslink</span> : null
 
-  if (dateiFehlt) {
+  if (dateiFehlt && !loesungen) {
     return (
       <div className="space-y-4">
         <p role="status" className="flex items-start gap-2 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm leading-relaxed text-ws-orange">
@@ -213,33 +236,41 @@ export function LinkFeld({
               <Globe className="mt-0.5 size-4 shrink-0" aria-hidden />
               {hinweis}
             </p>
-            <p className="pl-6">{LINK_TEXTE.hinweisFortschritt}</p>
+            {!loesungen && <p className="pl-6">{LINK_TEXTE.hinweisFortschritt}</p>}
           </div>
-          <p className="flex items-start gap-2 text-sm leading-relaxed text-ws-muted">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {LINK_TEXTE.hinweisDatenschutz}
-          </p>
+          {!loesungen && (
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-ws-muted">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {LINK_TEXTE.hinweisDatenschutz}
+            </p>
+          )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {abbrechen && (
               <Button type="button" variant="outline" onClick={abbrechen} disabled={arbeitet} className={NEBENAKTION}>
                 Abbrechen
               </Button>
             )}
-            <Button type="button" onClick={() => void erzeugen()} disabled={arbeitet} className={HAUPTAKTION}>
+            <Button
+              type="button"
+              variant={erzeugenOptik === NEBENAKTION ? 'outline' : 'default'}
+              onClick={() => void erzeugen()}
+              disabled={arbeitet}
+              className={erzeugenOptik}
+            >
               {arbeitet ? <Loader2 className="mr-2 size-5 animate-spin" aria-hidden /> : <Globe className="mr-2 size-5" aria-hidden />}
-              {abbrechen ? LINK_TEXTE.regalErzeugen : 'Link erzeugen und kopieren'}
+              {erzeugenText}
             </Button>
           </div>
         </>
       ) : (
         <>
           <div className="space-y-2">
-            <label htmlFor="wk-link-adresse" className="text-sm font-medium">
-              Dein Link für Azubis
+            <label htmlFor={`wk-link-adresse-${art}`} className="text-sm font-medium">
+              {loesungen ? 'Dein Lösungslink' : 'Dein Link für Azubis'}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                id="wk-link-adresse"
+                id={`wk-link-adresse-${art}`}
                 readOnly
                 value={adresse}
                 onFocus={(e) => e.currentTarget.select()}
@@ -248,6 +279,7 @@ export function LinkFeld({
               <Button type="button" variant="outline" onClick={() => void kopieren(stand.code)} className={`${NEBENAKTION} px-4`}>
                 {kopiert ? <Check className="mr-2 size-4" aria-hidden /> : <ClipboardCopy className="mr-2 size-4" aria-hidden />}
                 {kopiert ? 'Kopiert' : LINK_TEXTE.kopieren}
+                {zusatz}
               </Button>
             </div>
             <p className="text-sm text-ws-muted" aria-live="polite">
@@ -255,9 +287,9 @@ export function LinkFeld({
               {stand.letzterAufruf ? ` · zuletzt ${relativesDatum(stand.letzterAufruf)}` : ''}
             </p>
           </div>
-          <LinkQr adresse={adresse} />
-          {fremd && quelle.art === 'regal' && <p className="text-sm leading-relaxed text-ws-muted">{hinweis}</p>}
-          <p className="text-sm leading-relaxed text-ws-muted">{LINK_TEXTE.hinweisFortschritt}</p>
+          {!loesungen && <LinkQr adresse={adresse} />}
+          {(fremdImRegal || loesungen) && <p className="text-sm leading-relaxed text-ws-muted">{hinweis}</p>}
+          {!loesungen && <p className="text-sm leading-relaxed text-ws-muted">{LINK_TEXTE.hinweisFortschritt}</p>}
           <Button
             type="button"
             variant="outline"
@@ -266,6 +298,7 @@ export function LinkFeld({
             className="min-h-11 rounded-xl border-ws-red/30 bg-transparent text-ws-red hover:bg-ws-red/15 hover:text-ws-red"
           >
             {LINK_TEXTE.abschalten}
+            {zusatz}
           </Button>
         </>
       )}
@@ -280,7 +313,9 @@ export function LinkFeld({
         <AlertDialogContent className="rounded-2xl border-ws-line bg-ws-surface text-ws-text">
           <AlertDialogHeader>
             <AlertDialogTitle>{LINK_TEXTE.abschaltenTitel}</AlertDialogTitle>
-            <AlertDialogDescription className="text-ws-muted">{LINK_TEXTE.abschaltenText}</AlertDialogDescription>
+            <AlertDialogDescription className="text-ws-muted">
+              {loesungen ? LOESUNGSLINK_TEXTE.abschaltenText : LINK_TEXTE.abschaltenText}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className={NEBENAKTION} disabled={arbeitet}>
@@ -309,6 +344,8 @@ export interface LinkZiel {
   titel: string
   /** PROJ-150: Eintrag aus dem Regal (`id` = Kennung der Freigabe) */
   regal?: { besitzerName: string }
+  /** PROJ-151: Lösungslink statt Link für Azubis */
+  art?: LinkArt
 }
 
 /** Dialog um das Link-Feld; wird je Material neu eingehängt, damit nie ein alter Stand gezeigt wird */
@@ -325,14 +362,15 @@ export function LinkDialog({
     <Dialog open={!!ziel} onOpenChange={(offen) => !offen && schliessen()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border-ws-line bg-ws-surface text-ws-text sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Für Azubis (Link)</DialogTitle>
+          <DialogTitle>{ziel?.art === 'loesungen' ? LOESUNGSLINK_TEXTE.titel : 'Für Azubis (Link)'}</DialogTitle>
           <DialogDescription className="break-words text-ws-muted" title={ziel?.titel}>
             {ziel ? `„${ziel.titel}“` : ''}
           </DialogDescription>
         </DialogHeader>
         {ziel && (
           <LinkFeld
-            key={ziel.id}
+            key={`${ziel.id}-${ziel.art ?? 'azubis'}`}
+            art={ziel.art}
             quelle={ziel.regal ? { art: 'regal', freigabeId: ziel.id, besitzerName: ziel.regal.besitzerName } : { art: 'eigen', ablaufId: ziel.id }}
             geaendert={(s) => geaendert?.(ziel.id, s)}
             abbrechen={ziel.regal ? schliessen : undefined}

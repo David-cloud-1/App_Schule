@@ -25,8 +25,8 @@ function karte(extra: Partial<RegalKarte> = {}): RegalKarte {
 }
 
 describe('regalAktionen (PROJ-149)', () => {
-  it('Interaktive Seite: Ansehen sichtbar, Lösungen und Herunterladen im Menü', () => {
-    expect(regalAktionen(karte())).toEqual({ sichtbar: 'ansehen', menue: ['loesungen', 'herunterladen'] })
+  it('Interaktive Seite: Ansehen sichtbar, Lösungen, Lösungslink und Herunterladen im Menü', () => {
+    expect(regalAktionen(karte())).toEqual({ sichtbar: 'ansehen', menue: ['loesungen', 'loesungslink', 'herunterladen'] })
   })
 
   it('fremdes anpassbares Material bekommt „Kopie bearbeiten“, eigenes nie', () => {
@@ -71,6 +71,8 @@ describe('Anzeige und Adresse', () => {
     expect(regalUntertitel('Quiz zu Incoterms', 'Kahoot-Quiz', null, false)).toBe('Kahoot-Quiz')
     // PROJ-150: eigener Link als Text, keine Pille
     expect(regalUntertitel('Haftung', 'Ganzes Skript', 'Interaktive Seite', false, true)).toBe('Ganzes Skript · Interaktive Seite · Link für Azubis an')
+    // PROJ-151
+    expect(regalUntertitel('Haftung', 'Ganzes Skript', 'Interaktive Seite', false, false, true)).toBe('Ganzes Skript · Interaktive Seite · Lösungen per Link an')
   })
 
   it('BUG-1: wiederholt den Werkzeugnamen nicht, wenn der Titel nur der Werkzeugname ist', () => {

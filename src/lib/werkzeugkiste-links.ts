@@ -13,6 +13,41 @@ export const LINK_FORMAT = 'seite'
 export const LINK_CODE_MUSTER = /^[0-9a-f]{48}$/
 export const LINK_ADMIN_SEITE = 50
 
+/**
+ * PROJ-151: Art des Links. „azubis“ zeigt die Einheit (`/s/<code>`), „loesungen“ das
+ * Lösungsblatt (`/l/<code>`). Die Datenbank trennt beide streng: Ein Code öffnet nur
+ * die Seite seiner Art.
+ */
+export const LINK_ARTEN = ['azubis', 'loesungen'] as const
+export type LinkArt = (typeof LINK_ARTEN)[number]
+
+/** Öffentlicher Pfad eines Links je Art */
+export function linkPfad(art: LinkArt, code: string): string {
+  return `${art === 'loesungen' ? '/l/' : '/s/'}${code}`
+}
+
+/** PROJ-151: Texte zum Lösungslink */
+export const LOESUNGSLINK_TEXTE = {
+  titel: 'Lösungen (Link)',
+  menue: 'Lösungen (Link) …',
+  zeile: 'Lösungen per Link an',
+  hinweis: 'Wer diesen Link hat, sieht alle Lösungen dieser Seite ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
+  regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu auch einen Lösungslink erzeugen.',
+  abschaltenText:
+    'Der Link funktioniert danach nicht mehr. Was schon gesehen, gedruckt oder gespeichert wurde, lässt sich nicht zurückholen.',
+  nurSeite: 'Nur bei Interaktiver Seite',
+  keineGrundlage: 'Aus diesem Material lassen sich keine Lösungen ableiten.',
+  artAdmin: 'Lösungen',
+  artAdminAzubis: 'Für Azubis',
+  loeschenHinweis: 'Der Lösungslink wird dabei ebenfalls abgeschaltet.',
+  loeschenHinweisBeide: 'Der Link für Azubis und der Lösungslink werden dabei ebenfalls abgeschaltet.',
+} as const
+
+/** PROJ-151: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
+export function regalLoesungslinkHinweis(besitzerName: string): string {
+  return `Wer diesen Link hat, sieht alle Lösungen ohne Anmeldung. Der Link zeigt immer die aktuelle Fassung von ${besitzerName}. Nimmt ${besitzerName} das Material aus dem Regal, ist der Link aus.`
+}
+
 export const LINK_TEXTE = {
   erzeugen: 'Link für Azubis erzeugen',
   kopieren: 'Link kopieren',
@@ -35,7 +70,9 @@ export const LINK_TEXTE = {
   regalErzeugen: 'Link erzeugen',
   dateiFehlt: 'Die Datei fehlt, der Link ist nicht aktiv.',
   regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.',
-  fremdeLinksHinweis: 'Alle Links für Azubis zu diesem Material werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
+  // PROJ-151: zählt Links für Azubis und Lösungslinks mit
+  fremdeLinksHinweis:
+    'Alle Links zu diesem Material (für Azubis und für Lösungen) werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
 } as const
 
 /** PROJ-150: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
@@ -65,6 +102,8 @@ export interface LinkAdminZeile {
   linkVonName: string
   /** PROJ-150: Link einer Kollegin oder eines Kollegen aus dem Regal */
   ausRegal: boolean
+  /** PROJ-151: Einheit für Azubis oder Lösungsblatt */
+  art: LinkArt
   erzeugtAm: string
   aufrufe: number
   letzterAufruf: string | null
@@ -82,6 +121,6 @@ export function kannLinkHaben(format: string | null | undefined, hatDatei: boole
 }
 
 /** Vollständige Adresse für die Zwischenablage; `herkunft` ist `window.location.origin` */
-export function linkAdresse(herkunft: string, code: string): string {
-  return `${herkunft.replace(/\/+$/, '')}/s/${code}`
+export function linkAdresse(herkunft: string, code: string, art: LinkArt = 'azubis'): string {
+  return `${herkunft.replace(/\/+$/, '')}${linkPfad(art, code)}`
 }

@@ -9,12 +9,16 @@
       "schedule": "30 3 * * *"
     },
     {
-      "path": "/api/cron/push-erinnerung?fenster=sommer",
+      "path": "/api/cron/push-erinnerung?lauf=17utc",
       "schedule": "30 17 * * 2,4"
     },
     {
-      "path": "/api/cron/push-erinnerung?fenster=winter",
+      "path": "/api/cron/push-erinnerung?lauf=18utc",
       "schedule": "30 18 * * 2,4"
+    },
+    {
+      "path": "/api/cron/push-erinnerung?lauf=19utc",
+      "schedule": "30 19 * * 2,4"
     }
   ]
 }

@@ -26,7 +26,8 @@ import { checkRateLimit, rateLimitPolicy, SUCH_GEBREMST } from '@/lib/rate-limit
 export async function proxy(request: NextRequest) {
   // Öffentliche Links (PROJ-67): `/s/<Code>` zeigt eine Seite ohne Konto. Gar
   // keine Anmeldung, keine Cookies, keine Umleitung — auch nicht für Angemeldete.
-  if (request.nextUrl.pathname.startsWith('/s/')) return NextResponse.next()
+  // PROJ-151: `/l/<Code>` zeigt ebenso ohne Konto das Lösungsblatt eines Lösungslinks.
+  if (request.nextUrl.pathname.startsWith('/s/') || request.nextUrl.pathname.startsWith('/l/')) return NextResponse.next()
 
   // App-Manifest und Service Worker (PROJ-18): Browser holen beide ohne
   // Anmeldung ab (das Manifest sogar ohne Cookies). Eine Umleitung zum Login

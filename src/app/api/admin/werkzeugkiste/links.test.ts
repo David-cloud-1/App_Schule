@@ -76,7 +76,7 @@ describe('GET /ablaeufe/:id/link', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ link: linkJson, fremdeLinks: 0 })
     expect(res.headers.get('Cache-Control')).toBe('no-store')
-    expect(rpc).toHaveBeenCalledWith('link_lesen', { p_ablauf_id: A1 })
+    expect(rpc).toHaveBeenCalledWith('link_lesen', { p_ablauf_id: A1, p_art: 'azubis' })
   })
 
   it('liefert link: null, wenn keiner aktiv ist', async () => {
@@ -101,7 +101,7 @@ describe('POST /ablaeufe/:id/link', () => {
     const res = await linkErzeugen(new Request('http://x', { method: 'POST' }), ctxA)
     expect(res.status).toBe(200)
     expect((await res.json()).link.code).toBe(CODE)
-    expect(rpc).toHaveBeenCalledWith('link_erzeugen', { p_ablauf_id: A1 })
+    expect(rpc).toHaveBeenCalledWith('link_erzeugen', { p_ablauf_id: A1, p_art: 'azubis' })
   })
 
   it('zeigt die Format-Sperre der Datenbank als verständlichen Satz (409)', async () => {
@@ -136,7 +136,7 @@ describe('DELETE /ablaeufe/:id/link', () => {
     anmelden()
     const res = await linkAbschalten(new Request('http://x', { method: 'DELETE' }), ctxA)
     expect(res.status).toBe(200)
-    expect(rpc).toHaveBeenCalledWith('link_abschalten', { p_ablauf_id: A1 })
+    expect(rpc).toHaveBeenCalledWith('link_abschalten', { p_ablauf_id: A1, p_art: 'azubis' })
   })
 
   it('sagt 404 bei fremdem Material', async () => {

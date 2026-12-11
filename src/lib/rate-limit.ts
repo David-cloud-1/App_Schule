@@ -10,7 +10,7 @@ import { createClient } from '@supabase/supabase-js'
  * Supabase-Dashboard (siehe docs/production/rate-limiting.md).
  */
 export interface RateLimitPolicy {
-  bucket: 'schreiben' | 'teuer' | 'suche'
+  bucket: 'schreiben' | 'teuer' | 'suche' | 'push-test'
   max: number
   windowSeconds: number
 }
@@ -18,6 +18,9 @@ export interface RateLimitPolicy {
 /** Schnellsuche (PROJ-141): Tippen erzeugt viele Anfragen, eigener Zähler bremst sonst nichts mit */
 export const SUCH_PFAD = '/api/admin/schnellsuche'
 export const SUCH_GEBREMST = 'Kurz durchatmen – die Suche geht gleich wieder.'
+
+/** Test-Meldung an das eigene Gerät (PROJ-18): jeder Aufruf löst echte Push-Dienst-Anfragen aus */
+export const PUSH_TEST_PFAD = '/api/push/test'
 
 const SCHREIBEND = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -36,6 +39,7 @@ export function rateLimitPolicy(method: string, pathname: string): RateLimitPoli
   if (!pathname.startsWith('/api/')) return null
   if (pathname.startsWith('/api/cron/') || pathname.startsWith('/api/intern/')) return null
   if (!SCHREIBEND.has(method.toUpperCase())) return null
+  if (pathname === PUSH_TEST_PFAD) return { bucket: 'push-test', max: 5, windowSeconds: 600 }
   if (pathname === SUCH_PFAD) return { bucket: 'suche', max: 60, windowSeconds: 60 }
   if (TEUER.some((re) => re.test(pathname))) return { bucket: 'teuer', max: 20, windowSeconds: 600 }
   return { bucket: 'schreiben', max: 120, windowSeconds: 60 }

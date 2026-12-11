@@ -19,7 +19,7 @@ import { AdminList, type AdminListColumn } from '@/components/admin/liste/admin-
 import { NEBENAKTION } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { aufrufeText } from '@/components/werkzeugkiste/link-fuer-alle'
 import { ladeLinkUebersicht, schalteLinkAdminAb, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
-import { LINK_TEXTE, type LinkAdminListe, type LinkAdminZeile } from '@/lib/werkzeugkiste-links'
+import { LINK_TEXTE, LOESUNGSLINK_TEXTE, type LinkAdminListe, type LinkAdminZeile } from '@/lib/werkzeugkiste-links'
 import { relativesDatum, werkzeugName } from '@/lib/werkzeugkiste-materialien'
 
 const FEHLER_ALLGEMEIN = 'Das hat gerade nicht geklappt. Bitte versuche es erneut.'
@@ -35,7 +35,10 @@ const SPALTEN: AdminListColumn<LinkAdminZeile>[] = [
         <p className="line-clamp-2 font-semibold text-ws-text [overflow-wrap:anywhere]" title={z.titel}>
           {z.titel}
         </p>
-        <p className="text-sm font-normal text-ws-muted">{werkzeugName(z.werkzeug)}</p>
+        {/* PROJ-151: Art des Links als Text in der zweiten Zeile, keine Pille */}
+        <p className="text-sm font-normal text-ws-muted">
+          {werkzeugName(z.werkzeug)} · {z.art === 'loesungen' ? LOESUNGSLINK_TEXTE.artAdmin : LOESUNGSLINK_TEXTE.artAdminAzubis}
+        </p>
       </div>
     ),
   },
@@ -124,10 +127,10 @@ export function LinkUebersicht() {
     <section aria-labelledby="wk-links-titel" className="space-y-4">
       <div className="space-y-1">
         <h2 id="wk-links-titel" className="text-lg font-semibold">
-          Links für Azubis
+          Links ohne Anmeldung
         </h2>
         <p className="max-w-prose text-sm leading-relaxed text-ws-muted">
-          Diese Materialien kann jeder mit dem Link ohne Konto öffnen. Wenn du einen Link abschaltest, bleibt das Material bei der Besitzerin oder dem Besitzer.
+          Diese Materialien (Für Azubis) und Lösungsblätter (Lösungen) kann jeder mit dem Link ohne Konto öffnen. Wenn du einen Link abschaltest, bleibt das Material bei der Besitzerin oder dem Besitzer.
         </p>
       </div>
 
@@ -136,11 +139,11 @@ export function LinkUebersicht() {
       ) : fehler && !liste ? (
         <AdminErrorState message={fehler} onRetry={() => void lade()} />
       ) : liste && liste.eintraege.length === 0 ? (
-        <AdminEmptyState icon={Globe} title="Keine Links für Azubis." description="Sobald eine Lehrkraft einen Link für Azubis erzeugt, erscheint er hier." />
+        <AdminEmptyState icon={Globe} title="Keine Links." description="Sobald eine Lehrkraft einen Link für Azubis oder einen Lösungslink erzeugt, erscheint er hier." />
       ) : (
         <>
           <AdminList
-            label="Links für Azubis"
+            label="Links ohne Anmeldung"
             columns={SPALTEN}
             rows={liste?.eintraege ?? []}
             rowKey={(z) => z.id}
@@ -173,7 +176,7 @@ export function LinkUebersicht() {
           <AlertDialogHeader>
             <AlertDialogTitle>{LINK_TEXTE.abschaltenTitel}</AlertDialogTitle>
             <AlertDialogDescription className="text-ws-muted">
-              Der Link zu „{abschalten?.titel ?? ''}“ von {abschalten?.linkVonName ?? ''} funktioniert danach nicht mehr.{' '}
+              Der {abschalten?.art === 'loesungen' ? 'Lösungslink' : 'Link für Azubis'} zu „{abschalten?.titel ?? ''}“ von {abschalten?.linkVonName ?? ''} funktioniert danach nicht mehr.{' '}
               {abschalten?.ausRegal ? 'Wer ihn erzeugt hat, kann einen neuen erzeugen.' : 'Die Besitzerin oder der Besitzer kann einen neuen Link erzeugen.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -74,6 +74,8 @@ export interface RegalKarte {
   linkMoeglich: boolean
   /** PROJ-150: Ich habe zu diesem Eintrag einen aktiven Link für Azubis */
   meinLink: boolean
+  /** PROJ-151: Ich habe zu diesem Eintrag einen aktiven Lösungslink */
+  meinLoesungslink?: boolean
 }
 
 export interface RegalFilterwerte {

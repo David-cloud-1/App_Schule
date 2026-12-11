@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Loader2, Search, ShieldCheck, X } from 'lucide-react'
+import { Loader2, Lock, Search, ShieldCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -22,7 +22,7 @@ import {
   sucheLehrkraefte,
   WerkzeugFehler,
 } from '@/lib/werkzeugkiste-api'
-import { LINK_TEXTE, type LinkStand } from '@/lib/werkzeugkiste-links'
+import { LINK_TEXTE, LOESUNGSLINK_TEXTE, type LinkArt, type LinkStand } from '@/lib/werkzeugkiste-links'
 import {
   HINWEIS_OHNE_FACHBEREICH,
   HINWEIS_SKRIPT_PRIVAT,
@@ -57,6 +57,11 @@ export interface TeilenZiel {
   werkzeug?: string
   /** Interaktive Seite mit Datei: Der Dialog zeigt zusätzlich „Link für alle“ (PROJ-67) */
   linkMoeglich?: boolean
+  /**
+   * PROJ-151: Abschnitt „Lösungen (Link)“. `null` = möglich, Text = gesperrt mit diesem Grund,
+   * fehlt das Feld, fehlt der Abschnitt (z. B. Aufrufe ohne Materialliste).
+   */
+  loesungslinkGesperrt?: string | null
 }
 
 /**
@@ -75,8 +80,8 @@ export function TeilenDialog({
   schliessen: () => void
   /** `regal` ist der neue Vermerk für die Liste (leer = „Nur ich“), `titel` nur, wenn er neu vergeben wurde */
   gespeichert: (id: string, regal: MaterialRegal | null, titel?: string) => void
-  /** Der öffentliche Link wurde erzeugt oder abgeschaltet (PROJ-67) */
-  linkGeaendert?: (id: string, stand: LinkStand | null) => void
+  /** Der öffentliche Link (PROJ-67) oder der Lösungslink (PROJ-151) wurde erzeugt oder abgeschaltet */
+  linkGeaendert?: (id: string, stand: LinkStand | null, art: LinkArt) => void
 }) {
   return (
     <Dialog open={!!ziel} onOpenChange={(offen) => !offen && schliessen()}>
@@ -91,7 +96,30 @@ export function TeilenDialog({
                   Für Azubis (Link)
                 </h3>
                 <p className="text-sm text-ws-muted">Unabhängig vom Regal: für alle, die den Link haben, auch ohne Konto.</p>
-                <LinkFeld key={ziel.id} ablaufId={ziel.id} geaendert={(s) => linkGeaendert?.(ziel.id, s)} />
+                <LinkFeld key={ziel.id} ablaufId={ziel.id} geaendert={(s) => linkGeaendert?.(ziel.id, s, 'azubis')} />
+              </section>
+            )}
+            {ziel.loesungslinkGesperrt !== undefined && (
+              <section aria-labelledby="teilen-loesungslink-titel" className="space-y-3 border-t border-ws-line pt-5">
+                <h3 id="teilen-loesungslink-titel" className="text-base font-semibold">
+                  {LOESUNGSLINK_TEXTE.titel}
+                </h3>
+                {ziel.loesungslinkGesperrt ? (
+                  <>
+                    <p className="text-sm text-ws-muted">{LOESUNGSLINK_TEXTE.hinweis}</p>
+                    <p role="status" className="flex items-start gap-2 text-sm text-ws-muted">
+                      <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      {ziel.loesungslinkGesperrt}
+                    </p>
+                  </>
+                ) : (
+                  <LinkFeld
+                    key={`${ziel.id}-loesungen`}
+                    ablaufId={ziel.id}
+                    art="loesungen"
+                    geaendert={(s) => linkGeaendert?.(ziel.id, s, 'loesungen')}
+                  />
+                )}
               </section>
             )}
           </div>
@@ -221,7 +249,10 @@ function TeilenInhalt({
 
       <div className="space-y-1">
         <h3 className="text-base font-semibold">Fürs Kollegium (Regal)</h3>
-        <p className="text-sm text-ws-muted">{LINK_TEXTE.regalTeilenHinweis}</p>
+        <p className="text-sm text-ws-muted">
+          {LINK_TEXTE.regalTeilenHinweis}
+          {ziel.loesungslinkGesperrt === null && ` ${LOESUNGSLINK_TEXTE.regalTeilenHinweis}`}
+        </p>
       </div>
 
       <p className="flex items-start gap-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm leading-relaxed text-ws-blue">

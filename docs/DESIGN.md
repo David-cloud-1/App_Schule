@@ -252,6 +252,7 @@ Im Lehrkräfte-Bereich gibt es **keine festen Farbwerte** (`#111827`, `text-whit
 | **Vertretung fehlt** | Status und Filter bei Abwesenheiten | Offen |
 | **Offen** | nur: Leistungsnachweis läuft | – (Meldungen: „Neu“ / „Zu prüfen“, Fragentyp: „Freitext“) |
 | **Für Azubis (Link)**: an / aus | Link ohne Konto | Öffentlich, Link für alle |
+| **Lösungen (Link)** | Link ohne Anmeldung zu allen Lösungen einer Interaktiven Seite, für Lehrkräfte (PROJ-151); in Zeilen „Lösungen per Link an“ | Lösungsfreigabe, Lösungs-Link für alle |
 | **Fürs Kollegium (Regal)**: an / aus | Teilen mit Lehrkräften | privat („Teilen …“ ist seit PROJ-143 der Menüpunkt für Regal und Azubi-Link) |
 | **Änderungen übernehmen** | neue Fassung im Baukasten | Veröffentlichen (im Lehrerzimmer bleibt es) |
 | **Kopie bearbeiten** | aus dem Regal | Anpassen |

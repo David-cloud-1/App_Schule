@@ -4,7 +4,7 @@ import type { Block, EditorBefund, EditorDaten, MaterialBild, Struktur, Thema } 
 import type { Gliederung, QuelleRef, UebernahmeAuswahl } from '@/lib/werkzeugkiste-uebernahme'
 import type { HilfeAngebot, HilfeAngebotAntwort } from '@/lib/werkzeugkiste-hilfe-angebot'
 import type { ModellPreis } from '@/lib/werkzeugkiste-kosten'
-import type { LinkAdminListe, LinkStand } from '@/lib/werkzeugkiste-links'
+import type { LinkAdminListe, LinkArt, LinkStand } from '@/lib/werkzeugkiste-links'
 import { SEITENGROESSE, type MaterialAbfrage, type MaterialListe } from '@/lib/werkzeugkiste-materialien'
 import type {
   FreigabeEingabe,
@@ -502,20 +502,24 @@ export function ladeHoch(auftrag: HochladeAuftrag, datei: File, fortschritt: (pr
 
 // ── Öffentlicher Link (PROJ-67) ─────────────────────────────────────────────
 
-const linkPfad = (ablaufId: string) => `/ablaeufe/${encodeURIComponent(ablaufId)}/link`
+/** PROJ-151: Art des Links; „azubis“ ist die Vorgabe und erscheint nicht in der Adresse */
+const artZusatz = (art: LinkArt) => (art === 'azubis' ? '' : `?art=${art}`)
+
+const linkPfad = (ablaufId: string, art: LinkArt = 'azubis') =>
+  `/ablaeufe/${encodeURIComponent(ablaufId)}/link${artZusatz(art)}`
 
 /** `link: null` heißt „kein aktiver Link“; `fremdeLinks` = aktive Links von Kolleg:innen aus dem Regal (PROJ-150) */
-export function ladeLink(ablaufId: string) {
-  return anfrage<{ link: LinkStand | null; fremdeLinks?: number }>(linkPfad(ablaufId))
+export function ladeLink(ablaufId: string, art: LinkArt = 'azubis') {
+  return anfrage<{ link: LinkStand | null; fremdeLinks?: number }>(linkPfad(ablaufId, art))
 }
 
 /** Gibt es schon einen aktiven Link, kommt dieser zurück (kein zweiter) */
-export function erzeugeLink(ablaufId: string) {
-  return anfrage<{ link: LinkStand }>(linkPfad(ablaufId), { method: 'POST' })
+export function erzeugeLink(ablaufId: string, art: LinkArt = 'azubis') {
+  return anfrage<{ link: LinkStand }>(linkPfad(ablaufId, art), { method: 'POST' })
 }
 
-export function schalteLinkAb(ablaufId: string) {
-  return anfrage<{ ok: true }>(linkPfad(ablaufId), { method: 'DELETE' })
+export function schalteLinkAb(ablaufId: string, art: LinkArt = 'azubis') {
+  return anfrage<{ ok: true }>(linkPfad(ablaufId, art), { method: 'DELETE' })
 }
 
 /** PROJ-150: Link zu einem Regal-Eintrag (Kennung der Freigabe). `eigen` = mein eigenes Material */
@@ -526,19 +530,20 @@ export interface RegalLinkAntwort {
   dateiFehlt?: boolean
 }
 
-const regalLinkPfad = (freigabeId: string) => `/regal/${encodeURIComponent(freigabeId)}/link`
+const regalLinkPfad = (freigabeId: string, art: LinkArt = 'azubis') =>
+  `/regal/${encodeURIComponent(freigabeId)}/link${artZusatz(art)}`
 
-export function ladeRegalLink(freigabeId: string) {
-  return anfrage<RegalLinkAntwort>(regalLinkPfad(freigabeId))
+export function ladeRegalLink(freigabeId: string, art: LinkArt = 'azubis') {
+  return anfrage<RegalLinkAntwort>(regalLinkPfad(freigabeId, art))
 }
 
 /** Gibt es schon einen aktiven Link dieser Person, kommt dieser zurück (kein zweiter) */
-export function erzeugeRegalLink(freigabeId: string) {
-  return anfrage<RegalLinkAntwort & { link: LinkStand }>(regalLinkPfad(freigabeId), { method: 'POST' })
+export function erzeugeRegalLink(freigabeId: string, art: LinkArt = 'azubis') {
+  return anfrage<RegalLinkAntwort & { link: LinkStand }>(regalLinkPfad(freigabeId, art), { method: 'POST' })
 }
 
-export function schalteRegalLinkAb(freigabeId: string) {
-  return anfrage<{ ok: true }>(regalLinkPfad(freigabeId), { method: 'DELETE' })
+export function schalteRegalLinkAb(freigabeId: string, art: LinkArt = 'azubis') {
+  return anfrage<{ ok: true }>(regalLinkPfad(freigabeId, art), { method: 'DELETE' })
 }
 
 export function ladeLinkUebersicht(seite: number) {

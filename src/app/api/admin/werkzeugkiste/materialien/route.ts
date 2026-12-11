@@ -53,7 +53,11 @@ export async function GET(request: Request) {
   if (herkunft === 'eigen') abfrage = abfrage.is('herkunft_name', null)
   // „Nur öffentliche“ (PROJ-67): zuerst die eigenen aktiven Links, dann nur diese Materialien
   if (oeffentlich) {
-    const { data: aktive } = await auth.supabase.from('werkzeug_links').select('ablauf_id').is('abgeschaltet_am', null)
+    const { data: aktive } = await auth.supabase
+      .from('werkzeug_links')
+      .select('ablauf_id')
+      .eq('art', 'azubis')
+      .is('abgeschaltet_am', null)
     const ids = ((Array.isArray(aktive) ? aktive : []) as { ablauf_id: string }[]).map((l) => l.ablauf_id)
     if (ids.length === 0) {
       const leer: MaterialListe = {
@@ -98,16 +102,20 @@ export async function GET(request: Request) {
   if (materialIds.length > 0) {
     const { data: links } = await auth.supabase
       .from('werkzeug_links')
-      .select('ablauf_id, aufrufe')
+      .select('ablauf_id, aufrufe, art')
       .in('ablauf_id', materialIds)
       .is('abgeschaltet_am', null)
     const nachId = new Map<string, number>()
-    for (const l of (Array.isArray(links) ? links : []) as { ablauf_id: string; aufrufe: number | string }[]) {
-      nachId.set(l.ablauf_id, Number(l.aufrufe) || 0)
+    const mitLoesungslink = new Set<string>()
+    for (const l of (Array.isArray(links) ? links : []) as { ablauf_id: string; aufrufe: number | string; art?: string }[]) {
+      // PROJ-151: Lösungslinks sind kein „Für Azubis (Link)“
+      if (l.art === 'loesungen') mitLoesungslink.add(l.ablauf_id)
+      else nachId.set(l.ablauf_id, Number(l.aufrufe) || 0)
     }
     for (const e of eintraege) {
       const aufrufe = nachId.get(e.id)
       if (aufrufe !== undefined) e.oeffentlich = { aufrufe }
+      if (mitLoesungslink.has(e.id)) e.loesungsLink = true
     }
   }
   const gesamt = count ?? eintraege.length
