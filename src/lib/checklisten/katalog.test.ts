@@ -14,7 +14,6 @@ describe('Katalog der Checklisten (PROJ-122)', () => {
   it('hat nur Kennungen und Varianten, die zum Muster der Datenbank passen', () => {
     for (const [kennung, def] of Object.entries(CHECKLISTEN)) {
       expect(kennung).toMatch(KENNUNG_MUSTER)
-      expect(def.varianten.length).toBeGreaterThan(0)
       expect(new Set(def.varianten).size).toBe(def.varianten.length)
       for (const v of def.varianten) expect(v).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/)
     }
@@ -23,6 +22,13 @@ describe('Katalog der Checklisten (PROJ-122)', () => {
   it('kennt die beiden Pilot-Listen', () => {
     expect(istChecklisteKennung('dienstreise-beantragen')).toBe(true)
     expect(istChecklisteKennung('reisekosten-abrechnen')).toBe(true)
+  })
+
+  it('kennt die Listen von Paket 1 (PROJ-123), die ohne Varianten laufen', () => {
+    for (const k of ['krank-und-gesundmeldung', 'mangel-melden', 'vertretung-abgeben']) {
+      expect(istChecklisteKennung(k)).toBe(true)
+      expect(istVariante(k, 'irgendeine')).toBe(false)
+    }
   })
 
   it('lehnt unbekannte Kennungen ab, auch Vererbtes aus dem Objekt', () => {

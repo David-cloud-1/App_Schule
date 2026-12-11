@@ -1,8 +1,8 @@
 # PROJ-123: Checklisten – die übrigen Leitlinien (14 Listen)
 
-## Status: Planned
+## Status: In Progress
 **Created:** 2026-11-20
-**Last Updated:** 2026-11-20
+**Last Updated:** 2026-12-11
 
 ## Kontext
 PROJ-122 liefert das Grundgerüst (Liste, Haken, Durchläufe, Original daneben, Stand-Warnung) und die Pilot-Listen „Dienstreise beantragen“ und „Reisekosten abrechnen“. Dieses Feature bringt die **übrigen 14 Checklisten** auf dieses Gerüst. Es ist reine **Inhaltsarbeit** plus Filter in der Übersicht; am Gerüst ändert sich nichts.
@@ -17,6 +17,19 @@ Quellen sind die PDFs in `docs/HLL/` (Stand 2026-11-19) und der geprüfte Text i
 - **E5 – Der Horde-Kalender entfällt** (Nutzer, 2026-11-20): keine Checkliste zu „Eintragung Kalender“ und „Anleitung Horde“. Die Abwesenheit trägt man im Kalender der App ein (PROJ-120).
 - **E6 – Fächerbefreiung: beide Fristen nennen.** Leitlinie (15. Oktober) und Formular (10. Oktober) widersprechen sich; der Nutzer weiß es nicht. Die Liste nennt **beide** Daten mit dem Hinweis, dass die Unterlagen Unterschiedliches nennen, und empfiehlt das frühere.
 - **E7 – Rollen:** Fachbetreuung und Mentor/in haben Lehrkräfte-Status; das Sekretariat bekommt eine eigene Rolle (siehe PROJ-122).
+
+### Zuschnitt in kleinen Schritten (Nutzer, 2026-12-11)
+- **E8 – In Paketen liefern:** Jedes Paket hat 3–4 Listen und geht einzeln live: Claude schreibt die Listen, Opus prüft sie gegen das Original, der Nutzer prüft fachlich, dann folgt der Livegang. Datenbank und Kern bleiben unverändert. Eine Liste besteht aus einer Datei in `src/lib/checklisten/listen/` und je einem Eintrag in `listen/index.ts` und `katalog.ts`. Die Leitlinientexte liegen seit PROJ-122/152 schon in `daten/leitlinien.json`.
+- **E9 – Krankmeldung nennt die Adresse** des gemeinsamen Postfachs der Schule. Die Leitlinie verlangt sie ausdrücklich, es ist keine Person. Die Liste trägt den Stand der Leitlinie.
+- **E10 – Seit PROJ-152 überholt:** Die eigene Checklisten-Übersicht mit dem Filter „Für wen“ gibt es nicht mehr. Die Übersicht ist `/admin/leitlinien`, und jede Liste hängt an ihrer Leitlinie. „Für wen“ steht nur noch an der Liste selbst. Die Abwesenheit wird **nicht** im App-Kalender eingetragen (PROJ-120), weil die Schule einen anderen Kalender nutzt. Keine Liste verweist dorthin.
+
+| Paket | Listen (Nr. aus der Tabelle unten) | Wann |
+|---|---|---|
+| 1 – Alltag | 4 Krank- und Gesundmeldung · 5 Mangel melden · 7 Vertretung abgeben | jetzt |
+| 2 – Klassenleitung | 11 Attestpflicht · 14 Chronische Erkrankung · 12 Fächerbefreiung | danach |
+| 3 – Dienstliches | 6 Teilzeitantrag · 8 Betriebspraktikum · 9 Wahlhelfer · 10 Prüfungswesen | danach |
+| 4 – Unterwegs | 13 Klassenfahrt/Erasmus/Auslandspraktikum | danach |
+| 5 – Schuljahresende | 1 Zeugnisse · 2 Abschlussfeier · 3 Klassentagebuch | bis spätestens Mai 2027 |
 
 ## Dependencies
 - Requires: PROJ-122 (Grundgerüst, Varianten, Durchläufe, Stand-Warnung)
@@ -53,9 +66,10 @@ Quellen sind die PDFs in `docs/HLL/` (Stand 2026-11-19) und der geprüfte Text i
 ## Acceptance Criteria
 
 ### Übersicht
-- [ ] Die Übersicht zeigt alle 16 Listen (2 aus PROJ-122 plus 14 hier) und lässt sich nach „Für wen“ filtern (`AdminSegmented` bis 4 Werte, sonst Dropdown: Alle, Lehrkraft, Klassenleitung, Sekretariat, Fachbetreuung).
-- [ ] Zusätzlich eine Gruppierung oder Sortierung nach Anlass (z. B. „Schuljahresende“, „Unterwegs“, „Krank und Abwesenheit“) – Gruppennamen aus dem Alltag, nicht nach QF-Nummern.
-- [ ] Die Suche der Übersicht findet Listen auch über Alltagswörter („Attest“, „Zeugnis“, „Reise“).
+> Seit PROJ-152 überholt (E10): Jede neue Liste erscheint auf der Seite ihrer Leitlinie unter `/admin/leitlinien`. Die Suche dort findet sie über die Suchwörter der Leitlinie. Die drei Punkte unten entfallen.
+- [ ] (entfällt) Die Übersicht zeigt alle 16 Listen (2 aus PROJ-122 plus 14 hier) und lässt sich nach „Für wen“ filtern (`AdminSegmented` bis 4 Werte, sonst Dropdown: Alle, Lehrkraft, Klassenleitung, Sekretariat, Fachbetreuung).
+- [ ] (entfällt) Zusätzlich eine Gruppierung oder Sortierung nach Anlass (z. B. „Schuljahresende“, „Unterwegs“, „Krank und Abwesenheit“) – Gruppennamen aus dem Alltag, nicht nach QF-Nummern.
+- [ ] (entfällt) Die Suche der Übersicht findet Listen auch über Alltagswörter („Attest“, „Zeugnis“, „Reise“).
 
 ### Inhalt jeder Liste
 - [ ] Jede Liste enthält **nur** Schritte, Fristen und Hinweise, die in der Quelle stehen. Ein automatischer Test oder eine Prüfliste belegt jeden Schritt mit der Fundstelle (Absatz im Original).
@@ -92,7 +106,73 @@ Quellen sind die PDFs in `docs/HLL/` (Stand 2026-11-19) und der geprüfte Text i
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+_Stand 2026-12-11. Gilt für alle fünf Pakete, gebaut wird Paket für Paket (E8)._
+
+### Überblick in einem Absatz
+Es wird **nichts Neues gebaut, nur Inhalt nachgezogen**. Das Gerüst aus PROJ-122 (Haken, Durchläufe, Varianten, Original daneben, Stand-Warnung) und die Leitlinien-Seiten aus PROJ-152 tragen alle 14 Listen ohne Umbau. Jede Liste ist eine feste Datei in der App; Haken landen wie bisher privat in der Datenbank. Datenbank, Schnittstellen und Python-Kern bleiben unverändert.
+
+### A) Seiten und Bausteine
+```
+/admin/leitlinien                      (Übersicht aus PROJ-152, unverändert)
++-- Karte je Leitlinie
+|   +-- Hinweis „Checkliste vorhanden“ + Fortschritt (kommt automatisch, sobald eine Liste an der Leitlinie hängt)
+|
+/admin/leitlinien/[slug]               (Seite einer Leitlinie, unverändert)
++-- „Auf einen Blick“, Original, Checkliste(n) der Leitlinie
+    +-- Checklisten-Seite (PROJ-122): Varianten · Schritte · Hinweise · Frist als Text · Original daneben · Neu starten · Verlauf
+```
+**Wirklich neu ist nur:** 14 Listen-Dateien (je eine) und die Eintragung jeder Liste an zwei Stellen (Katalog der Kennungen, Liste der Listen). Keine neue Seite, kein neuer Baustein. Eine Liste kann mehrere Quellen haben (z. B. „Zeugnisse abgeben“ nutzt zwei Leitlinien, „Chronische Erkrankung“ Leitlinie plus Formular).
+
+### B) Daten
+- **Inhalt der Listen:** fest in der App (wie PROJ-122, E4). Pro Liste: Kennung, Titel, Beschreibung, „Für wen“, Quellen mit Prüfsumme und Stand, Varianten, Hinweise, Schritte. Jeder Schritt hat eine feste, nie umbenannte Kennung, optional Zusatzzeile und Frist als Text, die Varianten, in denen er gilt, und einen **Textanker** (wörtliche Wendung im Original, damit „Im Original ansehen“ zur Stelle springt).
+- **Haken und Durchläufe:** unverändert privat in der Datenbank. Die Datenbank prüft nur die Form der Kennung, **keine Migration nötig**. Pro Liste und Person ein offener Durchlauf; „Neu starten“ archiviert.
+- **Jährlich wiederkehrende Listen** (Zeugnisse, Klassentagebuch): „Neu starten“ pro Schuljahr, alte Durchläufe bleiben im Verlauf.
+- Keine Freitexte, keine Namen oder Telefonnummern in den Listen. Einzige Ausnahme: die Adresse des gemeinsamen Schul-Postfachs bei der Krankmeldung (E9), mit Stand.
+
+### C) Besonderheiten je Paket
+| Paket | Worauf zu achten ist |
+|---|---|
+| 1 Alltag | Krankmeldung: Eingang bis 07:30 Uhr, Attest ab Tag 4, Gesundmeldung schriftlich. Mangel melden: Hinweistext, welche Mängel gemeldet werden können, bleibt Hinweis. Vertretung: Mehrarbeit-Hinweis. Keine Varianten. |
+| 2 Klassenleitung | Fächerbefreiung: Variante je Befreiung; **beide Fristen** (15. und 10. Oktober) mit Hinweis auf den Widerspruch (E6). Chronische Erkrankung: sechs Schritte, der Notfallteil bleibt draußen (PROJ-124). Mehrere Rollen: Schritte anderer nur als Hinweis. |
+| 3 Dienstliches | Teilzeit: nur Fassung Januar 2026 (E2), „keine Unterschrift“ als Hinweis. Betriebspraktikum: „kein Antrag vorher“. Wahlhelfer: Rechenregeln bleiben im Original. Prüfungswesen: Frist „zwei Wochen vorher“. |
+| 4 Unterwegs | Varianten Klassenfahrt/Erasmus/Auslandspraktikum; Zeiträume und 80 %-Regel als Hinweise; „Weiter mit“ zu Dienstreise und Reisekosten. |
+| 5 Schuljahresende | Zeugnisse: Varianten (Zeugnisart × Reiseverkehr/Spedition), bedingte Schritte; verweist auf Abschlussfeier. Klassentagebuch: **14 Mappenpunkte in genau der Reihenfolge und mit den Bezeichnungen des Originals**, dazu 5 WebUntis-Schritte. |
+
+### D) Sicherungen (wie PROJ-122, gelten automatisch)
+- Test: Prüfsumme jeder Quelle gleicht der Momentaufnahme; wird eine Leitlinie geändert, schlägt er fehl, bis die Liste geprüft ist.
+- Test: Jeder Textanker steht wörtlich im Original.
+- Test: Schritt-Kennungen sind eindeutig und die Katalog-Einträge stimmen mit den Listen überein (vorhandene Tests erweitern, falls sie die Kennungen nicht schon abdecken).
+- Im Betrieb: gelber Hinweis, wenn Schulrecht den Text inzwischen geändert hat.
+- Rechte, Datenschutz, Druck, Kontrast: wie PROJ-122, keine neuen Freigaben nötig.
+
+### E) Tech-Entscheidungen
+| Entscheidung | Warum |
+|---|---|
+| Pakete statt alles auf einmal (E8) | Jede Liste braucht fachliche Prüfung durch dich; kleine Pakete lassen sich prüfen und früh nutzen. |
+| Kein Umbau am Gerüst | Alle 14 Listen passen in das bestehende Modell (Varianten, bedingte Schritte, Hinweise, Weiter-mit). Sollte eine Liste etwas nicht abbilden können, wird das gemeldet und nicht still umgangen. |
+| Keine Übersicht/Filter in diesem Feature | PROJ-152 liefert Übersicht und Suche; Suchwörter der Leitlinien werden bei Lücken dort ergänzt. |
+| Nur Wortlaut der Leitlinie | Jeder Schritt hat eine Fundstelle; was fehlt, wird Frage, nicht Ergänzung. |
+
+### F) Bauschritte und Modellwahl (je Paket)
+1. **`/frontend` (Listen schreiben) – Sonnet:** Listen-Dateien, Einträge, Test-Anpassung. `/backend` entfällt.
+2. **Abgleich gegen das Original – Opus**, Befunde in diese Spec.
+3. **Fachliche Prüfung – du:** Dienstweg und Zuständigkeiten aktuell?
+4. **`/qa` kurz – Sonnet:** Tests, Build, ein Blick auf Varianten und Druck; **`/deploy`**.
+
+### G) Dependencies
+Keine neuen Pakete, keine Migration, kein Kern-Deploy.
+
+## Implementation Notes
+### Paket 1 – Alltag (gebaut 2026-12-11, noch nicht live)
+- Neue Listen: `krank-und-gesundmeldung` (4 Schritte), `mangel-melden` (2 Schritte), `vertretung-abgeben` (5 Schritte), alle ohne Varianten. Dateien in `src/lib/checklisten/listen/`, Einträge in `listen/index.ts` und `katalog.ts`.
+- Abweichung: Der Katalog-Test verlangte bisher mindestens eine Variante je Liste; er erlaubt jetzt Listen ohne Varianten.
+- **Opus-Abgleich (2026-12-11) eingearbeitet:** „ausschließlich schriftlich“ wörtlich übernommen; Gesundmeldung „bis 07:30 Uhr“ statt „Eingang bis“; paul@-Hinweis ergänzt; Formular bei der Vertretung als „kann beantragt werden“ statt Pflicht; „Fach/Klasse“ als „in dem Fach bzw. der Klasse“; Amtsdeutsch „Entstehungsdatum“ umformuliert. Alle Textanker stehen wörtlich im Original.
+- **Offene Fragen an den Nutzer (Paket 1):**
+  1. Vertretung: Wohin geht das Formular nach der Unterschrift? Ist es Pflicht oder genügt die Absprache? Wo findet man es?
+  2. Vertretung: „Fach/der Klasse“ – beides oder eines?
+  3. Krankmeldung: Gilt 07:30 Uhr nur am ersten Tag? Wann ist die Gesundmeldung fällig? „Ab Tag 4“ nach Kalender- oder Arbeitstagen?
+  4. Mängel: Gibt es eine Funktionsadresse der Hausverwaltung, die in die App darf? Was gilt für Mängel außerhalb der Liste (Beamer, Heizung, IT)?
+- Offen vor dem Livegang: fachliche Prüfung durch den Nutzer, danach `/qa` kurz und `/deploy`.
 
 ## QA Test Results
 _To be added by /qa_

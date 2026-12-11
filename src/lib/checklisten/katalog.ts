@@ -26,6 +26,10 @@ export const CHECKLISTEN: Record<string, { varianten: readonly string[] }> = {
   'reisekosten-abrechnen': {
     varianten: ['dienstreise', 'fortbildungsreise', 'klassenfahrt'],
   },
+  // PROJ-123, Paket 1 (ohne Varianten)
+  'krank-und-gesundmeldung': { varianten: [] },
+  'mangel-melden': { varianten: [] },
+  'vertretung-abgeben': { varianten: [] },
 }
 
 export type ChecklisteKennung = keyof typeof CHECKLISTEN
