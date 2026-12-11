@@ -1,6 +1,6 @@
 # PROJ-153: Erinnerungs-Karte nach einer guten Runde
 
-## Status: In Review
+## Status: Deployed
 **Created:** 2026-12-11
 **Last Updated:** 2026-12-11
 
@@ -170,4 +170,5 @@ Keine neuen Pakete.
 Automatisch geprüft (Unit-/Komponententests). Browser-Prüfung am Handy offen.
 
 ## Deployment
-_To be added by /deploy_
+- 2026-12-11: Migration im SQL-Editor eingespielt (3 Spalten, Funktion `push_card_shown`, `anon` ohne Recht), Push auf `main`, Production-Deploy per CLI (Ready). `POST /api/push/shown` ohne Login: siehe Prüfung.
+- Offen: Browser-Prüfung am Handy; nach ca. 2 Wochen Auswertung durch den Fun-Auditor (Ziel-Vorschlag: ≥ 40 % Ja, ≥ 20 Geräte nach 4 Wochen, noch nicht bestätigt).

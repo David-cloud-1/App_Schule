@@ -170,6 +170,6 @@
 | PROJ-150 | Für Azubis (Link) auch für Materialien aus dem Regal | Deployed | [PROJ-150-azubi-link-aus-dem-regal.md](PROJ-150-azubi-link-aus-dem-regal.md) | 2026-12-07 |
 | PROJ-151 | Werkzeugkiste – Lösungen per Link teilen | Deployed | [PROJ-151-loesungen-per-link.md](PROJ-151-loesungen-per-link.md) | 2026-12-10 |
 | PROJ-152 | Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed | [PROJ-152-leitlinien-finden.md](PROJ-152-leitlinien-finden.md) | 2026-12-11 |
-| PROJ-153 | Erinnerungs-Karte nach einer guten Runde | In Review | [PROJ-153-erinnerungs-karte-nach-guter-runde.md](PROJ-153-erinnerungs-karte-nach-guter-runde.md) | 2026-12-11 |
+| PROJ-153 | Erinnerungs-Karte nach einer guten Runde | Deployed | [PROJ-153-erinnerungs-karte-nach-guter-runde.md](PROJ-153-erinnerungs-karte-nach-guter-runde.md) | 2026-12-11 |
 
 ## Next Available ID: PROJ-154
