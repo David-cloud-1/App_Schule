@@ -142,7 +142,7 @@ describe('Rollen-Übersicht (PROJ-44)', () => {
     for (const path of ['/admin/checklisten', '/admin/checklisten/dienstreise-beantragen', '/admin/leitlinien', '/admin/leitlinien/zeugniserstellung']) {
       expect(mayOpenAdminPath('teacher', path)).toBe(true)
     }
-    for (const path of ['/api/admin/checklisten', '/api/admin/checklisten/dienstreise-beantragen/haken']) {
+    for (const path of ['/api/admin/checklisten', '/api/admin/checklisten/dienstreise-beantragen/haken', '/api/admin/leitlinien/meine', '/api/admin/leitlinien/teamstunden/pdf']) {
       expect(teacherMayCallApiPath(path)).toBe(true)
     }
     expect(teacherMayCallApiPath('/api/admin/checklisten-fremd')).toBe(false)

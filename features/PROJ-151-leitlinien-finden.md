@@ -209,6 +209,15 @@ Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, L
 - Für Angeheftet/Zuletzt/PDF erwartet das Frontend diese Schnittstellen (im Backend-Schritt zu bauen): `GET /api/admin/leitlinien/meine` → `{angeheftet, zuletzt}`; `PUT /api/admin/leitlinien/[slug]/anheften` `{angeheftet}`; `POST /api/admin/leitlinien/[slug]/geoeffnet`; `GET /api/admin/leitlinien/[slug]/pdf?datei=original|formular-N`.
 - Offen: Schulrecht-Treffer verlinkt noch nicht auf die Leitlinie (kleiner Zusatz, nach Livegang).
 
+## Implementation Notes (Backend, 2026-12-11)
+**Gebaut:**
+- Migration `supabase/migrations/20261211_proj151_leitlinien_merker.sql` (+ `_down`): Tabelle `leitlinien_merker` (Person, Leitlinie, angeheftet_am, zuletzt_am), RLS nur eigene Zeilen mit Lehrer-Rolle, `ON DELETE CASCADE` (Konto löschen räumt auf), Funktionen `leitlinie_anheften` (höchstens 10, atomar mit Sperre, idempotent) und `leitlinie_geoeffnet` (behält die letzten 5). **Noch nicht eingespielt** (RLS-Änderung braucht deine Freigabe).
+- Schnittstellen unter `/api/admin/leitlinien`: `GET meine`, `PUT [slug]/anheften`, `POST [slug]/geoeffnet`, `GET [slug]/pdf?datei=original|formular-N`. Alle mit `requireTeacherOrAdmin`, Zod-Prüfung, nur bekannte Kennungen (sonst 404 ohne Datenbank), Fehlertexte ohne Technik.
+- PDFs: 24 Originale + 2 Formulare in `private/leitlinien/` (nicht öffentlich, 4 MB), per `outputFileTracingIncludes` in `next.config.ts` mit der Funktion ausgeliefert. „Wahl Ausschüsse“ und die alte Teilzeit-Fassung fehlen bewusst (E4). Dateiname kommt nie aus der Eingabe.
+- Tests: `src/app/api/admin/leitlinien/leitlinien.test.ts` (Zugriff 401/403, Eingaben, 409 bei 10, PDF-Pfadtricks, jede Zuordnung hat ihre Datei). Gesamte Testsuite grün.
+
+**Vor dem Livegang:** Migration einspielen (Probe zuerst), dann Deploy; Browser-Prüfung mit Lehrkraft-Konto (Anheften, Zuletzt, PDF-Download, Schnellsuche).
+
 ## QA Test Results
 _To be added by /qa_
 

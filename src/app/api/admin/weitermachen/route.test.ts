@@ -66,7 +66,7 @@ describe('GET /api/admin/weitermachen', () => {
       checklisten: { data: [durchlauf(SCHRITTE.slice(0, 2), 13)] },
     })
     expect(await liste()).toEqual([
-      { art: 'checkliste', id: expect.any(String), titel: dienstreiseBeantragen.titel, zuletzt: zeit(13), href: '/admin/checklisten/dienstreise-beantragen' },
+      { art: 'checkliste', id: expect.any(String), titel: dienstreiseBeantragen.titel, zuletzt: zeit(13), href: '/admin/leitlinien/dienst-und-fortbildungsreise/checkliste/dienstreise-beantragen' },
       { art: 'ablauf', id: 'a1', titel: 'a1.docx', zuletzt: zeit(12), href: '/admin/werkzeugkiste/ablauf/a1?schritt=3' },
       { art: 'seite', id: 's1', titel: 'Titel s1', zuletzt: zeit(11), href: '/admin/werkzeugkiste/bearbeiten/s1' },
       { art: 'nachweis', id: 'n1', titel: 'Nachweis n1', zuletzt: zeit(10), href: '/admin/leistungsnachweise/n1' },
