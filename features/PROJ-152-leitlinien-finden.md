@@ -1,4 +1,4 @@
-# PROJ-151: Leitlinien finden – alle Handlungsleitlinien an einem Ort
+# PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort
 
 ## Status: In Review
 **Created:** 2026-12-11
@@ -8,7 +8,7 @@
 Die Schule hat 25 Handlungsleitlinien (HLL). Ihr Text liegt seit PROJ-122 schon als geprüfte Momentaufnahme in der App (`src/lib/checklisten/daten/leitlinien.json`). Sichtbar ist davon aber nur, was zu einer der zwei Checklisten gehört. Wer wissen will, was bei Krankheit, Klassenfahrt oder Zeugnissen gilt, muss das PDF im Ordner der Schulleitung suchen.
 
 Dieses Feature macht **jede** Leitlinie in wenigen Sekunden auffindbar, auch solche, zu denen es noch keine Checkliste gibt. Es ist der erste Schritt eines Plans:
-1. **PROJ-151: Breite.** Alle Leitlinien auffindbar und lesbar.
+1. **PROJ-152: Breite.** Alle Leitlinien auffindbar und lesbar.
 2. PROJ-123: Checklisten nach Häufigkeit nachziehen (erscheinen automatisch auf der Seite ihrer Leitlinie).
 3. Später: „Steht bald an“ auf der Startseite (aus festen Schuljahresdaten, PROJ-126).
 4. Später: Hinweise an passenden Stellen der App (z. B. Noten-Export → „Weitergabe von Informationen“).
@@ -211,7 +211,7 @@ Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, L
 
 ## Implementation Notes (Backend, 2026-12-11)
 **Gebaut:**
-- Migration `supabase/migrations/20261211_proj151_leitlinien_merker.sql` (+ `_down`): Tabelle `leitlinien_merker` (Person, Leitlinie, angeheftet_am, zuletzt_am), RLS nur eigene Zeilen mit Lehrer-Rolle, `ON DELETE CASCADE` (Konto löschen räumt auf), Funktionen `leitlinie_anheften` (höchstens 10, atomar mit Sperre, idempotent) und `leitlinie_geoeffnet` (behält die letzten 5). **Noch nicht eingespielt** (RLS-Änderung braucht deine Freigabe).
+- Migration `supabase/migrations/20261211_proj152_leitlinien_merker.sql` (+ `_down`): Tabelle `leitlinien_merker` (Person, Leitlinie, angeheftet_am, zuletzt_am), RLS nur eigene Zeilen mit Lehrer-Rolle, `ON DELETE CASCADE` (Konto löschen räumt auf), Funktionen `leitlinie_anheften` (höchstens 10, atomar mit Sperre, idempotent) und `leitlinie_geoeffnet` (behält die letzten 5). **Noch nicht eingespielt** (RLS-Änderung braucht deine Freigabe).
 - Schnittstellen unter `/api/admin/leitlinien`: `GET meine`, `PUT [slug]/anheften`, `POST [slug]/geoeffnet`, `GET [slug]/pdf?datei=original|formular-N`. Alle mit `requireTeacherOrAdmin`, Zod-Prüfung, nur bekannte Kennungen (sonst 404 ohne Datenbank), Fehlertexte ohne Technik.
 - PDFs: 24 Originale + 2 Formulare in `private/leitlinien/` (nicht öffentlich, 4 MB), per `outputFileTracingIncludes` in `next.config.ts` mit der Funktion ausgeliefert. „Wahl Ausschüsse“ und die alte Teilzeit-Fassung fehlen bewusst (E4). Dateiname kommt nie aus der Eingabe.
 - Tests: `src/app/api/admin/leitlinien/leitlinien.test.ts` (Zugriff 401/403, Eingaben, 409 bei 10, PDF-Pfadtricks, jede Zuordnung hat ihre Datei). Gesamte Testsuite grün.
@@ -291,10 +291,10 @@ Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, L
 - **L3 – „Krankmeldung“:** „Außerordentliche Attestpflicht“ (Alltagswort „Krankmeldung Schüler“) steht vor „Krank- und Gesundmeldung – Personal“ (beide 90 Punkte, Gleichstand nach Alphabet).
 - **L4 – Leer-Zustand über `AdminEmptyState` statt `AdminFilterEmpty`** (`leitlinien-uebersicht.tsx:205`), mit eigenem Knopf „Suche zurücksetzen“. Text und Verhalten stimmen, das Muster weicht ab.
 - **L5 – Wörterliste: „Bereich“ bedeutet laut DESIGN.md nur Spedition/Tourismus.** Filter, Spalte und Marke „Bereich: Interne Kommunikation“ sowie „Alle Bereiche“ (`leitlinien-uebersicht.tsx:45-48`, `:117`) benutzen das Wort für die Gliederung des Qualitätshandbuchs. Die Spec fordert „Bereich“ selbst. Bitte entscheiden: z. B. „Gebiet“/„Thema der Schule“ oder eine Ausnahme in `begriffe.ts` festhalten.
-- **L6 – Kommentar und Code der Migration widersprechen sich.** Kopf: „nur die letzten 5 nicht angehefteten bleiben“ (`20261211_proj151_leitlinien_merker.sql:8`). Der Code behält die letzten 5 einschließlich angehefteter (`:89-93`). Das Verhalten passt zum AC, nur der Kommentar ist falsch.
+- **L6 – Kommentar und Code der Migration widersprechen sich.** Kopf: „nur die letzten 5 nicht angehefteten bleiben“ (`20261211_proj152_leitlinien_merker.sql:8`). Der Code behält die letzten 5 einschließlich angehefteter (`:89-93`). Das Verhalten passt zum AC, nur der Kommentar ist falsch.
 - **L7 – Abweichende „angefangen“-Regel.** Die Übersicht zeigt eine Checkliste schon ab „0 von N erledigt“ als angefangen (`leitlinien-uebersicht.tsx:78`), die Detailseite erst ab einem Haken (`leitlinie-seite.tsx:41`).
 - **L8 – Vor der Migration bleibt „Anheften“ ohne Erklärung ausgegraut.** `ladeMeine` schlägt fehl, `angeheftet` bleibt `null` (`leitlinie-seite.tsx:93`). Nach der Migration erledigt; bei einem Fehler der Schnittstelle fehlt aber jeder Hinweis.
-- **L9 – Commit-Hygiene.** Der Backend-Commit 5fa7bc8 enthält auch PROJ-18-Änderungen (push-erinnerung, push-lauf-protokoll, rate-limit). Das hat nichts mit PROJ-151 zu tun, beim Deploy beachten.
+- **L9 – Commit-Hygiene.** Der Backend-Commit 5fa7bc8 enthält auch PROJ-18-Änderungen (push-erinnerung, push-lauf-protokoll, rate-limit). Das hat nichts mit PROJ-152 zu tun, beim Deploy beachten.
 
 ### Sicherheits-Audit
 - **Zugriff:** Seiten und Schnittstellen stehen in beiden Proxy-Listen. Jede Route (`meine`, `anheften`, `geoeffnet`, `pdf`) ruft zuerst `requireTeacherOrAdmin`. Unbekannte Kennungen ergeben 404, ohne dass die Datenbank gefragt wird. ✓
@@ -306,7 +306,7 @@ Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, L
 - **Datenschutz:** Der Suchtext steht nicht in der Adresse, die Schnellsuche protokolliert ihn nicht. Der volle Text aller 25 Leitlinien (~70 KB) geht nur auf `/admin/leitlinien` an angemeldete Lehrer-Rollen. Ist so geplant ✓. Namen in „Zuständigkeiten – Abwesenheit Schulleitung“ sind nur für Lehrer-Rollen sichtbar ✓.
 
 ### Nur im Browser oder nach der Migration prüfbar
-1. Erst die Probe `supabase/tests/proj151_leitlinien_merker_probe.sql`, dann die Migration einspielen. Danach: Anheften, Lösen, beim elften Anheften den Toast, Zuletzt geöffnet (höchstens 5), dasselbe Konto auf zweitem Gerät, Konto löschen räumt auf.
+1. Erst die Probe `supabase/tests/proj152_leitlinien_merker_probe.sql`, dann die Migration einspielen. Danach: Anheften, Lösen, beim elften Anheften den Toast, Zuletzt geöffnet (höchstens 5), dasselbe Konto auf zweitem Gerät, Konto löschen räumt auf.
 2. PDFs im Deploy (Vorschau): Download „Original als PDF“ und beide Formulare, Dateiname im Browser, 401/403 ohne Anmeldung bzw. als Azubi. Alternativ lokal `npm run build` und prüfen, ob `.next/server/app/api/admin/leitlinien/[slug]/pdf/route.js.nft.json` die Dateien unter `private/leitlinien` enthält.
 3. Azubi wird von `/admin/leitlinien` umgeleitet; Schnittstellen antworten 403.
 4. Weiterleitungen `/admin/checklisten` und `/admin/checklisten/dienstreise-beantragen`; Brotkrumen auf der Checkliste unter der Leitlinie (es gibt keinen Schritt zurück zur Leitlinie selbst).

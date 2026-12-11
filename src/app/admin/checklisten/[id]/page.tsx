@@ -3,7 +3,7 @@ import { checklisteHref } from '@/lib/checklisten/liste'
 import { findeCheckliste } from '@/lib/checklisten/listen'
 import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 
-/** Alte Adresse: führt zur Checkliste unter ihrer Leitlinie (PROJ-151). Unbekanntes führt zur Übersicht. */
+/** Alte Adresse: führt zur Checkliste unter ihrer Leitlinie (PROJ-152). Unbekanntes führt zur Übersicht. */
 export default async function ChecklisteAlteAdresse({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const liste = findeCheckliste(id)

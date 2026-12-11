@@ -1,5 +1,5 @@
 /**
- * Bereich einer Leitlinie für die Anzeige (PROJ-151): die Gliederungsnummer aus dem
+ * Bereich einer Leitlinie für die Anzeige (PROJ-152): die Gliederungsnummer aus dem
  * Qualitätshandbuch fällt weg, zu lange Namen sind gekürzt.
  */
 const KURZ: Record<string, string> = {

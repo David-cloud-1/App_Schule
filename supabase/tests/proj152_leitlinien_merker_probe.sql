@@ -1,4 +1,4 @@
--- Probe zu 20261211_proj151_leitlinien_merker.sql – NACH der Migration im SQL-Editor ausführen.
+-- Probe zu 20261211_proj152_leitlinien_merker.sql – NACH der Migration im SQL-Editor ausführen.
 -- Sie legt Testzeilen an und endet ABSICHTLICH mit einem Fehler „PROBE-ERGEBNIS“,
 -- dadurch wird alles zurückgerollt. Nur der Text hinter „PROBE-ERGEBNIS“ zählt (alles „true“ = gut).
 DO $$

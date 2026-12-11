@@ -311,7 +311,7 @@ export const sucheLehrerzimmer: GruppenSuche = async (ctx) => {
   return gruppe('lehrerzimmer', nachRang(treffer, (x) => x.titel, ctx.woerter), r.count ?? 0)
 }
 
-// ── Leitlinien (im Code, PROJ-151) ─────────────────────────────────────────
+// ── Leitlinien (im Code, PROJ-152) ─────────────────────────────────────────
 
 // Der Index entsteht einmal je Serverinstanz; dieselben Regeln wie die Suche auf der Seite „Leitlinien“
 let leitlinienIndex: ReturnType<typeof baueIndex> | null = null

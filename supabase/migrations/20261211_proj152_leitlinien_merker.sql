@@ -1,4 +1,4 @@
--- PROJ-151: Leitlinien finden – „Angeheftet“ und „Zuletzt geöffnet“ je Person
+-- PROJ-152: Leitlinien finden – „Angeheftet“ und „Zuletzt geöffnet“ je Person
 --
 -- Eine Zeile je Person und Leitlinie. Der INHALT der Leitlinien steht fest in der App;
 -- hier steht nur, was die Person selbst gemerkt hat. Privat: nur die eigenen Zeilen,
@@ -9,7 +9,7 @@
 --                  bleibt als angeheftet aber immer erhalten)
 --
 -- Fehlercodes: LLM01 ungültige Kennung (400), LLM02 schon 10 angeheftet (409)
--- Rückweg: 20261211_proj151_leitlinien_merker_down.sql
+-- Rückweg: 20261211_proj152_leitlinien_merker_down.sql
 
 CREATE TABLE IF NOT EXISTS public.leitlinien_merker (
   owner_id      uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -103,4 +103,4 @@ GRANT EXECUTE ON FUNCTION public.leitlinie_anheften(text, boolean) TO authentica
 GRANT EXECUTE ON FUNCTION public.leitlinie_geoeffnet(text) TO authenticated;
 
 COMMENT ON TABLE public.leitlinien_merker IS
-  'PROJ-151: Angeheftete und zuletzt geöffnete Leitlinien je Konto. Privat; Inhalte der Leitlinien stehen in der App.';
+  'PROJ-152: Angeheftete und zuletzt geöffnete Leitlinien je Konto. Privat; Inhalte der Leitlinien stehen in der App.';

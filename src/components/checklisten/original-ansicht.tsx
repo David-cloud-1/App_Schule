@@ -15,7 +15,7 @@ export function OriginalAnsichtView({
 }: {
   originale: OriginalAnsicht[]
   markiert: string | null
-  /** Auf der Leitlinien-Seite (PROJ-151) steht der Titel schon im Seitenkopf */
+  /** Auf der Leitlinien-Seite (PROJ-152) steht der Titel schon im Seitenkopf */
   mitKopf?: boolean
 }) {
   return (

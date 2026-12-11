@@ -1,4 +1,4 @@
-/** „Ich möchte …“ auf der Übersicht (PROJ-151): häufige Anlässe mit einem Klick */
+/** „Ich möchte …“ auf der Übersicht (PROJ-152): häufige Anlässe mit einem Klick */
 export interface Anlass {
   id: string
   label: string

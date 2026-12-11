@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { findeLeitlinieNachSlug } from '@/lib/leitlinien/katalog'
 import type { LeitlinieEintrag } from '@/lib/leitlinien/typen'
 
-/** Gemeinsame Helfer der Leitlinien-Schnittstellen (PROJ-151). Alles läuft mit der Sitzung der Person. */
+/** Gemeinsame Helfer der Leitlinien-Schnittstellen (PROJ-152). Alles läuft mit der Sitzung der Person. */
 export const NO_STORE = { 'Cache-Control': 'private, no-store' }
 const GENERIC_ERROR = 'Das hat nicht geklappt. Bitte versuche es erneut.'
 

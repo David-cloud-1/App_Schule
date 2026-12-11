@@ -6,7 +6,7 @@ const ROUTE = 'api/admin/leitlinien/[slug]/geoeffnet'
 
 type Ctx = { params: Promise<{ slug: string }> }
 
-/** POST /api/admin/leitlinien/[slug]/geoeffnet (PROJ-151): trägt die Leitlinie in „Zuletzt geöffnet“ ein (letzte 5). */
+/** POST /api/admin/leitlinien/[slug]/geoeffnet (PROJ-152): trägt die Leitlinie in „Zuletzt geöffnet“ ein (letzte 5). */
 export async function POST(_request: Request, ctx: Ctx) {
   const auth = await requireTeacherOrAdmin()
   if (auth.error) return auth.error

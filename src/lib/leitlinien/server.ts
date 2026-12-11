@@ -7,7 +7,7 @@ import { LEITLINIEN } from './inhalt'
 import { checklistenFuerSlug, findeLeitlinieNachSlug } from './katalog'
 import type { LeitlinieSuchEintrag } from './typen'
 
-/** Nur auf dem Server: setzt feste Angaben und Text der Momentaufnahme zusammen (PROJ-151) */
+/** Nur auf dem Server: setzt feste Angaben und Text der Momentaufnahme zusammen (PROJ-152) */
 export function leitlinienSuchEintraege(): LeitlinieSuchEintrag[] {
   const liste: LeitlinieSuchEintrag[] = []
   for (const l of LEITLINIEN) {

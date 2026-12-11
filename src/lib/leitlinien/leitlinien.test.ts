@@ -11,7 +11,7 @@ const eintraege = leitlinienSuchEintraege()
 const index = baueIndex(eintraege)
 const erste = (frage: string, n = 3) => suche(index, frage).slice(0, n).map((t) => t.eintrag.slug)
 
-describe('Inhalt der Leitlinien (PROJ-151)', () => {
+describe('Inhalt der Leitlinien (PROJ-152)', () => {
   it('zeigt alle 25 Leitlinien, jede mit eindeutiger Adresse', () => {
     expect(LEITLINIEN).toHaveLength(25)
     expect(eintraege).toHaveLength(25)

@@ -1,7 +1,7 @@
 import type { LeitlinieEintrag } from './typen'
 
 /**
- * Inhaltsdatei der Leitlinien (PROJ-151): Adresse, Titel, Alltagswörter und
+ * Inhaltsdatei der Leitlinien (PROJ-152): Adresse, Titel, Alltagswörter und
  * Zuordnung der PDFs. Der Text selbst kommt aus der Momentaufnahme
  * (`checklisten/daten/leitlinien.json`) und wird nur auf dem Server gelesen.
  *

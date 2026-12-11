@@ -7,7 +7,7 @@ import { MAX_ANGEHEFTET, MAX_ZULETZT, type MeineLeitlinien } from '@/lib/leitlin
 const ROUTE = 'api/admin/leitlinien/meine'
 
 /**
- * GET /api/admin/leitlinien/meine (PROJ-151): angeheftete und zuletzt geöffnete Leitlinien
+ * GET /api/admin/leitlinien/meine (PROJ-152): angeheftete und zuletzt geöffnete Leitlinien
  * der angemeldeten Person. Zeilenregeln liefern nur die eigenen; Unbekanntes (eine Leitlinie,
  * die es nicht mehr gibt) wird still übersprungen.
  */

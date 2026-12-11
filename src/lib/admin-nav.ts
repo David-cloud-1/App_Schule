@@ -25,7 +25,7 @@ import { WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
 import { SCHULRECHT_HREF } from '@/lib/schulrecht'
 // PROJ-120: Abwesenheitskalender für alle Lehrer-Rollen
 import { ABSENCE_HREF } from '@/lib/absence'
-// PROJ-151: Leitlinien (mit ihren Checklisten)
+// PROJ-152: Leitlinien (mit ihren Checklisten)
 import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 // PROJ-130: Namen, die Menü und Seitenköpfe teilen
 import { BEGRIFFE } from '@/lib/begriffe'

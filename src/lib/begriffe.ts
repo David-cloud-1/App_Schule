@@ -22,10 +22,10 @@ export const BEGRIFFE = {
   /** Abschnitt einer Lernseite im Baukasten. „Thema“ heißt nur noch Lernthema */
   kapitel: 'Kapitel',
   abwesenheiten: 'Abwesenheiten',
-  /** PROJ-151: die Handlungsleitlinien der Schule und ihre Checklisten (vorher „Checklisten“) */
+  /** PROJ-152: die Handlungsleitlinien der Schule und ihre Checklisten (vorher „Checklisten“) */
   leitlinien: 'Leitlinien',
   leitlinie: 'Leitlinie',
-  /** PROJ-151: Gliederung der Leitlinien (z. B. „Interne Kommunikation“); „Bereich“ bleibt Spedition/Tourismus */
+  /** PROJ-152: Gliederung der Leitlinien (z. B. „Interne Kommunikation“); „Bereich“ bleibt Spedition/Tourismus */
   gebiet: 'Gebiet',
   vertretungFehlt: 'Vertretung fehlt',
   fuerAzubis: 'Für Azubis (Link)',

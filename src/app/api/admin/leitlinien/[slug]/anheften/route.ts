@@ -9,7 +9,7 @@ const schema = z.object({ angeheftet: z.boolean({ message: 'Ungültige Eingabe.'
 type Ctx = { params: Promise<{ slug: string }> }
 
 /**
- * PUT /api/admin/leitlinien/[slug]/anheften {angeheftet} (PROJ-151): heftet an oder löst.
+ * PUT /api/admin/leitlinien/[slug]/anheften {angeheftet} (PROJ-152): heftet an oder löst.
  * Gewünschter Zustand statt „umschalten“ (Doppelklick und zwei Geräte schaden nicht).
  * Höchstens 10 angeheftete; die Grenze prüft die Datenbank atomar (409 mit verständlichem Satz).
  */

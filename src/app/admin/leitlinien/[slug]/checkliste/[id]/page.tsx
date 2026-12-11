@@ -7,7 +7,7 @@ import { slugFuerCheckliste } from '@/lib/leitlinien/katalog'
 
 export const metadata = { title: 'Checkliste' }
 
-/** Die Checkliste steht unter ihrer Leitlinie (PROJ-151); das Original wird auf dem Server gesetzt (PROJ-122). */
+/** Die Checkliste steht unter ihrer Leitlinie (PROJ-152); das Original wird auf dem Server gesetzt (PROJ-122). */
 export default async function ChecklisteUnterLeitlinie({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params
   const liste = findeCheckliste(id)

@@ -24,7 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('Übersicht „Leitlinien“ (PROJ-151)', () => {
+describe('Übersicht „Leitlinien“ (PROJ-152)', () => {
   it('zeigt Anlässe, Hinweis und alle 25 Leitlinien', async () => {
     render(<LeitlinienUebersicht eintraege={eintraege} />)
     expect(screen.getByRole('link', { name: 'mich krank- oder gesundmelden' })).toHaveAttribute(

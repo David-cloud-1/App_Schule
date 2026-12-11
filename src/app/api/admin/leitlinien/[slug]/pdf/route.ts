@@ -12,7 +12,7 @@ function dateiname(titel: string): string {
 }
 
 /**
- * GET /api/admin/leitlinien/[slug]/pdf?datei=original|formular-N (PROJ-151): das Original-PDF
+ * GET /api/admin/leitlinien/[slug]/pdf?datei=original|formular-N (PROJ-152): das Original-PDF
  * oder ein Formular. Die Dateien liegen außerhalb des öffentlichen Ordners (`private/leitlinien`)
  * und sind nur mit Anmeldung als Lehrer-Rolle abrufbar. Der Dateiname kommt nie aus der Eingabe,
  * sondern aus der festen Zuordnung in der Inhaltsdatei.

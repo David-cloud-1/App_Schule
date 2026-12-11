@@ -1,4 +1,4 @@
-/** Adressen der Leitlinien (PROJ-151). Ohne Abhängigkeiten, damit jeder sie laden darf. */
+/** Adressen der Leitlinien (PROJ-152). Ohne Abhängigkeiten, damit jeder sie laden darf. */
 export const LEITLINIEN_HREF = '/admin/leitlinien'
 
 export function leitlinieHref(slug: string): string {

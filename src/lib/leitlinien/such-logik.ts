@@ -1,5 +1,5 @@
 /**
- * Suche in den Leitlinien (PROJ-151), rein und ohne React. Läuft im Browser über
+ * Suche in den Leitlinien (PROJ-152), rein und ohne React. Läuft im Browser über
  * einen kleinen Index (Titel, Alltagswörter, Text) und auf dem Server für die Schnellsuche;
  * beide benutzen genau diese Regeln.
  *

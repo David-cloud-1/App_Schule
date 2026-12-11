@@ -1,4 +1,4 @@
-/** Eine Leitlinie der Schule (PROJ-151): feste Angaben aus `inhalt.ts` */
+/** Eine Leitlinie der Schule (PROJ-152): feste Angaben aus `inhalt.ts` */
 export interface LeitlinieEintrag {
   /** Adresse und Schlüssel für Angeheftet/Zuletzt; wird nie umbenannt */
   slug: string

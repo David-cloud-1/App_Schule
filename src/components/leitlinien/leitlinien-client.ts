@@ -1,6 +1,6 @@
 import type { MeineLeitlinien } from '@/lib/leitlinien/typen'
 
-/** Aufrufe der Leitlinien-Schnittstellen (PROJ-151). Fehler tragen einen verständlichen Satz. */
+/** Aufrufe der Leitlinien-Schnittstellen (PROJ-152). Fehler tragen einen verständlichen Satz. */
 export class LeitlinienFehler extends Error {}
 
 async function sende<T>(url: string, init?: RequestInit): Promise<T> {
