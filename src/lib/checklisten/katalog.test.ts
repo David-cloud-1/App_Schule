@@ -31,6 +31,18 @@ describe('Katalog der Checklisten (PROJ-122)', () => {
     }
   })
 
+  it('kennt die Listen von Paket 2 (PROJ-123) mit ihren Varianten', () => {
+    expect(istChecklisteKennung('attestpflicht-anordnen')).toBe(true)
+    expect(istVariante('attestpflicht-anordnen', 'irgendeine')).toBe(false)
+    for (const v of ['lehrkraft', 'sekretariat', 'klassenleitung']) {
+      expect(istVariante('chronische-erkrankung-melden', v)).toBe(true)
+    }
+    for (const v of ['deutsch', 'religion-ethik', 'sport', 'zugverbindung', 'wahlunterricht']) {
+      expect(istVariante('faecherbefreiung-erfassen', v)).toBe(true)
+    }
+    expect(istVariante('faecherbefreiung-erfassen', 'ethik')).toBe(false)
+  })
+
   it('lehnt unbekannte Kennungen ab, auch Vererbtes aus dem Objekt', () => {
     for (const k of ['gibt-es-nicht', '', 'constructor', '__proto__', 'toString', null, undefined, 3]) {
       expect(istChecklisteKennung(k)).toBe(false)

@@ -173,6 +173,14 @@ Keine neuen Pakete, keine Migration, kein Kern-Deploy.
   3. Krankmeldung: Gilt 07:30 Uhr nur am ersten Tag? Wann ist die Gesundmeldung fällig? „Ab Tag 4“ nach Kalender- oder Arbeitstagen?
   4. Mängel: Gibt es eine Funktionsadresse der Hausverwaltung, die in die App darf? Was gilt für Mängel außerhalb der Liste (Beamer, Heizung, IT)?
 - Offen vor dem Livegang: fachliche Prüfung durch den Nutzer, danach `/qa` kurz und `/deploy`.
+  → erledigt, live seit 2026-12-11 (siehe Deployment).
+
+### Paket 2 – Klassenleitung (geschrieben 2026-12-11 mit Opus, noch nicht live)
+- Neue Listen: `attestpflicht-anordnen` (4 Schritte, 4 Hinweise, keine Varianten), `faecherbefreiung-erfassen` (5 Varianten, 13 Schritte, 3 Hinweise), `chronische-erkrankung-melden` (3 Rollen als Varianten, 6 Schritte, 6 Hinweise). 141 Tests und Typprüfung grün.
+- **Abweichungen:** Fächerbefreiung hat eine fünfte Variante „Wahlunterricht“ (die Leitlinie unterscheidet sie). Bei der chronischen Erkrankung wählt man zu Beginn die eigene Rolle (Lehrkraft, Sekretariat, Klassenleitung), weil mehrere Rollen beteiligt sind. Der Titel lautet „Schwere chronische Erkrankung erfassen“, so nennt es die Leitlinie.
+- **E6 umgesetzt:** Der Hinweis nennt 10. Oktober (Formular, Seite 1 des PDFs) und 15. Oktober (Leitlinie), sagt „In den Unterlagen steht Unterschiedliches“ und empfiehlt den 10. Oktober. Der Hinweis hat keinen Anker, weil das Formular keine eigene Quelle ist.
+- **Offene Fragen an den Nutzer (Paket 2):** Wo liegt das Attest-Formular, und ab wann laufen die zehn Tage? · Stimmt „stellvertretende Schulleitung“ als Empfänger? · Gelten die allgemeinen Voraussetzungen auch für Sport? · Gibt es für die Zugverbindung einen Antrag, und wer bekommt die Nachweise? · Sollen die Schritte aus dem Formular hinein (Stellungnahme Betrieb, Stellungnahme Klassenleitung bei Deutsch, Genehmigung Schulleitung, Kenntnisnahme der Schülerin/des Schülers)? · Wer informiert am ersten Schultag wen, und wer legt im Schülerbogen ab? Sind Allergien mitgemeint?
+
 
 ## QA Test Results
 _To be added by /qa_
