@@ -9,8 +9,12 @@ import { daysInRow } from '@/lib/streak-text'
 
 /** Erinnerungstage: Dienstag und Donnerstag (ISO: Montag = 1) */
 export const REMINDER_WEEKDAYS = [2, 4] as const
-/** Uhrzeit in Europe/Berlin (der Cron läuft stundengenau, siehe vercel.json) */
-export const REMINDER_HOUR_BERLIN = 19
+/**
+ * Erinnerungsstunden in Europe/Berlin (der Cron läuft nur stundengenau, siehe vercel.json).
+ * Zwei Stunden statt einer: Verfehlt der erste Lauf das Fenster oder scheitert, trifft der
+ * nächste Eintrag noch. Doppelversand verhindert der Tages-Eintrag je Konto.
+ */
+export const REMINDER_HOURS_BERLIN: readonly number[] = [19, 20]
 /** So viele Erinnerungen in Folge ohne Reaktion, dann nur noch seltener */
 export const IGNORED_LIMIT = 4
 /** Abstand der Erinnerungen, sobald sie abgeklungen sind */
@@ -45,13 +49,13 @@ export function berlinTime(now: Date): BerlinTime {
 }
 
 /**
- * Ist jetzt Erinnerungszeit? Der Cron läuft zweimal (17 und 18 Uhr UTC), damit
- * Sommer- und Winterzeit beide 19 Uhr Berlin treffen; nur einer davon besteht
- * diese Prüfung.
+ * Ist jetzt Erinnerungszeit (Di/Do, 19 bis 21 Uhr Berlin)? Der Cron läuft dreimal
+ * (17, 18 und 19 Uhr UTC); in jeder Jahreszeit treffen zwei davon das Fenster,
+ * der dritte tut nichts.
  */
 export function isReminderWindow(now: Date): boolean {
   const t = berlinTime(now)
-  return (REMINDER_WEEKDAYS as readonly number[]).includes(t.weekday) && t.hour === REMINDER_HOUR_BERLIN
+  return (REMINDER_WEEKDAYS as readonly number[]).includes(t.weekday) && REMINDER_HOURS_BERLIN.includes(t.hour)
 }
 
 /** Ganze Kalendertage zwischen zwei YYYY-MM-DD (b − a) */

@@ -29,17 +29,32 @@ function cand(over: Partial<ReminderCandidate> = {}): ReminderCandidate {
 }
 
 describe('Termin', () => {
-  it('Dienstag 19 Uhr Berlin (Winterzeit) ist Erinnerungszeit', () => {
+  it('Dienstag 19:30 Berlin (Winterzeit) ist Erinnerungszeit', () => {
     expect(isReminderWindow(DI_19)).toBe(true)
   })
   it('Donnerstag 19 Uhr Berlin (Sommerzeit, 17 Uhr UTC) ist Erinnerungszeit', () => {
     expect(isReminderWindow(new Date('2026-07-02T17:15:00Z'))).toBe(true)
   })
-  it('der falsche der zwei Cron-Läufe fällt durch: Sommer 18 Uhr UTC = 20 Uhr Berlin', () => {
-    expect(isReminderWindow(new Date('2026-07-02T18:15:00Z'))).toBe(false)
+  it('auch die zweite Stunde (20 Uhr Berlin) zählt: Netz, falls der erste Lauf scheitert', () => {
+    expect(isReminderWindow(new Date('2026-07-02T18:15:00Z'))).toBe(true) // Sommer, 20:15 Berlin
+    expect(isReminderWindow(new Date('2026-11-24T19:15:00Z'))).toBe(true) // Winter, 20:15 Berlin
   })
-  it('der falsche der zwei Cron-Läufe fällt durch: Winter 17 Uhr UTC = 18 Uhr Berlin', () => {
-    expect(isReminderWindow(new Date('2026-11-24T17:15:00Z'))).toBe(false)
+  it('zu früh (18 Uhr Berlin) und zu spät (21 Uhr Berlin) fällt durch', () => {
+    expect(isReminderWindow(new Date('2026-11-24T17:15:00Z'))).toBe(false) // Winter 18:15
+    expect(isReminderWindow(new Date('2026-07-02T19:15:00Z'))).toBe(false) // Sommer 21:15
+    expect(isReminderWindow(new Date('2026-07-02T16:59:00Z'))).toBe(false) // Sommer 18:59
+  })
+  it.each([
+    ['Sommer', ['2026-07-02T17:30:00Z', '2026-07-02T18:30:00Z', '2026-07-02T19:30:00Z'], 2],
+    ['Winter', ['2026-11-24T17:30:00Z', '2026-11-24T18:30:00Z', '2026-11-24T19:30:00Z'], 2],
+  ])('%s: von den drei Cron-Einträgen (17/18/19 Uhr UTC) treffen genau zwei das Fenster', (_n, zeiten, erwartet) => {
+    expect(zeiten.filter((z) => isReminderWindow(new Date(z))).length).toBe(erwartet)
+  })
+  it('Hobby-Tarif feuert „irgendwann in der Stunde“: jede Minute der treffenden Stunde besteht', () => {
+    // Winter: Eintrag 18:30 UTC läuft zwischen 18:00 und 18:59 UTC = 19:00 bis 19:59 Berlin
+    for (const min of ['00', '15', '30', '45', '59']) {
+      expect(isReminderWindow(new Date(`2026-11-24T18:${min}:00Z`))).toBe(true)
+    }
   })
   it.each([
     ['Montag', '2026-11-23T18:30:00Z'],
@@ -55,10 +70,11 @@ describe('Termin', () => {
     expect(t.weekday).toBe(3)
     expect(t.dateStr).toBe('2026-11-25')
   })
-  it('Sommerzeit-Umstellung 2026-03-29: Dienstag danach gilt weiter 19 Uhr Ortszeit', () => {
+  it('Sommerzeit-Umstellung 2026-03-29: Dienstag danach gilt weiter 19 bis 21 Uhr Ortszeit', () => {
     // 2026-03-31 ist Dienstag, Sommerzeit: 19 Uhr = 17 Uhr UTC
     expect(isReminderWindow(new Date('2026-03-31T17:00:00Z'))).toBe(true)
-    expect(isReminderWindow(new Date('2026-03-31T18:00:00Z'))).toBe(false)
+    expect(isReminderWindow(new Date('2026-03-31T18:00:00Z'))).toBe(true)
+    expect(isReminderWindow(new Date('2026-03-31T19:00:00Z'))).toBe(false)
   })
 })
 

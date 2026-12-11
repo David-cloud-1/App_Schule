@@ -369,6 +369,20 @@ im Browser-Code.
 - Vercel-Hobby: Dass zwei Cron-Einträge auf denselben Pfad (je 2×/Woche) erlaubt sind, ist laut Doku für mehrere Einträge belegt, die genauen Hobby-Grenzen habe ich nicht bestätigt. Beim Deploy mit `vercel crons ls` prüfen.
 - Ob wirklich eine Meldung auf einem iPhone/Android-Handy ankommt, lässt sich nur mit einem echten Gerät nach dem Deploy prüfen.
 
+## Nachtrag 2026-12-11 – Erinnerungen kamen nie an (Reparatur und Messbarkeit)
+
+**Befund:** Seit dem Livegang am 21.11. ist keine einzige Erinnerung verschickt worden. Belege aus der Datenbank: 6 Geräte angemeldet (5 Azubis und ein Admin; 5× Apple, 1× Android), `push_reminder_state` ohne `last_sent_date`, und keine Zeile wurde an einem Di/Do abends geändert (auch der Rückschreib-Schritt nach vorübergehenden Fehlern nicht). Der Job kam also nie bis zum Senden. Spalten, Schlüssel bei Vercel, drei Cron-Einträge und die Zeitprüfung waren in Ordnung. Die Ursache steht **nicht fest**: Die Vercel-Logs halten im Hobby-Tarif nur eine Stunde, der Zeitplan lässt sich nicht nachträglich einsehen.
+
+**Änderungen (alle ohne neue Umgebungsvariable):**
+- **Zeitfenster 19 bis 21 Uhr Berlin** statt nur 19 Uhr (`REMINDER_HOURS_BERLIN = [19, 20]`). Drei Cron-Einträge (`30 17`, `30 18`, `30 19` UTC, nur Di/Do, Kennung `?lauf=…`); in jeder Jahreszeit treffen zwei davon das Fenster. Der zweite Treffer ist das Netz, falls der erste scheitert; Doppelversand verhindert weiter der Tages-Eintrag je Konto. Hobby feuert „irgendwann in der Stunde“: Test über alle Minuten der Stunde.
+- **Lauf-Protokoll** (`push_lauf_protokoll`, Migration `20261211_proj18_push_lauf_protokoll.sql`, Rückweg `…_down.sql`, Probe `supabase/tests/proj18_push_lauf_protokoll_probe.sql`): Jeder Aufruf schreibt eine Zeile (`gelaufen`, `kein-termin`, `abgelehnt`, `schluessel-fehlen`, `fehler`) mit Grund und den Zahlen des Jobs. Ein Aufruf mit falschem Geheimnis wird nur protokolliert, wenn der Aufrufer `vercel-cron` ist. Trockenläufe stehen nie im Protokoll. Fehler beim Schreiben stören den Versand nie (`src/lib/push-lauf-protokoll.ts`).
+- **Ungültiger VAPID-Schlüssel** wurde bisher nicht abgefangen (web-push wirft beim Einrichten, die Route hatte keinen `try`): jetzt 500 mit Protokoll `fehler`, ohne Technik in der Antwort.
+- **Test-Meldung:** `POST /api/push/test` schickt an die eigenen Geräte (nur Zahlen in der Antwort, 404/410 löscht das Gerät, höchstens 5 Tests in 10 Minuten über den neuen Zähler `push-test`). Knopf „Test-Meldung senden“ im Profil unter dem Schalter „Erinnerung“, nur sichtbar, wenn dieses Gerät angemeldet ist.
+
+**So wird geprüft:** Nach Migration und Deploy am eigenen Gerät „Test-Meldung senden“ drücken; kommt sie an, stimmen Schlüssel und Versandweg. Ob der Zeitplan feuert, zeigt `select * from push_lauf_protokoll order by created_at desc` nach dem nächsten Termin (Di 15.12., Fenster ab 18:30 UTC im Winter).
+
+**Nicht geprüft:** echte Zustellung auf einem Handy, Migration auf Produktion, Verhalten des Hobby-Crons mit drei Einträgen (`vercel crons ls` nach dem Deploy).
+
 ## QA Test Results
 _To be added by /qa_
 
