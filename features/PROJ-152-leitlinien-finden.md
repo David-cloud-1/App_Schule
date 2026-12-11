@@ -1,6 +1,6 @@
 # PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort
 
-## Status: In Review
+## Status: Deployed
 **Created:** 2026-12-11
 **Last Updated:** 2026-12-11
 
@@ -327,4 +327,8 @@ Keine Critical- oder High-Bugs, formal also freigabefähig. **Empfehlung: noch n
 - Bekannt: Commit 5fa7bc8 enthält versehentlich fremde PROJ-18-Änderungen (Push-Cron); vor dem Push trennen.
 
 ## Deployment
-_To be added by /deploy_
+- **Produktion:** https://spedilern.vercel.app (Deploy 2026-12-11, CLI aus sauberem Worktree)
+- **Datenbank:** Migration `20261211_proj152_leitlinien_merker.sql` am 2026-12-11 eingespielt, Probe bestanden (rls, Grenze 10, letzte 5, Fremdsicht, Azubi gesperrt).
+- **Nummer:** Das Feature hieß anfangs PROJ-151; die Nummer war auf `origin/main` schon an „Lösungen per Link teilen“ vergeben und wurde vor dem Deploy auf PROJ-152 geändert (frühe Commits tragen noch PROJ-151).
+- **Geprüft:** Build und PDF-Einbindung (`.nft.json` enthält `private/leitlinien`), Testsuite 5943 grün, ohne Anmeldung: Seiten leiten zur Anmeldung, Schnittstellen und PDF antworten 401.
+- **Offen:** Browser-Prüfung mit Lehrkraft-Konto (Anheften, Zuletzt, PDF-Download, Schnellsuche, Handy, Druck), Azubi-Umleitung.

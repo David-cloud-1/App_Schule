@@ -181,7 +181,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-149: Regal des Kollegiums als Liste – leichter finden | Deployed |
 | P1 | PROJ-150: Für Azubis (Link) auch für Materialien aus dem Regal | Deployed |
 | P1 | PROJ-151: Werkzeugkiste – Lösungen per Link teilen | Deployed |
-| P1 | PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort | In Review |
+| P1 | PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche
