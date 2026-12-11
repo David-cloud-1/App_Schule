@@ -1,7 +1,7 @@
-import { ChecklistenUebersicht } from '@/components/checklisten/checklisten-uebersicht'
+import { redirect } from 'next/navigation'
+import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 
-export const metadata = { title: 'Checklisten' }
-
+/** Seit PROJ-151 heißt die Seite „Leitlinien“; alte Lesezeichen führen dorthin. */
 export default function ChecklistenPage() {
-  return <ChecklistenUebersicht />
+  redirect(LEITLINIEN_HREF)
 }

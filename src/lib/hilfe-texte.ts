@@ -549,7 +549,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       },
       {
         titel: 'Einen Vorgang Schritt für Schritt erledigen',
-        schritte: ['Wähle **Checklisten**.', 'Such den Vorgang aus, zum Beispiel eine Dienstreise.'],
+        schritte: ['Wähle **Leitlinien**.', 'Such den Vorgang aus, zum Beispiel eine Dienstreise.'],
       },
     ],
   },
@@ -598,34 +598,51 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
     ],
   },
 
-  checklisten: {
-    titel: 'Checklisten',
-    wozu: 'Hier gehst du Vorgänge der Schule Schritt für Schritt durch. Deine Haken siehst nur du.',
+  leitlinien: {
+    titel: 'Leitlinien',
+    wozu: 'Hier findest du alle Handlungsleitlinien der Schule. Zu manchen gibt es eine Checkliste mit Haken, die nur du siehst.',
     aufgaben: [
       {
-        titel: 'Eine Checkliste abarbeiten',
+        titel: 'Eine Leitlinie finden',
         schritte: [
-          'Wähle eine Checkliste.',
-          'Steht dort **Welcher Fall trifft zu?**, wähle zuerst deinen Fall.',
-          'Hake ab, was erledigt ist. Das wird sofort gespeichert.',
-          'Du kannst jederzeit unterbrechen und später weitermachen.',
+          'Tippe oben ein Wort ins Suchfeld, zum Beispiel krank oder Ausflug.',
+          'Oder wähle unter „Ich möchte …“ den passenden Anlass.',
+          'Öffne die Leitlinie in der Liste.',
         ],
       },
       {
-        titel: 'Im Original nachlesen',
+        titel: 'Eine Leitlinie merken',
         schritte: [
-          'Wähle beim Schritt **Im Original ansehen**.',
-          'Verbindlich ist immer das PDF der Schulleitung.',
+          'Öffne die Leitlinie.',
+          'Wähle **Anheften**. Sie steht dann oben auf der Übersicht.',
+          'Zum Aufheben wähle noch einmal **Angeheftet**.',
+        ],
+      },
+      {
+        titel: 'Das Original herunterladen',
+        schritte: ['Öffne die Leitlinie.', 'Wähle **Original als PDF**.', 'Verbindlich ist immer das PDF der Schulleitung.'],
+      },
+      {
+        titel: 'Eine Checkliste abarbeiten',
+        schritte: [
+          'Wähle auf der Leitlinie **Checkliste öffnen**.',
+          'Steht dort **Welcher Fall trifft zu?**, wähle zuerst deinen Fall.',
+          'Hake ab, was erledigt ist. Das wird sofort gespeichert.',
+          'Zum Nachlesen wähle beim Schritt **Im Original ansehen**.',
         ],
       },
       {
         titel: 'Noch einmal von vorn beginnen',
         schritte: [
-          'Wähle **Neu starten** und bestätige.',
+          'Wähle in der Checkliste **Neu starten** und bestätige.',
           'Alle Haken werden zurückgesetzt.',
           'Der bisherige Stand bleibt unter „Frühere Durchläufe“ erhalten.',
         ],
       },
+    ],
+    begriffe: [
+      { wort: 'Leitlinie', bedeutung: 'Eine Regel der Schule für einen Vorgang, zum Beispiel für die Krankmeldung.' },
+      { wort: 'Checkliste', bedeutung: 'Die Schritte einer Leitlinie zum Abhaken.' },
     ],
   },
 

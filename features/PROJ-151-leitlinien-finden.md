@@ -1,0 +1,216 @@
+# PROJ-151: Leitlinien finden – alle Handlungsleitlinien an einem Ort
+
+## Status: In Progress
+**Created:** 2026-12-11
+**Last Updated:** 2026-12-11
+
+## Kontext
+Die Schule hat 25 Handlungsleitlinien (HLL). Ihr Text liegt seit PROJ-122 schon als geprüfte Momentaufnahme in der App (`src/lib/checklisten/daten/leitlinien.json`). Sichtbar ist davon aber nur, was zu einer der zwei Checklisten gehört. Wer wissen will, was bei Krankheit, Klassenfahrt oder Zeugnissen gilt, muss das PDF im Ordner der Schulleitung suchen.
+
+Dieses Feature macht **jede** Leitlinie in wenigen Sekunden auffindbar, auch solche, zu denen es noch keine Checkliste gibt. Es ist der erste Schritt eines Plans:
+1. **PROJ-151: Breite.** Alle Leitlinien auffindbar und lesbar.
+2. PROJ-123: Checklisten nach Häufigkeit nachziehen (erscheinen automatisch auf der Seite ihrer Leitlinie).
+3. Später: „Steht bald an“ auf der Startseite (aus festen Schuljahresdaten, PROJ-126).
+4. Später: Hinweise an passenden Stellen der App (z. B. Noten-Export → „Weitergabe von Informationen“).
+
+### Entscheidungen (Nutzer, 2026-12-11)
+- **E1 – „Leitlinien“ ersetzt „Checklisten“** im Menü. Ein Menüpunkt; jede Leitlinie hat ihre Seite, eine vorhandene Checkliste steht dort mit drin. Alte Checklisten-Adressen leiten weiter.
+- **E2 – Keine Kurzfassung „Auf einen Blick“.** Die Seite zeigt Titel, Stand, Bereich und den Originaltext, ohne zusammengefasste Angaben.
+- **E3 – Alle 25 Leitlinien werden gezeigt**, auch „Eintragung Kalender“ und „Anleitung Horde“.
+- **E4 – Herunterladen:** die zwei Formulare **und** die Original-PDFs. Ausgenommen sind das PDF „Wahl Ausschüsse mit Namen“ (Schülersprecher-Namen) und die überholte Fassung „Teilzeitanträge und Stundenmeldungen“ (2025).
+- **E5 – Suchwörter leitet Claude aus den PDFs ab.** Keine Umfrage im Kollegium; fehlende Wörter werden später ergänzt.
+- **E6 – Keine Kopplung an den Abwesenheitskalender (PROJ-120).** Die Schule nutzt einen anderen Kalender.
+
+## Dependencies
+- Requires: PROJ-122 (Momentaufnahme der Leitlinien, Original-Darstellung, Stand-Hinweis, Checklisten-Seite)
+- Requires: PROJ-141 (Schnellsuche ⌘K findet Inhalte)
+- Requires: PROJ-45 / PROJ-83 / PROJ-135 / PROJ-139 / PROJ-140 (Rahmen, Bedienmuster, Farben, Listen- und Filter-Muster, Hilfe-Knopf)
+- Requires: PROJ-44 / PROJ-127 (Lehrer-Rollen; neue Seiten in beiden Proxy-Freigabelisten in `roles.ts`)
+- Berührt: PROJ-123 (neue Checklisten hängen sich an ihre Leitlinie), PROJ-124 (die Info-Seiten von PROJ-124 bauen auf der Leitlinien-Seite auf; der dort geplante Abschnitt „Zum Nachschlagen“ in der Checklisten-Übersicht entfällt, weil hier alle Leitlinien gelistet sind), PROJ-60 (Konto löschen: Angeheftet/Zuletzt benutzt werden mit gelöscht)
+
+## User Stories
+- Als **Lehrkraft** möchte ich alle Leitlinien der Schule an einer Stelle sehen, damit ich nicht im Ordner der Schulleitung suchen muss.
+- Als **Lehrkraft** möchte ich mit meinen eigenen Worten suchen („krank“, „Ausflug“, „Noten an den Betrieb“), damit ich die Leitlinie finde, ohne ihren Titel oder ihre Nummer zu kennen.
+- Als **Lehrkraft** möchte ich über „Ich möchte …“ die häufigsten Anlässe mit einem Klick erreichen.
+- Als **Lehrkraft** möchte ich eine Leitlinie gut lesbar am Handy und am Laptop öffnen und sehen, wie aktuell sie ist.
+- Als **Lehrkraft** möchte ich das Original-PDF oder ein Formular herunterladen, um es auszudrucken oder auszufüllen.
+- Als **Lehrkraft** möchte ich direkt zur Checkliste springen, wenn es zu einer Leitlinie eine gibt.
+- Als **Lehrkraft** möchte ich Leitlinien, die ich oft brauche, anheften und die zuletzt geöffneten wiederfinden.
+- Als **Lehrkraft** möchte ich die Leitlinien auch über die Schnellsuche (⌘K / Strg+K) finden, egal auf welcher Seite ich gerade bin.
+
+## Acceptance Criteria
+
+### Menü und Adressen
+- [ ] Der Menüpunkt „Checklisten“ heißt jetzt **„Leitlinien“** (`/admin/leitlinien`), sichtbar für alle Lehrer-Rollen (Lehrkraft, Bereichs-Admin, Super-Admin). Azubis werden umgeleitet, Schnittstellen antworten mit 403.
+- [ ] `/admin/checklisten` leitet auf `/admin/leitlinien` weiter, `/admin/checklisten/[id]` auf die Seite der zugehörigen Leitlinie mit geöffneter Checkliste. Gespeicherte Haken und Durchläufe bleiben erhalten.
+- [ ] Die neuen Seiten stehen in beiden Proxy-Freigabelisten (`roles.ts`); die Wächter-Tests decken sie ab.
+- [ ] Der Begriff „Leitlinie“ steht in `src/lib/begriffe.ts`; Seitenleiste, Handy-Menü und Schnellsuche lesen ihn von dort.
+
+### Übersicht „Leitlinien“
+- [ ] Seitenkopf über `AdminPageHeader`: Titel „Leitlinien“, ein Satz Beschreibung, Hilfe-Knopf mit eigenem Text (`hilfe-seiten.ts`, `hilfe-texte.ts`, danach `npm run hilfe:leseseite`).
+- [ ] Oben ein Suchfeld. Darunter **„Ich möchte …“** mit 8 Kacheln für häufige Anlässe: *mich krank- oder gesundmelden*, *eine Dienstreise beantragen*, *Reisekosten abrechnen*, *eine Klassenfahrt planen*, *Zeugnisse erstellen*, *das Klassentagebuch abgeben*, *Teilzeit oder Stunden beantragen*, *bei einem Notfall helfen*. Jede Kachel führt zur passenden Leitlinie (bzw. Checkliste), nie ins Leere.
+- [ ] Darunter **alle 25 Leitlinien** als Liste über `AdminList`: Titel, Bereich (z. B. „Interne Kommunikation“), Stand als Datum, Hinweis „mit Checkliste“, wenn es eine gibt. Sortierung nach Titel; Filter über `AdminFilterBar` nach Bereich.
+- [ ] Ist etwas **angeheftet**, steht oben ein Abschnitt „Angeheftet“; darunter **„Zuletzt geöffnet“** mit den letzten 5. Ohne Einträge erscheinen die Abschnitte nicht (kein leerer Kasten).
+- [ ] Angefangene Checklisten (heute auf der Checklisten-Übersicht) erscheinen weiterhin, als Abschnitt „Angefangen“ mit „3 von 8 erledigt“.
+- [ ] Der Hinweis „Verbindlich ist das PDF der Schulleitung.“ steht auf der Übersicht.
+
+### Suche
+- [ ] Jede Leitlinie hat **mindestens 6 Alltagswörter bzw. -wendungen** (z. B. Krankmeldung: „krank“, „Krankmeldung“, „gesund“, „fehle“, „Arzt“, „AU“). Ein Test prüft die Mindestzahl.
+- [ ] Die Suche durchsucht Titel, Alltagswörter und den vollen Text der Leitlinie. Treffer im Titel oder in den Alltagswörtern stehen vor Treffern nur im Text.
+- [ ] Groß-/Kleinschreibung, Umlaute (ae/ä), Bindestriche und gängige Wortformen („Klassenfahrten“ → „Klassenfahrt“) stören nicht.
+- [ ] Ein Treffer nur im Text zeigt einen kurzen Ausschnitt mit dem Suchwort, damit klar ist, warum er erscheint.
+- [ ] Die Suche wirkt beim Tippen (ohne Absenden) und verschiebt die Seite nicht. Der Suchtext steht nicht in der Adresse (wie PROJ-139).
+- [ ] Ein Test mit mindestens 20 Alltagsanfragen prüft, dass die erwartete Leitlinie unter den ersten 3 Treffern ist (z. B. „Ausflug“ → Klassenfahrt, „Noten an Betrieb“ → Weitergabe von Informationen, „Beamer kaputt“ → Meldung Mängel THV, „Wahlhelfer“ → Freie Tage für WahlhelferInnen).
+- [ ] Ohne Treffer: `AdminFilterEmpty` mit dem Satz „Keine Leitlinie gefunden. Versuch ein anderes Wort oder frag die Schulleitung.“
+
+### Schnellsuche (⌘K / Strg+K)
+- [ ] Die Schnellsuche findet Leitlinien über dieselben Wörter wie die Seitensuche und zeigt sie als eigene Gruppe „Leitlinien“. Ein Treffer öffnet die Leitlinien-Seite.
+- [ ] Die Schnellsuche wird dadurch nicht spürbar langsamer (Treffer erscheinen wie bisher beim Tippen).
+
+### Seite einer Leitlinie
+- [ ] Seitenkopf mit Brotkrumen „Leitlinien > Titel“, darunter Bereich, Stand („Stand: 07.04.2025“) und, wo vorhanden, Zuständigkeit und „Gültig ab“.
+- [ ] Der Leitlinientext ist mit der vorhandenen Darstellung aus PROJ-122 einheitlich gesetzt (Überschriften, Absätze, Listen, Warnhinweise, Tabellen). Lange Tabellen scrollen in sich, die Seite nie seitlich.
+- [ ] **Gibt es eine Checkliste**, steht oben eine Aktion „Checkliste öffnen“ (Hauptaktion, grün), bei angefangenem Durchlauf mit Fortschritt („3 von 8 erledigt“). Die Checkliste selbst funktioniert wie bisher (Original daneben bzw. als Tab).
+- [ ] **Herunterladen:** „Original als PDF“ (Umriss) für alle Leitlinien außer den in E4 genannten; bei „Fächerbefreiungen“ und „Erste Hilfe“ zusätzlich das jeweilige Formular. Dateinamen sind lesbar (z. B. `Leitlinie Dienst- und Fortbildungsreise.pdf`).
+- [ ] Die PDFs sind **nur für angemeldete Lehrer-Rollen** abrufbar, nicht über eine öffentliche Adresse.
+- [ ] **Anheften** über einen Knopf im Seitenkopf („Anheften“ / „Angeheftet“, Zustand auch ohne Farbe erkennbar, `auswahl-optik.ts`).
+- [ ] Das Öffnen der Seite trägt sie in „Zuletzt geöffnet“ ein.
+- [ ] Der Hinweis „Verbindlich ist das PDF der Schulleitung.“ steht auf jeder Seite.
+- [ ] Ändert sich der Leitlinientext in Schulrecht, erscheint derselbe gelbe Hinweis wie bei den Checklisten (PROJ-122).
+- [ ] Druckansicht: hell auf weiß, ohne Navigation, mit Titel und Stand.
+
+### Angeheftet und Zuletzt geöffnet
+- [ ] Beides gilt **je Konto** (gleich auf Laptop und Handy) und ist nur für die Person selbst sichtbar.
+- [ ] Höchstens 10 angeheftete Leitlinien; beim elften erklärt ein Hinweis, dass zuerst eine gelöst werden muss.
+- [ ] Beim Löschen des Kontos (PROJ-60) werden die Einträge mit gelöscht.
+
+### Allgemein
+- [ ] Ladezustand als Skeleton (`AdminLoadingState`), Fehler mit „Erneut versuchen“ (`AdminErrorState`). Die Liste der Leitlinien selbst lädt nicht nach (sie liegt in der App); nur Angeheftet/Zuletzt/Angefangen laden nach und zeigen bis dahin nichts.
+- [ ] Alle Farben über `ws-*`-Tokens, höchstens zwei Pillen je Zeile, Bedienelemente mindestens 44 px, Tastatur- und Vorlese-tauglich.
+- [ ] Hilfe-Text für „Leitlinien“ ersetzt den bisherigen für „Checklisten“; die Knopfnamen darin stimmen wörtlich mit der Oberfläche überein (`hilfe-texte.test.ts`).
+
+## Edge Cases
+- **Leitlinie ohne Stand** („Voraussetzungen Klassenfahrt“): Es steht „Stand: nicht angegeben“, kein leeres Feld und kein falsches Datum.
+- **Zwei Fassungen zum Thema Teilzeit:** Gezeigt und heruntergeladen wird nur die gültige (2026, „Anträge und Stundenmeldungen“). Die Suche nach „Teilzeit“ führt dorthin.
+- **Namen in Leitlinien:** „Wahl Ausschüsse“ erscheint ohne Personennamen und ohne PDF (E4). „Zuständigkeiten – Abwesenheit Schulleitung“ zeigt die Namen (Entscheidung E4 aus PROJ-124), nur für Lehrer-Rollen.
+- **Kalender-Leitlinien** werden normal gezeigt (E3), aber nirgends mit dem Abwesenheitskalender der App verknüpft (E6).
+- **Alte Lesezeichen** auf `/admin/checklisten/…` führen zur richtigen Leitlinie; unbekannte Kennungen führen zur Übersicht, nicht auf eine Fehlerseite.
+- **Angeheftete Leitlinie verschwindet** aus dem Bestand (z. B. weil die Schulleitung sie zurückzieht): Der Eintrag wird beim Laden still übersprungen, kein Fehler.
+- **Neues PDF der Schulleitung** liegt vor, die Momentaufnahme ist aber noch alt: Die App zeigt weiter die alte Fassung mit dem gelben Änderungs-Hinweis; das herunterladbare PDF passt immer zur gezeigten Fassung.
+- **Suchbegriff passt auf viele Leitlinien** („Antrag“, „Sekretariat“): Treffer werden nach Titel/Alltagswörtern vor Text sortiert; alle bleiben sichtbar.
+- **Handy, schmaler Bildschirm:** Kacheln „Ich möchte …“ zweispaltig, Liste als Karten (`AdminList`), Herunterladen-Knöpfe untereinander.
+- **Kein Netz beim Öffnen einer Leitlinie:** Der Text kommt mit der Seite; nur Angeheftet/Zuletzt fehlen dann, ohne Fehlermeldung über die ganze Seite.
+
+## Technical Requirements
+- Performance: Übersicht und Leitlinien-Seite öffnen am Handy in unter 1 s; Suchtreffer erscheinen beim Tippen in unter 100 ms (Suche im Browser über einen kleinen Index aus Titel, Alltagswörtern und Text).
+- Sicherheit: nur Lehrer-Rollen; PDFs nicht öffentlich; Angeheftet/Zuletzt per RLS nur für die eigene Person.
+- Inhalte: Alltagswörter und die Zuordnung PDF ↔ Leitlinie stehen als feste Datei im Code (wie die Checklisten), nicht in der Datenbank.
+
+## Nicht Teil dieses Features
+- Kurzfassung „Auf einen Blick“ (E2)
+- Neue Checklisten (PROJ-123), Entscheidungshilfe und Notfall-Ansicht (PROJ-124), Fristen (PROJ-126)
+- „Steht bald an“ auf der Startseite, Hinweise an anderen Stellen der App
+- Bearbeiten von Leitlinien in der App (die Leitlinien kommen von der Schulleitung)
+
+## Offene Fragen
+- Soll die Schulrecht-Suche (PROJ-88) bei einem Leitlinien-Treffer auf die neue Leitlinien-Seite verlinken? (kleiner Zusatz, ggf. in `/architecture` entscheiden)
+
+---
+<!-- Sections below are added by subsequent skills -->
+
+## Tech Design (Solution Architect)
+
+### Backend nötig?
+**Ja, aber nur wenig.** Die 25 Leitlinien, ihre Alltagswörter und die Zuordnung zu den PDFs liegen fest in der App (wie die Checklisten). Eine Datenbank braucht nur das, was je Person gemerkt wird: **Angeheftet** und **Zuletzt geöffnet**. Dazu kommt ein geschützter Weg für die PDFs.
+
+### A) Bausteine (Seitenbaum)
+```
+Menü (Seitenleiste, Handy-Menü, Schnellsuche)
++-- „Checklisten“ heißt jetzt „Leitlinien“
+
+/admin/leitlinien  (Übersicht)
++-- Seitenkopf (Titel, ein Satz, Hilfe-Knopf)
++-- Suchfeld (wirkt beim Tippen)
++-- „Ich möchte …“  (8 Kacheln, 2 Spalten am Handy)
++-- Angeheftet            (nur wenn etwas angeheftet ist)
++-- Zuletzt geöffnet      (letzte 5, nur wenn vorhanden)
++-- Angefangen            (angefangene Checklisten, „3 von 8 erledigt“)
++-- Alle Leitlinien       (AdminList, Filter nach Bereich)
+|   +-- Treffer mit kurzem Textausschnitt, wenn nur im Text gefunden
+|   +-- Leer: „Keine Leitlinie gefunden …“
++-- Hinweis „Verbindlich ist das PDF der Schulleitung.“
+
+/admin/leitlinien/[kennung]  (eine Leitlinie)
++-- Seitenkopf mit Brotkrumen „Leitlinien > Titel“
+|   +-- Hauptaktion „Checkliste öffnen“ (nur wenn es eine gibt, mit Fortschritt)
+|   +-- Anheften / Angeheftet, „Original als PDF“, ggf. Formular (Umriss)
++-- Angaben: Bereich, Stand, Zuständigkeit, Gültig ab
++-- Gelber Hinweis bei geändertem Text (wie PROJ-122)
++-- Leitlinientext (vorhandene Darstellung aus PROJ-122)
++-- Hinweis „Verbindlich ist das PDF …“
++-- Druckansicht (hell, ohne Navigation)
+
+Alte Adressen /admin/checklisten[/id] → leiten auf die Leitlinie weiter
+```
+Wiederverwendet wird fast alles: Seitenkopf, Liste, Filterleiste, Hilfe-Knopf, Lade-/Fehler-/Leerzustände, Auswahl-Optik, die Originaldarstellung und die Checklisten-Seite. Neu sind nur Kacheln, Anheften-Knopf und die Suche.
+
+### B) Daten (einfach gesagt)
+**Fest in der App (eine Inhaltsdatei, kein Datenbankeintrag):**
+- Je Leitlinie: lesbare Kennung für die Adresse, Titel, Bereich, Stand, Alltagswörter (mindestens 6), welche PDFs und Formulare dazugehören, welche Checkliste (falls vorhanden).
+- Die 8 „Ich möchte …“-Anlässe mit Ziel.
+- Der volle Leitlinientext liegt schon seit PROJ-122 in der App.
+- Nicht aufgenommen: „Wahl Ausschüsse“-PDF mit Namen und die alte Teilzeit-Fassung (E4).
+
+**Je Person in der Datenbank (nur für sie selbst sichtbar):**
+- *Angeheftet*: Person, Leitlinie, Zeitpunkt. Höchstens 10.
+- *Zuletzt geöffnet*: Person, Leitlinie, Zeitpunkt des Öffnens. Gezeigt werden die letzten 5; ältere Einträge werden beim Schreiben gleich aufgeräumt.
+- Beim Löschen des Kontos verschwinden beide Listen mit (wie bei den Checklisten).
+
+**Unverändert:** Haken und Durchläufe der Checklisten bleiben, wie sie sind. Die Adresse der Checkliste ändert sich, ihre Kennung nicht.
+
+### C) Technik-Entscheidungen (mit Begründung)
+1. **Suche im Browser über einen kleinen Index.** 25 Texte sind klein (rund 70 KB gesamt). So erscheinen Treffer beim Tippen sofort (Ziel unter 100 ms), ohne Server-Anfrage und ohne dass der Suchtext irgendwo gespeichert wird. Der Index wird aus Titel, Alltagswörtern und Text vorab gebaut; die ganze Sammlung liegt nicht im normalen Seitenpaket, sondern wird erst auf der Leitlinien-Seite geladen.
+2. **Eigene, kleine Such-Logik statt Fremdpaket.** Gebraucht wird: Umlaute und Groß-/Kleinschreibung ignorieren, einfache Wortformen („Klassenfahrten“ → „Klassenfahrt“), Gewichtung Titel/Alltagswörter vor Text, Ausschnitt. Das ist mit etwa 100 Zeilen machbar und gut testbar; ein Paket wäre für 25 Dokumente überdimensioniert.
+3. **Schnellsuche (⌘K) nutzt dieselbe Such-Logik.** Es gibt bereits die Gruppe „Checklisten“; sie wird zu „Leitlinien“ und durchsucht alle 25 statt zwei Listen. Auf dem Server, damit das Paket der Schnellsuche klein bleibt; die Regeln sind dieselben wie in der Seitensuche (ein gemeinsames Stück Code, damit beide immer gleich antworten).
+4. **PDFs nur über eine geschützte Schnittstelle.** Die PDFs liegen nicht im öffentlichen Ordner der App. Eine Schnittstelle prüft die Anmeldung und die Lehrer-Rolle und gibt dann die Datei mit lesbarem Namen heraus. Ablage: **mit der App ausgeliefert, außerhalb des öffentlichen Ordners** (4,5 MB gesamt, ändert sich nur, wenn die Schulleitung ein neues PDF schickt). Das passt dazu, dass das PDF immer zur gezeigten Fassung gehört. Ein privater Speicher in der Datenbank wäre mehr Aufwand ohne Nutzen bei so wenigen, seltenen Dateien.
+5. **Eine neue Seite = zwei Freigabelisten.** `/admin/leitlinien` und die Schnittstellen kommen in beide Proxy-Listen (`roles.ts`); die Wächter-Tests prüfen es.
+6. **Weiterleitung statt Umbenennung der Daten.** Alte Adressen bleiben als dünne Weiterleitung bestehen; unbekannte Kennungen führen zur Übersicht, nie auf eine Fehlerseite.
+7. **Zuletzt geöffnet beim Öffnen schreiben, still im Hintergrund.** Schlägt es fehl (kein Netz), sieht die Person keinen Fehler; der Text kommt ja mit der Seite.
+8. **Suchtext nie in die Adresse.** Filter (Bereich) stehen in der Adresse, wie im Listen-Muster PROJ-139.
+9. **Offene Frage Schulrecht-Suche:** Empfehlung **ja**, ein Treffer aus einer Leitlinie verlinkt auf deren Seite. Das ist ein einzelner Link und kostet fast nichts; kann aber auch als eigener kleiner Schritt nach dem Livegang folgen.
+
+### D) Reihenfolge des Baus
+1. Inhaltsdatei (25 Leitlinien, Alltagswörter, PDF-Zuordnung, Anlässe) und Such-Logik mit Test (20 Alltagsanfragen, Mindestzahl Wörter).
+2. Datenbank: Angeheftet / Zuletzt geöffnet (mit Rückweg-Skript, RLS nur eigene Zeilen, Löschen mit Konto).
+3. Übersicht und Leitlinien-Seite, Menü/Begriffe, Weiterleitungen.
+4. PDF-Schnittstelle und Herunterladen.
+5. Schnellsuche, Hilfe-Text, Wächter-Tests für `roles.ts`.
+
+### E) Dependencies (Pakete)
+**Keine neuen Pakete.** Alles mit vorhandenen Bausteinen (shadcn/ui, `AdminList`, `AdminFilterBar`, Seitenleiste).
+
+### F) Risiken
+- **Alltagswörter sind von Claude abgeleitet (E5)**: Lücken zeigen sich erst im Alltag. Gegenmittel: der 20-Anfragen-Test jetzt, Ergänzen später; „Keine Leitlinie gefunden“ verweist auf die Schulleitung.
+- **Neue PDFs der Schulleitung** erfordern ein Neuerzeugen der Momentaufnahme und Austausch der PDFs; das ist vorhandener Ablauf aus PROJ-122.
+- **Server/Client-Grenze:** Icons in Kacheln und Zeilen als fertiges Element übergeben, nie als Funktion (bekannte Produktionsfalle).
+
+
+## Implementation Notes (Frontend, 2026-12-11)
+**Gebaut:**
+- Inhalt: `src/lib/leitlinien/inhalt.ts` (25 Leitlinien mit Adresse, Titel, ≥ 6 Alltagswörtern, PDF-Zuordnung, Prüfsumme), `anlaesse.ts` (8 Kacheln), `bereich.ts`, `adressen.ts`, `katalog.ts` (Checkliste ↔ Leitlinie), `server.ts` (Text aus der Momentaufnahme, nur Server), `such-logik.ts` (gemeinsame Suche für Seite und Schnellsuche).
+- Seiten: `/admin/leitlinien` (Übersicht), `/admin/leitlinien/[slug]` (Leitlinie), `/admin/leitlinien/[slug]/checkliste/[id]` (bestehende Checklisten-Seite). `/admin/checklisten` und `/admin/checklisten/[id]` leiten weiter; unbekannte Kennungen führen zur Übersicht. `checklisteHref()` liefert jetzt die neue Adresse, damit „Weitermachen“ und Schnellsuche mitgehen.
+- Menü „Checklisten“ → „Leitlinien“ (`BEGRIFFE.leitlinien`), Hilfe-Text `leitlinien`, beide Proxy-Freigabelisten (`roles.ts`), Schnellsuche-Gruppe `leitlinien` (durchsucht alle 25 mit denselben Regeln).
+- Tests: `leitlinien.test.ts` (24 Alltagsanfragen, Mindestzahl Wörter, Anlässe, Weiterleitungs-Ziele), `leitlinien-uebersicht.test.tsx`; vorhandene Tests angepasst. `tsc` und alle betroffenen Testordner grün.
+
+**Abweichungen / Entscheidungen:**
+- Eine Checkliste steht unter der **ersten** Leitlinie ihrer Quellen (Reisekosten → „Dienst- und Fortbildungsreise“).
+- „Ich möchte …“, Angeheftet, Zuletzt und Angefangen verschwinden, solange gesucht wird (nur die Trefferliste bleibt).
+- Titel „Anträge und Stundenmeldungen“ und „Außerordentliche Vertretungen im Unterricht“ sind lesbar korrigiert (Kennung in der Momentaufnahme bleibt).
+- Für Angeheftet/Zuletzt/PDF erwartet das Frontend diese Schnittstellen (im Backend-Schritt zu bauen): `GET /api/admin/leitlinien/meine` → `{angeheftet, zuletzt}`; `PUT /api/admin/leitlinien/[slug]/anheften` `{angeheftet}`; `POST /api/admin/leitlinien/[slug]/geoeffnet`; `GET /api/admin/leitlinien/[slug]/pdf?datei=original|formular-N`.
+- Offen: Schulrecht-Treffer verlinkt noch nicht auf die Leitlinie (kleiner Zusatz, nach Livegang).
+
+## QA Test Results
+_To be added by /qa_
+
+## Deployment
+_To be added by /deploy_

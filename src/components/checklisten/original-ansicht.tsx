@@ -11,9 +11,12 @@ import { cn } from '@/lib/utils'
 export function OriginalAnsichtView({
   originale,
   markiert,
+  mitKopf = true,
 }: {
   originale: OriginalAnsicht[]
   markiert: string | null
+  /** Auf der Leitlinien-Seite (PROJ-151) steht der Titel schon im Seitenkopf */
+  mitKopf?: boolean
 }) {
   return (
     <div className="space-y-8">
@@ -26,7 +29,7 @@ export function OriginalAnsichtView({
       </p>
       {originale.map((o) => (
         <article key={o.schluessel} aria-label={o.titel} className="space-y-4">
-          <header className="space-y-1 border-b border-ws-line pb-3">
+          <header className={cn('space-y-1 border-b border-ws-line pb-3', !mitKopf && 'sr-only')}>
             <h2 className="break-words text-xl font-bold tracking-tight text-ws-text">{o.titel}</h2>
             <p className="text-sm text-ws-muted">
               {o.bereich ? `${o.bereich} · ` : ''}

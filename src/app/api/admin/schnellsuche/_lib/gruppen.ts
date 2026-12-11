@@ -22,8 +22,9 @@ import { ABLAUF_TABELLE } from '@/lib/werkzeugkiste-server'
 import { LISTEN_SPALTEN, zeileZuMaterial, type ListenZeile } from '@/lib/werkzeugkiste-materialien-server'
 import { ablaufHref, findeWerkzeug, WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
 import { FORUM_CATEGORY_LABEL, type ForumCategory } from '@/lib/forum'
-import { CHECKLISTEN_LISTEN } from '@/lib/checklisten/listen'
-import { checklisteHref } from '@/lib/checklisten/liste'
+import { leitlinieHref } from '@/lib/leitlinien/adressen'
+import { leitlinienSuchEintraege } from '@/lib/leitlinien/server'
+import { baueIndex, suche as sucheLeitlinien } from '@/lib/leitlinien/such-logik'
 import { SCHULRECHT_HREF } from '@/lib/schulrecht'
 import verzeichnis from '@/lib/schulrecht-verzeichnis.json'
 
@@ -310,16 +311,21 @@ export const sucheLehrerzimmer: GruppenSuche = async (ctx) => {
   return gruppe('lehrerzimmer', nachRang(treffer, (x) => x.titel, ctx.woerter), r.count ?? 0)
 }
 
-// ── Checklisten (im Code) ───────────────────────────────────────────────────
+// ── Leitlinien (im Code, PROJ-151) ─────────────────────────────────────────
 
-export const sucheChecklisten: GruppenSuche = async (ctx) => {
-  const treffer = CHECKLISTEN_LISTEN.filter((l) => passtAlle(l.titel, ctx.woerter)).map((l) => ({
-    id: l.id,
-    titel: l.titel,
-    herkunft: `Für ${l.fuerWen.join(', ')}`,
-    ziel: checklisteHref(l.id),
+// Der Index entsteht einmal je Serverinstanz; dieselben Regeln wie die Suche auf der Seite „Leitlinien“
+let leitlinienIndex: ReturnType<typeof baueIndex> | null = null
+
+export const sucheLeitlinienGruppe: GruppenSuche = async (ctx) => {
+  leitlinienIndex ??= baueIndex(leitlinienSuchEintraege())
+  const treffer = sucheLeitlinien(leitlinienIndex, ctx.text).map((t) => ({
+    id: t.eintrag.slug,
+    titel: t.eintrag.titel,
+    ...(t.ausschnitt ? { ausschnitt: t.ausschnitt } : {}),
+    herkunft: t.eintrag.bereich,
+    ziel: leitlinieHref(t.eintrag.slug),
   }))
-  return gruppe('checklisten', nachRang(treffer, (x) => x.titel, ctx.woerter), treffer.length)
+  return gruppe('leitlinien', treffer, treffer.length)
 }
 
 // ── Schulrecht (Inhaltsverzeichnis im Code) ─────────────────────────────────
@@ -378,7 +384,7 @@ export const GRUPPEN_SUCHE: Record<SuchGruppeId, GruppenSuche> = {
   materialien: sucheMaterialien,
   regal: sucheRegal,
   lehrerzimmer: sucheLehrerzimmer,
-  checklisten: sucheChecklisten,
+  leitlinien: sucheLeitlinienGruppe,
   schulrecht: sucheSchulrecht,
   nutzer: sucheNutzer,
 }

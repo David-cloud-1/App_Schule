@@ -60,7 +60,7 @@ const GRUPPEN_ICON: Record<SuchGruppeId, LucideIcon> = {
   materialien: FileText,
   regal: Library,
   lehrerzimmer: MessagesSquare,
-  checklisten: ListChecks,
+  leitlinien: ListChecks,
   schulrecht: Scale,
   nutzer: User,
 }

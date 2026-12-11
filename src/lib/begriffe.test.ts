@@ -16,6 +16,7 @@ const ORDNER = [
   'src/components/werkzeugkiste',
   'src/components/schulrecht',
   'src/components/checklisten',
+  'src/components/leitlinien',
 ]
 
 /** Dateien in `src/lib`, deren Texte Lehrkräfte sehen */

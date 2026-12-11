@@ -60,7 +60,7 @@ describe('Admin-Navigation (PROJ-40/130)', () => {
   })
 
   it('hält „Nachschlagen“ auf Schulrecht und Checklisten aktiv (PROJ-130)', () => {
-    for (const path of ['/admin/nachschlagen', '/admin/schulrecht', '/admin/checklisten/abc']) {
+    for (const path of ['/admin/nachschlagen', '/admin/schulrecht', '/admin/leitlinien/abc']) {
       expect(isAdminNavActive(path, '/admin/nachschlagen')).toBe(true)
     }
     expect(adminNavMatch('/admin/schulrecht')?.subPage?.label).toBe('Schulrecht')

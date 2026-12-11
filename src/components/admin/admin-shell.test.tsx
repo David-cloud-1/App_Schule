@@ -225,7 +225,7 @@ describe('Schnellsuche (PROJ-45)', () => {
     ['Prüfungssimulation', '/admin/exam-sets'],
     ['Hof-Items', '/admin/shop-items'],
     ['Fachbereich', '/admin/department-settings'],
-    ['Checklisten', '/admin/checklisten'],
+    ['Leitlinien', '/admin/leitlinien'],
   ])('findet „%s“ auch unter dem früheren oder verschachtelten Namen (PROJ-130)', async (suchwort, ziel) => {
     setup()
     const palette = await openPalette()

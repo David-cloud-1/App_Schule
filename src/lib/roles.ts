@@ -144,6 +144,8 @@ export const TEACHER_ADMIN_PATHS: readonly string[] = [
   '/admin/audit-log',
   // PROJ-122: Checklisten zu den Handlungsleitlinien — jede Lehrer-Rolle (Haken sind privat im eigenen Konto)
   '/admin/checklisten',
+  // PROJ-151: Leitlinien (jede Lehrer-Rolle; Angeheftet und Zuletzt geöffnet nur im eigenen Konto)
+  '/admin/leitlinien',
   // PROJ-130: Einstiegsseite „Nachschlagen“ (Schulrecht + Checklisten), ohne eigene Daten
   '/admin/nachschlagen',
 ]
@@ -199,6 +201,8 @@ export const TEACHER_API_PATH_PREFIXES: readonly string[] = [
   '/api/admin/departments',
   // PROJ-122: Checklisten (requireTeacherOrAdmin; Durchläufe und Haken per Zeilenregel nur im eigenen Konto)
   '/api/admin/checklisten',
+  // PROJ-151: Leitlinien (requireTeacherOrAdmin; PDFs nur mit Anmeldung)
+  '/api/admin/leitlinien',
   // PROJ-140: Start — „Erste Schritte“ (eigene Zeile per Zeilenregel) und „Weitermachen“ (nur eigene Sachen)
   '/api/admin/erste-schritte',
   '/api/admin/weitermachen',

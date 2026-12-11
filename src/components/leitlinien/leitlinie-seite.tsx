@@ -1,0 +1,135 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { toast } from 'sonner'
+import { Download, ListChecks, Pin, PinOff, Printer } from 'lucide-react'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { Button } from '@/components/ui/button'
+import { OriginalAnsichtView } from '@/components/checklisten/original-ansicht'
+import { ladeOffene } from '@/components/checklisten/checklisten-client'
+import { ladeMeine, meldeGeoeffnet, pdfHref, setzeAngeheftet } from '@/components/leitlinien/leitlinien-client'
+import { GEWAEHLT } from '@/components/admin/auswahl-optik'
+import { findeCheckliste } from '@/lib/checklisten/listen'
+import { berechneFortschritt, datumDeutsch, fortschrittText } from '@/lib/checklisten/liste'
+import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
+import { cn } from '@/lib/utils'
+import type { LeitlinieDetail } from '@/lib/leitlinien/server'
+
+const UMRISS =
+  'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'
+
+export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
+  // null = noch nicht geladen
+  const [angeheftet, setAngeheftet] = useState<boolean | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+  const [fortschritt, setFortschritt] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    meldeGeoeffnet(detail.slug)
+    ladeMeine()
+      .then((m) => setAngeheftet(m.angeheftet.includes(detail.slug)))
+      .catch(() => undefined)
+    if (detail.checklisten.length === 0) return
+    ladeOffene()
+      .then((r) => {
+        const stand: Record<string, string> = {}
+        for (const d of r.offen) {
+          const liste = findeCheckliste(d.checkliste)
+          if (!liste) continue
+          const f = berechneFortschritt(liste, d.variante, d.haken)
+          if (f.gesamt > 0 && f.erledigt > 0 && !f.fertig) stand[liste.id] = `${fortschrittText(f)} erledigt`
+        }
+        setFortschritt(stand)
+      })
+      .catch(() => undefined)
+  }, [detail.slug, detail.checklisten.length])
+
+  async function umschalten() {
+    if (angeheftet === null) return
+    const neu = !angeheftet
+    setLaeuft(true)
+    try {
+      await setzeAngeheftet(detail.slug, neu)
+      setAngeheftet(neu)
+      toast.success(neu ? 'Leitlinie angeheftet.' : 'Leitlinie nicht mehr angeheftet.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt. Bitte versuche es erneut.')
+    } finally {
+      setLaeuft(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-screen-2xl space-y-6">
+      <AdminPageHeader
+        title={detail.titel}
+        description={`${detail.bereich} · Stand: ${datumDeutsch(detail.stand) ?? 'nicht angegeben'}`}
+        breadcrumb={detail.titel}
+        actions={
+          <>
+            {detail.checklisten.map((c, i) => (
+              <Button
+                key={c.id}
+                asChild
+                variant={i === 0 ? 'default' : 'outline'}
+                className={cn(
+                  i === 0
+                    ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover'
+                    : UMRISS,
+                )}
+              >
+                <Link href={leitlinieCheckHref(detail.slug, c.id)}>
+                  <ListChecks className="mr-2 size-4" aria-hidden />
+                  {detail.checklisten.length > 1 ? `Checkliste: ${c.titel}` : 'Checkliste öffnen'}
+                  {fortschritt[c.id] && <span className="ml-2 font-normal">· {fortschritt[c.id]}</span>}
+                </Link>
+              </Button>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={angeheftet === true}
+              disabled={angeheftet === null || laeuft}
+              onClick={umschalten}
+              className={cn(UMRISS, angeheftet && GEWAEHLT)}
+            >
+              {angeheftet ? <PinOff className="mr-2 size-4" aria-hidden /> : <Pin className="mr-2 size-4" aria-hidden />}
+              {angeheftet ? 'Angeheftet' : 'Anheften'}
+            </Button>
+            {detail.pdf && (
+              <Button asChild variant="outline" className={UMRISS}>
+                <a href={pdfHref(detail.slug, 'original')} download>
+                  <Download className="mr-2 size-4" aria-hidden />
+                  Original als PDF
+                </a>
+              </Button>
+            )}
+            {detail.formulare.map((titel, i) => (
+              <Button key={titel} asChild variant="outline" className={UMRISS}>
+                <a href={pdfHref(detail.slug, `formular-${i}`)} download>
+                  <Download className="mr-2 size-4" aria-hidden />
+                  {titel}
+                </a>
+              </Button>
+            ))}
+            <Button type="button" variant="outline" className={UMRISS} onClick={() => window.print()}>
+              <Printer className="mr-2 size-4" aria-hidden />
+              Drucken
+            </Button>
+          </>
+        }
+      />
+
+      {detail.original.geaendert && (
+        <div role="alert" className="rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm text-ws-orange">
+          Der Text dieser Leitlinie hat sich seit der letzten Prüfung geändert. Verbindlich ist das PDF der Schulleitung.
+        </div>
+      )}
+
+      <div className="max-w-3xl">
+        <OriginalAnsichtView originale={[detail.original]} markiert={null} mitKopf={false} />
+      </div>
+    </div>
+  )
+}

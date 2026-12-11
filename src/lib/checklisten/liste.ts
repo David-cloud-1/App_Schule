@@ -4,10 +4,16 @@
  * nur Haken und Durchläufe (Datenbank, privat im eigenen Konto).
  */
 
+import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
+import { slugFuerCheckliste } from '@/lib/leitlinien/katalog'
+
+/** Alte Adresse (bis PROJ-151): leitet auf die Leitlinien weiter */
 export const CHECKLISTEN_HREF = '/admin/checklisten'
 
+/** Seit PROJ-151 steht jede Checkliste unter ihrer Leitlinie */
 export function checklisteHref(id: string): string {
-  return `${CHECKLISTEN_HREF}/${encodeURIComponent(id)}`
+  const slug = slugFuerCheckliste(id)
+  return slug ? leitlinieCheckHref(slug, id) : `${CHECKLISTEN_HREF}/${encodeURIComponent(id)}`
 }
 
 /** Für wen eine Liste gilt (E5) */

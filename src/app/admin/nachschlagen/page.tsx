@@ -7,14 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 export const metadata = { title: 'Nachschlagen' }
 
 /**
- * Einstiegsseite „Nachschlagen“ (PROJ-130): führt zu Schulrecht und Checklisten.
+ * Einstiegsseite „Nachschlagen“ (PROJ-130): führt zu Schulrecht und Leitlinien.
  * Keine eigenen Daten. Die Icons werden hier als fertige Elemente gerendert und
  * nie als Funktion an eine Client-Komponente gereicht.
  */
 export default function NachschlagenPage() {
   return (
     <div className="space-y-6">
-      <AdminPageHeader title="Nachschlagen" description="Schulrecht und Checklisten für den Schulalltag an einem Ort." />
+      <AdminPageHeader title="Nachschlagen" description="Schulrecht und Leitlinien für den Schulalltag an einem Ort." />
       <ul className="grid max-w-3xl gap-4 md:grid-cols-2">
         {NACHSCHLAGEN_PAGES.map(({ href, label, description, icon: Icon }) => (
           <li key={href}>

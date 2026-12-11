@@ -20,7 +20,7 @@ export const HILFE_IDS = [
   'abwesenheiten',
   'nachschlagen',
   'schulrecht',
-  'checklisten',
+  'leitlinien',
   'lehrerzimmer',
   'nutzer',
   'bereich',
@@ -47,7 +47,7 @@ const SEITEN: Record<string, HilfeId> = {
   '/admin/kalender': 'abwesenheiten',
   '/admin/nachschlagen': 'nachschlagen',
   '/admin/schulrecht': 'schulrecht',
-  '/admin/checklisten': 'checklisten',
+  '/admin/leitlinien': 'leitlinien',
   '/admin/lehrerzimmer': 'lehrerzimmer',
   '/admin/users': 'nutzer',
   '/admin/department-settings': 'bereich',
@@ -57,9 +57,9 @@ const SEITEN: Record<string, HilfeId> = {
   '/admin/my-subjects': 'faecher',
 }
 
-/** Unterseiten, die die Hilfe ihrer Seite erben (einzelne Checkliste, Beitrag im Lehrerzimmer) */
+/** Unterseiten, die die Hilfe ihrer Seite erben (einzelne Leitlinie und Checkliste, Beitrag im Lehrerzimmer) */
 const ERBEN: readonly [string, HilfeId][] = [
-  ['/admin/checklisten/', 'checklisten'],
+  ['/admin/leitlinien/', 'leitlinien'],
   ['/admin/lehrerzimmer/', 'lehrerzimmer'],
 ]
 

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import NachschlagenPage from './page'
 import { teacherMayOpenAdminPath } from '@/lib/roles'
-import { CHECKLISTEN_HREF } from '@/lib/checklisten/liste'
+import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 import { SCHULRECHT_HREF } from '@/lib/schulrecht'
 
 describe('Seite „Nachschlagen“ (PROJ-130, B76)', () => {
@@ -12,7 +12,7 @@ describe('Seite „Nachschlagen“ (PROJ-130, B76)', () => {
     const links = screen.getAllByRole('link')
     expect(links).toHaveLength(2)
     expect(screen.getByRole('link', { name: /Schulrecht/ })).toHaveAttribute('href', SCHULRECHT_HREF)
-    expect(screen.getByRole('link', { name: /Checklisten/ })).toHaveAttribute('href', CHECKLISTEN_HREF)
+    expect(screen.getByRole('link', { name: /Leitlinien/ })).toHaveAttribute('href', LEITLINIEN_HREF)
   })
 
   it('gibt jeder Karte einen Satz Erklärung', () => {
@@ -25,6 +25,6 @@ describe('Seite „Nachschlagen“ (PROJ-130, B76)', () => {
   it('ist für jede Lehrkraft freigegeben, auch die Unterseiten', () => {
     expect(teacherMayOpenAdminPath('/admin/nachschlagen')).toBe(true)
     expect(teacherMayOpenAdminPath(SCHULRECHT_HREF)).toBe(true)
-    expect(teacherMayOpenAdminPath(CHECKLISTEN_HREF)).toBe(true)
+    expect(teacherMayOpenAdminPath(LEITLINIEN_HREF)).toBe(true)
   })
 })

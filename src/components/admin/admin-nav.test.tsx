@@ -105,7 +105,7 @@ describe('AdminNav (PROJ-40/130)', () => {
   })
 
   it('hält „Nachschlagen“ auf den Unterseiten aktiv', () => {
-    mockPath = '/admin/checklisten'
+    mockPath = '/admin/leitlinien'
     wrap(<AdminNav />, false)
     expect(screen.getByRole('link', { name: 'Nachschlagen' })).toHaveAttribute('aria-current', 'page')
     mockPath = '/admin'

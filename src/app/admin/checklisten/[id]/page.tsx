@@ -1,18 +1,11 @@
-import { notFound } from 'next/navigation'
-import { CheckListeSeite } from '@/components/checklisten/checkliste-seite'
+import { redirect } from 'next/navigation'
+import { checklisteHref } from '@/lib/checklisten/liste'
 import { findeCheckliste } from '@/lib/checklisten/listen'
-import { originalFuerListe } from '@/lib/checklisten/leitlinien'
+import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 
-export const metadata = { title: 'Checkliste' }
-
-/**
- * Das Original wird hier auf dem Server aus der Momentaufnahme gesetzt (PROJ-122);
- * die ganze Leitlinien-Sammlung landet nie im Browser-Paket.
- */
-export default async function ChecklistePage({ params }: { params: Promise<{ id: string }> }) {
+/** Alte Adresse: führt zur Checkliste unter ihrer Leitlinie (PROJ-151). Unbekanntes führt zur Übersicht. */
+export default async function ChecklisteAlteAdresse({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const liste = findeCheckliste(id)
-  if (!liste) notFound()
-  const { originale, anker } = originalFuerListe(liste)
-  return <CheckListeSeite listeId={liste.id} originale={originale} anker={anker} />
+  redirect(liste ? checklisteHref(liste.id) : LEITLINIEN_HREF)
 }

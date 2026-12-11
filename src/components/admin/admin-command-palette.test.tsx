@@ -63,7 +63,7 @@ describe('Schnellsuche mit Inhalten (PROJ-141)', () => {
     ['Klassenarbeit', '/admin/leistungsnachweise'],
     ['Kahoot', '/admin/werkzeugkiste'],
     ['Passwort', '/admin/users'],
-    ['Dienstreise', '/admin/checklisten'],
+    ['Dienstreise', '/admin/leitlinien'],
     ['Gesetz', '/admin/schulrecht'],
   ])('führt „%s“ zuerst auf die richtige Seite', (wort, ziel) => {
     antworte({})

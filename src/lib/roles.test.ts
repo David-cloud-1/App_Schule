@@ -139,7 +139,7 @@ describe('Rollen-Übersicht (PROJ-44)', () => {
   })
 
   it('lässt jede Lehrkraft zu den Checklisten samt Schnittstelle, Azubis nicht (PROJ-122)', () => {
-    for (const path of ['/admin/checklisten', '/admin/checklisten/dienstreise-beantragen']) {
+    for (const path of ['/admin/checklisten', '/admin/checklisten/dienstreise-beantragen', '/admin/leitlinien', '/admin/leitlinien/zeugniserstellung']) {
       expect(mayOpenAdminPath('teacher', path)).toBe(true)
     }
     for (const path of ['/api/admin/checklisten', '/api/admin/checklisten/dienstreise-beantragen/haken']) {

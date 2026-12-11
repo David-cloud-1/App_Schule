@@ -191,14 +191,14 @@ describe('Treffer und Reihenfolge', () => {
     expect(aufrufe('questions', 'or')).toHaveLength(0)
   })
 
-  it('Schulrecht und Checklisten kommen aus dem Code', async () => {
+  it('Schulrecht und Leitlinien kommen aus dem Code', async () => {
     anmelden()
     const { body } = await suche({ q: 'BSO Aufnahme' })
     expect(gruppe(body, 'schulrecht')!.treffer[0]).toMatchObject({
       titel: '§ 2 Aufnahme in die Berufsschule', herkunft: 'BSO', ziel: '/admin/schulrecht?kuerzel=BSO&nr=%C2%A7%202',
     })
     const dienstreise = (await suche({ q: 'Dienstreise' })).body
-    expect(gruppe(dienstreise, 'checklisten')!.treffer[0].ziel).toBe('/admin/checklisten/dienstreise-beantragen')
+    expect(gruppe(dienstreise, 'leitlinien')!.treffer[0].ziel).toBe('/admin/leitlinien/dienst-und-fortbildungsreise')
   })
 })
 

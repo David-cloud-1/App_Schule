@@ -25,8 +25,8 @@ import { WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
 import { SCHULRECHT_HREF } from '@/lib/schulrecht'
 // PROJ-120: Abwesenheitskalender für alle Lehrer-Rollen
 import { ABSENCE_HREF } from '@/lib/absence'
-// PROJ-122: Checklisten zu den Handlungsleitlinien
-import { CHECKLISTEN_HREF } from '@/lib/checklisten/liste'
+// PROJ-151: Leitlinien (mit ihren Checklisten)
+import { LEITLINIEN_HREF } from '@/lib/leitlinien/adressen'
 // PROJ-130: Namen, die Menü und Seitenköpfe teilen
 import { BEGRIFFE } from '@/lib/begriffe'
 
@@ -59,7 +59,7 @@ export interface AdminNavItem {
   teacherVisible?: boolean
   /**
    * Seiten, die hinter diesem Eintrag liegen (PROJ-130: Schulrecht und
-   * Checklisten unter „Nachschlagen“). Sie stehen nicht im Menü, halten den
+   * Leitlinien unter „Nachschlagen“). Sie stehen nicht im Menü, halten den
    * Eintrag aber aktiv und haben eigene Brotkrumen.
    */
   subPages?: AdminNavItem[]
@@ -110,10 +110,11 @@ export const NACHSCHLAGEN_PAGES: AdminNavItem[] = [
     teacherVisible: true,
   },
   {
-    href: CHECKLISTEN_HREF,
-    label: 'Checklisten',
-    suchwoerter: ['Dienstreise', 'Reisekosten', 'Ablauf', 'Leitlinie'],
-    description: 'Schritt für Schritt durch Vorgänge der Schule: Dienstreise, Reisekosten … mit dem Original daneben',
+    href: LEITLINIEN_HREF,
+    label: BEGRIFFE.leitlinien,
+    suchwoerter: ['Dienstreise', 'Reisekosten', 'Ablauf', 'Checkliste', 'krank', 'Klassenfahrt', 'Zeugnis'],
+    aliases: ['Checklisten', 'Handlungsleitlinie'],
+    description: 'Alle Handlungsleitlinien der Schule finden, nachlesen und herunterladen – mit Checklisten zum Abhaken',
     icon: ListChecks,
     // PROJ-122: jede Lehrer-Rolle; die Haken sind privat im eigenen Konto
     teacherVisible: true,
@@ -191,7 +192,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         href: NACHSCHLAGEN_HREF,
         label: 'Nachschlagen',
-        description: 'Schulrecht und Checklisten an einem Ort',
+        description: 'Schulrecht und Leitlinien an einem Ort',
         icon: Library,
         teacherVisible: true,
         subPages: NACHSCHLAGEN_PAGES,

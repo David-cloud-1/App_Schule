@@ -18,7 +18,7 @@ export const SUCH_GRUPPEN = [
   'materialien',
   'regal',
   'lehrerzimmer',
-  'checklisten',
+  'leitlinien',
   'schulrecht',
   'nutzer',
 ] as const
@@ -32,7 +32,7 @@ export const GRUPPEN_NAME: Record<SuchGruppeId, string> = {
   materialien: 'Materialien',
   regal: 'Regal',
   lehrerzimmer: 'Lehrerzimmer',
-  checklisten: 'Checklisten',
+  leitlinien: 'Leitlinien',
   schulrecht: 'Schulrecht',
   nutzer: 'Nutzer',
 }
@@ -80,11 +80,11 @@ export const ALLE_ZIEL: Record<SuchGruppeId, string> = {
   materialien: '/admin/werkzeugkiste?tab=materialien',
   regal: '/admin/werkzeugkiste?tab=regal',
   lehrerzimmer: '/admin/lehrerzimmer',
-  checklisten: '/admin/checklisten',
+  leitlinien: '/admin/leitlinien',
   schulrecht: '/admin/schulrecht',
   nutzer: '/admin/users',
 }
-export const OHNE_SUCHFELD: readonly SuchGruppeId[] = ['faecher', 'pruefungen', 'checklisten']
+export const OHNE_SUCHFELD: readonly SuchGruppeId[] = ['faecher', 'pruefungen', 'leitlinien']
 
 /** Gruppen, deren Inhalte einem Bereich gehören (E3); die übrigen sind bereichsfrei */
 export const BEREICHS_GRUPPEN: readonly SuchGruppeId[] = ['faecher', 'fragen', 'nachweise', 'pruefungen', 'nutzer']
