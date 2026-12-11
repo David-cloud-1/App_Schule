@@ -178,4 +178,5 @@ Keine neuen Pakete, keine Migration, kein Kern-Deploy.
 _To be added by /qa_
 
 ## Deployment
-_To be added by /deploy_
+- **Paket 1 – Alltag:** live 2026-12-11 (https://spedilern.vercel.app), Tag `v1.123.0-PROJ-123`. Keine Migration, kein Kern-Deploy. Build und 136 Tests grün; Browser-Prüfung mit Lehrkraft-Konto offen.
+- Status bleibt „In Progress“, bis Pakete 2–5 live sind.
