@@ -175,7 +175,7 @@ Keine neuen Pakete, keine Migration, kein Kern-Deploy.
 - Offen vor dem Livegang: fachliche Prüfung durch den Nutzer, danach `/qa` kurz und `/deploy`.
   → erledigt, live seit 2026-12-11 (siehe Deployment).
 
-### Paket 2 – Klassenleitung (geschrieben 2026-12-11 mit Opus, noch nicht live)
+### Paket 2 – Klassenleitung (geschrieben 2026-12-11 mit Opus, live)
 - Neue Listen: `attestpflicht-anordnen` (4 Schritte, 4 Hinweise, keine Varianten), `faecherbefreiung-erfassen` (5 Varianten, 13 Schritte, 3 Hinweise), `chronische-erkrankung-melden` (3 Rollen als Varianten, 6 Schritte, 6 Hinweise). 141 Tests und Typprüfung grün.
 - **Abweichungen:** Fächerbefreiung hat eine fünfte Variante „Wahlunterricht“ (die Leitlinie unterscheidet sie). Bei der chronischen Erkrankung wählt man zu Beginn die eigene Rolle (Lehrkraft, Sekretariat, Klassenleitung), weil mehrere Rollen beteiligt sind. Der Titel lautet „Schwere chronische Erkrankung erfassen“, so nennt es die Leitlinie.
 - **E6 umgesetzt:** Der Hinweis nennt 10. Oktober (Formular, Seite 1 des PDFs) und 15. Oktober (Leitlinie), sagt „In den Unterlagen steht Unterschiedliches“ und empfiehlt den 10. Oktober. Der Hinweis hat keinen Anker, weil das Formular keine eigene Quelle ist.
@@ -187,4 +187,5 @@ _To be added by /qa_
 
 ## Deployment
 - **Paket 1 – Alltag:** live 2026-12-11 (https://spedilern.vercel.app), Tag `v1.123.0-PROJ-123`. Keine Migration, kein Kern-Deploy. Build und 136 Tests grün; Browser-Prüfung mit Lehrkraft-Konto offen.
-- Status bleibt „In Progress“, bis Pakete 2–5 live sind.
+- **Paket 2 – Klassenleitung:** live 2026-12-11, Tag `v1.123.1-PROJ-123`. Keine Migration. Build und 155 Tests grün; Browser-Prüfung offen.
+- Status bleibt „In Progress“, bis Pakete 3–5 live sind.
