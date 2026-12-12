@@ -114,6 +114,13 @@ export function WeitergabeHilfe({ onZumOriginal }: { onZumOriginal: (zitat: stri
               <span>{ANTWORT_TITEL[antwort.art]}</span>
             </h3>
             <p className="text-base leading-relaxed text-ws-text">{antwort.text}</p>
+            {antwort.hinweise && (
+              <ul className="list-disc space-y-1 pl-5 text-base leading-relaxed text-ws-text">
+                {antwort.hinweise.map((h) => (
+                  <li key={h.zitat}>{h.text}</li>
+                ))}
+              </ul>
+            )}
             <p className="text-sm text-ws-text">
               <span className="font-medium">Fundstelle:</span> {antwort.fundstelle}
             </p>

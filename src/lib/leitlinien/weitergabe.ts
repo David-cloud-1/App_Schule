@@ -15,6 +15,8 @@ export interface Antwort {
   fundstelle: string
   /** Wörtlich aus der Leitlinie, steht in einem Absatz; die Seite springt dorthin */
   zitat: string
+  /** Zusätzliche Hinweise der Leitlinie zu dieser Antwort, jeweils mit eigenem wörtlichem Zitat */
+  hinweise?: { text: string; zitat: string }[]
 }
 
 export interface Weg {
@@ -50,13 +52,21 @@ export const ANTWORT_TITEL: Record<AntwortArt, string> = {
 const BSO25 = 'BSO § 25 (Leitlinie „Weitergabe von Informationen“)'
 const RECHT = 'Stellungnahme der Rechtsabteilung (Sch-RA 812/09)'
 
-function pflicht(zitat: string): Antwort {
+function pflicht(zitat: string, hinweise?: Antwort['hinweise']): Antwort {
   return {
     art: 'pflicht',
-    text: 'Die Schule muss den Ausbildungsbetrieb baldmöglichst informieren. Zum Weg (telefonisch oder schriftlich) sagt die Leitlinie hier nichts.',
+    text: hinweise
+      ? 'Die Schule muss den Ausbildungsbetrieb baldmöglichst informieren.'
+      : 'Die Schule muss den Ausbildungsbetrieb baldmöglichst informieren. Zum Weg (telefonisch oder schriftlich) sagt die Leitlinie hier nichts.',
     fundstelle: BSO25,
     zitat,
+    hinweise,
   }
+}
+
+const UMSCHLAG = {
+  text: 'Die Rechtsabteilung empfiehlt, schriftliche Auskünfte unter Umschlag zu schicken, damit nicht Unbefugte eine allgemein an den Betrieb gerichtete E-Mail oder ein Telefax einsehen können.',
+  zitat: 'damit nicht Unbefugte ggf. eine allgemein an den Betrieb gerichtete E-Mail oder ein Telefax einsehen können',
 }
 
 const NICHT_GEREGELT: Antwort = {
@@ -84,7 +94,12 @@ export const ANGELEGENHEITEN: Angelegenheit[] = [
     id: 'b-leistung',
     label: 'Deutlicher Abfall der schulischen Leistungen',
     empfaenger: 'betrieb',
-    antwort: pflicht('Ein deutlicher Abfall der schulischen Leistungen'),
+    antwort: pflicht('Ein deutlicher Abfall der schulischen Leistungen', [
+      {
+        text: 'Eine telefonische Auskunft über Leistungen der Auszubildenden ist an den Ausbildungsbetrieb nicht möglich. Zu Noten siehe „Noten“.',
+        zitat: 'Eine telefonische Auskunft über Leistungen des Auszubildenden ist an den Ausbildungsbetrieb nicht möglich',
+      },
+    ]),
   },
   {
     id: 'b-noten',
@@ -96,20 +111,21 @@ export const ANGELEGENHEITEN: Angelegenheit[] = [
         label: 'Telefonisch',
         antwort: {
           art: 'mit-einwilligung',
-          text: 'Nur, wenn die Auszubildende oder der Auszubildende (bei Minderjährigen auch die Erziehungsberechtigten) vorher schriftlich zugestimmt hat. Ohne Zustimmung ist eine Auskunft am Telefon nicht möglich, auch nicht bei persönlich bekanntem Betrieb.',
+          text: 'Nur, wenn die Lehrkraft den Betrieb persönlich kennt und die oder der Auszubildende (bei Minderjährigen auch die Erziehungsberechtigten) vorher schriftlich zugestimmt hat. Ohne Zustimmung ist eine Auskunft am Telefon nicht möglich. Ruft jemand an, den die Lehrkraft persönlich nicht kennt, ist eine Auskunft erst recht unzulässig.',
           fundstelle: `${RECHT}, Frage 1`,
           zitat:
-            'nur dann möglich, wenn der Auszubildende und dessen Erziehungsberechtigte (bei Minderjährigkeit) dieser beabsichtigten Auskunft vorher(!) schriftlich(!) zugestimmt haben',
+            'Eine telefonische Auskunft ist bei persönlicher Kenntnis der Schule hinsichtlich des Ausbildungsbetriebes nur dann möglich, wenn der Auszubildende und dessen Erziehungsberechtigte (bei Minderjährigkeit) dieser beabsichtigten Auskunft vorher(!) schriftlich(!) zugestimmt haben',
         },
       },
       {
         id: 'schriftlich',
-        label: 'Schriftlich (Brief, E-Mail)',
+        label: 'Schriftlich',
         antwort: {
           art: 'nicht-vorgesehen',
           text: 'Eine Weitergabe von Noten an die Betriebe, besonders in schriftlicher Form, ist nicht vorgesehen. Die Ausnahme ist das Notenblatt mit vorheriger schriftlicher Einwilligung (siehe „Notenblatt“).',
           fundstelle: `${BSO25}, Absatz zu Noten`,
           zitat: 'insbesondere in schriftlicher Form ist nicht vorgesehen',
+          hinweise: [UMSCHLAG],
         },
       },
       {
@@ -121,6 +137,13 @@ export const ANGELEGENHEITEN: Angelegenheit[] = [
           fundstelle: `${BSO25}, Absatz zu Noten; ${RECHT}, Frage 2`,
           zitat:
             'es sei denn, der/die Auszubildende (ggf. auch dessen/deren Eltern) haben einer Übermittlung des Notenblattes vorher schriftlich eingewilligt',
+          hinweise: [
+            UMSCHLAG,
+            {
+              text: 'Ein Telefax ist aus Gründen der Datensicherheit sehr riskant. Möglicherweise nur dann, wenn der zuständige Empfänger (Arbeitgeber) glaubhaft versichert, das Telefax unmittelbar entgegenzunehmen.',
+              zitat: 'eine Übermittlung per Telefax aus Gründen der Datensicherheit sehr riskant',
+            },
+          ],
         },
       },
     ],
@@ -171,8 +194,8 @@ export function angelegenheitenFuer(empfaenger: Empfaenger): Angelegenheit[] {
 export function alleZitate(): string[] {
   const z: string[] = []
   for (const a of ANGELEGENHEITEN) {
-    if (a.antwort) z.push(a.antwort.zitat)
-    for (const w of a.wege ?? []) z.push(w.antwort.zitat)
+    const antworten = [...(a.antwort ? [a.antwort] : []), ...(a.wege ?? []).map((w) => w.antwort)]
+    for (const x of antworten) z.push(x.zitat, ...(x.hinweise ?? []).map((h) => h.zitat))
   }
   return z
 }

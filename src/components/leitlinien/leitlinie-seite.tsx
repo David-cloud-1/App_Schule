@@ -20,8 +20,7 @@ import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
 import { cn } from '@/lib/utils'
 import type { LeitlinieDetail } from '@/lib/leitlinien/server'
 
-const UMRISS =
-  'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'
+const UMRISS = 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'
 
 export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
   // null = noch nicht geladen
@@ -74,7 +73,10 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
     setReiter('original')
     if (block) {
       // Erst nach dem Wechsel des Reiters existiert die Stelle
-      window.setTimeout(() => document.getElementById(`original-${detail.slug}-${block}`)?.scrollIntoView({ block: 'center' }), 50)
+      window.setTimeout(
+        () => document.getElementById(`original-${detail.slug}-${block}`)?.scrollIntoView({ block: 'center' }),
+        50,
+      )
     }
   }
 
@@ -83,8 +85,66 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
     detail.art === 'entscheidung' ? (
       <WeitergabeHilfe onZumOriginal={zumOriginal} />
     ) : detail.art === 'notfall' && detail.notfall ? (
-      <NotfallAnsicht inhalt={detail.notfall} stand={detail.stand} geaendert={detail.original.geaendert} slug={detail.slug} />
+      <NotfallAnsicht
+        inhalt={detail.notfall}
+        stand={detail.stand}
+        geaendert={detail.original.geaendert}
+        slug={detail.slug}
+      />
     ) : null
+
+  const notfall = detail.art === 'notfall' && detail.notfall !== null
+  const aktionen = (
+    <>
+      {detail.checklisten.map((c, i) => (
+        <Button
+          key={c.id}
+          asChild
+          variant={i === 0 && !notfall ? 'default' : 'outline'}
+          className={cn(
+            i === 0 && !notfall ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover' : UMRISS,
+          )}
+        >
+          <Link href={leitlinieCheckHref(detail.slug, c.id)}>
+            <ListChecks className="mr-2 size-4" aria-hidden />
+            {detail.checklisten.length > 1 ? `Checkliste öffnen: ${c.titel}` : 'Checkliste öffnen'}
+            {fortschritt[c.id] && <span className="ml-2 font-normal">· {fortschritt[c.id]}</span>}
+          </Link>
+        </Button>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        aria-pressed={angeheftet === true}
+        disabled={angeheftet === null || laeuft}
+        onClick={umschalten}
+        className={cn(UMRISS, angeheftet && GEWAEHLT)}
+      >
+        {angeheftet ? <PinOff className="mr-2 size-4" aria-hidden /> : <Pin className="mr-2 size-4" aria-hidden />}
+        {angeheftet ? 'Angeheftet' : 'Anheften'}
+      </Button>
+      {detail.pdf && (
+        <Button asChild variant="outline" className={UMRISS}>
+          <a href={pdfHref(detail.slug, 'original')} download>
+            <Download className="mr-2 size-4" aria-hidden />
+            Original als PDF
+          </a>
+        </Button>
+      )}
+      {detail.formulare.map((titel, i) => (
+        <Button key={titel} asChild variant="outline" className={UMRISS}>
+          <a href={pdfHref(detail.slug, `formular-${i}`)} download>
+            <Download className="mr-2 size-4" aria-hidden />
+            {titel}
+          </a>
+        </Button>
+      ))}
+      <Button type="button" variant="outline" className={UMRISS} onClick={() => window.print()}>
+        <Printer className="mr-2 size-4" aria-hidden />
+        Drucken
+      </Button>
+    </>
+  )
 
   return (
     <div className="mx-auto max-w-screen-2xl space-y-6">
@@ -92,71 +152,22 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
         title={detail.titel}
         description={`${detail.bereich} · Stand: ${datumDeutsch(detail.stand) ?? 'nicht angegeben'}`}
         breadcrumb={detail.titel}
-        actions={
-          <>
-            {detail.checklisten.map((c, i) => (
-              <Button
-                key={c.id}
-                asChild
-                variant={i === 0 ? 'default' : 'outline'}
-                className={cn(
-                  i === 0
-                    ? 'min-h-11 rounded-xl bg-ws-green text-ws-on-accent hover:bg-ws-green-hover'
-                    : UMRISS,
-                )}
-              >
-                <Link href={leitlinieCheckHref(detail.slug, c.id)}>
-                  <ListChecks className="mr-2 size-4" aria-hidden />
-                  {detail.checklisten.length > 1 ? `Checkliste öffnen: ${c.titel}` : 'Checkliste öffnen'}
-                  {fortschritt[c.id] && <span className="ml-2 font-normal">· {fortschritt[c.id]}</span>}
-                </Link>
-              </Button>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              aria-pressed={angeheftet === true}
-              disabled={angeheftet === null || laeuft}
-              onClick={umschalten}
-              className={cn(UMRISS, angeheftet && GEWAEHLT)}
-            >
-              {angeheftet ? <PinOff className="mr-2 size-4" aria-hidden /> : <Pin className="mr-2 size-4" aria-hidden />}
-              {angeheftet ? 'Angeheftet' : 'Anheften'}
-            </Button>
-            {detail.pdf && (
-              <Button asChild variant="outline" className={UMRISS}>
-                <a href={pdfHref(detail.slug, 'original')} download>
-                  <Download className="mr-2 size-4" aria-hidden />
-                  Original als PDF
-                </a>
-              </Button>
-            )}
-            {detail.formulare.map((titel, i) => (
-              <Button key={titel} asChild variant="outline" className={UMRISS}>
-                <a href={pdfHref(detail.slug, `formular-${i}`)} download>
-                  <Download className="mr-2 size-4" aria-hidden />
-                  {titel}
-                </a>
-              </Button>
-            ))}
-            <Button type="button" variant="outline" className={UMRISS} onClick={() => window.print()}>
-              <Printer className="mr-2 size-4" aria-hidden />
-              Drucken
-            </Button>
-          </>
-        }
+        actions={notfall ? undefined : aktionen}
       />
 
-      {detail.original.geaendert && (
+      {detail.original.geaendert && !(notfall && reiter === 'hilfe') && (
         <div role="alert" className="rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm text-ws-orange">
-          Der Text dieser Leitlinie hat sich seit der letzten Prüfung geändert. Verbindlich ist das PDF der Schulleitung.
+          Der Text dieser Leitlinie hat sich seit der letzten Prüfung geändert. Verbindlich ist das PDF der
+          Schulleitung.
         </div>
       )}
 
       {hilfeAnsicht ? (
         <AdminTabs value={reiter} onValueChange={(v) => setReiter(v as 'hilfe' | 'original')} className="space-y-6">
           <AdminTabsList aria-label="Darstellung" className="print:hidden">
-            <AdminTabsTrigger value="hilfe">{detail.art === 'notfall' ? 'Notfall' : 'Darf ich weitergeben?'}</AdminTabsTrigger>
+            <AdminTabsTrigger value="hilfe">
+              {detail.art === 'notfall' ? 'Notfall' : 'Darf ich weitergeben?'}
+            </AdminTabsTrigger>
             <AdminTabsTrigger value="original">Originaltext</AdminTabsTrigger>
           </AdminTabsList>
           <AdminTabsContent value="hilfe" className="mt-0">
@@ -169,6 +180,8 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
       ) : (
         <div className="max-w-3xl">{original}</div>
       )}
+
+      {notfall && <div className="flex flex-wrap gap-2 border-t border-ws-line pt-6 print:hidden">{aktionen}</div>}
     </div>
   )
 }

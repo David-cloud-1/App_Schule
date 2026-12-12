@@ -8,24 +8,46 @@ import type { Block } from '@/lib/checklisten/setzer'
  * erkannt wird, bleibt, wie es war.
  */
 
-const GESETZ_START = /^(§\s*\d|\(\d+\)\s|\d[A-ZÄÖÜ]|(BayEUG|BaySchO|BSO|BBiG|M\/L\*DO|MLDO)\b)/
+const GESETZ_START = /^(§\s*\d|\(\d+\)\s|\d[A-ZÄÖÜ])/
+/** „BayEUG Art. 58 … 3Bei Schulen …“: Abkürzung plus Norm; Zitat nur, wenn danach der Gesetzestext folgt (hochgestellte Satznummer oder Absatz „(3)“) */
+const NORM_START = /^(BayEUG|BaySchO|BSO|BBiG|M\/L\*DO|MLDO)\s+(Art\.|§)\s*\d/
 const SATZENDE = /[.!?:)"“]$/
 const NUMMER = /^(\d+)\.\s+(\S.*)$/
 
-function istGesetz(b: Block): boolean {
-  return (b.art === 'absatz' || b.art === 'ueberschrift') && GESETZ_START.test(b.text)
+function istGesetz(b: Block, naechster: Block | undefined): boolean {
+  if (b.art !== 'absatz' && b.art !== 'ueberschrift') return false
+  if (GESETZ_START.test(b.text)) return true
+  if (!NORM_START.test(b.text)) return false
+  if (/\s\d[A-ZÄÖÜ]/.test(b.text)) return true
+  return b.art === 'ueberschrift' && (naechster?.art === 'absatz' || naechster?.art === 'zitat') && /^\(\d+\)\s/.test(naechster.text)
 }
 
 /** Gesetzes- und Verordnungstext → Zitat (samt Fortsetzung nach einem Zeilenumbruch mitten im Satz) */
 function zitate(bloecke: Block[]): Block[] {
   const aus: Block[] = []
-  for (const b of bloecke) {
+  for (const [i, b] of bloecke.entries()) {
     const davor = aus[aus.length - 1]
-    if (istGesetz(b) && (b.art === 'absatz' || b.art === 'ueberschrift')) {
+    if (istGesetz(b, bloecke[i + 1]) && (b.art === 'absatz' || b.art === 'ueberschrift')) {
       aus.push({ id: b.id, art: 'zitat', text: b.text })
     } else if (b.art === 'absatz' && davor?.art === 'zitat' && !SATZENDE.test(davor.text.trim())) {
       aus.push({ id: b.id, art: 'zitat', text: b.text })
     } else aus.push(b)
+  }
+  return aus
+}
+
+/** „4. Letzter Punkt Die Erziehungsberechtigten über:“ → Punkt und Einleitung der nächsten Liste getrennt */
+function trenneEinleitung(bloecke: Block[]): Block[] {
+  const aus: Block[] = []
+  for (const b of bloecke) {
+    if ((b.art === 'absatz' || b.art === 'ueberschrift') && NUMMER.test(b.text)) {
+      const m = /^(.*\S)\s+(Die\s+\S+\s+über:)$/.exec(b.text)
+      if (m) {
+        aus.push({ ...b, text: m[1] }, { id: `${b.id}t`, art: 'absatz', text: m[2] })
+        continue
+      }
+    }
+    aus.push(b)
   }
   return aus
 }
@@ -48,7 +70,9 @@ function nummerierte(bloecke: Block[]): Block[] {
     // Überschriften wie „1. Gesetzliche Grundlagen“ stehen nie unmittelbar hintereinander; Läufe aus Überschriften zählen erst ab drei kurzen Einträgen
     const nurUeberschriften = bloecke.slice(i, j).every((b) => b.art === 'ueberschrift')
     const kurz = lauf.every((e) => e.text.split(/\s+/).length <= 4)
-    const gueltig = lauf.length >= 2 && (!nurUeberschriften || (lauf.length >= 3 && kurz))
+    const davor = aus[aus.length - 1]
+    const nachEinleitung = davor !== undefined && davor.art === 'absatz' && davor.text.trimEnd().endsWith(':')
+    const gueltig = lauf.length >= 2 && (!nurUeberschriften || (kurz && (lauf.length >= 3 || nachEinleitung)))
     if (gueltig) {
       aus.push({ id: lauf[0].id, art: 'nummeriert', punkte: lauf.map((e) => e.text) })
       i = j
@@ -93,5 +117,5 @@ function tabellen(bloecke: Block[]): Block[] {
 }
 
 export function veredle(bloecke: Block[]): Block[] {
-  return tabellen(nummerierte(zitate(bloecke)))
+  return tabellen(nummerierte(trenneEinleitung(zitate(bloecke))))
 }

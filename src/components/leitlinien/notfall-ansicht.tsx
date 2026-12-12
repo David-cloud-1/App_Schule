@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { AlertTriangle, ListChecks, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { SEKRETARIAT_NUMMER, THV_NUMMER, NOTRUF_NUMMER, telHref, type NotfallInhalt } from '@/lib/leitlinien/notfall'
+import { NOTRUF_NUMMER, telHref, type NotfallInhalt } from '@/lib/leitlinien/notfall'
 import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
 import { datumDeutsch } from '@/lib/checklisten/liste'
 
@@ -20,12 +20,13 @@ export function NotfallAnsicht({
   geaendert: boolean
   slug: string
 }) {
+  const { sekretariat, thv } = inhalt.nummern
   const anruf =
     'min-h-14 w-full justify-start gap-3 rounded-2xl px-5 text-lg font-semibold sm:w-auto sm:min-w-64'
   return (
     <div className="max-w-3xl space-y-8 text-lg leading-relaxed text-ws-text">
       {geaendert && (
-        <p role="alert" className="flex gap-2 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-base text-ws-orange">
+        <p role="alert" className="flex gap-2 rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-lg text-ws-orange">
           <AlertTriangle className="mt-1 size-5 shrink-0" aria-hidden />
           <span>Der Text dieser Leitlinie hat sich geändert. Bitte im Original prüfen. Verbindlich ist das PDF der Schulleitung.</span>
         </p>
@@ -40,20 +41,20 @@ export function NotfallAnsicht({
             </a>
           </Button>
           <Button asChild variant="outline" className={`${anruf} border-ws-muted bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text`}>
-            <a href={telHref(SEKRETARIAT_NUMMER)} aria-label={`Sekretariat anrufen, ${SEKRETARIAT_NUMMER}`}>
+            <a href={telHref(sekretariat)} aria-label={`Sekretariat anrufen, ${sekretariat}`}>
               <Phone className="size-6" aria-hidden />
-              Sekretariat {SEKRETARIAT_NUMMER}
+              Sekretariat {sekretariat}
             </a>
           </Button>
           <Button asChild variant="outline" className={`${anruf} border-ws-muted bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text`}>
-            <a href={telHref(THV_NUMMER)} aria-label={`Technische Hausverwaltung anrufen, ${THV_NUMMER}`}>
+            <a href={telHref(thv)} aria-label={`Technische Hausverwaltung anrufen, ${thv}`}>
               <Phone className="size-6" aria-hidden />
-              THV {THV_NUMMER}
+              THV {thv}
             </a>
           </Button>
         </div>
-        <p className="text-base text-ws-muted">
-          Die THV ersetzt das Sekretariat, wenn dort niemand erreichbar ist. Nummern laut Leitlinie, Stand: {datumDeutsch(stand) ?? 'nicht angegeben'}.
+        <p className="text-lg text-ws-muted">
+          THV = Technische Hausverwaltung. Nummern laut Leitlinie, Stand: {datumDeutsch(stand) ?? 'nicht angegeben'}.
         </p>
       </section>
 
@@ -83,11 +84,11 @@ export function NotfallAnsicht({
         <h2 id="notfall-epi" className="text-2xl font-bold tracking-tight">
           Erste Hilfe bei epileptischem Anfall
         </h2>
-        <ol className="list-decimal space-y-3 pl-8 marker:font-bold marker:text-ws-text">
+        <ul className="list-disc space-y-3 pl-8 marker:text-ws-muted">
           {inhalt.epilepsie.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
-        </ol>
+        </ul>
       </section>
 
       <section aria-labelledby="notfall-chron" className="space-y-3 border-t border-ws-line pt-6">
@@ -107,7 +108,7 @@ export function NotfallAnsicht({
         </Button>
       </section>
 
-      <p className="text-sm text-ws-muted">{inhalt.einleitung}</p>
+      <p className="text-base text-ws-muted">{inhalt.einleitung}</p>
     </div>
   )
 }

@@ -11,6 +11,8 @@ export const THV_NUMMER = '0152 5794 6576'
 export const THV_PLATZHALTER = '[Handynummer: siehe Original-PDF]'
 
 export interface NotfallInhalt {
+  /** Nummern für die Anrufknöpfe: aus dem Text der Leitlinie gelesen, sonst die festen Angaben oben */
+  nummern: { sekretariat: string; thv: string }
   einleitung: string
   schritte: string[]
   chronisch: string[]
@@ -56,7 +58,11 @@ export function leseNotfall(text: string): NotfallInhalt | null {
   })
   // Diese Schritte stehen im Wortlaut der Leitlinie; die THV-Nummer fehlt dort, sie wird eingesetzt
   const mitNummer = schritte.map((s) => s.replace(THV_PLATZHALTER, THV_NUMMER))
+  // Ändert sich die Nummer in der Leitlinie, ändert sich der Knopf mit (nie Knopf und Schritt mit zwei verschiedenen Nummern)
+  const sek = /Sekretariat[^;]*?(\d{3}[\d ]{4,}\d)/.exec(mitNummer.join(' '))
+  const thv = /THV\s+(\d[\d ]{6,}\d)/.exec(mitNummer.join(' '))
   return {
+    nummern: { sekretariat: sek ? sek[1].trim() : SEKRETARIAT_NUMMER, thv: thv ? thv[1].trim() : THV_NUMMER },
     einleitung: flach.slice(0, pos.akut).trim(),
     schritte: mitNummer,
     chronisch: punkte(teil(pos.chronisch, UEBERSCHRIFTEN.chronisch, pos.medikamente)),

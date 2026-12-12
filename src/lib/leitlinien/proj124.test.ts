@@ -162,6 +162,13 @@ describe('PROJ-124: Notfall-Ansicht', () => {
     expect(leitlinieDetail('teamstunden')!.notfall).toBeNull()
   })
 
+  it('die Nummern der Knöpfe stammen aus dem Text der Leitlinie; ändert sie sich, ändert sich der Knopf mit (Opus-Befund)', () => {
+    expect(n.nummern).toEqual({ sekretariat: SEKRETARIAT_NUMMER, thv: THV_NUMMER })
+    const neu = leseNotfall(roh.replace('089 233 32601', '089 111 22233'))!
+    expect(neu.nummern.sekretariat).toBe('089 111 22233')
+    expect(neu.schritte[2]).toContain('089 111 22233')
+  })
+
   it('wählbare Nummern ohne Leerzeichen', () => {
     expect(telHref('089 233 32601')).toBe('tel:089233 32601'.replace(' ', ''))
     expect(telHref('0152 5794 6576')).toBe('tel:015257946576')
@@ -208,6 +215,48 @@ describe('PROJ-124: Entscheidungshilfe „Darf ich weitergeben?“', () => {
 
   it('jeder Empfänger hat Angelegenheiten zur Auswahl', () => {
     for (const e of ['betrieb', 'eltern', 'andere'] as const) expect(angelegenheitenFuer(e).length).toBeGreaterThan(0)
+  })
+
+  it('Noten telefonisch: auch „Betrieb persönlich bekannt“ ist Bedingung (Opus-Befund)', () => {
+    const noten = ANGELEGENHEITEN.find((a) => a.id === 'b-noten')!
+    const telefon = noten.wege!.find((w) => w.id === 'telefon')!.antwort
+    expect(telefon.text).toMatch(/persönlich kennt/)
+    expect(telefon.text).toMatch(/erst recht unzulässig/)
+    expect(telefon.zitat).toContain('bei persönlicher Kenntnis der Schule')
+  })
+
+  it('Deutlicher Leistungsabfall: kein „zum Weg nichts“, sondern der Hinweis zur telefonischen Auskunft (Opus-Befund)', () => {
+    const a = ANGELEGENHEITEN.find((x) => x.id === 'b-leistung')!.antwort!
+    expect(a.text).not.toMatch(/sagt die Leitlinie hier nichts/)
+    expect(a.hinweise?.[0].text).toMatch(/telefonische Auskunft über Leistungen/)
+    expect(a.hinweise?.[0].text).not.toMatch(/gehören nicht dazu/)
+  })
+
+  it('Schriftlich und Notenblatt nennen Umschlag, Notenblatt auch das Telefax-Risiko', () => {
+    const noten = ANGELEGENHEITEN.find((a) => a.id === 'b-noten')!
+    const hinweis = (id: string) => noten.wege!.find((w) => w.id === id)!.antwort.hinweise!.map((h) => h.text).join(' ')
+    expect(hinweis('schriftlich')).toMatch(/Umschlag/)
+    expect(hinweis('notenblatt')).toMatch(/Telefax/)
+    expect(hinweis('notenblatt')).toMatch(/Möglicherweise nur dann/)
+    expect(hinweis('schriftlich')).toMatch(/Unbefugte/)
+  })
+
+  it('die Pflichten für Erziehungsberechtigte stehen als eigene Liste, die Sprungstelle liegt vor ihr (Opus-Befund)', () => {
+    const b = leitlinieDetail('weitergabe-von-informationen')!.original.bloecke
+    const sprung = findeAnker(b, 'Die Erziehungsberechtigten über:')!
+    const i = b.findIndex((x) => x.id === sprung)
+    expect(blockText(b[i])).toBe('Die Erziehungsberechtigten über:')
+    expect(b[i + 1]).toMatchObject({ art: 'nummeriert', punkte: ['Fehltage', 'Beurlaubungen'] })
+    expect(b.some((x) => x.art === 'nummeriert' && 'punkte' in x && x.punkte.some((p) => p.includes('Die Erziehungsberechtigten')))).toBe(false)
+  })
+
+  it('„BSO § 25 regelt …“ ist Text der Schule, kein Gesetzeszitat; „BaySchO § 7“ mit Absätzen schon (Opus-Befund)', () => {
+    const w = leitlinieDetail('weitergabe-von-informationen')!.original.bloecke
+    expect(w.find((x) => blockText(x).startsWith('BSO § 25 regelt'))?.art).toBe('absatz')
+    const a = leitlinieDetail('wahl-ausschuesse')!.original.bloecke
+    expect(a.find((x) => blockText(x).startsWith('BaySchO § 7'))?.art).toBe('zitat')
+    expect(a.find((x) => blockText(x).startsWith('BayEUG Art. 58'))?.art).toBe('zitat')
+    expect(a.find((x) => blockText(x).startsWith('BSO § 19'))?.art).not.toBe('zitat')
   })
 
   it('NORMEN-Bestand unverändert (Schutz gegen versehentliches Umschreiben der Momentaufnahme)', () => {
