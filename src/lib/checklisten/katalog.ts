@@ -41,6 +41,12 @@ export const CHECKLISTEN: Record<string, { varianten: readonly string[] }> = {
   'faecherbefreiung-erfassen': {
     varianten: ['deutsch', 'religion-ethik', 'sport', 'zugverbindung', 'wahlunterricht'],
   },
+  // PROJ-123, Paket 4 (Unterwegs)
+  'klassenfahrt-planen': { varianten: ['klassenfahrt', 'erasmus', 'auslandspraktikum'] },
+  // PROJ-123, Paket 5 (Schuljahresende)
+  'zeugnisse-abgeben': { varianten: ['jahreszeugnis', 'abschlusszeugnis'] },
+  'abschlussfeier-vorbereiten': { varianten: [] },
+  'klassentagebuch-abgeben': { varianten: [] },
 }
 
 export type ChecklisteKennung = keyof typeof CHECKLISTEN

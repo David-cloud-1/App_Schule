@@ -11,6 +11,10 @@ import { teilzeitantragStellen } from './teilzeitantrag-stellen'
 import { betriebspraktikumLehrkraefte } from './betriebspraktikum-lehrkraefte'
 import { wahlhelferFreierTag } from './wahlhelfer-freier-tag'
 import { pruefungsteilnahmeMelden } from './pruefungsteilnahme-melden'
+import { klassenfahrtPlanen } from './klassenfahrt-planen'
+import { zeugnisseAbgeben } from './zeugnisse-abgeben'
+import { abschlussfeierVorbereiten } from './abschlussfeier-vorbereiten'
+import { klassentagebuchAbgeben } from './klassentagebuch-abgeben'
 
 /** Alle Checklisten in der Reihenfolge der Übersicht. Neue Liste = Datei + Eintrag hier + Eintrag in `katalog.ts`. */
 export const CHECKLISTEN_LISTEN: readonly Checkliste[] = [
@@ -26,6 +30,10 @@ export const CHECKLISTEN_LISTEN: readonly Checkliste[] = [
   attestpflichtAnordnen,
   chronischeErkrankungMelden,
   faecherbefreiungErfassen,
+  klassenfahrtPlanen,
+  zeugnisseAbgeben,
+  abschlussfeierVorbereiten,
+  klassentagebuchAbgeben,
 ]
 
 export function findeCheckliste(id: string): Checkliste | null {

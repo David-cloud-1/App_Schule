@@ -43,6 +43,24 @@ describe('Katalog der Checklisten (PROJ-122)', () => {
     expect(istVariante('faecherbefreiung-erfassen', 'ethik')).toBe(false)
   })
 
+  it('kennt die Liste von Paket 4 (PROJ-123) mit ihren Varianten', () => {
+    for (const v of ['klassenfahrt', 'erasmus', 'auslandspraktikum']) {
+      expect(istVariante('klassenfahrt-planen', v)).toBe(true)
+    }
+    expect(istVariante('klassenfahrt-planen', 'studienfahrt')).toBe(false)
+  })
+
+  it('kennt die Listen von Paket 5 (PROJ-123)', () => {
+    for (const v of ['jahreszeugnis', 'abschlusszeugnis']) {
+      expect(istVariante('zeugnisse-abgeben', v)).toBe(true)
+    }
+    expect(istVariante('zeugnisse-abgeben', 'entlassungszeugnis')).toBe(false)
+    for (const k of ['abschlussfeier-vorbereiten', 'klassentagebuch-abgeben']) {
+      expect(istChecklisteKennung(k)).toBe(true)
+      expect(istVariante(k, 'irgendeine')).toBe(false)
+    }
+  })
+
   it('lehnt unbekannte Kennungen ab, auch Vererbtes aus dem Objekt', () => {
     for (const k of ['gibt-es-nicht', '', 'constructor', '__proto__', 'toString', null, undefined, 3]) {
       expect(istChecklisteKennung(k)).toBe(false)
