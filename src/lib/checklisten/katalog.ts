@@ -30,6 +30,11 @@ export const CHECKLISTEN: Record<string, { varianten: readonly string[] }> = {
   'krank-und-gesundmeldung': { varianten: [] },
   'mangel-melden': { varianten: [] },
   'vertretung-abgeben': { varianten: [] },
+  // PROJ-123, Paket 3 (ohne Varianten)
+  'teilzeitantrag-stellen': { varianten: [] },
+  'betriebspraktikum-lehrkraefte': { varianten: [] },
+  'wahlhelfer-freier-tag': { varianten: [] },
+  'pruefungsteilnahme-melden': { varianten: [] },
   // PROJ-123, Paket 2 (Klassenleitung)
   'attestpflicht-anordnen': { varianten: [] },
   'chronische-erkrankung-melden': { varianten: ['lehrkraft', 'sekretariat', 'klassenleitung'] },

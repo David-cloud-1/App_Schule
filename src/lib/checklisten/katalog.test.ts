@@ -25,7 +25,7 @@ describe('Katalog der Checklisten (PROJ-122)', () => {
   })
 
   it('kennt die Listen von Paket 1 (PROJ-123), die ohne Varianten laufen', () => {
-    for (const k of ['krank-und-gesundmeldung', 'mangel-melden', 'vertretung-abgeben']) {
+    for (const k of ['krank-und-gesundmeldung', 'mangel-melden', 'vertretung-abgeben', 'teilzeitantrag-stellen', 'betriebspraktikum-lehrkraefte', 'wahlhelfer-freier-tag', 'pruefungsteilnahme-melden']) {
       expect(istChecklisteKennung(k)).toBe(true)
       expect(istVariante(k, 'irgendeine')).toBe(false)
     }

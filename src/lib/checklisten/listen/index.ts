@@ -7,6 +7,10 @@ import { vertretungAbgeben } from './vertretung-abgeben'
 import { attestpflichtAnordnen } from './attestpflicht-anordnen'
 import { chronischeErkrankungMelden } from './chronische-erkrankung-melden'
 import { faecherbefreiungErfassen } from './faecherbefreiung-erfassen'
+import { teilzeitantragStellen } from './teilzeitantrag-stellen'
+import { betriebspraktikumLehrkraefte } from './betriebspraktikum-lehrkraefte'
+import { wahlhelferFreierTag } from './wahlhelfer-freier-tag'
+import { pruefungsteilnahmeMelden } from './pruefungsteilnahme-melden'
 
 /** Alle Checklisten in der Reihenfolge der Übersicht. Neue Liste = Datei + Eintrag hier + Eintrag in `katalog.ts`. */
 export const CHECKLISTEN_LISTEN: readonly Checkliste[] = [
@@ -15,6 +19,10 @@ export const CHECKLISTEN_LISTEN: readonly Checkliste[] = [
   krankUndGesundmeldung,
   mangelMelden,
   vertretungAbgeben,
+  teilzeitantragStellen,
+  betriebspraktikumLehrkraefte,
+  wahlhelferFreierTag,
+  pruefungsteilnahmeMelden,
   attestpflichtAnordnen,
   chronischeErkrankungMelden,
   faecherbefreiungErfassen,

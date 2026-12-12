@@ -182,6 +182,12 @@ Keine neuen Pakete, keine Migration, kein Kern-Deploy.
 - **Offene Fragen an den Nutzer (Paket 2):** Wo liegt das Attest-Formular, und ab wann laufen die zehn Tage? · Stimmt „stellvertretende Schulleitung“ als Empfänger? · Gelten die allgemeinen Voraussetzungen auch für Sport? · Gibt es für die Zugverbindung einen Antrag, und wer bekommt die Nachweise? · Sollen die Schritte aus dem Formular hinein (Stellungnahme Betrieb, Stellungnahme Klassenleitung bei Deutsch, Genehmigung Schulleitung, Kenntnisnahme der Schülerin/des Schülers)? · Wer informiert am ersten Schultag wen, und wer legt im Schülerbogen ab? Sind Allergien mitgemeint?
 
 
+### Paket 3 – Dienstliches (geschrieben 2026-12-12, Opus-Abgleich eingearbeitet, noch nicht live)
+- Neue Listen (alle ohne Varianten): `teilzeitantrag-stellen` (4 Schritte, 5 Hinweise, nur Fassung Januar 2026), `betriebspraktikum-lehrkraefte` (4 Schritte, 3 Hinweise), `wahlhelfer-freier-tag` (2 Schritte, 3 Hinweise; Rechenregeln nur als Kurzhinweis, Rest im Original), `pruefungsteilnahme-melden` (4 Schritte, 3 Hinweise).
+- Eingearbeitet: Warteliste als „kann“ statt Pflicht; „am Ende des Schuljahres“ beim Übertrag; Einstiegshinweis zum digitalen Teilzeitantrag; Höchstzahl der Lehrkräfte beim Prüfungswesen; Paarformen statt Sternchen.
+- Abweichung: Betriebspraktikum zeigt nur die Schritte der Lehrkraft (Zielgruppe „Lehrkraft“); was das Sekretariat tut, steht als Hinweis.
+- **Offene Fragen an den Nutzer (Paket 3):** Teilzeit: Wird der Antrag erst mit der Schulleitung besprochen und genehmigt und dann gesendet, oder ist die Genehmigung das Weiterleiten nach dem Senden? · Praktikum: Muss man sich aktiv auf die Warteliste setzen lassen? · Wahlhelfer: Werden bei mehr als 3 Wahltagen nur die Tage über 3 oder alle gutgeschrieben? Worauf bezieht sich der Antrag (freier Tag, Mehrarbeit oder beides)? · Prüfungswesen: Gilt die Reihenfolge Liste → Schulleitung entscheidet → Vertretungen? Wer gibt die Liste ab (Fachbetreuung oder jede Lehrkraft)? Heißt „max. 2 Wochen im Vorfeld“ „spätestens“ oder „frühestens“?
+
 ## QA Test Results
 _To be added by /qa_
 
