@@ -43,6 +43,7 @@ export function AdminList<T>({
   expanded,
   loading = false,
   loadingRows = 4,
+  groupOf,
 }: {
   /** Name der Liste für Screenreader */
   label: string
@@ -62,6 +63,11 @@ export function AdminList<T>({
   expanded?: (row: T) => ReactNode
   loading?: boolean
   loadingRows?: number
+  /**
+   * Zwischenüberschrift je Gruppe (z. B. Gebiet). Die Zeilen müssen schon nach Gruppen geordnet sein;
+   * es bleibt eine Tabelle mit einem Kopf, die Spalten stehen überall gleich.
+   */
+  groupOf?: (row: T) => string
 }) {
   const narrow = useIsNarrowList()
 
@@ -78,13 +84,20 @@ export function AdminList<T>({
       <div className="space-y-3">
         {leading && <div className="px-4">{leading.head}</div>}
         <ul aria-label={label} className="space-y-3">
-          {rows.map((row) => {
+          {rows.map((row, index) => {
+            const gruppe = groupOf?.(row)
+            const neueGruppe = gruppe !== undefined && (index === 0 || gruppe !== groupOf?.(rows[index - 1]))
             const below = expanded?.(row)
             const statuses = of('status').map((c) => ({ c, content: c.cell(row) })).filter(({ content }) => hasContent(content))
             const details = of('detail').map((c) => ({ c, content: c.cell(row) })).filter(({ content }) => hasContent(content))
             return (
+              <Fragment key={rowKey(row)}>
+                {neueGruppe && (
+                  <li role="presentation" className="list-none px-1 pt-3 text-sm font-semibold text-ws-muted first:pt-0">
+                    {gruppe}
+                  </li>
+                )}
               <li
-                key={rowKey(row)}
                 aria-label={rowLabel?.(row)}
                 data-state={isSelected?.(row) ? 'selected' : undefined}
                 className="rounded-2xl border border-ws-line bg-ws-surface p-4 data-[state=selected]:border-ws-muted data-[state=selected]:bg-ws-raised"
@@ -115,6 +128,7 @@ export function AdminList<T>({
                 {actions && <div className="mt-2 flex flex-wrap items-center justify-end gap-2">{actions(row)}</div>}
                 {hasContent(below) && <div className="mt-3 border-t border-ws-line pt-3">{below}</div>}
               </li>
+              </Fragment>
             )
           })}
         </ul>
@@ -151,11 +165,20 @@ export function AdminList<T>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
+            const gruppe = groupOf?.(row)
+            const neueGruppe = gruppe !== undefined && (index === 0 || gruppe !== groupOf?.(rows[index - 1]))
             const below = expanded?.(row)
             const muted = isMuted?.(row) ? 'opacity-60' : undefined
             return (
               <Fragment key={rowKey(row)}>
+                {neueGruppe && (
+                  <TableRow className="border-ws-line bg-ws-bg hover:bg-ws-bg">
+                    <TableCell colSpan={span} className="py-2 text-sm font-semibold text-ws-muted">
+                      {gruppe}
+                    </TableCell>
+                  </TableRow>
+                )}
                 <TableRow
                   data-state={isSelected?.(row) ? 'selected' : undefined}
                   className="border-ws-line hover:bg-ws-bg/40 data-[state=selected]:bg-ws-raised"

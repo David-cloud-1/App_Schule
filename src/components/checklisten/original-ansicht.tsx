@@ -90,7 +90,7 @@ export function OriginalAnsichtView({
                 )
               case 'nummeriert':
                 return (
-                  <ol key={b.id} {...attr} className={cn(gemeinsam, 'list-decimal space-y-1.5 pl-6 text-base leading-relaxed text-ws-text marker:font-medium marker:text-ws-muted')}>
+                  <ol key={b.id} {...attr} className={cn(gemeinsam, 'list-decimal space-y-1.5 pl-9 text-base leading-relaxed text-ws-text marker:font-medium marker:text-ws-muted')}>
                     {b.punkte.map((p, i) => (
                       <li key={i}>{p}</li>
                     ))}

@@ -118,7 +118,7 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
       key: 'stand',
       label: 'Stand',
       role: 'detail',
-      className: 'whitespace-nowrap',
+      className: 'w-40 whitespace-nowrap',
       cell: ({ eintrag }) => datumDeutsch(eintrag.stand) ?? 'nicht angegeben',
     },
   ]
@@ -218,16 +218,14 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
         </Abschnitt>
       ) : (
         <Abschnitt titel="Alle Leitlinien">
-          <div className="space-y-6">
-            {gruppen.map(([gebiet, zeilen]) => (
-              <section key={gebiet} aria-label={gebiet} className="space-y-2">
-                <h3 className="text-sm font-semibold text-ws-muted">
-                  {gebiet} <span className="font-normal">({zeilen.length})</span>
-                </h3>
-                <AdminList label={gebiet} columns={spalten(false)} rows={zeilen} rowKey={(t) => t.eintrag.slug} rowLabel={(t) => t.eintrag.titel} />
-              </section>
-            ))}
-          </div>
+          <AdminList
+            label="Leitlinien"
+            columns={spalten(false)}
+            rows={gruppen.flatMap(([, zeilen]) => zeilen)}
+            rowKey={(t) => t.eintrag.slug}
+            rowLabel={(t) => t.eintrag.titel}
+            groupOf={(t) => t.eintrag.bereich}
+          />
         </Abschnitt>
       )}
 
