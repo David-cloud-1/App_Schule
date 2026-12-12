@@ -1,6 +1,6 @@
 # PROJ-124: Leitlinien nachschlagen – Info-Seiten, Entscheidungshilfe „Darf ich weitergeben?“ und Notfall-Ansicht
 
-## Status: Architected
+## Status: Deployed
 **Created:** 2026-11-20
 **Last Updated:** 2026-12-12
 
@@ -191,8 +191,30 @@ Kopfzeile (jede Seite im Lehrkräfte-Bereich)
 - **R4 – Private Handynummer der THV in der App:** Von dir freigegeben (E5); sie ist nur für angemeldete Lehrer-Rollen sichtbar, Azubis sehen die Seite nicht.
 - **R5 – Server/Client-Grenze:** Icons in Anrufknöpfen und Antwortkarten als fertiges Element übergeben, nie als Funktion (bekannte Produktionsfalle).
 
+## Implementation Notes (Frontend, 2026-12-12)
+**Gebaut:**
+- `src/lib/leitlinien/veredeln.ts`: zweiter Setz-Durchgang für Leitlinien mit Art (Zitat, nummerierte Liste, Tabelle); `Block` im Setzer um `zitat`, `nummeriert`, `tabelle` erweitert; Darstellung in `original-ansicht.tsx`.
+- `src/lib/leitlinien/notfall.ts` + `components/leitlinien/notfall-ansicht.tsx`: Abschnitte werden aus dem Wortlaut gelesen (nicht neu geschrieben), Nummern für die Knöpfe ebenfalls aus dem Text (Rückfall: feste Angaben; THV-Nummer 0152 5794 6576 laut Nutzerfreigabe).
+- `src/lib/leitlinien/weitergabe.ts` + `components/leitlinien/weitergabe-hilfe.tsx`: Entscheidungstabelle mit Fundstelle, wörtlichem Zitat und Hinweisen je Antwort; Sprung zur Stelle im Originaltext; nichts wird gespeichert.
+- `LeitlinieSeite` wählt die Darstellung nach `art` (Reiter „Notfall“ bzw. „Darf ich weitergeben?“ und „Originaltext“); Notfall-Symbol in der Kopfzeile (`admin-topbar.tsx`); Hilfe-Text ergänzt.
+
+**Abweichungen vom Tech Design:**
+- Keine eigene Seite `/admin/notfall`: das Symbol führt auf die Leitlinien-Seite „Erste Hilfe im Unterricht“ (`NOTFALL_HREF`). Kein neuer Proxy-Eintrag nötig.
+- Fünfte Antwortart „Auf Verlangen des Betriebs möglich“ (Ergebnisse der Abschlussprüfung, BBiG § 37 laut Stellungnahme der Rechtsabteilung).
+- Im Notfall stehen die Aktionen (Anheften, PDF, Drucken, Checkliste) unter dem Inhalt, damit 112 am Handy oben steht; die Checkliste ist dort nicht grün.
+- Tabelle wird automatisch nur für das Muster „von – bis bezahlte Std. = n Unterrichtstage“ erkannt (E6, Risiko R1).
+
 ## QA Test Results
-_To be added by /qa_
+**Geprüft:** 2026-12-12. `tsc` ohne Fehler, ESLint ohne Fehler, `vitest` 434 Dateien / 6091 Tests grün, `npm run build` grün. Kein Dev-Server, kein Browser.
+**Unabhängige Prüfung (Opus) gegen die Original-PDFs, zwei Durchgänge:**
+- Durchgang 1 – Entscheidungshilfe: 2 hohe Befunde (bei „Noten telefonisch“ fehlte die Bedingung „Betrieb persönlich bekannt“; bei „Leistungsabfall“ stand fälschlich „zum Weg sagt die Leitlinie nichts“), 1 mittlerer (Fax/E-Mail/Umschlag-Warnung fehlte) und ein falscher Sprung zur Stelle bei den Erziehungsberechtigten. Notfall-Ansicht: Text, Reihenfolge und Nummern stimmen; mittel: Knopfnummern fest statt aus dem Text, 112 am Handy nicht oben. Info-Seiten: kein Wort geht verloren, Tabelle und Zitate stimmen.
+- Alle Befunde behoben (Tests ergänzt). Durchgang 2 fand vier Wortungenauigkeiten (erfundene Begründung bei „Noten telefonisch“, Zusatz „Noten gehören nicht dazu“, „Möglicherweise nur dann“ beim Telefax, „Unbefugte“ im Umschlag-Hinweis); ebenfalls behoben. Opus: „Nach diesen vier Wortkorrekturen ist eine Freigabe möglich.“
+**Bekannt, niedrig:** „Wahl Ausschüsse“ (Funktionen stehen hintereinander in einem Absatz), „Stundenausfall“ (Sätze mitten im Satz zerrissen, kommt aus der Momentaufnahme), Fälle ohne eigene Antwort (Azubis über 21, Jahreszeugnis-Formular) landen bei „nicht geregelt“. Die Namensliste für den Test auf „Wahl Ausschüsse“ liegt im Repo (nur Nachnamen, nur im Test).
+**Nur im Browser prüfbar:** Handy 375 px (112 oben, Knöpfe 44 px, Tabelle), Druck, Reiterwechsel und Sprung zur Stelle, Tippen auf `tel:`, Azubi-Umleitung.
 
 ## Deployment
-_To be added by /deploy_
+- **Produktion:** https://spedilern.vercel.app (Deploy 2026-12-12, CLI aus sauberem Worktree, Commits 9b31235 und 19fca82; mehrere gleiche Production-Deploys, der letzte ist live).
+- **Datenbank:** keine Migration, keine neue Schnittstelle.
+- **Geprüft:** Build grün, Testsuite 6091 grün; ohne Anmeldung leiten die Seiten zum Login, die Schnittstellen antworten 401.
+- **Freigabe Notfall-Ansicht:** Der Nutzer hat am 2026-12-12 „alles selbstständig bis Deploy“ beauftragt und Opus freigegeben; Opus gab die Notfall-Ansicht frei (Text, Reihenfolge, Nummern stimmen mit dem PDF).
+- **Offen:** Browser-Prüfung mit Lehrkraft-Konto (Handy 375 px: 112 oben, Knöpfe, Tabelle; Reiterwechsel und Sprung; Druck; `tel:` auf dem Handy; Azubi-Umleitung). Offline-Betrieb der Notfall-Ansicht bleibt ein möglicher späterer Ausbau.
