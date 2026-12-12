@@ -172,4 +172,6 @@
 | PROJ-152 | Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed | [PROJ-152-leitlinien-finden.md](PROJ-152-leitlinien-finden.md) | 2026-12-11 |
 | PROJ-153 | Erinnerungs-Karte nach einer guten Runde | Deployed | [PROJ-153-erinnerungs-karte-nach-guter-runde.md](PROJ-153-erinnerungs-karte-nach-guter-runde.md) | 2026-12-11 |
 
-## Next Available ID: PROJ-154
+| PROJ-154 | Leitlinien übersichtlicher – flachere Übersicht, Reihenfolgen als Liste, ruhigerer Seitenkopf | Deployed | [PROJ-154-leitlinien-uebersichtlicher.md](PROJ-154-leitlinien-uebersichtlicher.md) | 2026-12-12 |
+
+## Next Available ID: PROJ-155

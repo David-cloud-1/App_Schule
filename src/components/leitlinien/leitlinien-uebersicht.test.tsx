@@ -32,7 +32,7 @@ describe('Übersicht „Leitlinien“ (PROJ-152)', () => {
       '/admin/leitlinien/krank-und-gesundmeldung-personal',
     )
     expect(screen.getByRole('link', { name: 'eine Dienstreise beantragen' }).getAttribute('href')).toContain('/checkliste/dienstreise-beantragen')
-    expect(screen.getAllByRole('link', { name: 'Zeugniserstellung' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /^Zeugniserstellung/ }).length).toBeGreaterThan(0)
     expect(screen.getByText('Verbindlich ist das PDF der Schulleitung.')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Angeheftet' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Zuletzt geöffnet' })).toBeInTheDocument()

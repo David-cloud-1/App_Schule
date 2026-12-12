@@ -4,6 +4,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { OriginalAnsicht } from '@/lib/checklisten/leitlinien-typen'
 import { cn } from '@/lib/utils'
 
+function gleichwie(a: string, b: string): boolean {
+  const n = (t: string) => t.toLowerCase().replace(/[^a-zäöüß0-9]+/g, '')
+  return n(a) === n(b)
+}
+
 /**
  * Das Original der Leitlinie, einheitlich gesetzt (PROJ-122). Der Text ist
  * unverändert aus Schulrecht; nur die Darstellung ist neu. Der markierte Block
@@ -13,21 +18,26 @@ export function OriginalAnsichtView({
   originale,
   markiert,
   mitKopf = true,
+  mitHinweis = true,
 }: {
   originale: OriginalAnsicht[]
   markiert: string | null
   /** Auf der Leitlinien-Seite (PROJ-152) steht der Titel schon im Seitenkopf */
   mitKopf?: boolean
+  /** Der blaue Kasten „Verbindlich ist das PDF …“; die Leitlinien-Seite (PROJ-154) zeigt den Hinweis klein unter dem Seitenkopf */
+  mitHinweis?: boolean
 }) {
   return (
     <div className="space-y-8">
-      <p
-        role="note"
-        className="flex gap-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm text-ws-blue print:hidden"
-      >
-        <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>Verbindlich ist das PDF der Schulleitung. Hier steht derselbe Text, nur übersichtlicher gesetzt.</span>
-      </p>
+      {mitHinweis && (
+        <p
+          role="note"
+          className="flex gap-2 rounded-xl border border-ws-blue/30 bg-ws-blue/15 p-3 text-sm text-ws-blue print:hidden"
+        >
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>Verbindlich ist das PDF der Schulleitung. Hier steht derselbe Text, nur übersichtlicher gesetzt.</span>
+        </p>
+      )}
       {originale.map((o) => (
         <article key={o.schluessel} aria-label={o.titel} className="space-y-4">
           <header className={cn('space-y-1 border-b border-ws-line pb-3', !mitKopf && 'sr-only')}>
@@ -37,7 +47,9 @@ export function OriginalAnsichtView({
               {standText(o.stand)}
             </p>
           </header>
-          {o.bloecke.map((b) => {
+          {o.bloecke.map((b, index) => {
+            // Der Kopf wiederholt nur den Titel, der schon im Seitenkopf steht
+            if (!mitKopf && index === 0 && b.art === 'kopf' && gleichwie(b.text, o.titel)) return null
             const hervor = markiert === `${o.schluessel}:${b.id}`
             const gemeinsam = cn(
               'scroll-mt-24 rounded-lg transition-colors duration-200',
@@ -53,7 +65,7 @@ export function OriginalAnsichtView({
                 )
               case 'ueberschrift':
                 return (
-                  <h3 key={b.id} {...attr} className={cn(gemeinsam, 'pt-2 text-base font-semibold text-ws-text')}>
+                  <h3 key={b.id} {...attr} className={cn(gemeinsam, 'scroll-mt-24 pt-2 text-base font-semibold text-ws-text')}>
                     {b.text}
                   </h3>
                 )

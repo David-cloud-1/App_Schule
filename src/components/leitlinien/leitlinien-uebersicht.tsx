@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ListChecks, Pin } from 'lucide-react'
+import { ArrowRight, ListChecks, Pin } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminFilterBar } from '@/components/admin/liste/admin-filter-bar'
 import { AdminFilterEmpty, AdminList, type AdminListColumn } from '@/components/admin/liste/admin-list'
@@ -19,16 +19,21 @@ import { berechneFortschritt, checklisteHref, datumDeutsch, fortschrittText } fr
 import type { Durchlauf } from '@/lib/checklisten/katalog'
 import type { ListFilterDef } from '@/lib/list-filters'
 
-export const LEITLINIEN_HINWEIS = 'Verbindlich ist das PDF der Schulleitung.'
-export const KEINE_TREFFER = 'Keine Leitlinie gefunden. Versuch ein anderes Wort oder frag die Schulleitung.'
+import { KEINE_TREFFER, LEITLINIEN_HINWEIS } from '@/components/leitlinien/leitlinien-hinweis'
 
+export { KEINE_TREFFER, LEITLINIEN_HINWEIS }
+
+/** Aufgaben („Ich möchte …“): flach, mit Pfeil */
 const KARTE =
-  'flex min-h-11 items-center rounded-2xl border border-ws-line bg-ws-surface p-4 text-base font-medium text-ws-text transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green'
+  'group flex min-h-11 items-center justify-between gap-2 rounded-xl border border-ws-line bg-ws-surface px-4 py-2.5 text-base font-medium text-ws-text transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green'
+/** Dokumente (angeheftet, zuletzt geöffnet): kleine Chips, damit sie nicht wie Aufgaben wirken */
+const CHIP =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ws-line bg-ws-surface px-4 text-sm font-medium text-ws-text transition-colors duration-200 hover:bg-ws-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green'
 
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (
-    <section aria-label={titel} className="space-y-3">
-      <h2 className="text-lg font-semibold text-ws-text">{titel}</h2>
+    <section aria-label={titel} className="space-y-2">
+      <h2 className="text-base font-semibold text-ws-text">{titel}</h2>
       {children}
     </section>
   )
@@ -78,9 +83,8 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
   })
 
   const sucht = filters.query.trim() !== ''
-  const gefiltert = sucht || filters.values.bereich !== 'alle'
 
-  const columns: AdminListColumn<(typeof treffer)[number]>[] = [
+  const spalten = (mitGebiet: boolean): AdminListColumn<(typeof treffer)[number]>[] => [
     {
       key: 'titel',
       label: 'Leitlinie',
@@ -89,9 +93,15 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
         <div className="space-y-1">
           <Link
             href={leitlinieHref(eintrag.slug)}
-            className="inline-flex min-h-11 items-center break-words font-medium text-ws-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+            className="inline-flex min-h-11 items-center gap-2 break-words font-medium text-ws-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
           >
             {eintrag.titel}
+            {eintrag.checkliste && (
+              <>
+                <ListChecks className="size-4 shrink-0 text-ws-muted" aria-hidden />
+                <span className="sr-only">(mit Checkliste)</span>
+              </>
+            )}
           </Link>
           {ausschnitt && (
             <p className="line-clamp-2 text-sm font-normal text-ws-muted" title={ausschnitt}>
@@ -101,19 +111,9 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
         </div>
       ),
     },
-    {
-      key: 'checkliste',
-      label: 'Checkliste',
-      role: 'status',
-      cell: ({ eintrag }) =>
-        eintrag.checkliste ? (
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-ws-line bg-ws-raised px-3 py-1 text-xs font-semibold text-ws-text">
-            <ListChecks className="size-3.5" aria-hidden />
-            mit Checkliste
-          </span>
-        ) : null,
-    },
-    { key: 'bereich', label: BEGRIFFE.gebiet, role: 'detail', cell: ({ eintrag }) => eintrag.bereich },
+    ...(mitGebiet
+      ? [{ key: 'bereich', label: BEGRIFFE.gebiet, role: 'detail' as const, cell: ({ eintrag }: (typeof treffer)[number]) => eintrag.bereich }]
+      : []),
     {
       key: 'stand',
       label: 'Stand',
@@ -122,6 +122,13 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
       cell: ({ eintrag }) => datumDeutsch(eintrag.stand) ?? 'nicht angegeben',
     },
   ]
+
+  // Ohne Suche: je Gebiet ein Abschnitt (statt jede Zeile mit dem Gebiet zu beschriften)
+  const gruppen = useMemo(() => {
+    const karte = new Map<string, typeof treffer>()
+    for (const t of treffer) karte.set(t.eintrag.bereich, [...(karte.get(t.eintrag.bereich) ?? []), t])
+    return [...karte.entries()].sort(([a], [b]) => a.localeCompare(b, 'de'))
+  }, [treffer])
 
   return (
     <div className="mx-auto max-w-screen-2xl space-y-8">
@@ -140,14 +147,15 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
 
       {!sucht && (
         <Abschnitt titel="Ich möchte …">
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {ANLAESSE.map((a) => (
               <li key={a.id}>
                 <Link
                   href={a.checkliste ? checklisteHref(a.checkliste) : leitlinieHref(a.slug)}
                   className={`${KARTE} h-full`}
                 >
-                  {a.label}
+                  <span>{a.label}</span>
+                  <ArrowRight className="size-4 shrink-0 text-ws-faint transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -157,11 +165,11 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
 
       {!sucht && angeheftet.length > 0 && (
         <Abschnitt titel="Angeheftet">
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="flex flex-wrap gap-2">
             {angeheftet.map((e) => (
               <li key={e.slug}>
-                <Link href={leitlinieHref(e.slug)} className={`${KARTE} gap-2`}>
-                  <Pin className="size-4 shrink-0 text-ws-muted" aria-hidden />
+                <Link href={leitlinieHref(e.slug)} className={CHIP}>
+                  <Pin className="size-3.5 shrink-0 text-ws-muted" aria-hidden />
                   <span className="break-words">{e.titel}</span>
                 </Link>
               </li>
@@ -172,10 +180,10 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
 
       {!sucht && zuletzt.length > 0 && (
         <Abschnitt titel="Zuletzt geöffnet">
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="flex flex-wrap gap-2">
             {zuletzt.map((e) => (
               <li key={e.slug}>
-                <Link href={leitlinieHref(e.slug)} className={KARTE}>
+                <Link href={leitlinieHref(e.slug)} className={CHIP}>
                   <span className="break-words">{e.titel}</span>
                 </Link>
               </li>
@@ -199,13 +207,29 @@ export function LeitlinienUebersicht({ eintraege }: { eintraege: LeitlinieSuchEi
         </Abschnitt>
       )}
 
-      <Abschnitt titel={sucht ? 'Treffer' : 'Alle Leitlinien'}>
-        {treffer.length === 0 ? (
+      {treffer.length === 0 ? (
+        <Abschnitt titel={sucht ? 'Treffer' : 'Alle Leitlinien'}>
           <AdminFilterEmpty title={KEINE_TREFFER} onReset={filters.reset} />
-        ) : (
-          <AdminList label="Leitlinien" columns={columns} rows={treffer} rowKey={(t) => t.eintrag.slug} rowLabel={(t) => t.eintrag.titel} />
-        )}
-      </Abschnitt>
+        </Abschnitt>
+      ) : sucht ? (
+        // Bei der Suche zählt die Rangfolge der Treffer, nicht das Gebiet
+        <Abschnitt titel="Treffer">
+          <AdminList label="Leitlinien" columns={spalten(true)} rows={treffer} rowKey={(t) => t.eintrag.slug} rowLabel={(t) => t.eintrag.titel} />
+        </Abschnitt>
+      ) : (
+        <Abschnitt titel="Alle Leitlinien">
+          <div className="space-y-6">
+            {gruppen.map(([gebiet, zeilen]) => (
+              <section key={gebiet} aria-label={gebiet} className="space-y-2">
+                <h3 className="text-sm font-semibold text-ws-muted">
+                  {gebiet} <span className="font-normal">({zeilen.length})</span>
+                </h3>
+                <AdminList label={gebiet} columns={spalten(false)} rows={zeilen} rowKey={(t) => t.eintrag.slug} rowLabel={(t) => t.eintrag.titel} />
+              </section>
+            ))}
+          </div>
+        </Abschnitt>
+      )}
 
       <p className="max-w-prose text-sm text-ws-muted">{LEITLINIEN_HINWEIS}</p>
     </div>

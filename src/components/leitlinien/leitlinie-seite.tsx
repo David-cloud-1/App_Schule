@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { Download, ListChecks, Pin, PinOff, Printer } from 'lucide-react'
+import { Download, ListChecks, Pin, PinOff, Printer, ShieldAlert } from 'lucide-react'
+import { AdminRowActions } from '@/components/admin/admin-row-actions'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { Button } from '@/components/ui/button'
 import { OriginalAnsichtView } from '@/components/checklisten/original-ansicht'
 import { ladeOffene } from '@/components/checklisten/checklisten-client'
 import { ladeMeine, meldeGeoeffnet, pdfHref, setzeAngeheftet } from '@/components/leitlinien/leitlinien-client'
-import { GEWAEHLT } from '@/components/admin/auswahl-optik'
 import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
 import { NotfallAnsicht } from '@/components/leitlinien/notfall-ansicht'
 import { WeitergabeHilfe } from '@/components/leitlinien/weitergabe-hilfe'
@@ -18,6 +18,7 @@ import { findeCheckliste } from '@/lib/checklisten/listen'
 import { berechneFortschritt, datumDeutsch, fortschrittText } from '@/lib/checklisten/liste'
 import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
 import { cn } from '@/lib/utils'
+import { LEITLINIEN_HINWEIS } from '@/components/leitlinien/leitlinien-hinweis'
 import type { LeitlinieDetail } from '@/lib/leitlinien/server'
 
 const UMRISS = 'min-h-11 rounded-xl border-ws-line bg-transparent text-ws-text hover:bg-ws-raised hover:text-ws-text'
@@ -80,7 +81,7 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
     }
   }
 
-  const original = <OriginalAnsichtView originale={[detail.original]} markiert={markiert} mitKopf={false} />
+  const original = <OriginalAnsichtView originale={[detail.original]} markiert={markiert} mitKopf={false} mitHinweis={false} />
   const hilfeAnsicht =
     detail.art === 'entscheidung' ? (
       <WeitergabeHilfe onZumOriginal={zumOriginal} />
@@ -94,6 +95,7 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
     ) : null
 
   const notfall = detail.art === 'notfall' && detail.notfall !== null
+  const gliederung = detail.original.bloecke.flatMap((b) => (b.art === 'ueberschrift' ? [{ id: b.id, text: b.text }] : []))
   const aktionen = (
     <>
       {detail.checklisten.map((c, i) => (
@@ -112,17 +114,6 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
           </Link>
         </Button>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        aria-pressed={angeheftet === true}
-        disabled={angeheftet === null || laeuft}
-        onClick={umschalten}
-        className={cn(UMRISS, angeheftet && GEWAEHLT)}
-      >
-        {angeheftet ? <PinOff className="mr-2 size-4" aria-hidden /> : <Pin className="mr-2 size-4" aria-hidden />}
-        {angeheftet ? 'Angeheftet' : 'Anheften'}
-      </Button>
       {detail.pdf && (
         <Button asChild variant="outline" className={UMRISS}>
           <a href={pdfHref(detail.slug, 'original')} download>
@@ -139,10 +130,19 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
           </a>
         </Button>
       ))}
-      <Button type="button" variant="outline" className={UMRISS} onClick={() => window.print()}>
-        <Printer className="mr-2 size-4" aria-hidden />
-        Drucken
-      </Button>
+      <AdminRowActions
+        subject={detail.titel}
+        items={[
+          {
+            key: 'anheften',
+            label: angeheftet ? 'Nicht mehr anheften' : 'Anheften',
+            icon: angeheftet ? <PinOff className="size-4" aria-hidden /> : <Pin className="size-4" aria-hidden />,
+            onSelect: umschalten,
+            disabled: angeheftet === null || laeuft,
+          },
+          { key: 'drucken', label: 'Drucken', icon: <Printer className="size-4" aria-hidden />, onSelect: () => window.print() },
+        ]}
+      />
     </>
   )
 
@@ -154,6 +154,11 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
         breadcrumb={detail.titel}
         actions={notfall ? undefined : aktionen}
       />
+
+      <p className="-mt-3 flex items-center gap-1.5 text-sm text-ws-muted print:hidden">
+        <ShieldAlert className="size-4 shrink-0" aria-hidden />
+        {LEITLINIEN_HINWEIS}
+      </p>
 
       {detail.original.geaendert && !(notfall && reiter === 'hilfe') && (
         <div role="alert" className="rounded-xl border border-ws-orange/30 bg-ws-orange/15 p-3 text-sm text-ws-orange">
@@ -178,7 +183,28 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
           </AdminTabsContent>
         </AdminTabs>
       ) : (
-        <div className="max-w-3xl">{original}</div>
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,48rem)_16rem]">
+          <div>{original}</div>
+          {gliederung.length >= 3 && (
+            <nav aria-label="Gliederung" className="hidden xl:block print:hidden">
+              <div className="sticky top-24 space-y-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-ws-faint">Auf dieser Seite</p>
+                <ul className="space-y-1 border-l border-ws-line">
+                  {gliederung.map((g) => (
+                    <li key={g.id}>
+                      <a
+                        href={`#original-${detail.slug}-${g.id}`}
+                        className="-ml-px block border-l border-transparent py-1 pl-3 text-sm text-ws-muted hover:border-ws-muted hover:text-ws-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green"
+                      >
+                        {g.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </nav>
+          )}
+        </div>
       )}
 
       {notfall && <div className="flex flex-wrap gap-2 border-t border-ws-line pt-6 print:hidden">{aktionen}</div>}

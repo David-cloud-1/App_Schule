@@ -183,6 +183,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-151: Werkzeugkiste – Lösungen per Link teilen | Deployed |
 | P1 | PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed |
 | P1 | PROJ-153: Erinnerungs-Karte nach einer guten Runde | Deployed |
+| P1 | PROJ-154: Leitlinien übersichtlicher | Deployed |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche

@@ -93,10 +93,16 @@ describe('PROJ-124: Veredeln (Zitat, Liste, Tabelle)', () => {
     expect(veredle(b)).toEqual(b)
   })
 
-  it('Leitlinien ohne Art bleiben beim bisherigen Setzer', () => {
+  it('Leitlinien ohne Art bekommen weder Zitate noch Tabellen, nur Reihenfolgen als nummerierte Liste (PROJ-154)', () => {
     const d = leitlinieDetail('zeugniserstellung')!
     expect(d.art).toBeNull()
-    expect(d.original.bloecke.some((x) => x.art === 'zitat' || x.art === 'tabelle' || x.art === 'nummeriert')).toBe(false)
+    expect(d.original.bloecke.some((x) => x.art === 'zitat' || x.art === 'tabelle')).toBe(false)
+  })
+
+  it('„1. … 8. …“ mit längeren Namen wird eine nummerierte Liste (PROJ-154)', () => {
+    const d = leitlinieDetail('abgabe-klassentagebuecher')!
+    const liste = d.original.bloecke.find((x) => x.art === 'nummeriert')
+    expect(liste && liste.art === 'nummeriert' ? liste.punkte.length : 0).toBeGreaterThanOrEqual(8)
   })
 })
 

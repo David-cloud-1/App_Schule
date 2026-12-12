@@ -4,7 +4,7 @@ import { setzeLeitlinie } from '@/lib/checklisten/setzer'
 import type { OriginalAnsicht } from '@/lib/checklisten/leitlinien-typen'
 import { bereichName } from './bereich'
 import { leseNotfall, type NotfallInhalt } from './notfall'
-import { veredle } from './veredeln'
+import { nummerierte, veredle } from './veredeln'
 import { LEITLINIEN } from './inhalt'
 import { checklistenFuerSlug, findeLeitlinieNachSlug } from './katalog'
 import type { LeitlinieSuchEintrag, LeitlinienArt } from './typen'
@@ -62,7 +62,8 @@ export function leitlinieDetail(slug: string): LeitlinieDetail | null {
       bereich,
       stand: roh.stand,
       geaendert: roh.pruefsumme !== l.pruefsumme,
-      bloecke: l.art ? veredle(setzeLeitlinie(roh.text, ueberschriften)) : setzeLeitlinie(roh.text, ueberschriften),
+      // Info-Seiten werden voll veredelt; sonst werden nur Reihenfolgen („1. … 8. …“) als nummerierte Liste gesetzt
+      bloecke: l.art ? veredle(setzeLeitlinie(roh.text, ueberschriften)) : nummerierte(setzeLeitlinie(roh.text, ueberschriften)),
     },
     checklisten: checklistenFuerSlug(l.slug).flatMap((id) => {
       const c = CHECKLISTEN_LISTEN.find((x) => x.id === id)

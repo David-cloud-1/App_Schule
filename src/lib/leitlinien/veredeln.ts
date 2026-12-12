@@ -53,7 +53,7 @@ function trenneEinleitung(bloecke: Block[]): Block[] {
 }
 
 /** „1. Erstens“, „2. Zweitens“ … als nummerierte Liste (ab zwei Einträgen mit 1, 2, 3 …; Namen und kurze Zeilen auch als Überschriften) */
-function nummerierte(bloecke: Block[]): Block[] {
+export function nummerierte(bloecke: Block[]): Block[] {
   const aus: Block[] = []
   let i = 0
   while (i < bloecke.length) {
@@ -69,7 +69,8 @@ function nummerierte(bloecke: Block[]): Block[] {
     }
     // Überschriften wie „1. Gesetzliche Grundlagen“ stehen nie unmittelbar hintereinander; Läufe aus Überschriften zählen erst ab drei kurzen Einträgen
     const nurUeberschriften = bloecke.slice(i, j).every((b) => b.art === 'ueberschrift')
-    const kurz = lauf.every((e) => e.text.split(/\s+/).length <= 4)
+    // Ab vier Punkten in einer Reihe ist es eine Reihenfolge („1. Fehltage aus WebUntis … 8. Formular …“), auch mit längeren Namen
+    const kurz = lauf.every((e) => e.text.split(/\s+/).length <= (lauf.length >= 4 ? 8 : 4))
     const davor = aus[aus.length - 1]
     const nachEinleitung = davor !== undefined && davor.art === 'absatz' && davor.text.trimEnd().endsWith(':')
     const gueltig = lauf.length >= 2 && (!nurUeberschriften || (kurz && (lauf.length >= 3 || nachEinleitung)))
