@@ -1,6 +1,6 @@
 # PROJ-123: Checklisten – die übrigen Leitlinien (14 Listen)
 
-## Status: In Progress
+## Status: Deployed
 **Created:** 2026-11-20
 **Last Updated:** 2026-12-11
 
@@ -202,4 +202,5 @@ _To be added by /qa_
 - **Paket 1 – Alltag:** live 2026-12-11 (https://spedilern.vercel.app), Tag `v1.123.0-PROJ-123`. Keine Migration, kein Kern-Deploy. Build und 136 Tests grün; Browser-Prüfung mit Lehrkraft-Konto offen.
 - **Paket 2 – Klassenleitung:** live 2026-12-11, Tag `v1.123.1-PROJ-123`. Keine Migration. Build und 155 Tests grün; Browser-Prüfung offen.
 - **Paket 3 – Dienstliches:** live 2026-12-12, Tag `v1.123.2-PROJ-123`. Keine Migration. Build und 179 Tests grün; Browser-Prüfung offen.
-- Status bleibt „In Progress“, bis Pakete 4–5 live sind.
+- **Pakete 4 und 5 – Unterwegs, Schuljahresende:** live 2026-12-12, Tag `v1.123.3-PROJ-123`. Keine Migration. Build und 212 Tests grün; Browser-Prüfung offen.
+- Damit sind alle 14 Listen live. Status „Deployed“; offene fachliche Fragen stehen in den Implementation Notes.
