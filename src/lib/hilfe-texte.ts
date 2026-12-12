@@ -615,16 +615,21 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
-        titel: 'Eine Leitlinie merken',
+        titel: 'Eine Leitlinie merken oder herunterladen',
         schritte: [
           'Öffne die Leitlinie.',
           'Wähle **Anheften**. Sie steht dann oben auf der Übersicht.',
           'Zum Aufheben wähle noch einmal **Angeheftet**.',
+          'Zum Herunterladen wähle **Original als PDF**. Verbindlich ist immer das PDF der Schulleitung.',
         ],
       },
       {
-        titel: 'Das Original herunterladen',
-        schritte: ['Öffne die Leitlinie.', 'Wähle **Original als PDF**.', 'Verbindlich ist immer das PDF der Schulleitung.'],
+        titel: 'Prüfen, ob du etwas weitergeben darfst',
+        schritte: [
+          'Öffne die Leitlinie „Weitergabe von Informationen“.',
+          'Wähle, an wen, was und auf welchem Weg.',
+          'Lies die Antwort. Wähle **Stelle im Originaltext zeigen**, um sie nachzulesen.',
+        ],
       },
       {
         titel: 'Eine Checkliste abarbeiten',
@@ -647,6 +652,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
     begriffe: [
       { wort: 'Leitlinie', bedeutung: 'Eine Regel der Schule für einen Vorgang, zum Beispiel für die Krankmeldung.' },
       { wort: 'Checkliste', bedeutung: 'Die Schritte einer Leitlinie zum Abhaken.' },
+      { wort: 'Notfall-Symbol', bedeutung: 'Das rote Symbol oben öffnet die Erste Hilfe im Unterricht, von jeder Seite aus.' },
     ],
   },
 

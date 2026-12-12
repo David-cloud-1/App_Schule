@@ -9,3 +9,6 @@ export function leitlinieHref(slug: string): string {
 export function leitlinieCheckHref(slug: string, checkliste: string): string {
   return `${leitlinieHref(slug)}/checkliste/${encodeURIComponent(checkliste)}`
 }
+
+/** PROJ-124: Die Notfall-Ansicht ist die Seite der Leitlinie „Erste Hilfe im Unterricht“ (Symbol in der Kopfzeile) */
+export const NOTFALL_HREF = `${LEITLINIEN_HREF}/erste-hilfe-im-unterricht`

@@ -14,7 +14,12 @@ export interface LeitlinieEintrag {
   pdf: boolean
   /** Titel der zusätzlichen Formulare (PDF) */
   formulare: readonly string[]
+  /** PROJ-124: Darstellung; ohne Angabe wird der Text einheitlich gesetzt wie bisher */
+  art?: LeitlinienArt
 }
+
+/** Info = nachschlagen (Zitate, Tabellen), Entscheidung = „Darf ich weitergeben?“, Notfall = große Schrift und Nummern */
+export type LeitlinienArt = 'info' | 'entscheidung' | 'notfall'
 
 /** Was die Übersicht und die Suche je Leitlinie brauchen (vom Server gebaut, Text inklusive) */
 export interface LeitlinieSuchEintrag {

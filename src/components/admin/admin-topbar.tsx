@@ -3,7 +3,7 @@
 import { Fragment } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, PanelLeft, Search } from 'lucide-react'
+import { Menu, PanelLeft, Search, Siren } from 'lucide-react'
 import { useWorkspace } from '@/components/admin/workspace-provider'
 import { AdminAccountMenu } from '@/components/admin/admin-account-menu'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -27,6 +27,7 @@ import {
   MY_SUBJECTS_LABEL,
   adminNavMatch,
 } from '@/lib/admin-nav'
+import { NOTFALL_HREF } from '@/lib/leitlinien/adressen'
 
 interface Crumb {
   label: string
@@ -131,6 +132,15 @@ export function AdminTopbar() {
         </BreadcrumbList>
       </Breadcrumb>
 
+      {/* PROJ-124: Notfall in einem Klick von jeder Seite (Leitlinie „Erste Hilfe im Unterricht“) */}
+      <Link
+        href={NOTFALL_HREF}
+        aria-label="Notfall: Erste Hilfe im Unterricht"
+        title="Notfall: Erste Hilfe im Unterricht"
+        className={`${iconButton} text-ws-red hover:text-ws-red-hover`}
+      >
+        <Siren className="size-5" aria-hidden />
+      </Link>
       <button
         type="button"
         onClick={() => setCommandOpen(true)}

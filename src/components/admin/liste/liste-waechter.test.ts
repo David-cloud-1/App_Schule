@@ -24,6 +24,7 @@ const TABELLEN_AUSNAHMEN: Record<string, string> = {
   'src/components/admin/bulk-account-import.tsx': 'CSV-Vorschau mit stehender Namensspalte',
   'src/components/admin/assessment-print.tsx': 'Druckansicht',
   'src/components/werkzeugkiste/editor/raster-feld.tsx': 'Eingabe-Raster im Baukasten, keine Liste',
+  'src/components/checklisten/original-ansicht.tsx': 'Tabelle im Text einer Leitlinie (PROJ-124), keine Datenliste',
 }
 
 const FILTER_AUSNAHMEN: Record<string, string> = {

@@ -1,8 +1,8 @@
 # PROJ-124: Leitlinien nachschlagen – Info-Seiten, Entscheidungshilfe „Darf ich weitergeben?“ und Notfall-Ansicht
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-11-20
-**Last Updated:** 2026-11-20
+**Last Updated:** 2026-12-12
 
 ## Kontext
 Nicht jede Handlungsleitlinie ist ein Ablauf. Sieben davon sind **Regelwerke zum Nachschlagen**, bei denen es nichts abzuhaken gibt, und zwei Teile brauchen eine eigene Darstellung:
@@ -94,7 +94,102 @@ Dieses Feature liefert die Darstellung dieser Leitlinien im Look von PROJ-122 (O
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+**Stand:** 2026-12-12. Baut auf PROJ-152 auf (alle 25 Leitlinien sind dort schon auffind- und lesbar).
+
+### Entscheidungen (Nutzer, 2026-12-12)
+- **E5 – THV-Nummer darf in die App** (Handynummer aus dem Original-PDF, Stand 07.10.2025). Sie wird wählbar angezeigt.
+- **E6 – Tabellen werden automatisch aus dem Text erkannt** (nicht von Hand hinterlegt). Siehe Risiko R1.
+- **E7 – Notfall-Ansicht:** Symbol in der Kopfzeile jeder Seite im Lehrkräfte-Bereich plus die normale Leitlinien-Seite. Kein Offline-Betrieb.
+- Damit erledigt: Offene Fragen zu THV-Nummer und Offline. „Dritte außerhalb von Betrieb und Eltern“ (z. B. Berufsberatung): die Hilfe antwortet „In der Leitlinie nicht geregelt“. Ausschuss-Darstellung nur mit Funktionen: ja.
+
+### Was PROJ-152 schon erledigt (entfällt hier)
+- Eigener Abschnitt „Zum Nachschlagen“ in der Übersicht: **entfällt**, die Übersicht zeigt alle 25 Leitlinien.
+- Suche über Alltagswörter, Stand-Hinweis, Original-PDF, Anheften, Druck, Zugriff nur für Lehrer-Rollen: **vorhanden**.
+- „Zuständigkeit“ und „Gültig ab“ sind seit PROJ-152 gestrichen und kommen hier nicht zurück.
+
+### Backend nötig?
+**Nein.** Keine Datenbank, keine neue Schnittstelle, nichts wird gespeichert (das verlangt die Spezifikation für Entscheidungshilfe und Notfall-Ansicht ausdrücklich). Neu ist nur eine Seitenadresse für die Notfall-Ansicht; sie kommt in beide Proxy-Freigabelisten.
+
+### A) Bausteine (Seitenbaum)
+```
+Leitlinien-Seite (aus PROJ-152, eine Seite je Leitlinie)
++-- wählt die Darstellung nach Art der Leitlinie:
+|
++-- INFO (6 Leitlinien: Teamstunden, Aufsichtspflicht, Zuständigkeiten
+|        bei Abwesenheit der Schulleitung, Stundenausfall/-mehrung,
+|        Freie Unterrichtstage, Wahl der Ausschüsse)
+|   +-- bisherige Originaldarstellung, ergänzt um
+|       +-- Zitatblock (Gesetzes-/Verordnungstext, z. B. MLDO § 6, § 29)
+|       +-- Tabelle (scrollt in sich, erste Spalte bleibt stehen)
+|       +-- nummerierte Liste (Reihenfolge der Schulleitungs-Vertretung)
+|
++-- ENTSCHEIDUNGSHILFE (Weitergabe von Informationen)
+|   +-- Reiter „Darf ich weitergeben?“ | „Originaltext“
+|   +-- Schritt 1: An wen?  (Ausbildungsbetrieb / Erziehungsberechtigte)
+|   +-- Schritt 2: Was?     (Fehltage, Erziehungs- und Ordnungsmaßnahmen,
+|   |                        Leistungsabfall, ausbildungsbedeutsame
+|   |                        Angelegenheiten, Beurlaubungen, Noten …)
+|   +-- Schritt 3: Wie?     (nur wo es etwas ändert: telefonisch,
+|   |                        schriftlich, Notenblatt)
+|   +-- Antwortkarte: Pflicht / nicht vorgesehen / nur mit vorheriger
+|   |                 schriftlicher Einwilligung / nicht geregelt
+|   |   +-- Fundstelle („BSO § 25“, „Stellungnahme Rechtsabteilung, Frage 1“)
+|   |   +-- Sprung zur Stelle im Originaltext
+|   +-- Hinweis: keine Rechtsberatung, im Einzelfall Schulleitung/Rechtsabteilung
+|
++-- NOTFALL (Erste Hilfe im Unterricht)
+    +-- identisch mit /admin/notfall (eine Darstellung, zwei Zugänge)
+    +-- Reiter „Notfall“ | „Originaltext“
+
+Kopfzeile (jede Seite im Lehrkräfte-Bereich)
++-- Notfall-Symbol, 1 Klick → /admin/notfall
+
+/admin/notfall  (eigene, sehr schlanke Seite)
++-- Große Anrufknöpfe: Notruf 112 · Sekretariat · ersatzweise THV
++-- „Akute Notfälle“: nummerierte Schritte, große Schrift
++-- „Abgabe von Medikamenten“ (wortgleich)
++-- „Erste Hilfe bei epileptischem Anfall“ (wortgleich, nummeriert)
++-- „Schwere chronische Erkrankungen“ + Link zur Checkliste
+|   „Chronische Erkrankung oder Allergie melden“ (PROJ-123)
++-- Stand der Leitlinie, Hinweis „Verbindlich ist das PDF“, Druck hell
+```
+
+### B) Daten (in einfachen Worten)
+**Nichts in der Datenbank, nichts im Browser gespeichert.** Alles ist fest in der App:
+- **Leitlinien-Art:** Jede der 8 Leitlinien bekommt in der Inhaltsdatei von PROJ-152 eine Art (Info, Entscheidungshilfe, Notfall). Alle anderen bleiben „normal“.
+- **Entscheidungstabelle:** Eine feste Tabelle aus Kombinationen „an wen – was – wie“. Je Zeile: die Antwort (eine von vier), die Fundstelle als Name („BSO § 25“) und ein wörtliches Zitat aus dem Originaltext, auf das die Seite springt. **Die Hilfe erfindet nichts:** Was nicht in der Tabelle steht, heißt „In der Leitlinie nicht geregelt, bitte Schulleitung fragen“.
+- **Notfall-Nummern:** 112, Sekretariat (089 233 32601) und THV (0152 5794 6576) stehen als feste Angaben mit dem Stand der Leitlinie (07.10.2025). Das Original in Schulrecht enthält die THV-Nummer nicht (dort steht „siehe Original-PDF“); die Nummer kommt daher aus dieser festen Angabe, der Originaltext bleibt unverändert.
+- **Notfall-Schritte, Medikamente, Epilepsie:** werden **nicht neu geschrieben**, sondern direkt aus dem Originaltext der Leitlinie gelesen und nur größer gesetzt. So bleibt der Text wortgleich (E3), und ändert er sich in Schulrecht, ändert sich die Ansicht mit.
+- **Tabellen und Zitate:** werden beim Setzen aus dem Text erkannt, kein zweiter Text.
+
+### C) Technik-Entscheidungen (mit Begründung)
+1. **Keine neuen Menüpunkte.** Die Seiten sind schon durch PROJ-152 erreichbar (Menü, Suche, Kachel „bei einem Notfall helfen“). Neu ist nur das Notfall-Symbol in der Kopfzeile, weil im Ernstfall ein Klick zählen muss.
+2. **Darstellung nach Art, nicht eine Seite je Leitlinie.** Die vorhandene Leitlinien-Seite wählt je nach Art die passende Ansicht. Alle Zugänge (Menü, Suche, Anheften, Weiterleitungen, PDF) bleiben unverändert.
+3. **Notfall-Ansicht ist reiner Server-Inhalt ohne Datenabruf.** Kein Laden, keine Anmeldung der Nachfragen: die Seite ist sofort da (Ziel unter 1 s). Nur die Telefonlinks (`tel:`) brauchen ein Handy; das Betriebssystem fragt vor dem Wählen selbst nach.
+4. **Setzer wird erweitert, nicht umgangen.** Er erkennt zusätzlich (a) Gesetzestext-Blöcke („§ 6 …“, „(1) …“) als Zitat, (b) nummerierte Listen („1. Name“; heute würden sie als Überschriften erscheinen), (c) Tabellen nach dem Muster „von – bis bezahlte Std. = n Unterrichtstage“. Der bestehende Test „Wort für Wort wie die Quelle“ gilt weiter: es darf nie ein Wort verschwinden. Was nicht sicher erkannt wird, bleibt ein einfacher Absatz.
+5. **Entscheidungshilfe ist handgeschrieben, aber mit Fundstellen geprüft.** Ein Test prüft, dass jedes Zitat zu einer Antwort wörtlich im Originaltext steht. Ändert die Schulleitung den Text, schlägt der Test an und die Seite zeigt den gelben „geändert“-Hinweis aus PROJ-122, bis die Tabelle durchgesehen ist.
+6. **Keine Eingaben werden aufbewahrt.** Die Auswahl der Schritte lebt nur im geöffneten Fenster; sie steht weder in der Adresse noch in einem Protokoll (keine Spuren zu einzelnen Schülern).
+7. **Namen:** „Zuständigkeiten bei Abwesenheit der Schulleitung“ zeigt die Namen (E4, nur Lehrer-Rollen, mit Stand). „Wahl der Ausschüsse“ zeigt keinen Namen; ein Test mit einer Namensliste (nur im Test, nicht in der App) prüft das.
+8. **Barrierefrei:** Schritt- und Nummernlisten sind echte Listen, Anrufknöpfe heißen „Notruf 112 anrufen“, „Sekretariat anrufen“, „Technische Hausverwaltung anrufen“, mindestens 44 px, bei der Notfall-Ansicht Fließtext mindestens 18 px und hoher Kontrast in beiden Darstellungen. Alle Farben über `ws-*`.
+9. **Hilfe-Knopf:** Die Notfall-Ansicht bekommt bewusst keinen („Seiten ohne Text haben keinen Knopf“); sie soll sich selbst erklären. Die Entscheidungshilfe wird im Hilfe-Text der Leitlinien in einer Zeile erwähnt (`hilfe-texte.ts`, danach `npm run hilfe:leseseite`).
+10. **Proxy:** `/admin/notfall` kommt in beide Freigabelisten in `roles.ts`; Wächtertests ergänzen.
+
+### D) Reihenfolge des Baus
+1. **Setzer erweitern** (Zitat, nummerierte Liste, Tabelle) mit Tests, inkl. Wort-für-Wort-Test über alle 25 Leitlinien. Dann die 6 Info-Seiten prüfen.
+2. **Namens-Wächtertest** für „Wahl der Ausschüsse“.
+3. **Notfall-Ansicht** und Kopfzeilen-Symbol, Proxy-Eintrag, Kachel in PROJ-152 auf die Notfall-Ansicht zeigen lassen. Test: Medikamente und Epilepsie wortgleich zum Originaltext.
+4. **Entscheidungshilfe** mit Tabelle, Fundstellen-Test und Sprung zur Textstelle.
+5. **Unabhängige Prüfung (Opus)** von Entscheidungstabelle und Notfall-Ansicht gegen das Original. Notfall-Ansicht geht **erst nach deiner ausdrücklichen Freigabe** live; die anderen Seiten können vorher raus.
+
+### E) Dependencies (Pakete)
+**Keine neuen Pakete.**
+
+### F) Risiken
+- **R1 – Automatische Tabellenerkennung (E6):** Sie ist nur für ein Muster sicher, und im ganzen Bestand gibt es nur diese eine Tabelle (Freie Unterrichtstage). Der Wort-für-Wort-Test fängt Verluste ab, ein Treffertest sichert die 5 Zeilen. Wird eine andere Schreibweise erkannt, bleibt sie ein Absatz (lesbar, aber ohne Tabelle). Wenn später mehr Tabellen kommen, ist das ein eigener Ausbau.
+- **R2 – Entscheidungshilfe wird zu streng oder zu locker:** Die Leitlinie sagt zur Form der Weitergabe nur bei Noten etwas (telefonisch nur mit vorheriger schriftlicher Zustimmung). Bei Fehltagen und Maßnahmen nennt sie nur „Pflicht“, nicht den Weg. Die Hilfe sagt dort „Pflicht“ und zum Weg „nicht geregelt“. Das soll die Opus-Prüfung besonders lesen.
+- **R3 – Notfallnummern veralten:** Die Nummern gehören zum Stand 07.10.2025 und stehen sichtbar daneben. Ändert die Schulleitung die Leitlinie, zeigt die Ansicht zusätzlich „Bitte im Original prüfen“, bis sie angepasst ist.
+- **R4 – Private Handynummer der THV in der App:** Von dir freigegeben (E5); sie ist nur für angemeldete Lehrer-Rollen sichtbar, Azubis sehen die Seite nicht.
+- **R5 – Server/Client-Grenze:** Icons in Anrufknöpfen und Antwortkarten als fertiges Element übergeben, nie als Funktion (bekannte Produktionsfalle).
 
 ## QA Test Results
 _To be added by /qa_

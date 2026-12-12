@@ -1,5 +1,6 @@
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { standText } from '@/lib/checklisten/liste'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { OriginalAnsicht } from '@/lib/checklisten/leitlinien-typen'
 import { cn } from '@/lib/utils'
 
@@ -74,6 +75,52 @@ export function OriginalAnsichtView({
                       <li key={i}>{p}</li>
                     ))}
                   </ul>
+                )
+              case 'nummeriert':
+                return (
+                  <ol key={b.id} {...attr} className={cn(gemeinsam, 'list-decimal space-y-1.5 pl-6 text-base leading-relaxed text-ws-text marker:font-medium marker:text-ws-muted')}>
+                    {b.punkte.map((p, i) => (
+                      <li key={i}>{p}</li>
+                    ))}
+                  </ol>
+                )
+              case 'zitat':
+                // Gesetzes- oder Verordnungstext: klar vom eigenen Text der Schule getrennt
+                return (
+                  <blockquote
+                    key={b.id}
+                    {...attr}
+                    className={cn(gemeinsam, 'border-l-4 border-ws-line bg-ws-raised/60 px-4 py-2 text-base leading-relaxed text-ws-muted')}
+                  >
+                    {b.text}
+                  </blockquote>
+                )
+              case 'tabelle':
+                return (
+                  <div key={b.id} {...attr} className={cn(gemeinsam, 'rounded-xl border border-ws-line bg-ws-surface')}>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          {b.kopf.map((k) => (
+                            <TableHead key={k} className="text-ws-muted">
+                              {k}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {b.zeilen.map((z, i) => (
+                          <TableRow key={i}>
+                            {z.map((zelle, k) => (
+                              <TableCell key={k} className={k === 0 ? 'font-medium text-ws-text' : 'text-ws-text'}>
+                                {zelle}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )
               default:
                 return (

@@ -3,9 +3,11 @@ import { CHECKLISTEN_LISTEN } from '@/lib/checklisten/listen'
 import { setzeLeitlinie } from '@/lib/checklisten/setzer'
 import type { OriginalAnsicht } from '@/lib/checklisten/leitlinien-typen'
 import { bereichName } from './bereich'
+import { leseNotfall, type NotfallInhalt } from './notfall'
+import { veredle } from './veredeln'
 import { LEITLINIEN } from './inhalt'
 import { checklistenFuerSlug, findeLeitlinieNachSlug } from './katalog'
-import type { LeitlinieSuchEintrag } from './typen'
+import type { LeitlinieSuchEintrag, LeitlinienArt } from './typen'
 
 /** Nur auf dem Server: setzt feste Angaben und Text der Momentaufnahme zusammen (PROJ-152) */
 export function leitlinienSuchEintraege(): LeitlinieSuchEintrag[] {
@@ -35,6 +37,9 @@ export interface LeitlinieDetail {
   checklisten: { id: string; titel: string }[]
   pdf: boolean
   formulare: string[]
+  art: LeitlinienArt | null
+  /** Nur bei Art „notfall“: die Abschnitte der Leitlinie im Wortlaut */
+  notfall: NotfallInhalt | null
 }
 
 export function leitlinieDetail(slug: string): LeitlinieDetail | null {
@@ -57,7 +62,7 @@ export function leitlinieDetail(slug: string): LeitlinieDetail | null {
       bereich,
       stand: roh.stand,
       geaendert: roh.pruefsumme !== l.pruefsumme,
-      bloecke: setzeLeitlinie(roh.text, ueberschriften),
+      bloecke: l.art ? veredle(setzeLeitlinie(roh.text, ueberschriften)) : setzeLeitlinie(roh.text, ueberschriften),
     },
     checklisten: checklistenFuerSlug(l.slug).flatMap((id) => {
       const c = CHECKLISTEN_LISTEN.find((x) => x.id === id)
@@ -65,5 +70,7 @@ export function leitlinieDetail(slug: string): LeitlinieDetail | null {
     }),
     pdf: l.pdf,
     formulare: [...l.formulare],
+    art: l.art ?? null,
+    notfall: l.art === 'notfall' ? leseNotfall(roh.text) : null,
   }
 }

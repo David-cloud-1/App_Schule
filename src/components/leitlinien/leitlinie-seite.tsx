@@ -10,6 +10,10 @@ import { OriginalAnsichtView } from '@/components/checklisten/original-ansicht'
 import { ladeOffene } from '@/components/checklisten/checklisten-client'
 import { ladeMeine, meldeGeoeffnet, pdfHref, setzeAngeheftet } from '@/components/leitlinien/leitlinien-client'
 import { GEWAEHLT } from '@/components/admin/auswahl-optik'
+import { AdminTabs, AdminTabsContent, AdminTabsList, AdminTabsTrigger } from '@/components/admin/admin-tabs'
+import { NotfallAnsicht } from '@/components/leitlinien/notfall-ansicht'
+import { WeitergabeHilfe } from '@/components/leitlinien/weitergabe-hilfe'
+import { findeAnker } from '@/lib/checklisten/setzer'
 import { findeCheckliste } from '@/lib/checklisten/listen'
 import { berechneFortschritt, datumDeutsch, fortschrittText } from '@/lib/checklisten/liste'
 import { leitlinieCheckHref } from '@/lib/leitlinien/adressen'
@@ -24,6 +28,9 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
   const [angeheftet, setAngeheftet] = useState<boolean | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [fortschritt, setFortschritt] = useState<Record<string, string>>({})
+  // PROJ-124: Reiter und Stelle im Originaltext, zu der die Entscheidungshilfe springt
+  const [reiter, setReiter] = useState<'hilfe' | 'original'>('hilfe')
+  const [markiert, setMarkiert] = useState<string | null>(null)
 
   useEffect(() => {
     meldeGeoeffnet(detail.slug)
@@ -60,6 +67,24 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
       setLaeuft(false)
     }
   }
+
+  function zumOriginal(zitat: string) {
+    const block = findeAnker(detail.original.bloecke, zitat)
+    setMarkiert(block ? `${detail.slug}:${block}` : null)
+    setReiter('original')
+    if (block) {
+      // Erst nach dem Wechsel des Reiters existiert die Stelle
+      window.setTimeout(() => document.getElementById(`original-${detail.slug}-${block}`)?.scrollIntoView({ block: 'center' }), 50)
+    }
+  }
+
+  const original = <OriginalAnsichtView originale={[detail.original]} markiert={markiert} mitKopf={false} />
+  const hilfeAnsicht =
+    detail.art === 'entscheidung' ? (
+      <WeitergabeHilfe onZumOriginal={zumOriginal} />
+    ) : detail.art === 'notfall' && detail.notfall ? (
+      <NotfallAnsicht inhalt={detail.notfall} stand={detail.stand} geaendert={detail.original.geaendert} slug={detail.slug} />
+    ) : null
 
   return (
     <div className="mx-auto max-w-screen-2xl space-y-6">
@@ -128,9 +153,22 @@ export function LeitlinieSeite({ detail }: { detail: LeitlinieDetail }) {
         </div>
       )}
 
-      <div className="max-w-3xl">
-        <OriginalAnsichtView originale={[detail.original]} markiert={null} mitKopf={false} />
-      </div>
+      {hilfeAnsicht ? (
+        <AdminTabs value={reiter} onValueChange={(v) => setReiter(v as 'hilfe' | 'original')} className="space-y-6">
+          <AdminTabsList aria-label="Darstellung" className="print:hidden">
+            <AdminTabsTrigger value="hilfe">{detail.art === 'notfall' ? 'Notfall' : 'Darf ich weitergeben?'}</AdminTabsTrigger>
+            <AdminTabsTrigger value="original">Originaltext</AdminTabsTrigger>
+          </AdminTabsList>
+          <AdminTabsContent value="hilfe" className="mt-0">
+            {hilfeAnsicht}
+          </AdminTabsContent>
+          <AdminTabsContent value="original" className="mt-0 max-w-3xl">
+            {original}
+          </AdminTabsContent>
+        </AdminTabs>
+      ) : (
+        <div className="max-w-3xl">{original}</div>
+      )}
     </div>
   )
 }

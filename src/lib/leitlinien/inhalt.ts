@@ -28,6 +28,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Aufsicht', 'Pause', 'Pausenaufsicht', 'Unfall', 'Haftung', 'Schüler allein lassen', 'Verantwortung', 'Versicherung', 'Minderjährige'],
     pdf: true,
     formulare: [],
+    art: 'info',
   },
   {
     slug: 'ausserordentliche-vertretungen',
@@ -91,6 +92,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Erste Hilfe', 'Notfall', 'Verletzung', 'Unfall', 'Rettungswagen', 'Notruf', 'Allergie', 'Ersthelfer', 'Verbandskasten', 'chronische Erkrankung', 'Krankenwagen'],
     pdf: true,
     formulare: ['Abfrage chronische Erkrankungen und Allergien'],
+    art: 'notfall',
   },
   {
     slug: 'freie-unterrichtstage',
@@ -100,6 +102,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['freier Tag', 'unterrichtsfreier Tag', 'Stundenplan', 'Einsatzplanung', 'freie Tage', 'Wunschtag', 'Tag frei', 'Unterrichtstage'],
     pdf: true,
     formulare: [],
+    art: 'info',
   },
   {
     slug: 'faecherbefreiungen-wahlunterricht',
@@ -154,6 +157,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Stundenausfall', 'Mehrstunden', 'Stundenmehrung', 'Mehrarbeit', 'Ausfall', 'Überstunden', 'Plusstunden', 'Minusstunden', 'Stunden ausgleichen', 'ausgefallene Stunden'],
     pdf: true,
     formulare: [],
+    art: 'info',
   },
   {
     slug: 'teamstunden',
@@ -163,6 +167,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Team', 'Teamstunde', 'Teamsitzung', 'Besprechung', 'Teamarbeit', 'Absprache', 'Kollegen treffen', 'Teamzeit', 'Konferenz'],
     pdf: true,
     formulare: [],
+    art: 'info',
   },
   {
     slug: 'freie-tage-wahlhelfer',
@@ -199,6 +204,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Ausschuss', 'Wahl Ausschuss', 'Disziplinarausschuss', 'Kassenprüfung', 'Lehrmittelausschuss', 'Lehrerkonferenz', 'Mitglieder', 'Gremium', 'Haushaltsausschuss', 'Berufsschulbeirat'],
     pdf: false,
     formulare: [],
+    art: 'info',
   },
   {
     slug: 'weitergabe-von-informationen',
@@ -208,6 +214,7 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Noten weitergeben', 'Noten an den Betrieb', 'Datenschutz', 'Informationen', 'Ausbildungsbetrieb', 'Betrieb informieren', 'Leistungsstand', 'Auskunft', 'Eltern informieren', 'Daten weitergeben', 'Schweigepflicht', 'Notenübersicht'],
     pdf: true,
     formulare: [],
+    art: 'entscheidung',
   },
   {
     slug: 'zeugniserstellung',
@@ -235,5 +242,6 @@ export const LEITLINIEN: readonly LeitlinieEintrag[] = [
     woerter: ['Schulleitung abwesend', 'Vertretung Schulleitung', 'Zuständigkeit', 'Stellvertretung', 'Schulleiter nicht da', 'wer entscheidet', 'Entscheidung', 'Abwesenheit Schulleiter', 'Ansprechpartner', 'Notfall Schulleitung'],
     pdf: true,
     formulare: [],
+    art: 'info',
   },
 ]

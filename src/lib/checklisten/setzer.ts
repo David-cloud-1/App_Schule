@@ -14,6 +14,10 @@ export type Block =
   | { id: string; art: 'absatz'; text: string }
   | { id: string; art: 'warnung'; text: string }
   | { id: string; art: 'liste'; punkte: string[] }
+  // PROJ-124: nur von `leitlinien/veredeln.ts` erzeugt (Zitat, nummerierte Liste, Tabelle)
+  | { id: string; art: 'zitat'; text: string }
+  | { id: string; art: 'nummeriert'; punkte: string[] }
+  | { id: string; art: 'tabelle'; kopf: string[]; zeilen: string[][] }
 
 type OhneId =
   | { art: 'ueberschrift'; text: string }
@@ -121,7 +125,15 @@ export function setzeLeitlinie(text: string, ueberschriften: readonly string[] =
 
 /** Alle Wörter eines Blocks (für Anker-Suche und den Wort-für-Wort-Test) */
 export function blockText(block: Block): string {
-  return block.art === 'liste' ? block.punkte.join(' ') : block.text
+  switch (block.art) {
+    case 'liste':
+    case 'nummeriert':
+      return block.punkte.join(' ')
+    case 'tabelle':
+      return block.zeilen.map((z) => z.join(' ')).join(' ')
+    default:
+      return block.text
+  }
 }
 
 /** Wörter ohne Aufzählungszeichen, in Reihenfolge */
