@@ -182,7 +182,7 @@ Keine neuen Pakete, keine Migration, kein Kern-Deploy.
 - **Offene Fragen an den Nutzer (Paket 2):** Wo liegt das Attest-Formular, und ab wann laufen die zehn Tage? · Stimmt „stellvertretende Schulleitung“ als Empfänger? · Gelten die allgemeinen Voraussetzungen auch für Sport? · Gibt es für die Zugverbindung einen Antrag, und wer bekommt die Nachweise? · Sollen die Schritte aus dem Formular hinein (Stellungnahme Betrieb, Stellungnahme Klassenleitung bei Deutsch, Genehmigung Schulleitung, Kenntnisnahme der Schülerin/des Schülers)? · Wer informiert am ersten Schultag wen, und wer legt im Schülerbogen ab? Sind Allergien mitgemeint?
 
 
-### Paket 3 – Dienstliches (geschrieben 2026-12-12, Opus-Abgleich eingearbeitet, noch nicht live)
+### Paket 3 – Dienstliches (geschrieben 2026-12-12, Opus-Abgleich eingearbeitet, live)
 - Neue Listen (alle ohne Varianten): `teilzeitantrag-stellen` (4 Schritte, 5 Hinweise, nur Fassung Januar 2026), `betriebspraktikum-lehrkraefte` (4 Schritte, 3 Hinweise), `wahlhelfer-freier-tag` (2 Schritte, 3 Hinweise; Rechenregeln nur als Kurzhinweis, Rest im Original), `pruefungsteilnahme-melden` (4 Schritte, 3 Hinweise).
 - Eingearbeitet: Warteliste als „kann“ statt Pflicht; „am Ende des Schuljahres“ beim Übertrag; Einstiegshinweis zum digitalen Teilzeitantrag; Höchstzahl der Lehrkräfte beim Prüfungswesen; Paarformen statt Sternchen.
 - Abweichung: Betriebspraktikum zeigt nur die Schritte der Lehrkraft (Zielgruppe „Lehrkraft“); was das Sekretariat tut, steht als Hinweis.
@@ -194,4 +194,5 @@ _To be added by /qa_
 ## Deployment
 - **Paket 1 – Alltag:** live 2026-12-11 (https://spedilern.vercel.app), Tag `v1.123.0-PROJ-123`. Keine Migration, kein Kern-Deploy. Build und 136 Tests grün; Browser-Prüfung mit Lehrkraft-Konto offen.
 - **Paket 2 – Klassenleitung:** live 2026-12-11, Tag `v1.123.1-PROJ-123`. Keine Migration. Build und 155 Tests grün; Browser-Prüfung offen.
-- Status bleibt „In Progress“, bis Pakete 3–5 live sind.
+- **Paket 3 – Dienstliches:** live 2026-12-12, Tag `v1.123.2-PROJ-123`. Keine Migration. Build und 179 Tests grün; Browser-Prüfung offen.
+- Status bleibt „In Progress“, bis Pakete 4–5 live sind.
