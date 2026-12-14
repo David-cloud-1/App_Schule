@@ -9,6 +9,9 @@ import { ChoiceOptions } from '@/components/quiz-round/choice-options'
 import { TrueFalseCard } from '@/components/quiz-round/true-false-card'
 import { FormBadge } from '@/components/quiz-round/form-badge'
 import { FeedbackFlash } from '@/components/quiz-round/feedback-flash'
+import { TonKnopf } from '@/components/quiz-round/ton-knopf'
+import { antwortFeedback, rundenendeFeedback } from '@/lib/feedback'
+import { sollFeiern } from '@/lib/feier'
 import { finishBlitzRound, sendRoundAnswer, startBlitzRound } from '@/lib/quiz-round-api'
 import { BLITZ_SECONDS, blitzPoints, type BlitzRoundResult, type BlitzRoundStart, type RoundAnswerRequest } from '@/lib/quiz-round'
 import { BLITZ_DAILY_BONUS } from '@/lib/quiz-round-rules'
@@ -91,6 +94,13 @@ export function BlitzRoundClient({ playedToday = false, currencyName = 'Frachtm�
     }
     setResult(res.data)
     setPhase('summary')
+    // PROJ-157: Feier bei fehlerfreier Blitzrunde (mindestens 5 Antworten)
+    rundenendeFeedback(
+      sollFeiern({
+        correct: res.data.correct_count,
+        total: res.data.correct_count + res.data.wrong_count,
+      }),
+    )
   }, [round])
 
   // ── Uhr ───────────────────────────────────────────────────────────────────
@@ -116,6 +126,7 @@ export function BlitzRoundClient({ playedToday = false, currencyName = 'Frachtm�
         if (ok) setCorrect((c) => c + 1)
         else setWrong((w) => w + 1)
         setFlash((f) => ({ tone: ok ? 'correct' : 'wrong', key: f.key + 1 }))
+        antwortFeedback(ok)
       })
       inFlight.current.push(p)
       const next = req.question_index + 1
@@ -278,17 +289,20 @@ export function BlitzRoundClient({ playedToday = false, currencyName = 'Frachtm�
             <Zap size={18} aria-hidden="true" />
             {timeLeft}s
           </div>
-          <div className="flex items-center gap-2 text-sm font-semibold tabular-nums" aria-live="polite">
-            <span className="inline-flex items-center gap-0.5 text-[#58CC02]" aria-label={`${correct} richtig`}>
-              <Check className="size-4" aria-hidden="true" />
-              {correct}
-            </span>
-            {isTf && (
-              <span className="inline-flex items-center gap-0.5 text-[#FF4B4B]" aria-label={`${wrong} falsch`}>
-                <X className="size-4" aria-hidden="true" />
-                {wrong}
+          <div className="flex items-center gap-1">
+            <TonKnopf />
+            <div className="flex items-center gap-2 text-sm font-semibold tabular-nums" aria-live="polite">
+              <span className="inline-flex items-center gap-0.5 text-[#58CC02]" aria-label={`${correct} richtig`}>
+                <Check className="size-4" aria-hidden="true" />
+                {correct}
               </span>
-            )}
+              {isTf && (
+                <span className="inline-flex items-center gap-0.5 text-[#FF4B4B]" aria-label={`${wrong} falsch`}>
+                  <X className="size-4" aria-hidden="true" />
+                  {wrong}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className="max-w-md mx-auto mt-2 h-2 bg-[#374151] rounded-full overflow-hidden">

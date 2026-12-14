@@ -3,6 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QuizRoundClient } from './quiz-round-client'
 import type { QuizRoundStart } from '@/lib/quiz-round'
 
+// PROJ-157: Ton, Vibration und Konfetti nur beobachten
+const fb = vi.hoisted(() => ({ antwortFeedback: vi.fn(), rundenendeFeedback: vi.fn() }))
+vi.mock('@/lib/feedback', async (orig) => ({ ...(await orig<typeof import('@/lib/feedback')>()), ...fb }))
+
+
 vi.mock('@/components/reminder-opt-in-card', () => ({ ReminderOptInCard: () => null }))
 
 const start: QuizRoundStart = {
@@ -141,6 +146,16 @@ describe('QuizRoundClient', () => {
     expect(screen.getByText('+7')).toBeInTheDocument()
     // Der Browser schickt beim Abrechnen nichts mit – der Server rechnet allein
     expect(calls.find((c) => c.url.endsWith('/finish'))?.body).toBeUndefined()
+
+    // PROJ-157: Feedback je Antwort und eine Feier für die gewonnene Wette
+    expect(fb.antwortFeedback).toHaveBeenCalledWith(true)
+    expect(fb.rundenendeFeedback).toHaveBeenCalledTimes(1)
+    expect(fb.rundenendeFeedback).toHaveBeenCalledWith(true)
+  })
+
+  it('zeigt den Ton-Knopf in der Kopfzeile, Ton startet aus (PROJ-157)', () => {
+    render(<QuizRoundClient start={start} subject={{ id: 's', code: 'STG', name: 'STG', color: '#58CC02' }} totalAvailable={50} />)
+    expect(screen.getByRole('button', { name: 'Ton an' })).toBeInTheDocument()
   })
 
   it('zeigt bei Netzfehler „Nochmal versuchen“ und sendet dieselbe Antwort erneut', async () => {

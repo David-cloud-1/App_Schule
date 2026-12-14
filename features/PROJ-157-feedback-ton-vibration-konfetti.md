@@ -1,6 +1,6 @@
 # PROJ-157: Spürbares Feedback – Ton, Vibration und Konfetti
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -169,6 +169,34 @@ Diese Regel ist eine kleine reine Funktion mit eigenen Tests. Alle drei Oberflä
 3. Ton-Knopf in allen drei Kopfzeilen.
 
 Alles ist Frontend. `/backend` entfällt für dieses Feature.
+
+## Frontend-Umsetzung (2026-12-14)
+
+### Was gebaut wurde
+- `src/lib/feier.ts`: Feier-Regel (`sollFeiern`, `feierAnlaesse`, `istPerfekt`). Perfekt = alle richtig **und** mindestens 5 Fragen.
+- `src/lib/feedback.ts`: der gemeinsame Baustein.
+  - Ton an/aus im Gerätespeicher (`spedilern-ton`), Standard aus; bei gesperrtem Speicher gilt die Wahl bis zum Neuladen.
+  - Vier Klänge, im Browser erzeugt (Web Audio, keine Dateien), alle unter 1 s, Lautstärke 0,12. Ein neuer Klang bricht den laufenden ab.
+  - Auf iPhones (Safari 17+) wird der Ton als „Umgebungston“ angemeldet, damit der Lautlos-Schalter gilt.
+  - Vibrationsmuster für richtig, falsch und Feier; ohne Vibration (iPhone) passiert nichts.
+  - Konfetti über `canvas-confetti`, erst bei der ersten Feier geladen; entfällt bei „Bewegung reduzieren“ und auf Geräten ohne Zeichenfläche. Farben aus DESIGN.md.
+  - `antwortFeedback(richtig)` und `rundenendeFeedback(feiern)` für die Oberflächen.
+- `src/hooks/use-ton.ts` und `src/components/quiz-round/ton-knopf.tsx`: Lautsprecher-Knopf (44 × 44 px, „Ton an“/„Ton aus“). Mehrere Knöpfe bleiben gleich.
+- Eingebaut in:
+  - **normales Quiz** (`quiz-round-client.tsx`): Knopf neben den Münzen, Feedback je geprüfter Antwort, Feier am Rundenende (Level, Badge, perfekt, Wette gewonnen);
+  - **„Lücken schließen“** (`quiz-client.tsx`): Knopf rechts in der Kopfzeile, Feedback je Antwort, Feier am Ende (Level, Badge, perfekt);
+  - **Blitzrunde** (`blitz-round-client.tsx`): Knopf neben dem Punktestand (außerhalb des Vorlese-Bereichs), Feedback je Antwort, Feier bei fehlerfreier Runde mit mindestens 5 Antworten.
+- Übungsprüfung und Leistungsnachweise sind unverändert.
+
+### Abweichungen und Präzisierungen
+- **Blitzrunde, „perfekte Runde“:** Die Blitzrunde hat keine feste Fragenzahl. Gefeiert wird, wenn alle beantworteten Karten richtig waren und es mindestens 5 waren. Level und Badges liefert die Blitzrunde nicht zurück, deshalb gibt es dort nur diesen Anlass.
+- **Rauswerfen:** Feedback kommt erst, wenn die Frage entschieden ist, nicht bei jedem einzelnen Wegtippen.
+- **Rundenende:** Bei einer Feier ersetzt der Feier-Klang den Rundenende-Klang, damit nicht zwei Klänge hintereinander kommen.
+
+### Tests
+- Neu: `feier.test.ts` (8), `feedback.test.ts` (18), `ton-knopf.test.tsx` (4); Quiz- und Blitzrunden-Tests um Ton-Knopf und Feedback-Aufrufe erweitert (+1 Fall im Quiz).
+- Gesamte Suite: 440 Dateien, 6.167 Tests grün; `tsc` sauber. Die zwei Lint-Meldungen in `quiz-round-client.tsx` und `blitz-round-client.tsx` bestanden schon vorher.
+- Kein Test im echten Browser (keine Zugangsdaten für einen Dev-Server in dieser Sitzung).
 
 ## QA Test Results
 _To be added by /qa_

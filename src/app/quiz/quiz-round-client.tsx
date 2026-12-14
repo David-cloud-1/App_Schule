@@ -29,6 +29,9 @@ import { JokerButton } from '@/components/quiz-round/joker-button'
 import { WagerDialog } from '@/components/quiz-round/wager-dialog'
 import { FormBadge } from '@/components/quiz-round/form-badge'
 import { FeedbackFlash } from '@/components/quiz-round/feedback-flash'
+import { TonKnopf } from '@/components/quiz-round/ton-knopf'
+import { antwortFeedback, rundenendeFeedback } from '@/lib/feedback'
+import { sollFeiern } from '@/lib/feier'
 import { RoundReview, type QuestionOutcome } from '@/components/quiz-round/round-review'
 import { finishQuizRound, sendRoundAnswer, sendRoundJoker, sendRoundWager } from '@/lib/quiz-round-api'
 import {
@@ -189,6 +192,7 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
       }))
       if (data.wager_offer && data.wager_offer.stake > 0) setWagerOffer(data.wager_offer)
       setFlash((f) => ({ tone: data.correct ? 'correct' : 'wrong', key: f.key + 1 }))
+      antwortFeedback(data.correct)
     },
     [roundId, questions, jokerRemoved],
   )
@@ -254,6 +258,16 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
     }
     setResult(res.data)
     setPhase('summary')
+    // PROJ-157: ein Konfetti, egal wie viele Anlässe zusammenkommen
+    rundenendeFeedback(
+      sollFeiern({
+        leveledUp: res.data.leveled_up,
+        newBadges: res.data.new_badges?.length ?? 0,
+        correct: res.data.score,
+        total: res.data.total || total,
+        wagerWon: res.data.coins?.wager?.won ?? null,
+      }),
+    )
     if (res.data.leveled_up) setShowLevelUp(true)
     else if (res.data.new_badge_details?.length) setBadgeQueue(res.data.new_badge_details)
   }
@@ -498,13 +512,16 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
                 Frage {index + 1}/{total}
               </span>
             </div>
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-[#FFD700]/15 px-2.5 py-1 text-xs font-semibold text-[#FFD700] tabular-nums"
-              aria-label={`${availableCoins} Münzen`}
-            >
-              <Coins className="size-3.5" aria-hidden="true" />
-              {availableCoins}
-            </span>
+            <div className="flex items-center gap-1">
+              <TonKnopf />
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-[#FFD700]/15 px-2.5 py-1 text-xs font-semibold text-[#FFD700] tabular-nums"
+                aria-label={`${availableCoins} Münzen`}
+              >
+                <Coins className="size-3.5" aria-hidden="true" />
+                {availableCoins}
+              </span>
+            </div>
           </div>
           <Progress
             value={(index / total) * 100}

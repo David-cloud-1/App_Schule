@@ -8,6 +8,9 @@ import { ArrowLeft, CheckCircle2, XCircle, Zap, Coins, Trophy, RotateCcw, Flame,
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { LevelUpDialog } from '@/components/level-up-dialog'
+import { TonKnopf } from '@/components/quiz-round/ton-knopf'
+import { antwortFeedback, rundenendeFeedback } from '@/lib/feedback'
+import { sollFeiern } from '@/lib/feier'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
 import { XpLevelBadge } from '@/components/xp-level-badge'
 import { ReportQuestionButton } from '@/components/report-question-button'
@@ -246,6 +249,7 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
     setResults((prev) => [...prev, option.is_correct])
     setSessionAnswers((prev) => [...prev, newAnswer])
     setPhase('feedback')
+    antwortFeedback(option.is_correct)
   }
 
   async function handleNext() {
@@ -256,6 +260,15 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
       const result = await saveSession(subjectId, allAnswers)
       setSessionResult(result)
       setPhase('summary')
+      // PROJ-157: ein Konfetti, egal wie viele Anlässe zusammenkommen
+      rundenendeFeedback(
+        sollFeiern({
+          leveledUp: result?.leveled_up,
+          newBadges: result?.new_badges?.length ?? 0,
+          correct: allAnswers.filter((a) => a.is_correct).length,
+          total: totalQuestions,
+        }),
+      )
       if (result?.leveled_up) {
         setShowLevelUp(true)
       } else if (result?.new_badge_details?.length) {
@@ -429,7 +442,7 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
                 Frage {currentIndex + 1}/{totalQuestions}
               </span>
             </div>
-            <div className="w-5" />
+            <TonKnopf />
           </div>
           <Progress
             value={(currentIndex / totalQuestions) * 100}

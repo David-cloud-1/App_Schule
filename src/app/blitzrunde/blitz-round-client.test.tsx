@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { BlitzRoundClient } from './blitz-round-client'
 
+// PROJ-157: Ton, Vibration und Konfetti nur beobachten
+const fb = vi.hoisted(() => ({ antwortFeedback: vi.fn(), rundenendeFeedback: vi.fn() }))
+vi.mock('@/lib/feedback', async (orig) => ({ ...(await orig<typeof import('@/lib/feedback')>()), ...fb }))
+
+
 function json(data: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } }))
 }
@@ -51,6 +56,7 @@ describe('BlitzRoundClient', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Stimmt$/ }))
     // Ohne auf den Server zu warten: nächste Karte
     expect(screen.getByText('Vorschlag 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ton an' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Stimmt nicht/ }))
 
     expect(await screen.findByTestId('blitz-points')).toHaveTextContent('0')
@@ -60,6 +66,11 @@ describe('BlitzRoundClient', () => {
       { kind: 'true_false', question_index: 1, says_true: false },
     ])
     expect(calls.filter((c) => c.url.endsWith('/finish'))).toHaveLength(1)
+
+    // PROJ-157: Ton-Knopf in der Kopfzeile, Feedback je Antwort, keine Feier bei einem Fehler
+    expect(fb.antwortFeedback).toHaveBeenCalledWith(true)
+    expect(fb.antwortFeedback).toHaveBeenCalledWith(false)
+    expect(fb.rundenendeFeedback).toHaveBeenCalledWith(false)
   })
 
   it('meldet „Heute schon erledigt“, wenn der Server 409 sagt', async () => {
