@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { editierbar, erstVeroeffentlichen } from '@/lib/werkzeugkiste-editor-server'
 import { fehler, ladeEigenenAblauf } from '@/lib/werkzeugkiste-server'
@@ -18,7 +19,9 @@ const NICHT_GEFUNDEN = 'Dieses Material gibt es nicht mehr.'
  *   GET     aktueller Link (`link: null` = keiner), dazu `fremdeLinks`: wie viele
  *           aktive Links Kolleginnen und Kollegen aus dem Regal haben (PROJ-150, nur die Zahl)
  *   POST    Link erzeugen; gibt es schon einen aktiven, kommt dieser zurück
- *   DELETE  Link abschalten (wirkt sofort, der Code bleibt tot)
+ *   DELETE  Link abschalten (wirkt sofort)
+ *   PATCH   PROJ-155: denselben Link wieder anschalten („Rückgängig“), Körper `{ code }`.
+ *           Nur kurz nach dem eigenen Abschalten; die Datenbank prüft Frist, Besitz und Art.
  *
  * PROJ-151: `?art=loesungen` meint den Lösungslink (Lösungsblatt unter `/l/<code>`),
  * ohne Angabe gilt `azubis` (wie vor PROJ-151). Beide Arten sind unabhängig.
@@ -83,4 +86,23 @@ export async function DELETE(request: Request, { params }: Kontext) {
   const { error } = await auth.supabase.rpc('link_abschalten', { p_ablauf_id: id, p_art: art })
   if (error) return fehlerAusFunktion(error)
   return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
+const WiederAn = z.object({ code: z.string().regex(/^[0-9a-f]{48}$/) })
+
+export async function PATCH(request: Request, { params }: Kontext) {
+  const auth = await requireTeacherOrAdmin()
+  if (auth.error) return auth.error
+  const art = artAusAnfrage(request)
+  if (!art) return fehler(UNGUELTIGE_ART, 400)
+  const koerper = WiederAn.safeParse(await request.json().catch(() => null))
+  if (!koerper.success) return fehler('Dieser Link lässt sich nicht mehr zurückholen.', 400)
+  const id = (await params).id
+  if (!(await eigenesMaterial(auth, id))) return fehler(NICHT_GEFUNDEN, 404)
+
+  const { data, error } = await auth.supabase.rpc('link_wieder_an', { p_ablauf_id: id, p_art: art, p_code: koerper.data.code })
+  if (error) return fehlerAusFunktion(error)
+  const link = linkZuStand(data)
+  if (!link) return fehler('Das hat gerade nicht geklappt. Bitte versuche es erneut.', 500)
+  return NextResponse.json({ link }, { headers: { 'Cache-Control': 'no-store' } })
 }

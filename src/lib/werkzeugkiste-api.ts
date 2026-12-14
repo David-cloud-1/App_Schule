@@ -74,6 +74,7 @@ import type {
  *
  * Öffentlicher Link „Link für alle“ (PROJ-67):
  *   GET/POST/DELETE /ablaeufe/:id/link    eigenen Link lesen · erzeugen · abschalten
+ *   PATCH  /ablaeufe/:id/link             denselben Link wieder anschalten (PROJ-155, „Rückgängig“)
  *   GET/POST/DELETE /regal/:id/link       eigenen Link zu einem Regal-Eintrag (PROJ-150)
  *   GET    /links?seite=                   alle aktiven Links (nur Super-Admin)
  *   DELETE /links/:id                      fremden Link abschalten (nur Super-Admin)
@@ -520,6 +521,11 @@ export function erzeugeLink(ablaufId: string, art: LinkArt = 'azubis') {
 
 export function schalteLinkAb(ablaufId: string, art: LinkArt = 'azubis') {
   return anfrage<{ ok: true }>(linkPfad(ablaufId, art), { method: 'DELETE' })
+}
+
+/** PROJ-155: „Rückgängig“ – denselben, gerade abgeschalteten Link wieder anschalten */
+export function schalteLinkWiederAn(ablaufId: string, code: string, art: LinkArt = 'azubis') {
+  return anfrage<{ link: LinkStand }>(linkPfad(ablaufId, art), { method: 'PATCH', body: JSON.stringify({ code }) })
 }
 
 /** PROJ-150: Link zu einem Regal-Eintrag (Kennung der Freigabe). `eigen` = mein eigenes Material */
