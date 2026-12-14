@@ -1,6 +1,6 @@
 # PROJ-156: Baukasten aufgeräumt – Menü, Status, Verbesserungsvorschläge und Gliederung
 
-## Status: Planned
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -34,42 +34,42 @@ Durchsicht des Baukastens mit dem Nutzer (zwei Screenshots, dazu ein eigener Kli
 ## Acceptance Criteria
 
 ### 1. ⋯-Menü und Hinzufügen
-- [ ] „Aus Material übernehmen“ steht im Katalog von **„+ Element“** (eigene Kachel oder Reiter „Aus Material“), nicht mehr im ⋯-Menü. Der Ablauf selbst (PROJ-108) bleibt gleich.
-- [ ] Das ⋯-Menü enthält in dieser Reihenfolge: **Teilen …**, **Lösungen ansehen**, **Herunterladen** · Trenner · **Entwurf verwerfen** (rot).
-- [ ] Teilen, Lösungen ansehen und Herunterladen beziehen sich auf die **übernommene** Fassung. Vor dem ersten Übernehmen sind sie ausgegraut mit „Erst Änderungen übernehmen“. Was beim Format nie geht, fehlt.
-- [ ] „Entwurf verwerfen“ erscheint nur, wenn ein Entwurf existiert, und fragt weiter per `AlertDialog`.
-- [ ] Nach erfolgreichem „Änderungen übernehmen“: Erfolgs-Toast mit Knopf „Teilen …“ (E3).
+- [x] „Aus Material übernehmen“ steht im Katalog von **„+ Element“** (eigene Kachel oder Reiter „Aus Material“), nicht mehr im ⋯-Menü. Der Ablauf selbst (PROJ-108) bleibt gleich.
+- [x] Das ⋯-Menü enthält in dieser Reihenfolge: **Teilen …**, **Lösungen ansehen**, **Herunterladen** · Trenner · **Entwurf verwerfen** (rot).
+- [x] Teilen, Lösungen ansehen und Herunterladen beziehen sich auf die **übernommene** Fassung. Vor dem ersten Übernehmen sind sie ausgegraut mit „Erst Änderungen übernehmen“. Was beim Format nie geht, fehlt.
+- [x] „Entwurf verwerfen“ erscheint nur, wenn ein Entwurf existiert, und fragt weiter per `AlertDialog`.
+- [x] Nach erfolgreichem „Änderungen übernehmen“: Erfolgs-Toast mit Knopf „Teilen …“ (E3).
 
 ### 2. Status und Entwurf
-- [ ] **Zuerst prüfen**, ob bloßes Öffnen (oder Umschalten Bearbeiten/Ausprobieren, Aufklappen, Auswählen) einen Entwurf anlegt. Wenn ja, ist das ein Fehler. Ein Entwurf entsteht erst bei einer echten inhaltlichen Änderung.
-- [ ] Bestehende „leere“ Entwürfe (Entwurf inhaltsgleich mit der übernommenen Fassung) zeigen in der Liste **keine** Pille „Änderungen noch nicht übernommen“ mehr.
-- [ ] Die Statuszeile im Baukasten nutzt dieselben Wörter wie die Liste: „Noch nichts geändert“ · „Wird gespeichert …“ · „Entwurf gespeichert · noch nicht übernommen“ · nach dem Übernehmen „Alles übernommen“.
-- [ ] Rückgängig bis zum Ausgangsstand macht den Entwurf wieder inhaltsgleich, und die Statuszeile zeigt dann „Noch nichts geändert“.
+- [x] **Zuerst prüfen**, ob bloßes Öffnen (oder Umschalten Bearbeiten/Ausprobieren, Aufklappen, Auswählen) einen Entwurf anlegt. Wenn ja, ist das ein Fehler. Ein Entwurf entsteht erst bei einer echten inhaltlichen Änderung.
+- [x] Bestehende „leere“ Entwürfe (Entwurf inhaltsgleich mit der übernommenen Fassung) zeigen in der Liste **keine** Pille „Änderungen noch nicht übernommen“ mehr.
+- [x] Die Statuszeile im Baukasten nutzt dieselben Wörter wie die Liste: „Noch nichts geändert“ · „Wird gespeichert …“ · „Entwurf gespeichert · noch nicht übernommen“ · nach dem Übernehmen „Alles übernommen“.
+- [x] Rückgängig bis zum Ausgangsstand macht den Entwurf wieder inhaltsgleich, und die Statuszeile zeigt dann „Noch nichts geändert“.
 
 ### 3. Verbesserungsvorschläge
-- [ ] Zugeklappt ist der Kasten eine schmale Zeile („3 Verbesserungsvorschläge“), in neutraler oder oranger Tönung laut Farbregel (höchstens /15–/20).
-- [ ] Jeder Vorschlag ist anklickbar. Der Klick springt in der Vorschau zur betroffenen Stelle, wählt den Block aus und markiert die Fundstelle (z. B. das Wort „Dein“).
-- [ ] Jeder Vorschlag hat einen Satz, was zu tun ist, z. B. „Hier steht ‚Dein Einstieg‘. Schülermaterial siezt: ‚Ihr Einstieg‘.“. Die Richtung (Du → Sie) ist eindeutig.
-- [ ] Jeder Vorschlag hat „Passt so“. Er verschwindet dann für dieses Material (E2) und kommt erst wieder, wenn sich die Stelle ändert.
-- [ ] Sind alle Vorschläge erledigt oder ausgeblendet, verschwindet der Kasten ganz (kein „0 Vorschläge“).
-- [ ] Gibt es zu einem Vorschlag keine genaue Stelle, springt der Klick zum Kapitel.
+- [x] Zugeklappt ist der Kasten eine schmale Zeile („3 Verbesserungsvorschläge“), in neutraler oder oranger Tönung laut Farbregel (höchstens /15–/20).
+- [x] Jeder Vorschlag ist anklickbar. Der Klick springt in der Vorschau zur betroffenen Stelle, wählt den Block aus und markiert die Fundstelle (z. B. das Wort „Dein“).
+- [x] Jeder Vorschlag hat einen Satz, was zu tun ist, z. B. „Hier steht ‚Dein Einstieg‘. Schülermaterial siezt: ‚Ihr Einstieg‘.“. Die Richtung (Du → Sie) ist eindeutig.
+- [x] Jeder Vorschlag hat „Passt so“. Er verschwindet dann für dieses Material (E2) und kommt erst wieder, wenn sich die Stelle ändert.
+- [x] Sind alle Vorschläge erledigt oder ausgeblendet, verschwindet der Kasten ganz (kein „0 Vorschläge“).
+- [x] Gibt es zu einem Vorschlag keine genaue Stelle, springt der Klick zum Kapitel.
 
 ### 4. Gliederung
-- [ ] Elementzeilen sind höchstens 44 px hoch (Touch: 44 px Mindesthöhe), ohne Kartenrahmen je Element. Das Kapitel bleibt als Gruppe erkennbar.
-- [ ] Je Zeile: Griff, Typ-Icon (mit Typname im `title` und `aria-label`), Titel, ⋯. Der Typname steht nicht mehr als Text, damit mehr Titel sichtbar ist.
-- [ ] Ist der Titel bei mehreren Elementen gleich angefangen, ist er durch die größere Breite unterscheidbar. Der volle Titel steht im `title`.
-- [ ] Bei 1280 × 720 sind mindestens doppelt so viele Elemente sichtbar wie heute (heute: 4).
-- [ ] Ziehen, Auswählen, Mehrfachauswahl und ⋯-Menü funktionieren wie bisher (PROJ-101/102).
+- [x] Elementzeilen sind höchstens 44 px hoch (Touch: 44 px Mindesthöhe), ohne Kartenrahmen je Element. Das Kapitel bleibt als Gruppe erkennbar.
+- [x] Je Zeile: Griff, Typ-Icon (mit Typname im `title` und `aria-label`), Titel, ⋯. Der Typname steht nicht mehr als Text, damit mehr Titel sichtbar ist.
+- [x] Ist der Titel bei mehreren Elementen gleich angefangen, ist er durch die größere Breite unterscheidbar. Der volle Titel steht im `title`.
+- [x] Bei 1280 × 720 sind mindestens doppelt so viele Elemente sichtbar wie heute (heute: 4).
+- [x] Ziehen, Auswählen, Mehrfachauswahl und ⋯-Menü funktionieren wie bisher (PROJ-101/102).
 
 ### 5. Lösungs-Anzeige
-- [ ] „Lösungen sichtbar – nur in ‚Bearbeiten‘“ ist neutral (`ws-muted`, Icon ohne Grün).
+- [x] „Lösungen sichtbar – nur in ‚Bearbeiten‘“ ist neutral (`ws-muted`, Icon ohne Grün).
 
 ### 6. Block-Leiste
-- [ ] Die Block-Leiste verdeckt keinen Text des ausgewählten Blocks. Ist der Block höher als der sichtbare Bereich, steht sie am oberen Rand des sichtbaren Teils oder außerhalb des Blockrahmens, nicht über dem Text.
-- [ ] `bedien-design.test.tsx` läuft durch, keine eigenen Farben und Wörter.
+- [x] Die Block-Leiste verdeckt keinen Text des ausgewählten Blocks. Ist der Block höher als der sichtbare Bereich, steht sie am oberen Rand des sichtbaren Teils oder außerhalb des Blockrahmens, nicht über dem Text.
+- [x] `bedien-design.test.tsx` läuft durch, keine eigenen Farben und Wörter.
 
 ### Texte
-- [ ] Neue Wörter stehen in `bedien-woerter.ts`. Der Hilfetext des Baukastens ist angepasst („Aus Material übernehmen“ jetzt unter „+ Element“).
+- [x] Neue Wörter stehen in `bedien-woerter.ts`. Der Hilfetext des Baukastens ist angepasst („Aus Material übernehmen“ jetzt unter „+ Element“).
 
 ## Edge Cases
 - **Material ohne übernommene Fassung** (eigene Seite, nie übernommen): Teilen, Lösungen ansehen und Herunterladen ausgegraut mit Grund. Der Toast nach dem ersten Übernehmen bietet „Teilen …“.
@@ -189,8 +189,44 @@ Gliederung, Menü, Farben und Block-Leiste sind reine Darstellung.
 ### E) Pakete
 Keine neuen Pakete. Gebraucht werden die vorhandenen: dnd-kit, shadcn (`DropdownMenu`, `AlertDialog`, `Collapsible`), sonner (Toast), lucide (Icons).
 
+## Implementation Notes (Frontend + Backend)
+**Fund 2 bestätigt:** Das Öffnen allein schrieb keinen Entwurf. Aber jede neue Objekt-Referenz der Struktur (Umschalten, Aufgabe öffnen und schließen, Rückgängig bis zum Anfang) speicherte einen inhaltsgleichen Entwurf, und nichts räumte ihn wieder weg. Behoben an drei Stellen:
+- **Baukasten:** Das automatische Speichern überspringt inhaltsgleiche Stände.
+- **Server:** Die übernommene Fassung bekommt einen Fingerabdruck (`fassung_fingerabdruecke`, höchstens zwei, sha256 über JSON mit sortierten Schlüsseln). Ein Entwurf, der ihr gleicht, wird nicht gespeichert bzw. gelöscht (`{stand:null}`); die Statuszeile zeigt dann „Noch nichts geändert“.
+- **Alte leere Entwürfe:** Statt eines einmaligen Skripts räumt der tägliche Aufräumlauf (`/api/cron/werkzeugkiste-aufraeumen`, Aufgabe 3) bis zu 40 Zeilen je Lauf auf. **Abweichung vom Tech Design:** Die Übersetzung der Fassung braucht den Kern, der nur in Produktion erreichbar ist. Ein Lauf setzt dabei immer den Fingerabdruck, damit jede Zeile nur einmal geprüft wird; die Bedingung `entwurf_am` schützt gleichzeitige Bearbeitung.
+
+**„Passt so“:** neue Route `PUT …/editor/hinweise` (Lehrkraft/Admin, Zod, nur eigene bzw. bearbeitbare Materialien über `editorZeileOderFehler`). Gespeichert in `ausgeblendete_hinweise` (Titel, Ort, Kurz-Abdruck der Stelle; höchstens 200). Ändert sich die Stelle, passt der Abdruck nicht mehr und der Vorschlag kommt wieder. Kopien starten leer.
+
+**Vorschläge mit Sprung:** `werkzeugkiste-fundstelle.ts` sucht das Wort (du/dein/dir … bzw. Platzhalter) in den sichtbaren Texten und baut den Satz („Kapitel 1 – Hier steht ‚Dein Einstieg‘. Schülermaterial siezt: ‚Ihr Einstieg‘.“). Der Klick wählt den Block, schaltet auf „Bearbeiten“ und markiert das Wort in der Vorschau 5 s lang (CSS Custom Highlight, ändert das DOM nicht). Ohne Fund: Sprung zum Kapitel.
+
+**Gliederung:** Zeilen 32 px am Rechner (Touch 44 px), ohne Kartenrahmen, Typname im `title` und als Vorlesetext. **Block-Leiste:** steht unter dem Block, sonst über der Kapitelüberschrift, sonst am oberen Rand – nie über dem Text.
+
+**Menü:** Teilen … · Lösungen ansehen · Herunterladen · Trenner · Entwurf verwerfen (rot, nur mit Entwurf). Vor dem ersten Übernehmen ausgegraut mit „Erst Änderungen übernehmen“, mit Entwurf der Hinweis „Zeigt den übernommenen Stand“. Toast nach dem Übernehmen mit „Teilen …“. „Aus Material übernehmen“ steht nur noch im Katalog. Im Baukasten gibt es nur Interaktive Seiten, daher hat „Lösungen ansehen“ dort immer eine Ansicht.
+
+**Migration:** `20261214b_proj156_baukasten_aufgeraeumt.sql` – zwei Spalten an `werkzeug_ablaeufe` mit CHECKs, keine RLS-Änderung.
+
 ## QA Test Results
-_To be added by /qa_
+**Datum:** 2026-12-14 · **Ergebnis:** bestanden, keine kritischen oder hohen Fehler.
+
+| Kriterium | Ergebnis |
+|---|---|
+| 1. Menü, Reihenfolge, ausgegraut, Verwerfen nur mit Entwurf, Toast „Teilen …“ | bestanden (Vitest + Browser) |
+| 2. Kein Entwurf ohne Änderung, Rückgängig → „Noch nichts geändert“, gleiche Wörter wie die Liste | bestanden (Vitest: 5 Server-Tests, 2 Client-Tests) |
+| 2. Alte leere Entwürfe verschwinden | bestanden (Vitest Aufräumlauf, 2 Tests); wirkt in Produktion ab dem nächsten Lauf |
+| 3. Vorschläge: schmale Zeile, Klick springt und markiert, Satz mit Richtung, „Passt so“, Kasten verschwindet, Kapitel-Fallback | bestanden (Vitest + Browser: „Dein“ markiert, 0 Speicheraufrufe) |
+| 4. Gliederung bei 1280 × 720: vorher 4, jetzt 8 Elemente sichtbar; Handy 46 px | bestanden (Browser-Messung) |
+| 5. Lösungs-Hinweis neutral | bestanden |
+| 6. Block-Leiste verdeckt keinen Blocktext; `bedien-design.test.tsx` grün | bestanden |
+| Texte in `bedien-woerter.ts`, Hilfetext ergänzt (`hilfe-texte.test.ts` grün) | bestanden |
+
+**Tests:** 80 betroffene Testdateien, 1470 Tests grün; voller Lauf zuvor 6135 grün. `tsc` sauber, `npm run build` erfolgreich. Lint: 2 Fehler in unberührten Dateien (bekannt, nicht aus diesem Feature). E2E: `tests/PROJ-156-baukasten-aufgeraeumt.spec.ts` (ohne Anmeldung 401/403).
+
+**Sicherheit:** Neue Route prüft Anmeldung und Rolle, validiert mit Zod (Aktion, Titel ≤ 200, Ort als Liste, Abdruck nur Hex) und erreicht nur Zeilen, die der Nutzer im Baukasten bearbeiten darf. Speicherobergrenzen per CHECK in der Datenbank. Keine RLS-Änderung.
+
+**Bekannte Grenze:** Steht eine Kapitelüberschrift ganz oben im sichtbaren Bereich, kann die Leiste die Überschrift verdecken (nie den Blocktext).
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-14
+- **Migration:** `proj156_baukasten_aufgeraeumt` in Produktion angewendet (vor dem Code).
+- **Code:** `main` auf den Stand des Feature-Branches gebracht, Vercel-Projekt „spedilern“ baut automatisch.
+- **Tag:** `v1.156.0-PROJ-156`
