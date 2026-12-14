@@ -9,6 +9,10 @@
       "schedule": "30 3 * * *"
     },
     {
+      "path": "/api/cron/duell-abrechnen",
+      "schedule": "10 2 * * *"
+    },
+    {
       "path": "/api/cron/push-erinnerung?lauf=17utc",
       "schedule": "30 17 * * 2,4"
     },

@@ -1,6 +1,6 @@
 # PROJ-159: Duell – Grundablauf (asynchron, Einladungslink, Revanche, Zuletzt gespielt)
 
-## Status: Planned
+## Status: In Progress
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -147,7 +147,7 @@ Wege (Zufallsgegner, offene Herausforderung, Rangliste) folgen in PROJ-160.
 
 ## Tech Design (Solution Architect)
 
-**Stand:** 2026-12-14 · **Status:** vorgeschlagen, wartet auf Freigabe
+**Stand:** 2026-12-14 · **Status:** freigegeben am 2026-12-14
 
 ### Kurz gesagt
 Das Duell baut auf dem **Rundenzettel** aus PROJ-129 auf: Der Server hält Fragen und
@@ -309,6 +309,34 @@ Keine. Push (`web-push`), Konfetti und Ton (PROJ-157) und alle UI-Bausteine sind
 3. Seiten `/duell`, `/duell/neu`, `/duell/[id]`, Einladung; Karte auf „Heute“, Zahl an der Navigation (`/frontend`)
 4. Push-Ereignisse und nächtlicher Lauf
 5. `/qa` gegen die Akzeptanzkriterien
+
+## Implementation Notes (Backend, 2026-12-14)
+
+**Datenbank** (`supabase/migrations/20261215_proj159_duell.sql`, Rückweg `…_down.sql`, Probe `supabase/tests/proj159_duell_probe.sql`):
+- Tabelle `duels` (Bereich, Fach, Herausforderer, Gegner, Einladungscode, eingefrorene 5 Fragen mit Lösung, Status `preparing → open → finished`, Ende `played | walkover | unclaimed`, Sieger, Frist).
+- Tabelle `duel_plays`, eine Zeile je Person und Duell (Antworten, Punkte, Ausgang, Belohnung `pending | granted | limited`, gesehen am).
+- Beide Tabellen: RLS an, **keine Policies**, Rechte für `anon`/`authenticated` entzogen. Nur der Server (Service-Schlüssel) liest und schreibt, wie beim Rundenzettel (PROJ-129). Lösungen erreichen den Browser so nie.
+- Eindeutig: höchstens ein laufendes Duell je Richtung zwischen zwei Personen (`uq_duels_open_pair`).
+- Funktion `duel_settle(duel, ende, regeln)`: rechnet ein Duell in einem Zug ab. Sie sperrt die Zeile, ist wiederholbar, prüft die Tagesgrenzen (5 am Tag, 2 gegen dieselbe Person, Berliner Tag), bucht XP und Frachtmünzen, legt eine Lernrunde (`quiz_sessions`) samt Antworten an (zählt für Rangliste und Lernstand) und darf nur vom Service-Schlüssel aufgerufen werden.
+
+**Schnittstellen** (`src/app/api/duell/…`, Regeln in `src/lib/duell.ts`, Datenzugriff in `src/lib/duell-server.ts`):
+- `GET /api/duell`: Übersicht mit Bilanz, „Du bist dran“, „Wartet auf …“, neuen Ergebnissen und „Zuletzt gespielt“. `POST /api/duell`: Duell anlegen (direkt oder per Link).
+- `GET /api/duell/faecher` (Fächer des Bereichs mit genug Fragen), `GET /api/duell/offen` (Zahl für die Navigation).
+- `GET /api/duell/[id]`, `POST …/frage`, `POST …/antwort`, `POST …/abschluss`.
+- `GET|POST /api/duell/einladung/[code]`: Einladung ansehen bzw. annehmen.
+- Cron `/api/cron/duell-abrechnen`, täglich 02:10 UTC. Zusätzlich wird bei jedem Aufruf der eigenen Duelle fällig Gewordenes sofort abgerechnet, sodass niemand bis zur Nacht wartet.
+- Push (`src/lib/duell-push.ts`): „Du wurdest herausgefordert“ und „Ergebnis da“, nicht zwischen 21 und 7 Uhr. Eine Push-Nachricht scheitert nie das Spiel.
+- `shownName` aus der Rangliste nach `src/lib/display-name.ts` verschoben (gemeinsam genutzt).
+
+**Abweichungen vom Tech Design:**
+- Runden liegen in `duel_plays` statt als Rundenzettel der Art „Duell“ in `quiz_rounds`. Das Aufräumen der Rundenzettel bleibt so unberührt, und ein Duell darf länger als ein Rundenzettel leben.
+- Wird ein Konto gelöscht, verschwinden seine Duelle mit (Kaskade). Die andere Seite bekommt dafür keinen kampflosen Sieg, behält aber bereits gutgeschriebene Belohnungen.
+- Ein Einladungslink, den niemand annimmt, zählt bei der Abrechnung zu den 5 belohnten Duellen am Tag.
+- Hat der Herausforderer seine Runde nach 24 Stunden nicht beendet, wird das Duell ohne Belohnung verworfen.
+
+**Tests:** `src/lib/duell.test.ts` (35, Regeln) und `src/app/api/duell/duell.test.ts` (16, Schnittstellen mit nachgebauter Datenbank `src/lib/__fixtures__/fake-supabase.ts`). Die Migration ist lokal gegen Postgres 16 geprüft: hin, zurück, hin, Abrechnung, Grenzen, Kaskade.
+
+**Offen:** Migration in Supabase einspielen (nach Freigabe), danach `/frontend`.
 
 ## QA Test Results
 _To be added by /qa_

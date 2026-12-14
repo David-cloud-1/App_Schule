@@ -4,25 +4,7 @@ import { createServiceClient } from '@/lib/supabase-server'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { getDepartmentOfUser } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
-import { isTeacherRole } from '@/lib/roles'
-
-type NameFields = {
-  display_name: string | null
-  pseudonym: string | null
-  show_real_name: boolean | null
-  role: string | null
-}
-
-/**
- * Angezeigter Name in der Rangliste. Lehrer-Rollen erscheinen IMMER unter
- * Pseudonym (PROJ-44), unabhängig von „Mit Klarnamen erscheinen“ — und nie
- * mit dem Klarnamen, auch nicht als Rückfall. Passiert hier auf dem Server,
- * damit der Klarname gar nicht erst im Browser ankommt.
- */
-function shownName(p: NameFields): string | null {
-  if (isTeacherRole(p.role)) return p.pseudonym?.trim() ? p.pseudonym : 'Unbekannt'
-  return p.show_real_name ? p.display_name : (p.pseudonym ?? p.display_name)
-}
+import { shownName } from '@/lib/display-name'
 
 type Period = 'week' | 'month' | 'all'
 
