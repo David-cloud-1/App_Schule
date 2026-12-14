@@ -35,7 +35,7 @@ const TITEL: Record<string, string> = {
 }
 
 /** „gesamte Datei“ ist das ganze Material */
-function ortKlartext(ort: string): string {
+export function ortKlartext(ort: string): string {
   return ort.replace(/^gesamte Datei$/i, 'Ganzes Material')
 }
 

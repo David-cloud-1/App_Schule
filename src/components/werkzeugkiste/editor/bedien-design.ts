@@ -28,6 +28,9 @@ export const BEDIEN_FARBEN = {
   /** PROJ-116: Lösungs-Kennzeichen in der Vorschau (dunkelgrün auf hellgrün/weiß) */
   loesung: '#14532d',
   loesungGrund: '#dcfce7',
+  /** PROJ-156: Fundstelle eines Verbesserungsvorschlags (dunkle Schrift auf hellem Gelb) */
+  fund: '#1e3a8a',
+  fundGrund: '#fde68a',
 } as const
 
 /** Maße in Pixel: Knopfhöhe am Rechner, auf Touch-Geräten, Rundungen */

@@ -85,6 +85,8 @@ const CSS = [
   `.wk-leer-knoepfe{display:flex;flex-wrap:wrap;gap:8px}.wk-leer .wk-b{border-color:${F.text};background:#fff}`,
   `.wk-ende{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.wk-ende .wk-b{border:1px dashed ${F.text}}`,
   '@media (hover:none),(pointer:coarse){.wk-b{min-height:44px;min-width:44px;justify-content:center}.wk-plus{display:none!important}}',
+  // PROJ-156: Fundstelle eines Verbesserungsvorschlags (ändert das DOM nicht)
+  `::highlight(wk-fund){background-color:${F.fundGrund};color:${F.fund}}`,
   '@media (prefers-reduced-motion:no-preference){.wk-leiste{animation:wkein .15s ease-out}@keyframes wkein{from{opacity:0}to{opacity:1}}}',
   // PROJ-103: Beim Schreiben verschwinden Leiste, Einfügelinie und Rahmen
   'body.wk-schreibt .wk-leiste,body.wk-schreibt .wk-plus,body.wk-schreibt .wk-linie{display:none!important}',
@@ -299,6 +301,26 @@ function plaziereLeiste(){
   }else if(top>r.bottom-h)top=Math.max(4,r.bottom-h);
   var left=Math.min(Math.max(4,r.right-w),Math.max(4,innerWidth-w-4));
   leiste.style.top=top+"px";leiste.style.left=left+"px";
+}
+// PROJ-156: Fundstelle hervorheben (CSS Highlight, kein Eingriff ins DOM) und hinscrollen
+var fundUhr=null;
+function zeigeFund(m,wort){
+  if(typeof m!=="string")return;
+  var e=finde(m);if(!e)return;
+  var hl=typeof CSS!=="undefined"&&CSS.highlights&&typeof Highlight!=="undefined";
+  if(hl)CSS.highlights.delete("wk-fund");
+  if(fundUhr){clearTimeout(fundUhr);fundUhr=null}
+  var ziel=e,r=null;
+  if(typeof wort==="string"&&wort&&wort.length<=80){
+    var w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,null),n;
+    while((n=w.nextNode())){
+      if(n.parentElement&&n.parentElement.closest(".wk-ui"))continue;
+      var i=n.nodeValue.indexOf(wort);
+      if(i>=0){r=document.createRange();r.setStart(n,i);r.setEnd(n,i+wort.length);ziel=n.parentElement||e;break}
+    }
+  }
+  ziel.scrollIntoView({block:ziel===e?"start":"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  if(r&&hl){CSS.highlights.set("wk-fund",new Highlight(r));fundUhr=setTimeout(function(){CSS.highlights.delete("wk-fund")},5000)}
 }
 function markiere(m,name,liste){
   var a=document.querySelectorAll(".wk-aktiv"),i;
@@ -801,6 +823,7 @@ addEventListener("message",function(e){
     anwenden();
     return;
   }
+  if(d.wkFund&&typeof d.wkFund==="object"){zeigeFund(d.wkFund.marke,d.wkFund.wort);return}
   if(d.wk!==null&&typeof d.wk!=="string")return;
   var x=markiere(d.wk,d.name,d.mehr);
   if(typeof d.scrollY==="number"){scrollTo({top:d.scrollY,behavior:"instant"});plaziere();return}

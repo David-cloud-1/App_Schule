@@ -93,6 +93,7 @@ export function EditorVorschau({
   aufgaben = {},
   bereitetVor = false,
   loesungenSichtbar,
+  fund = null,
 }: {
   html: string | null
   laedt: boolean
@@ -140,6 +141,8 @@ export function EditorVorschau({
   bereitetVor?: boolean
   /** PROJ-116: Hat das Material Aufgaben mit Lösungs-Kennzeichen? (fehlt: aus `aufgaben` abgeleitet) */
   loesungenSichtbar?: boolean
+  /** PROJ-156: Sprung zur Fundstelle eines Verbesserungsvorschlags (neue `nr` = neuer Sprung) */
+  fund?: { nr: number; marke: string; wort: string | null } | null
 }) {
   const rahmen = useRef<HTMLIFrameElement>(null)
   const scrollY = useRef(0)
@@ -260,6 +263,15 @@ export function EditorVorschau({
     senden({ wk: marke, name, mehr: aktuelleMehr.current, still: ausVorschau.current === marke })
     ausVorschau.current = null
   }, [marke, name, mehrSchluessel, senden])
+
+  // PROJ-156: Nach der Auswahl (Effekt oben) zur Fundstelle springen und das Wort hervorheben
+  const fundNr = fund?.nr ?? 0
+  const fundRef = useRef(fund)
+  fundRef.current = fund
+  useEffect(() => {
+    const f = fundRef.current
+    if (fundNr > 0 && f) senden({ wkFund: { marke: f.marke, wort: f.wort } })
+  }, [fundNr, senden])
 
   // Modus, Schreibschutz, Handy oder leere Themen geändert: der Seite Bescheid geben
   useEffect(() => {

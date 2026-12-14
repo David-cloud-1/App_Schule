@@ -18,17 +18,23 @@ import {
 import { TeilenDialog } from '@/components/werkzeugkiste/teilen-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
-import { BAUKASTEN_MENUE, BAUKASTEN_STATUS } from '@/components/werkzeugkiste/editor/bedien-woerter'
+import { BAUKASTEN_MENUE, BAUKASTEN_STATUS, VORSCHLAEGE } from '@/components/werkzeugkiste/editor/bedien-woerter'
+import { findeFundstelle } from '@/lib/werkzeugkiste-fundstelle'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { useIsApplePlatform } from '@/hooks/use-is-apple-platform'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
-import { downloadHref, ladeEditor, uebernehmeBilder, veroeffentlicheEntwurf, verwirfEntwurf } from '@/lib/werkzeugkiste-api'
+import { downloadHref, ladeEditor, setzeHinweisAusgeblendet, uebernehmeBilder, veroeffentlicheEntwurf, verwirfEntwurf } from '@/lib/werkzeugkiste-api'
 import {
   befundeJeStelle,
   dupliziereBlock,
+  gleicherHinweis,
+  hinweisSchluessel,
+  ohneAusgeblendete,
+  type AusgeblendeterHinweis,
+  type EditorBefund,
   hatAufgaben,
   loescheBlock,
   setzeBlock,
@@ -371,10 +377,14 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   // PROJ-90: Blöcke mit unverändertem Beispielinhalt – berechnet, nie gespeichert
   const beispiele = useMemo(() => beispielBefunde(z.struktur), [z.struktur])
   const eigene = useMemo(() => editorBefunde(z.struktur), [z.struktur])
-  const befunde = useMemo(
-    () => (kernBefunde || eigene.length ? [...(kernBefunde ?? []), ...eigene] : null),
-    [kernBefunde, eigene],
-  )
+  // PROJ-156: Mit „Passt so“ ausgeblendete Vorschläge (gehören zum Material, nicht zum Entwurf)
+  const [ausgeblendet, setAusgeblendet] = useState<AusgeblendeterHinweis[]>(() => daten.ausgeblendet ?? [])
+  const befunde = useMemo(() => {
+    const alle = kernBefunde || eigene.length ? ohneAusgeblendete([...(kernBefunde ?? []), ...eigene], z.struktur, ausgeblendet) : []
+    return alle.length ? alle : null
+  }, [kernBefunde, eigene, z.struktur, ausgeblendet])
+  // PROJ-156: Sprung zur Fundstelle (die Vorschau scrollt hin und hebt das Wort hervor)
+  const [fund, setFund] = useState<{ nr: number; marke: string; wort: string | null } | null>(null)
   const befundKarte = useMemo(() => befundeJeStelle(befunde), [befunde])
   const hatAenderungen = z.hatEntwurf() || z.speicherstand !== 'gespeichert'
   // PROJ-94: eigene Seite ohne veröffentlichte Fassung – es gibt nichts, auf das man zurückkann, außer dem Grundgerüst
@@ -1017,6 +1027,47 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
    * Aufgaben mit Bauplan gehen in der Seite auf (vorgemerkt, siehe `Vormerkung`), alles andere in der Schublade.
    * `typ` kennt nur das Einfügen: Der neue Block steht dann erst im nächsten Zustand in der Struktur.
    */
+  // PROJ-156: Klick auf einen Verbesserungsvorschlag – zur Stelle in der Seite, Block auswählen, Wort hervorheben.
+  // Die Schublade öffnet sich dabei nicht von selbst.
+  function springeZuVorschlag(b: EditorBefund) {
+    const f = findeFundstelle(b, z.struktur)
+    if (!f.ziel) return
+    const a: Auswahl = f.ziel
+    beendeSchreibenInSeite()
+    setAuswahlRoh(a)
+    setSchubladeOffen(false)
+    setVollbreit(false)
+    if (modus !== 'bearbeiten') setModus('bearbeiten')
+    if (istMobil) setAnsicht('vorschau')
+    const m = a.art === 'abschluss' ? sprungmarke('abschluss') : a.art === 'thema' ? sprungmarke({ thema: a.thema }) : sprungmarke({ thema: a.thema, block: a.block })
+    setFund((alt) => ({ nr: (alt?.nr ?? 0) + 1, marke: m, wort: f.wort }))
+  }
+
+  // PROJ-156 (E2): „Passt so“ gilt für dieses Material, bis sich die Stelle ändert. Sofort weg, Rückgängig im Toast.
+  async function passtSo(b: EditorBefund) {
+    const h = hinweisSchluessel(b, z.struktur)
+    const vorher = ausgeblendet
+    setAusgeblendet((l) => [...l.filter((x) => !gleicherHinweis(x, h)), h])
+    try {
+      const r = await setzeHinweisAusgeblendet(daten.id, 'ausblenden', h)
+      setAusgeblendet(r.ausgeblendet)
+      toast.success(VORSCHLAEGE.ausgeblendet, {
+        action: {
+          label: VORSCHLAEGE.rueckgaengig,
+          onClick: () => {
+            setAusgeblendet((l) => l.filter((x) => !gleicherHinweis(x, h)))
+            setzeHinweisAusgeblendet(daten.id, 'einblenden', h)
+              .then((x) => setAusgeblendet(x.ausgeblendet))
+              .catch((e: Error) => toast.error(e.message))
+          },
+        },
+      })
+    } catch (e) {
+      setAusgeblendet(vorher)
+      toast.error((e as Error).message)
+    }
+  }
+
   function oeffneStelle(a: Auswahl, typ?: string) {
     if (a?.art === 'block' && !z.gesperrt && modus === 'bearbeiten') {
       const ort = { thema: a.thema, block: a.block }
@@ -1469,7 +1520,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   const tasten = apple ? '⌘' : 'Strg+'
   const kuerzel = apple ? '⌥⇧B' : 'Alt+Umschalt+B'
   const kleinerKnopf = 'size-11 shrink-0 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text'
-  const offeneHinweise = kernBefunde?.length ?? 0
+  const offeneHinweise = kernBefunde ? ohneAusgeblendete(kernBefunde, z.struktur, ausgeblendet).length : 0
   // PROJ-156: Teilen, Lösungen und Datei beziehen sich auf die übernommene Fassung
   const fassungsHinweis = !hatFassung ? BAUKASTEN_MENUE.erstUebernehmen : hatAenderungen ? BAUKASTEN_MENUE.uebernommeneFassung : null
 
@@ -1674,6 +1725,8 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
             onAusMaterial={oeffneUebernehmen}
             schubladeOffen={schubladeAktiv}
             oeffne={oeffneStelle}
+            onVorschlag={springeZuVorschlag}
+            onPasstSo={z.gesperrt ? undefined : (b) => void passtSo(b)}
           />
         </section>
         <section
@@ -1697,6 +1750,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
             aufgabeBefehl={aufgabeBefehl}
             aufgaben={aufgabenMarken}
             loesungenSichtbar={hatLoesungen}
+            fund={fund}
             bereitetVor={!!vormerkung}
             html={v.html}
             laedt={v.laedt}

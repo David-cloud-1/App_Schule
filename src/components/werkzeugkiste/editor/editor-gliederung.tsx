@@ -46,7 +46,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { VorschlaegeKasten } from '@/components/werkzeugkiste/editor/vorschlaege-kasten'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +80,6 @@ import { TypWechsel } from '@/components/werkzeugkiste/editor/typ-wechsel'
 import { wechselZiele } from '@/lib/werkzeugkiste-blocktyp-wechsel'
 import { BildAuswahl } from '@/components/werkzeugkiste/editor/bild-dialog'
 import { useMaterialBilder } from '@/components/werkzeugkiste/editor/material-bilder'
-import { uebersetzeHinweis } from '@/lib/werkzeugkiste-hinweise'
 import { beispielBlock, fuegeBlockEin, katalogEintrag, merkeZuletzt } from '@/lib/werkzeugkiste-katalog'
 import {
   dupliziereBlock,
@@ -205,6 +204,9 @@ export interface GliederungProps {
    * `typ` kennt nur das Einfügen (der Block steht dann noch nicht in der Struktur). Ohne: wie `setAuswahl`.
    */
   oeffne?: (a: Auswahl, typ?: string) => void
+  /** PROJ-156: Klick auf einen Verbesserungsvorschlag (Sprung in die Seite) und „Passt so“ */
+  onVorschlag?: (b: EditorBefund) => void
+  onPasstSo?: (b: EditorBefund) => void
 }
 
 export function EditorGliederung({
@@ -223,6 +225,8 @@ export function EditorGliederung({
   einfuegenAnfrage,
   themaLoeschenAnfrage,
   kuerzel,
+  onVorschlag,
+  onPasstSo,
 }: GliederungProps) {
   const [zu, setZu] = useState<Set<number>>(
     () => new Set(struktur.chapters.length >= ZUKLAPPEN_AB ? struktur.chapters.map((_, i) => i) : []),
@@ -375,6 +379,12 @@ export function EditorGliederung({
 
   const istGewaehlt = (a: Auswahl) => JSON.stringify(a) === JSON.stringify(auswahl)
   const oeffneStelle = (a: Auswahl) => (oeffne ? oeffne(a) : setAuswahl(a))
+  /** Ohne Sprung-Ziel der App: wie früher die Stelle öffnen */
+  const springeAlt = (b: EditorBefund) => {
+    const st = b.stellen[0]
+    if (!st) return
+    oeffneStelle('abschluss' in st ? { art: 'abschluss' } : st.element === undefined ? { art: 'thema', thema: st.kapitel } : { art: 'block', thema: st.kapitel, block: st.element })
+  }
   // Ein zweiter Klick auf die Zeile mit offener Schublade schließt sie. Ist die Zeile nur gewählt (Klick in der Vorschau,
   // Aufgabe in der Seite offen), öffnet der Klick die Stelle (Commit 3167999); eine schon offene Aufgabe bleibt, wie sie ist.
   const waehle = (a: Auswahl) => (istGewaehlt(a) && schubladeOffen ? setAuswahl(null) : oeffneStelle(a))
@@ -409,44 +419,7 @@ export function EditorGliederung({
         </Button>
       </div>
 
-      {!!befunde?.length && (
-        <Collapsible className="rounded-xl border border-ws-orange/30 bg-ws-orange/10">
-          <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-ws-orange">
-            <AlertTriangle className="size-4" aria-hidden />
-            Verbesserungsvorschläge ({befunde.length})
-            <ChevronDown className="ml-auto size-4" aria-hidden />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="space-y-1 px-3 pb-3 text-sm">
-              {befunde.map((b, i) => {
-                const st = b.stellen[0]
-                const ziel: Auswahl = !st
-                  ? null
-                  : 'abschluss' in st
-                    ? { art: 'abschluss' }
-                    : st.element === undefined
-                      ? { art: 'thema', thema: st.kapitel }
-                      : { art: 'block', thema: st.kapitel, block: st.element }
-                return (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      disabled={!ziel}
-                      onClick={() => ziel && oeffneStelle(ziel)}
-                      className="min-h-9 w-full rounded-lg px-2 py-1 text-left text-ws-text hover:bg-ws-raised disabled:cursor-default disabled:hover:bg-transparent"
-                    >
-                      <span className={cn('mr-2 font-semibold', b.schwere === 'hoch' ? 'text-ws-red' : 'text-ws-orange')}>
-                        {b.schwere === 'hoch' ? 'Wichtig:' : 'Hinweis:'}
-                      </span>
-                      <span title={b.text}>{uebersetzeHinweis(b.text)}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      <VorschlaegeKasten befunde={befunde} struktur={struktur} onSpringe={(b) => (onVorschlag ? onVorschlag(b) : springeAlt(b))} onPasstSo={onPasstSo} />
 
       {/* Deckblatt */}
       <div>

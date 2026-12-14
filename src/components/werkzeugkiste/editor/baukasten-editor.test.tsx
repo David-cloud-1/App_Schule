@@ -7,6 +7,7 @@ import type { EditorDaten, Struktur } from '@/lib/werkzeugkiste-editor'
 const api = vi.hoisted(() => ({
   ladeEditor: vi.fn(),
   speichereEntwurf: vi.fn(),
+  setzeHinweisAusgeblendet: vi.fn(),
   verwirfEntwurf: vi.fn(),
   baueEntwurfVorschau: vi.fn(),
   veroeffentlicheEntwurf: vi.fn(),
@@ -149,7 +150,7 @@ describe('Baukasten-Editor', () => {
     expect(within(gliederung).getByText('Der Frachtführer haftet.', { selector: '.truncate' })).toBeInTheDocument()
     expect(within(gliederung).getByText('Noch keine Elemente')).toBeInTheDocument()
     // Hinweis hängt am Lückentext (Thema 1, Block 2)
-    expect(await screen.findByText(/Verbesserungsvorschläge \(1\)/)).toBeInTheDocument()
+    expect(await screen.findByText('1 Verbesserungsvorschlag')).toBeInTheDocument()
     expect(screen.getAllByTitle(/Hinweis der Prüfstelle zu Lückentext/)).toHaveLength(1)
   })
 
@@ -1455,15 +1456,30 @@ describe('Ein Weg zum Bearbeiten (PROJ-114, Schritt 3)', () => {
     await waitFor(() => expect(gestartet(senden, 'k0-e1')).toBe(true))
   })
 
-  it('Klick auf einen Hinweis der Prüfstelle öffnet die Aufgabe in der Seite', async () => {
+  it('PROJ-156: Klick auf einen Vorschlag springt zur Stelle in der Seite und wählt sie aus, ohne Schublade', async () => {
     const { senden } = await bereit()
-    fireEvent.click(within(gliederung()).getByRole('button', { name: /Verbesserungsvorschläge/ }))
+    fireEvent.click(within(gliederung()).getByRole('button', { name: /Verbesserungsvorschlag/ }))
     fireEvent.click(await within(gliederung()).findByText('Kapitel 1 – Keine richtige Antwort'))
-    await waitFor(() => expect(gestartet(senden, 'k0-e1')).toBe(true))
+    await waitFor(() => expect(senden).toHaveBeenCalledWith({ wkFund: { marke: 'k0-e1', wort: null } }, '*'))
+    expect(senden).toHaveBeenCalledWith(expect.objectContaining({ wk: 'k0-e1' }), '*')
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
-  it('Hinweis zum Lehrtext oder Kapitel öffnet weiter die Schublade', async () => {
+  it('PROJ-156: „Passt so“ blendet den Vorschlag für dieses Material aus, Rückgängig holt ihn zurück', async () => {
+    api.setzeHinweisAusgeblendet.mockImplementation(async (_id: string, aktion: string, h: unknown) => ({ ausgeblendet: aktion === 'ausblenden' ? [h] : [] }))
+    await bereit()
+    fireEvent.click(within(gliederung()).getByRole('button', { name: /Verbesserungsvorschlag/ }))
+    fireEvent.click(await within(gliederung()).findByRole('button', { name: /^Passt so/ }))
+    await waitFor(() => expect(within(gliederung()).queryByTestId('vorschlaege')).not.toBeInTheDocument())
+    const [, aktion, h] = api.setzeHinweisAusgeblendet.mock.calls[0]
+    expect(aktion).toBe('ausblenden')
+    expect(h).toMatchObject({ titel: 'Keine richtige Antwort', ort: 'element' })
+    // Kein Entwurf entsteht
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(api.speichereEntwurf).not.toHaveBeenCalled()
+  })
+
+  it('PROJ-156: Vorschlag zum Kapitel springt zum Kapitel, ohne Schublade', async () => {
     api.baueEntwurfVorschau.mockResolvedValue({
       adresse: 'https://speicher.test/entwurf.html',
       befunde: [{ text: 'Kapitel 2 ist leer', schwere: 'mittel', stellen: [{ kapitel: 1 }] }],
@@ -1471,9 +1487,10 @@ describe('Ein Weg zum Bearbeiten (PROJ-114, Schritt 3)', () => {
       stand: null,
     })
     const { senden } = await bereit()
-    fireEvent.click(within(gliederung()).getByRole('button', { name: /Verbesserungsvorschläge/ }))
+    fireEvent.click(within(gliederung()).getByRole('button', { name: /Verbesserungsvorschlag/ }))
     fireEvent.click(await within(gliederung()).findByText('Kapitel 2 ist leer'))
-    expect(await screen.findByRole('complementary')).toBeInTheDocument()
+    await waitFor(() => expect(senden).toHaveBeenCalledWith({ wkFund: { marke: 'k1', wort: null } }, '*'))
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(gestartet(senden)).toBe(false)
   })
 
