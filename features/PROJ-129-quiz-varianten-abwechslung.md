@@ -509,6 +509,14 @@ Die drei Fragekarten werden als eigene, kleine Bausteine neben dem heutigen Quiz
 - **Vor dem Push geprüft** (committeter Stand im Worktree): `tsc` sauber, 4498/4499 Tests grün – der eine rote Test (`werkzeugkiste-auszug`, Urheber-Anzeige im Regal) liegt außerhalb von PROJ-129 und war schon vorher rot; `npm run build` ok.
 - **Verlauf:** Lokal und `origin/main` hatten getrennte SHAs für PROJ-122 (Cherry-Picks). Deshalb wurden nur die drei PROJ-129-Commits auf `origin/main` aufgebaut (Konflikt nur in `INDEX.md`, gelöst). Lokaler `main` bleibt unverändert.
 
+### Nachtrag 2026-12-14: Varianten sind in Produktion aktiv
+Eine Lese-Abfrage gegen Produktion zeigt: Die Varianten laufen seit dem ersten Tag (23.11.), der Stand oben („noch aus“) ist überholt.
+- `quiz_answers` seit 23.11.: 4.470 klassisch, 106 Richtig/Falsch, 98 Rauswerfen, 33 Joker.
+- `quiz_rounds`: 466 Runden von 96 Konten, davon 215 abgerechnet (der Rest abgebrochen oder abgelaufen).
+- `quiz_sessions`: 280 mit Wett-Einsatz, davon 206 gewonnen; 27 mit Joker.
+- Die Vercel-Variable selbst ließ sich mit den Rechten dieser Sitzung nicht lesen (403); die Daten sind aber eindeutig.
+- Offen bleibt der Handy-Test im Browser (siehe unten).
+
 ### Noch offen (nicht blockierend)
 - **Browser-Test am Handy** (Safari iOS, Chrome Android): normales Quiz, Blitzrunde; nach dem Einschalten zusätzlich Wischfrage, Rauswerfen, Joker, Wette. Kein Dev-Server erlaubt, daher bisher nur Code-Review und Vitest.
 - **Einschalten von `QUIZ_VARIANTEN=an`:** erst nach ein paar Tagen Beobachtung (`npm run fun:audit` → Abschnitt „Quiz-Varianten“; `quiz_rounds` füllt sich, Runden werden abgerechnet) und nach dem Handy-Test.
