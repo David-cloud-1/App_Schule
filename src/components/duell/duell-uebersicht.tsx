@@ -11,6 +11,8 @@ import type { DuelOverview, DuelRecentOpponent } from '@/lib/duell'
 import { bilanzLeer, bilanzText, paarBilanzText, paarBilanzVorlesen } from '@/lib/duell-text'
 import { DuellKarte } from './duell-karte'
 import { DuellKopf } from './duell-kopf'
+import { GegnerSuchen } from './gegner-suchen'
+import { OffeneHerausforderungen } from './offene-herausforderungen'
 
 const primaryBtn =
   'min-h-14 w-full rounded-2xl bg-[#58CC02] text-base font-bold text-white shadow-lg transition-all duration-200 hover:bg-[#4CAD02] active:scale-95'
@@ -121,6 +123,8 @@ export function DuellUebersicht({ darfHerausfordern }: { darfHerausfordern: bool
               </Abschnitt>
             )}
 
+            <OffeneHerausforderungen darfAnnehmen={darfHerausfordern} />
+
             {data.waiting_for_other.length > 0 && (
               <Abschnitt titel="Wartet auf Gegner" id="duell-wartet-auf-gegner">
                 {data.waiting_for_other.map((c) => (
@@ -139,9 +143,11 @@ export function DuellUebersicht({ darfHerausfordern }: { darfHerausfordern: bool
 
             {leer && (
               <p className="rounded-2xl border border-dashed border-[#4B5563] p-4 text-center text-sm text-[#9CA3AF]" data-testid="duell-leer">
-                Hier landen deine Duelle. Fordere jemanden heraus und schick ihm den Link.
+                Hier landen deine Duelle. Fordere jemanden heraus.
               </p>
             )}
+
+            {darfHerausfordern && <GegnerSuchen />}
           </>
         )}
       </main>
@@ -181,6 +187,8 @@ function ZuletztZeile({ person, darfHerausfordern }: { person: DuelRecentOpponen
           >
             <Link href={`/duell/${encodeURIComponent(person.open_duel_id as string)}`}>Wartet auf {person.name}</Link>
           </Button>
+        ) : !person.accepts_challenges ? (
+          <p className="max-w-[45%] shrink-0 text-right text-xs text-[#9CA3AF]">Nimmt gerade keine Duelle an</p>
         ) : (
           <Button asChild className="min-h-11 shrink-0 rounded-2xl bg-[#58CC02] font-bold text-white hover:bg-[#4CAD02]">
             <Link href={`/duell/neu?gegner=${encodeURIComponent(person.user_id)}`} aria-label={`${person.name} herausfordern`}>

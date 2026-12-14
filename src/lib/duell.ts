@@ -18,7 +18,7 @@
  *   POST /api/duell/einladung/[code]     → { duel_id }
  *   GET  /api/duell/herausforderungen    → DuelOpenChallengesResponse (PROJ-160)
  *   POST /api/duell/herausforderungen/[id] → { duel_id }  (offene Herausforderung annehmen)
- *   GET  /api/duell/gegner?q=&offset=    → DuelOpponentSearchResponse (PROJ-160)
+ *   GET  /api/duell/gegner?q=&offset=&id= → DuelOpponentSearchResponse (PROJ-160)
  *   PATCH /api/profile/duelle            { allowed } → { allowed } (PROJ-160)
  *   GET  /api/cron/duell-abrechnen       (nächtlicher Lauf, CRON_SECRET)
  */
@@ -202,6 +202,8 @@ export interface DuelCreateResponse {
 export const DuelOpponentSearchSchema = z.object({
   q: z.string().trim().max(DUEL_SEARCH_MAX_QUERY).default(''),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  /** Nur diese Person (Name für den vorgewählten Gegner, z. B. aus der Rangliste) */
+  id: z.string().uuid().optional(),
 })
 
 export const DuelAllowRequestSchema = z.object({ allowed: z.boolean() })

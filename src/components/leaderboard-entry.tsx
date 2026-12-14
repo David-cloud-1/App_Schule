@@ -1,6 +1,8 @@
 'use client'
 
-import { Zap } from 'lucide-react'
+import Link from 'next/link'
+import { Swords, Zap } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { getLevelColor } from '@/lib/xp-utils'
 
 export interface LeaderboardEntryData {
@@ -11,6 +13,12 @@ export interface LeaderboardEntryData {
   rank: number
   is_current_user?: boolean
   is_opted_out?: boolean
+  /** PROJ-160: Knopf „Duell“ */
+  can_challenge?: boolean
+  /** Von mir läuft schon ein Duell gegen die Person */
+  duel_waiting?: boolean
+  /** Person direkt vor mir */
+  is_ahead?: boolean
 }
 
 interface LeaderboardEntryProps {
@@ -53,10 +61,13 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
   const initials = getInitials(entry.display_name, entry.id)
   const displayName = isOptedOut ? 'Du (anonym)' : (entry.display_name ?? 'Azubi')
 
+  const duell = !isCurrentUser && (entry.duel_waiting || entry.can_challenge)
+
   return (
     <div
       className={[
-        'flex items-center gap-3 rounded-2xl p-3 border transition-all',
+        'flex items-center rounded-2xl p-3 border transition-all',
+        duell ? 'gap-2' : 'gap-3',
         isCurrentUser
           ? 'bg-[#1A2B1A] border-[#58CC02] ring-1 ring-[#58CC02]/30'
           : style
@@ -91,6 +102,9 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
             <span className="ml-2 text-xs font-normal text-[#9CA3AF]">Du</span>
           )}
         </p>
+        {entry.is_ahead && entry.can_challenge && !entry.duel_waiting && (
+          <p className="text-xs font-semibold text-[#FF9600]">Überhol im Duell</p>
+        )}
       </div>
 
       {/* Level Badge */}
@@ -105,6 +119,29 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
           {entry.total_xp.toLocaleString('de-DE')}
         </span>
       </div>
+
+      {duell &&
+        (entry.duel_waiting ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled
+            aria-label={`Wartet: Duell gegen ${displayName} läuft schon`}
+            className="h-11 shrink-0 rounded-2xl border-[#4B5563] bg-transparent px-2 text-xs font-semibold text-[#9CA3AF]"
+          >
+            Wartet
+          </Button>
+        ) : (
+          <Button
+            asChild
+            variant="outline"
+            className="size-11 shrink-0 rounded-2xl border-[#4B5563] bg-transparent p-0 text-[#F9FAFB] hover:bg-[#374151] hover:text-[#F9FAFB]"
+          >
+            <Link href={`/duell/neu?gegner=${encodeURIComponent(entry.id)}`} aria-label={`${displayName} zum Duell herausfordern`}>
+              <Swords className="size-5" aria-hidden="true" />
+            </Link>
+          </Button>
+        ))}
     </div>
   )
 }

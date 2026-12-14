@@ -18,6 +18,7 @@ import { getLinkContext, LINKED_DEPARTMENT_CODE } from '@/lib/linked-account'
 import { OverallStatsRow } from '@/components/overall-stats-row'
 import { MyQuestionReportsList } from '@/components/my-question-reports'
 import { DuellBilanzKarte } from '@/components/duell/duell-bilanz-karte'
+import { DuellErlaubenToggle } from '@/components/duell/duell-erlauben-toggle'
 import { WeekActivityDots } from '@/components/week-activity-dots'
 import { fetchAllUserAnswers } from '@/lib/quiz-answers'
 import { buildLast7Days, toBerlinDateStr } from '@/lib/home-today'
@@ -65,6 +66,12 @@ export default async function ProfilePage() {
     ...(blitzResult.data ?? []).map((r) => r.calendar_day as string),
   ])
   const weekActivity = buildLast7Days(now, learnedDates)
+
+  // PROJ-160: eigene Abfrage, damit ein Fehler hier nie das Profil leert
+  const { data: duelSetting } = isTeacher
+    ? { data: null }
+    : await supabase.from('profiles').select('duel_challenges_allowed').eq('id', user.id).maybeSingle()
+  const duelAllowed = (duelSetting?.duel_challenges_allowed as boolean | null) ?? true
 
   // Fetch unlocked badges
   const { data: userBadgeRows } = isTeacher
@@ -182,6 +189,11 @@ export default async function ProfilePage() {
 
             {/* Duell-Bilanz (PROJ-159) */}
             <DuellBilanzKarte />
+
+            {/* PROJ-160: „Andere dürfen mich herausfordern“ */}
+            <div className="bg-[#1F2937] border border-[#4B5563] rounded-2xl p-5">
+              <DuellErlaubenToggle initialAllowed={duelAllowed} />
+            </div>
           </>
         )}
 

@@ -19,7 +19,7 @@ import { badRequest, requirePlayer } from '../helpers'
  * GET /api/duell/gegner?q=&offset= (PROJ-160) — „Gegner suchen“: Azubis des
  * eigenen Bereichs, die Duelle erlauben. Gesucht wird nur im angezeigten Namen
  * (Pseudonym oder erlaubter Klarname), nie in einem verborgenen Klarnamen.
- * Zuletzt Aktive zuerst, je Seite 30.
+ * Zuletzt Aktive zuerst, je Seite 30. Mit `id` nur diese eine Person.
  */
 export async function GET(request: Request) {
   const { supabase, user, denied } = await requirePlayer()
@@ -29,9 +29,10 @@ export async function GET(request: Request) {
   const parsed = DuelOpponentSearchSchema.safeParse({
     q: url.searchParams.get('q') ?? undefined,
     offset: url.searchParams.get('offset') ?? undefined,
+    id: url.searchParams.get('id') ?? undefined,
   })
   if (!parsed.success) return badRequest(parsed.error.flatten())
-  const { q, offset } = parsed.data
+  const { q, offset, id } = parsed.data
 
   const department = await getDepartmentOfUser(supabase, user.id)
   if (!department) return NextResponse.json({ people: [], has_more: false } satisfies DuelOpponentSearchResponse)
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
         recently_active: !!p.last_session_date && p.last_session_date >= activeSince,
         open_duel_id: running.get(p.id) ?? null,
       }))
-      .filter((o) => matchesSearch(o.name, q)),
+      .filter((o) => (!id || o.user_id === id) && matchesSearch(o.name, q)),
   )
 
   const page = options.slice(offset, offset + DUEL_SEARCH_PAGE)

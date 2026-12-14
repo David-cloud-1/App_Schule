@@ -80,6 +80,16 @@ describe('HeuteDuell (PROJ-159)', () => {
     expect(screen.getByRole('link', { name: /Duell/ })).toBeInTheDocument()
   })
 
+  it('PROJ-160: ein Hinweis auf offene Herausforderungen, nicht für Lehrkräfte', async () => {
+    api.loadDuelOverview.mockReturnValue(ok(overview({ open_challenges_count: 2 })))
+    const { unmount } = render(<HeuteDuell />)
+    expect(await screen.findByRole('link', { name: /2 offene Herausforderungen in deinem Bereich/ })).toHaveAttribute('href', '/duell')
+    unmount()
+    render(<HeuteDuell darfSpielen={false} />)
+    await waitFor(() => expect(api.loadDuelOverview).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(/offene Herausforderungen/)).not.toBeInTheDocument()
+  })
+
   it('Lehrkräfte sehen die Karten, aber ohne „Jetzt spielen“', async () => {
     api.loadDuelOverview.mockReturnValue(ok(overview({ waiting_for_me: [card('d1')] })))
     render(<HeuteDuell darfSpielen={false} />)

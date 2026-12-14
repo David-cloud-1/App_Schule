@@ -39,7 +39,8 @@ function feierEinmal(duelId: string, sieg: boolean, geradeGespielt: boolean) {
 // ── Nach der eigenen Runde, Duell läuft noch ────────────────────────────────
 export function DuelWartet({ view }: { view: DuelView }) {
   const name = view.other.name
-  const mitLink = !!view.invite_code
+  const offen = view.match_kind === 'open' && !view.other.id
+  const mitLink = !offen && !!view.invite_code
   return (
     <div className="min-h-screen bg-[#111827]">
       <DuellKopf title="Duell" backHref="/duell" backLabel="Zurück zu den Duellen" />
@@ -56,7 +57,15 @@ export function DuelWartet({ view }: { view: DuelView }) {
           </div>
         </section>
 
-        {mitLink ? (
+        {offen ? (
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-[#F9FAFB]">Deine Herausforderung steht offen</h2>
+            <p className="text-sm leading-relaxed text-[#9CA3AF]">
+              Alle in deinem Bereich können sie annehmen. Nimmt sie 24 Stunden niemand an, bekommst du die normalen Punkte für deine
+              richtigen Antworten.
+            </p>
+          </section>
+        ) : mitLink ? (
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-[#F9FAFB]">Schick den Link los</h2>
             <p className="text-sm leading-relaxed text-[#9CA3AF]">

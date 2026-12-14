@@ -194,6 +194,23 @@ Keine.
 
 **Datenbank live:** Migration am 2026-12-14 vom Nutzer im Supabase-SQL-Editor eingespielt. Prüfabfrage: alle 10 Werte wie erwartet (beide Spalten da, Schalter standardmäßig an, kein Duell mit falschem Weg, Bestand richtig als „direkt“ markiert, Sperre „eine offene Herausforderung“ und Listen-Index da, angemeldete Nutzer können den Schalter nicht selbst setzen und Duelle nicht lesen, unbekannter Weg wird abgelehnt). Der Code liegt auf `claude/proj-160-gegner-finden` und geht mit der Oberfläche live.
 
+## Implementation Notes (Frontend, 2026-12-14)
+
+**Gebaut:**
+- `/duell/neu`: erst das Fach, dann „Gegen wen?“ mit **Zufallsgegner** (grün), **Offene Herausforderung** und **Link teilen**; „Fach ändern“ führt zurück. Mit vorgewähltem Gegner (Revanche, Zuletzt gespielt, Rangliste, Suche) startet das Fach sofort das Duell.
+- Niemand frei: eigener Zwischenschritt mit dem Satz aus der Spec, die Runde beginnt erst per „Deine Runde spielen“.
+- `/duell`: neue Abschnitte [Offene Herausforderungen](../src/components/duell/offene-herausforderungen.tsx) (mit „Aktualisieren“, lädt auch beim Zurückkehren in die App) und [Gegner suchen](../src/components/duell/gegner-suchen.tsx) (Suche, „Mehr zeigen“, „Wartet“, Leerzustand). „Zuletzt gespielt“ zeigt „Nimmt gerade keine Duelle an“.
+- „Heute“: höchstens ein Hinweis auf offene Herausforderungen.
+- Rangliste: Schwerter-Knopf je Zeile, „Wartet“, „Überhol im Duell“, Person direkt vor mir über der eigenen Zeile.
+- Profil: Schalter [„Andere dürfen mich herausfordern“](../src/components/duell/duell-erlauben-toggle.tsx) (eigene Abfrage, damit ein Fehler nie das Profil leert).
+- Offene Herausforderungen zeigen in Karte, Wartebildschirm, Startbildschirm und Ergebnis keine Link-Texte und keinen „Link teilen“.
+
+**Abweichungen:**
+- Kleine Backend-Ergänzung: `GET /api/duell/gegner?id=` liefert nur diese Person. Ohne sie fehlt beim Herausfordern aus Rangliste oder Suche der Name des Gegners.
+- Lehrkräfte sehen die offenen Herausforderungen ohne „Annehmen“; „Gegner suchen“ ist für sie ausgeblendet.
+
+**Tests:** `tsc` sauber, ESLint auf den geänderten Dateien sauber, ganze Suite 452 Dateien, 6381 Tests grün. **Nicht im Browser geprüft** (kein Dev-Server auf diesem Rechner).
+
 ## QA Test Results
 _To be added by /qa_
 

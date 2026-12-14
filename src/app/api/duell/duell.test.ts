@@ -649,6 +649,17 @@ describe('PROJ-160: Gegner suchen', () => {
     ])
   })
 
+  it('mit `id` nur diese eine Person – und niemanden, der keine Duelle annimmt', async () => {
+    const byId = async () => {
+      signIn(A)
+      const res = await searchGET(new Request(`http://x/api/duell/gegner?id=${B}`))
+      return (await res.json()).people.map((p: { user_id: string }) => p.user_id)
+    }
+    expect(await byId()).toEqual([B])
+    setAllowed(B, false)
+    expect(await byId()).toEqual([])
+  })
+
   it('sucht nur im angezeigten Namen: verborgener Klarname ist nicht suchbar', async () => {
     expect((await search(A, 'nutzer-2')).body.people.map((p: { user_id: string }) => p.user_id)).toEqual([B])
     expect((await search(A, 'Klarname')).body.people).toEqual([])

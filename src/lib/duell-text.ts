@@ -88,14 +88,14 @@ export interface ErgebnisKopf {
  * Überschrift und Satz über dem Ergebnis, abhängig vom Ausgang.
  * `otherName` darf fehlen (nie angenommen, Konto gelöscht).
  */
-export function ergebnisKopf(view: Pick<DuelView, 'outcome' | 'end_kind' | 'role' | 'me' | 'other'>): ErgebnisKopf {
+export function ergebnisKopf(view: Pick<DuelView, 'outcome' | 'end_kind' | 'role' | 'me' | 'other'> & Partial<Pick<DuelView, 'match_kind'>>): ErgebnisKopf {
   const other = view.other.name ?? 'Dein Gegner'
   const o: DuelOutcome | null = view.outcome
   if (view.end_kind === 'unclaimed' || o === 'unclaimed') {
     return {
       tone: 'neutral',
       title: 'Niemand hat angenommen',
-      text: 'Die Einladung ist abgelaufen. Du bekommst die normalen Punkte für deine richtigen Antworten.',
+      text: `Die ${view.match_kind === 'open' ? 'Herausforderung' : 'Einladung'} ist abgelaufen. Du bekommst die normalen Punkte für deine richtigen Antworten.`,
     }
   }
   if (o === 'walkover') {
@@ -141,6 +141,14 @@ export function fehlerText(status: number, serverMessage?: string): string {
   if (status === 0) return 'Keine Verbindung. Prüfe dein Netz und versuch es noch einmal.'
   return 'Das hat nicht geklappt. Versuch es gleich noch einmal.'
 }
+
+/** PROJ-160: Hinweis auf „Heute“ */
+export function offeneHerausforderungenText(count: number): string {
+  return count === 1 ? '1 offene Herausforderung in deinem Bereich' : `${count} offene Herausforderungen in deinem Bereich`
+}
+
+/** PROJ-160: Zufallsgegner gesucht, aber niemand frei */
+export const NIEMAND_FREI_TEXT = 'Gerade ist niemand frei – deine Herausforderung steht jetzt für alle offen.'
 
 // ── „Heute“ ─────────────────────────────────────────────────────────────────
 /** So viele einzelne Karten zeigt „Heute“ höchstens je Art; mehr werden zusammengefasst */

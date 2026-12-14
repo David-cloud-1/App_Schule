@@ -406,7 +406,13 @@ function Bereit({ view, loading, onStart }: { view: DuelView; loading: boolean; 
           {asOpponent ? (
             <li>Die Punkte von {otherName ?? 'deinem Gegner'} siehst du erst nach deiner Runde.</li>
           ) : (
-            <li>{otherName ? `${otherName} spielt dieselben Fragen danach.` : 'Danach teilst du den Link. Wer ihn zuerst annimmt, spielt dieselben Fragen.'}</li>
+            <li>
+              {otherName
+                ? `${otherName} spielt dieselben Fragen danach.`
+                : view.match_kind === 'open'
+                  ? 'Danach steht das Duell für alle in deinem Bereich offen. Wer zuerst annimmt, spielt dieselben Fragen.'
+                  : 'Danach teilst du den Link. Wer ihn zuerst annimmt, spielt dieselben Fragen.'}
+            </li>
           )}
         </ul>
 

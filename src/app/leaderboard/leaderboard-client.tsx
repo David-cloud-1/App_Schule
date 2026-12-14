@@ -12,6 +12,8 @@ type Period = 'week' | 'month' | 'all'
 interface LeaderboardResponse {
   entries: LeaderboardEntryData[]
   current_user: LeaderboardEntryData | null
+  /** PROJ-160: Person direkt vor mir, wenn sie nicht in den Top 10 steht */
+  ahead?: LeaderboardEntryData | null
 }
 
 interface LeaderboardClientProps {
@@ -108,6 +110,7 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
                 <span className="text-xs text-[#6B7280]">Deine Position</span>
                 <Separator className="flex-1 bg-[#374151]" />
               </div>
+              {data.ahead && <LeaderboardEntry entry={data.ahead} currentUserId={userId} />}
               <LeaderboardEntry entry={data.current_user} currentUserId={userId} />
             </>
           )}

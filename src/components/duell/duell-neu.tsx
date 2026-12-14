@@ -3,18 +3,20 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, Lock } from 'lucide-react'
+import { Link2, Loader2, Lock, Megaphone, Shuffle } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { createDuel, loadDuel, loadDuelOverview, loadDuelSubjects } from '@/lib/duell-api'
+import { createDuel, loadDuel, loadDuelSubjects, searchDuelOpponents } from '@/lib/duell-api'
 import {
   DUEL_ANSWER_MS,
   DUEL_POINTS_CORRECT,
   DUEL_POINTS_SPEED_MAX,
   DUEL_QUESTION_COUNT,
+  type DuelCreateRequest,
   type DuelSubjectOption,
 } from '@/lib/duell'
+import { NIEMAND_FREI_TEXT } from '@/lib/duell-text'
 import { cn } from '@/lib/utils'
 import { DuellKopf } from './duell-kopf'
 
@@ -30,10 +32,12 @@ interface DuellNeuProps {
   revancheId?: string
 }
 
+type Weg = NonNullable<DuelCreateRequest['mode']>
+
 /**
- * „Neues Duell“ (PROJ-159): fragt nur nach dem Fach. Danach startet sofort die
- * Runde des Herausforderers. Bei Revanche und „Herausfordern“ steht der Gegner
- * schon fest.
+ * „Neues Duell“ (PROJ-159, PROJ-160): erst das Fach, dann der Weg zum Gegner
+ * (Zufall, offene Herausforderung, Link). Bei Revanche und „Herausfordern“
+ * steht der Gegner schon fest, dann startet das Fach sofort das Duell.
  */
 export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
   const router = useRouter()
@@ -43,14 +47,17 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
   const [startingId, setStartingId] = useState<string | null>(null)
+  const [fach, setFach] = useState<DuelSubjectOption | null>(null)
+  /** gesetzt, wenn aus dem Zufallsgegner eine offene Herausforderung wurde */
+  const [ersatzDuell, setErsatzDuell] = useState<string | null>(null)
   const startingRef = useRef(false)
 
   const laden = useCallback(async () => {
     setLoadError(null)
-    const [faecher, revanche, uebersicht] = await Promise.all([
+    const [faecher, revanche, treffer] = await Promise.all([
       loadDuelSubjects(),
       revancheId ? loadDuel(revancheId) : Promise.resolve(null),
-      gegnerId && !revancheId ? loadDuelOverview() : Promise.resolve(null),
+      gegnerId && !revancheId ? searchDuelOpponents({ id: gegnerId }) : Promise.resolve(null),
     ])
     if (!faecher.ok) {
       setLoadError(faecher.message)
@@ -66,12 +73,12 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
       const other = revanche.data.other
       if (other.id) setGegner({ id: other.id, name: other.name ?? 'deinem Gegner' })
       setLetztesFach(revanche.data.subject?.id ?? null)
-    } else if (uebersicht) {
-      if (!uebersicht.ok) {
-        setLoadError(uebersicht.message)
+    } else if (treffer) {
+      if (!treffer.ok) {
+        setLoadError(treffer.message)
         return
       }
-      const person = uebersicht.data.recent.find((r) => r.user_id === gegnerId)
+      const person = treffer.data.people.find((p) => p.user_id === gegnerId)
       if (person) setGegner({ id: person.user_id, name: person.name })
     }
   }, [gegnerId, revancheId])
@@ -81,24 +88,116 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
     void laden()
   }, [laden])
 
-  async function waehlen(subject: DuelSubjectOption) {
+  /** `startId` markiert den gedrückten Knopf (Fach oder Weg) */
+  async function anlegen(startId: string, req: DuelCreateRequest) {
     // Doppeltippen legt genau ein Duell an
-    if (startingRef.current || !subject.available) return
+    if (startingRef.current) return
     startingRef.current = true
-    setStartingId(subject.id)
+    setStartingId(startId)
     setStartError(null)
-    const res = await createDuel({ subject_id: subject.id, ...(gegner ? { opponent_id: gegner.id } : {}) })
+    const res = await createDuel(req)
     if (!res.ok) {
       startingRef.current = false
       setStartingId(null)
       setStartError(res.message)
       return
     }
+    if (res.data.fell_back_to_open) {
+      // Erst sagen, was passiert ist – die Runde beginnt per Knopf
+      setErsatzDuell(res.data.duel_id)
+      return
+    }
     router.push(`/duell/${encodeURIComponent(res.data.duel_id)}`)
+  }
+
+  function waehlen(subject: DuelSubjectOption) {
+    if (!subject.available) return
+    if (gegner) {
+      void anlegen(subject.id, { subject_id: subject.id, opponent_id: gegner.id })
+    } else {
+      setStartError(null)
+      setFach(subject)
+    }
   }
 
   const gegnerGesucht = !!(gegnerId || revancheId)
   const gegnerFehlt = gegnerGesucht && subjects !== null && !gegner && !loadError
+  // Solange der vorgewählte Gegner lädt, darf kein Fach den falschen Weg nehmen
+  const bereit = subjects !== null
+
+  if (ersatzDuell) {
+    return (
+      <div className="min-h-screen bg-[#111827]">
+        <DuellKopf title="Neues Duell" backHref="/duell" backLabel="Zurück zu den Duellen" />
+        <main className="mx-auto max-w-md space-y-5 px-4 pb-6 pt-8 text-center">
+          <Megaphone className="mx-auto size-10 text-[#1CB0F6]" aria-hidden="true" />
+          <p role="status" className="text-base leading-relaxed text-[#F9FAFB]">
+            {NIEMAND_FREI_TEXT}
+          </p>
+          <Button asChild className="min-h-14 w-full rounded-2xl bg-[#58CC02] text-base font-bold text-white hover:bg-[#4CAD02] active:scale-95">
+            <Link href={`/duell/${encodeURIComponent(ersatzDuell)}`}>Deine Runde spielen</Link>
+          </Button>
+        </main>
+      </div>
+    )
+  }
+
+  if (fach) {
+    return (
+      <div className="min-h-screen bg-[#111827]">
+        <DuellKopf title="Neues Duell" backHref="/duell" backLabel="Zurück zu den Duellen" />
+        <main className="mx-auto max-w-md space-y-5 px-4 pb-6 pt-4">
+          <section className="space-y-1">
+            <h2 className="text-xl font-bold text-[#F9FAFB]">Gegen wen?</h2>
+            <p className="text-sm leading-relaxed text-[#9CA3AF]">
+              Fach: {fach.name}.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setFach(null)
+                  setStartError(null)
+                }}
+                disabled={startingId !== null}
+                className="inline-flex min-h-11 items-center font-semibold text-[#1CB0F6]"
+              >
+                Fach ändern
+              </button>
+            </p>
+          </section>
+
+          {startError && <StartFehler text={startError} />}
+
+          <div className="space-y-3">
+            <WegKnopf
+              weg="random"
+              titel="Zufallsgegner"
+              text="Jemand aus deinem Bereich, möglichst auf deinem Level"
+              icon={Shuffle}
+              haupt
+              startingId={startingId}
+              onClick={(weg) => void anlegen(weg, { subject_id: fach.id, mode: weg })}
+            />
+            <WegKnopf
+              weg="open"
+              titel="Offene Herausforderung"
+              text="Wer zuerst annimmt, spielt gegen dich"
+              icon={Megaphone}
+              startingId={startingId}
+              onClick={(weg) => void anlegen(weg, { subject_id: fach.id, mode: weg })}
+            />
+            <WegKnopf
+              weg="link"
+              titel="Link teilen"
+              text="Du schickst den Link an jemanden aus deinem Bereich"
+              icon={Link2}
+              startingId={startingId}
+              onClick={(weg) => void anlegen(weg, { subject_id: fach.id, mode: weg })}
+            />
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#111827]">
@@ -110,14 +209,14 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
             {gegner ? 'Wähle das Fach. ' : ''}
             {DUEL_QUESTION_COUNT} Fragen, {DUEL_ANSWER_MS / 1000} Sekunden je Frage. Richtig bringt {DUEL_POINTS_CORRECT} Punkte, dazu bis zu{' '}
             {DUEL_POINTS_SPEED_MAX} fürs Tempo.{' '}
-            {gegner ? `${gegner.name} hat dann 24 Stunden Zeit.` : 'Danach schickst du den Link an jemanden aus deinem Bereich.'}
+            {gegner ? `${gegner.name} hat dann 24 Stunden Zeit.` : 'Danach wählst du, gegen wen du spielst.'}
           </p>
         </section>
 
         {gegnerFehlt && (
           <Alert role="alert" className="rounded-2xl border-[#FF9600]/50 bg-[#FF9600]/10 text-[#F9FAFB]">
             <AlertDescription className="text-[#F9FAFB]">
-              Diese Person finde ich nicht mehr. Du kannst trotzdem ein Duell per Link starten.
+              Diese Person kannst du gerade nicht herausfordern. Du kannst gegen jemand anderen spielen.
             </AlertDescription>
           </Alert>
         )}
@@ -138,16 +237,7 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
           </Alert>
         )}
 
-        {startError && (
-          <Alert role="alert" className="rounded-2xl border-[#FF4B4B]/50 bg-[#FF4B4B]/10 text-[#F9FAFB]">
-            <AlertDescription className="flex flex-col gap-2 text-[#F9FAFB]">
-              <span>{startError}</span>
-              <Link href="/duell" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1CB0F6]">
-                Zu den Duellen
-              </Link>
-            </AlertDescription>
-          </Alert>
-        )}
+        {startError && <StartFehler text={startError} />}
 
         {subjects === null && !loadError && (
           <div className="space-y-3" role="status" aria-label="Fächer werden geladen">
@@ -163,7 +253,7 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
           </p>
         )}
 
-        {subjects !== null && subjects.length > 0 && (
+        {bereit && subjects.length > 0 && (
           <ul className="space-y-3" aria-label="Fächer">
             {subjects.map((s) => {
               const starting = startingId === s.id
@@ -172,7 +262,7 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
                 <li key={s.id}>
                   <button
                     type="button"
-                    onClick={() => void waehlen(s)}
+                    onClick={() => waehlen(s)}
                     disabled={gesperrt || startingId !== null}
                     aria-describedby={gesperrt ? `fach-${s.id}-grund` : undefined}
                     className={cn(
@@ -215,5 +305,52 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
         )}
       </main>
     </div>
+  )
+}
+
+function StartFehler({ text }: { text: string }) {
+  return (
+    <Alert role="alert" className="rounded-2xl border-[#FF4B4B]/50 bg-[#FF4B4B]/10 text-[#F9FAFB]">
+      <AlertDescription className="flex flex-col gap-2 text-[#F9FAFB]">
+        <span>{text}</span>
+        <Link href="/duell" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#1CB0F6]">
+          Zu den Duellen
+        </Link>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+interface WegKnopfProps {
+  weg: Weg
+  titel: string
+  text: string
+  icon: typeof Shuffle
+  /** Hauptaktion (grün) */
+  haupt?: boolean
+  startingId: string | null
+  onClick: (weg: Weg) => void
+}
+
+function WegKnopf({ weg, titel, text, icon: Icon, haupt = false, startingId, onClick }: WegKnopfProps) {
+  const starting = startingId === weg
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(weg)}
+      disabled={startingId !== null}
+      className={cn(
+        'flex min-h-[72px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-all duration-200 active:scale-[0.98]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1CB0F6]',
+        haupt ? 'border-[#58CC02] bg-[#58CC02] text-white hover:bg-[#4CAD02]' : 'border-[#4B5563] bg-[#1F2937] text-[#F9FAFB] hover:bg-[#374151]',
+      )}
+    >
+      <Icon className="size-6 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold">{titel}</span>
+        <span className={cn('block text-xs', haupt ? 'text-white/90' : 'text-[#9CA3AF]')}>{text}</span>
+      </span>
+      {starting && <Loader2 className="size-5 shrink-0 animate-spin" aria-label="Duell wird angelegt" />}
+    </button>
   )
 }

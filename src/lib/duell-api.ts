@@ -8,8 +8,11 @@
 import type {
   DuelAnswerResponse,
   DuelCreateRequest,
+  DuelCreateResponse,
   DuelFinishResponse,
   DuelInvite,
+  DuelOpenChallengesResponse,
+  DuelOpponentSearchResponse,
   DuelOverview,
   DuelServeResponse,
   DuelSubjectsResponse,
@@ -64,9 +67,31 @@ export const loadDuel = (id: string) => get<DuelView>(base(id))
 export const loadDuelInvite = (code: string) => get<DuelInvite>(`/api/duell/einladung/${encodeURIComponent(code)}`)
 
 /** Ein Duell anlegen legt etwas Neues an: kein stiller zweiter Versuch */
-export const createDuel = (req: DuelCreateRequest) => post<{ duel_id: string }>('/api/duell', req, 0)
+export const createDuel = (req: DuelCreateRequest) => post<DuelCreateResponse>('/api/duell', req, 0)
 export const acceptDuelInvite = (code: string) =>
   post<{ duel_id: string }>(`/api/duell/einladung/${encodeURIComponent(code)}`, undefined, 0)
+
+// ── PROJ-160: Gegner finden ─────────────────────────────────────────────────
+export const loadOpenChallenges = () => get<DuelOpenChallengesResponse>('/api/duell/herausforderungen')
+/** Wiederholbar: Wer schon angenommen hat, bekommt dasselbe Duell */
+export const acceptOpenChallenge = (id: string) =>
+  post<{ duel_id: string }>(`/api/duell/herausforderungen/${encodeURIComponent(id)}`)
+
+export function searchDuelOpponents({ q, offset, id }: { q?: string; offset?: number; id?: string } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (offset) params.set('offset', String(offset))
+  if (id) params.set('id', id)
+  const query = params.toString()
+  return get<DuelOpponentSearchResponse>(`/api/duell/gegner${query ? `?${query}` : ''}`)
+}
+
+export const setDuelChallengesAllowed = (allowed: boolean) =>
+  call<{ allowed: boolean }>(
+    '/api/profile/duelle',
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed }) },
+    1,
+  )
 
 export const fetchDuelQuestion = (id: string) => post<DuelServeResponse>(`${base(id)}/frage`)
 export const sendDuelAnswer = (id: string, index: number, optionId: string) =>

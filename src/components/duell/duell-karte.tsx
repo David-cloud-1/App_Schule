@@ -36,12 +36,14 @@ export function DuellKarte({ card, art, darfSpielen = true }: DuellKarteProps) {
   const name = card.other.name
   const href = `/duell/${encodeURIComponent(card.id)}`
   const outcome = card.outcome ? OUTCOME_LABEL[card.outcome] : null
+  // Offene Herausforderung, die noch niemand angenommen hat: kein Link zum Teilen
+  const offen = card.match_kind === 'open' && !card.other.id
 
   let titel: string
   if (art === 'wartet-auf-dich') {
-    titel = card.role === 'opponent' ? `${name ?? 'Jemand'} fordert dich heraus` : name ? `Deine Runde gegen ${name}` : 'Dein Duell per Link'
+    titel = card.role === 'opponent' ? `${name ?? 'Jemand'} fordert dich heraus` : name ? `Deine Runde gegen ${name}` : offen ? 'Deine offene Herausforderung' : 'Dein Duell per Link'
   } else if (art === 'wartet-auf-gegner') {
-    titel = name ? `Wartet auf ${name}` : 'Wartet auf einen Gegner'
+    titel = name ? `Wartet auf ${name}` : offen ? 'Steht für alle offen' : 'Wartet auf einen Gegner'
   } else {
     titel = name ? `Ergebnis gegen ${name}` : 'Ergebnis'
   }
@@ -81,7 +83,7 @@ export function DuellKarte({ card, art, darfSpielen = true }: DuellKarteProps) {
             <Link href={href}>{card.role === 'opponent' ? 'Jetzt spielen' : 'Weiterspielen'}</Link>
           </Button>
         )}
-        {art === 'wartet-auf-gegner' && card.invite_code && darfSpielen && (
+        {art === 'wartet-auf-gegner' && card.invite_code && !offen && darfSpielen && (
           <TeilenKnopf code={card.invite_code} subjectName={card.subject_name} />
         )}
         {art === 'ergebnis' && (

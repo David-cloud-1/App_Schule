@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { DuellUebersicht } from './duell-uebersicht'
 import type { DuelCard, DuelOverview } from '@/lib/duell'
 
-const api = vi.hoisted(() => ({ loadDuelOverview: vi.fn() }))
+const api = vi.hoisted(() => ({
+  loadDuelOverview: vi.fn(),
+  loadOpenChallenges: vi.fn(),
+  acceptOpenChallenge: vi.fn(),
+  searchDuelOpponents: vi.fn(),
+}))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/lib/duell-api', () => api)
 
 const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
@@ -32,7 +39,10 @@ const overview = (over: Partial<DuelOverview> = {}): DuelOverview => ({
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data })
 
 beforeEach(() => {
-  api.loadDuelOverview.mockReset()
+  Object.values(api).forEach((m) => m.mockReset())
+  push.mockReset()
+  api.loadOpenChallenges.mockReturnValue(ok({ challenges: [] }))
+  api.searchDuelOpponents.mockReturnValue(ok({ people: [], has_more: false }))
 })
 
 describe('DuellUebersicht (PROJ-159)', () => {
@@ -117,5 +127,73 @@ describe('DuellUebersicht (PROJ-159)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Das hat nicht geklappt')
     fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
     expect(await screen.findByText('12 Siege · 5 Niederlagen · 1 Unentschieden')).toBeInTheDocument()
+  })
+})
+
+const challenge = { id: 'd-offen', challenger_name: 'Mia', level: 4, subject_code: 'STG', subject_name: 'Speditionelle Prozesse', deadline_at: new Date(Date.now() + 5 * 3_600_000).toISOString() }
+const person = (user_id: string, name: string, open_duel_id: string | null = null) => ({ user_id, name, level: 3, recently_active: true, open_duel_id })
+
+describe('DuellUebersicht: Gegner finden (PROJ-160)', () => {
+  beforeEach(() => {
+    api.loadDuelOverview.mockReturnValue(ok(overview()))
+  })
+
+  it('offene Herausforderung: Name, Level, Fach, Restzeit ohne Punkte; „Annehmen“ öffnet das Duell', async () => {
+    api.loadOpenChallenges.mockReturnValue(ok({ challenges: [challenge] }))
+    api.acceptOpenChallenge.mockReturnValue(ok({ duel_id: 'd-offen' }))
+    render(<DuellUebersicht darfHerausfordern />)
+    const bereich = await screen.findByRole('region', { name: 'Offene Herausforderungen' })
+    expect(await within(bereich).findByText('Mia')).toBeInTheDocument()
+    expect(within(bereich).getByText('Level 4')).toBeInTheDocument()
+    expect(within(bereich).queryByText(/Punkte/)).not.toBeInTheDocument()
+    fireEvent.click(within(bereich).getByRole('button', { name: 'Herausforderung von Mia annehmen' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/duell/d-offen'))
+  })
+
+  it('„Schon vergeben“: Satz des Servers und neu geladene Liste', async () => {
+    api.loadOpenChallenges.mockReturnValueOnce(ok({ challenges: [challenge] })).mockReturnValue(ok({ challenges: [] }))
+    api.acceptOpenChallenge.mockReturnValue(Promise.resolve({ ok: false, status: 409, message: 'Schon vergeben – jemand anderes war schneller' }))
+    render(<DuellUebersicht darfHerausfordern />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Herausforderung von Mia annehmen' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Schon vergeben')
+    expect(await screen.findByText('Gerade steht keine Herausforderung offen.')).toBeInTheDocument()
+  })
+
+  it('„Gegner suchen“: herausfordern, „Wartet“ gesperrt, „Mehr zeigen“ hängt an', async () => {
+    api.searchDuelOpponents
+      .mockReturnValueOnce(ok({ people: [person('u1', 'Lena'), person('u2', 'Tom', 'd-1')], has_more: true }))
+      .mockReturnValueOnce(ok({ people: [person('u3', 'Zoe')], has_more: false }))
+    render(<DuellUebersicht darfHerausfordern />)
+    expect(await screen.findByRole('link', { name: 'Lena herausfordern' })).toHaveAttribute('href', '/duell/neu?gegner=u1')
+    expect(screen.getByRole('button', { name: 'Wartet: Duell gegen Tom läuft schon' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Mehr zeigen' }))
+    expect(await screen.findByRole('link', { name: 'Zoe herausfordern' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Lena herausfordern' })).toBeInTheDocument()
+    expect(api.searchDuelOpponents).toHaveBeenLastCalledWith({ q: '', offset: 30 })
+  })
+
+  it('Suche ohne Treffer: „Niemand gefunden“ mit Hinweis auf die anderen Wege', async () => {
+    render(<DuellUebersicht darfHerausfordern />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Nach Namen suchen' }), { target: { value: ' xy ' } })
+    await waitFor(() => expect(api.searchDuelOpponents).toHaveBeenLastCalledWith({ q: 'xy', offset: 0 }))
+    expect(await screen.findByText(/Niemand gefunden/)).toHaveTextContent('Zufallsgegner und offene Herausforderung')
+  })
+
+  it('wer keine Duelle annimmt, hat in „Zuletzt gespielt“ keinen Knopf', async () => {
+    api.loadDuelOverview.mockReturnValue(
+      ok(overview({ recent: [{ user_id: 'u-lena', name: 'Lena', wins: 1, losses: 0, draws: 0, last_played_at: '2026-12-13T10:00:00Z', open_duel_id: null, accepts_challenges: false }] })),
+    )
+    render(<DuellUebersicht darfHerausfordern />)
+    expect(await screen.findByText('Nimmt gerade keine Duelle an')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Lena herausfordern' })).not.toBeInTheDocument()
+  })
+
+  it('eigene offene Herausforderung in „Wartet auf Gegner“ ohne Link zum Teilen', async () => {
+    api.loadDuelOverview.mockReturnValue(
+      ok(overview({ waiting_for_other: [card('d2', { match_kind: 'open', role: 'challenger', other: { id: null, name: null }, invite_code: 'abcdefghijklmnop1234' })] })),
+    )
+    render(<DuellUebersicht darfHerausfordern />)
+    expect(await screen.findByText('Steht für alle offen')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Link teilen' })).not.toBeInTheDocument()
   })
 })

@@ -12,6 +12,7 @@ import {
   ergebnisKartenText,
   herausforderungsText,
   heuteHinweise,
+  offeneHerausforderungenText,
   vieleDuelleWartenText,
   vieleErgebnisseText,
 } from '@/lib/duell-text'
@@ -41,6 +42,9 @@ export function HeuteDuell({ darfSpielen = true }: { darfSpielen?: boolean }) {
   const hinweise = overview ? heuteHinweise(overview) : []
   const bilanz = overview && !bilanzLeer(overview.record) ? bilanzText(overview.record) : null
 
+  // PROJ-160: höchstens ein Hinweis, nur für Azubis (nur sie können annehmen)
+  const offen = darfSpielen ? (overview?.open_challenges_count ?? 0) : 0
+
   return (
     <section aria-label="Duell" className="space-y-3">
       {hinweise.length > 0 && (
@@ -68,6 +72,8 @@ export function HeuteDuell({ darfSpielen = true }: { darfSpielen?: boolean }) {
           })}
         </ul>
       )}
+
+      {offen > 0 && <SammelKarte text={offeneHerausforderungenText(offen)} href="/duell" aktion="Zu den Duellen" />}
 
       <Link
         href="/duell"
