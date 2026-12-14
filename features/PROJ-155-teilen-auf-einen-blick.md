@@ -1,6 +1,6 @@
 # PROJ-155: Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten
 
-## Status: Architected
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -193,8 +193,47 @@ Keine neuen. Genutzt werden die vorhandenen shadcn-Bausteine `Dialog`, `Sheet`, 
 ### J) Backend-Bedarf
 Klein: **eine** neue Datenbankfunktion „Link wieder anschalten“ (mit Migration und Probe) und dazu eine Schnittstelle am bestehenden Link-Endpunkt. Freigabe und Liste kommen mit den vorhandenen Schnittstellen aus.
 
+## Umsetzung (Frontend + Backend)
+- **Backend:** Datenbankfunktion `link_wieder_an` (Migration `20261214_proj155_link_wieder_an.sql`, Rückweg `_down.sql`). Sie schaltet **denselben** Link wieder an, aber nur den eigenen, selbst abgeschalteten, höchstens 2 Minuten alten, solange kein neuer Link dieser Art aktiv ist und das Material noch fertig ist. Schnittstelle: `PATCH /api/admin/werkzeugkiste/ablaeufe/[id]/link?art=…` mit `{ code }`.
+- **Teilen-Fenster** (`teilen-dialog.tsx`) neu: drei Zeilen, jede Änderung gilt sofort, Toast mit „Rückgängig“ (10 s), unten nur „Fertig“. Am Handy erscheint es als Schublade. „Nur ich“ fragt nur dann nach, wenn Kolleginnen schon Links haben (E7). Fach und Notiz stehen unter „Mehr zum Regal“ (E6).
+- **Liste:** Spalten Titel · Von · Geteilt · Erstellt. Klartext kommt aus `werkzeugkiste-geteilt.ts`. Die Unterzeile zeigt das Werkzeug, das Format nur außer bei „Interaktive Seite“, und das Skript. `AdminList` hat dafür neu `emptyTable` („—“, nur in der Tabelle).
+- **⋯-Menü:** drei Gruppen. Ohne Skript fehlen „anderes Werkzeug“ und „Mit KI neu erzeugen …“.
+- **Baukasten:** „Teilen …“ steht als erster Menüpunkt (vor dem ersten Übernehmen ausgegraut) und im Toast nach „Änderungen übernommen“.
+- **Texte:** Hilfetext „Meine Materialien“ angepasst, Begriffsregel gegen „Lösungslink“.
+
 ## QA Test Results
-_To be added by /qa_
+**Datum:** 2026-12-14 · **Ergebnis:** bestanden, keine kritischen oder hohen Fehler offen
+
+### Akzeptanzkriterien
+- [x] Teilen-Fenster: drei Zeilen in fester Reihenfolge, Regal als Auswahl, Links als Schalter, sofort wirksam, kein Speichern, nur „Fertig“ (Umriss), keine grün gefüllte Aktion
+- [x] Ausschalten mit „Rückgängig“ (10 s) holt **denselben** Link zurück. Datenbank-Probe T1–T7 und Route-Test bestanden.
+- [x] Regal „Nur ich“ ↔ Freigabe mit „Rückgängig“. Fehler setzen den alten Stand zurück und zeigen einen Toast.
+- [x] Kurze Hinweise. Der Satz zum Lernfortschritt steht hinter „Mehr dazu“.
+- [x] 1280 × 720 im Browser gemessen (Playwright, Schnittstellen nachgebildet): Mit beiden Links an passt das Fenster ohne Scrollen (618 px). Bei aufgeklappter Personenwahl oder „Mehr zum Regal“ scrollt es innerhalb des Fensters. Am Handy erscheint es als Schublade von unten.
+- [x] Gesperrte Zeilen mit Grund, Regal-Kopien wie nach PROJ-150/151
+- [x] Liste: „Geteilt“ im Klartext, „—“ nur in der Tabelle, keine Spalte „Werkzeug“, Unterzeile neu, „Lehrkraft (Name unbekannt)“, die Pille steht unter dem Titel, 4 Spalten
+- [x] ⋯-Menü: Unmögliches fehlt, höchstens 3 Gruppen
+- [x] Baukasten: „Teilen …“ im Toast und im Menü
+- [x] Hilfetexte und Begriffe: `hilfe-texte.test.ts` und `begriffe.test.ts` grün, `npm run hilfe:leseseite` ausgeführt
+
+### Edge Cases
+- [x] „Rückgängig“ nach dem Schließen wirkt weiter (Toast liegt außerhalb des Fensters).
+- [x] Schnelles An–Aus–An: Die Änderungen laufen nacheinander, am Ende gilt der letzte Stand und es entsteht kein zweiter Link (Test).
+- [x] „Ausgewählte …“ ohne Person: Der alte Stand bleibt, darunter steht ein Hinweis.
+- [x] Material weg (404): einmal Fehler-Toast, das Fenster schließt, die Liste lädt neu.
+- [x] Ohne Bereich fehlt „Mein Bereich“. Lange Titel werden mit „…“ gekürzt, der volle Titel steht im `title`.
+
+### Gefundene und behobene Fehler
+- **BUG-1 (mittel, behoben):** Am Laptop machte ein langer Titel das Fenster breiter als den sichtbaren Rahmen. Schalter, Auswahl und „Fertig“ waren rechts abgeschnitten. Ursache: Die Grid-Spalte von `DialogContent` wuchs mit dem einzeiligen Titel. Behoben mit `grid-cols-[minmax(0,1fr)]`, im Browser nachgemessen.
+
+### Sicherheit
+- `link_wieder_an`: `SECURITY DEFINER`, prüft Lehrkraft-Rolle, Eigentum, Art, Codeformat, Zeitfenster und Abschalter. `anon` und `PUBLIC` sind entzogen. Die Route prüft den Code vorher mit Zod (400) und gibt bei fremdem Material 404 zurück, damit nichts verraten wird. Ohne Anmeldung kommt 401 (E2E-Test `tests/PROJ-155-…spec.ts`).
+- Keine Änderung an RLS-Richtlinien.
+
+### Läufe
+- Vitest gesamt: 6108 bestanden, 1 wackelig. `baukasten-editor.test.tsx › … (QA BUG-5)` scheitert nur unter Volllast; einzeln läuft er 3/3 grün, mit und ohne diese Änderungen.
+- `tsc --noEmit` sauber, `npm run build` erfolgreich.
+- `npm run lint`: 2 Fehler, beide schon vorher vorhanden und in nicht berührten Dateien (`shop-items/route.test.ts`, `quiz-round-client.tsx`).
 
 ## Deployment
 _To be added by /deploy_
