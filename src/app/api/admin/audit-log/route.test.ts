@@ -103,6 +103,25 @@ describe('GET /api/admin/audit-log', () => {
     expect(body.total).toBe(1)
   })
 
+  it('schlägt fehlende Namen nach: Fragetext statt ID', async () => {
+    vi.mocked(createClient).mockResolvedValue(makeAdminClient() as never)
+    const qid = '550e8400-e29b-41d4-a716-446655440001'
+    const service = makeServiceClient([
+      { ...mockEntries[0], admin_name: 'Admin', object_id: qid, object_label: null, action_type: 'question.update' },
+    ] as never)
+    const questionsBuilder = {
+      select: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: [{ id: qid, question_text: 'Wie lautet die Abkürzung des Weltverbands?' }], error: null }),
+    }
+    const base = service.from
+    service.from = vi.fn().mockImplementation((table: string) => (table === 'questions' ? questionsBuilder : base(table)))
+    vi.mocked(createServiceClient).mockReturnValue(service as never)
+    const body = await (await GET(makeRequest())).json()
+    expect(body.entries[0].object_label).toBe('Wie lautet die Abkürzung des Weltverbands?')
+    expect(questionsBuilder.in).toHaveBeenCalledWith('id', [qid])
+  })
+
   it('returns empty entries gracefully when table query errors', async () => {
     vi.mocked(createClient).mockResolvedValue(makeAdminClient() as never)
     vi.mocked(createServiceClient).mockReturnValue(

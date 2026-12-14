@@ -134,6 +134,9 @@ export async function GET(request: NextRequest) {
     : ohneSuche()
   query = query
     .is('deleted_at', null)
+    // Für Azubis sichtbare Fragen zuerst, ausgeblendete am Ende (sonst stehen bei „Alle Fragen“
+    // oft ausgeblendete ganz oben und die Liste wirkt leer)
+    .order('is_active', { ascending: false })
     .order(sort, { ascending: sort_dir === 'asc' })
     // Zweiter Schlüssel, damit „Weitere anzeigen“ keine Zeile doppelt oder gar nicht zeigt
     .order('id')

@@ -135,7 +135,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: 'Leistungsnachweise',
         hint: 'mit Note',
         suchwoerter: ['Noten', 'Note', 'Klassenarbeit', 'Test', 'Schulaufgabe'],
-        description: 'Benotete Tests für deine Klasse: Code verteilen, auswerten, drucken',
+        description: 'Benotete Tests: Code verteilen, auswerten, drucken',
         icon: GraduationCap,
         // PROJ-46: auch für Lehrkräfte ohne Fachbereich — eigene Nachweise
         teacherVisible: true,

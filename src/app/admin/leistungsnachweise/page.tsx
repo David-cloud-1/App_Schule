@@ -252,7 +252,7 @@ function AssessmentsPageContent() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Leistungsnachweise"
-        description="Lege benotete Tests für deine Klasse an, denen die Azubis per Code beitreten, und sieh Noten und Auswertung."
+        description="Lege benotete Tests an, denen die Azubis per Code beitreten, und sieh Noten und Auswertung."
         actions={
           showEmpty ? undefined : (
             <>

@@ -14,10 +14,10 @@ const ALL = 'alle'
 /**
  * Seiten, die auch bei „Alle Bereiche“ genau einen Bereich zeigen: Beim
  * Super-Admin ist das der zuletzt gewählte einzelne Bereich (Server: Cookie
- * `admin_department_id`). Lehrkräfte und Bereichs-Admins sehen bei „Alle
- * Bereiche“ dort alle Azubis bzw. werden gebeten, einen Bereich zu wählen.
+ * `admin_department_id`). Die Nutzerliste gehört nicht dazu: Sie zeigt bei
+ * „Alle Bereiche“ alle Bereiche mit eigener Spalte „Bereich“.
  */
-const SUPER_ADMIN_SINGLE_PATHS = ['/admin/users', '/admin/department-settings', '/admin/shop-items']
+const SUPER_ADMIN_SINGLE_PATHS = ['/admin/department-settings', '/admin/shop-items']
 
 export function singleDepartmentPage(pathname: string): boolean {
   return SUPER_ADMIN_SINGLE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))

@@ -25,6 +25,32 @@ const FIELD_LABEL: Record<string, string> = {
   role: 'Rolle',
 }
 
+/** Rollen im Klartext statt Datenbank-Wert (`department_admin` → „Bereichs-Admin“) */
+const ROLE_LABEL: Record<string, string> = {
+  student: 'Azubi',
+  teacher: 'Lehrkraft',
+  department_admin: 'Bereichs-Admin',
+  admin: 'Super-Admin',
+}
+
+/**
+ * Ergebnisse von Sammel- und Abschluss-Aktionen (kein alt/neu, nur ein Wert),
+ * z. B. „Importiert: 73“ beim Fragen-Import oder „Ergebnis: korrigiert“ bei Meldungen.
+ */
+const RESULT_LABEL: Record<string, string> = {
+  imported: 'Importiert',
+  skipped: 'Übersprungen',
+  total: 'Insgesamt',
+  closed: 'Abgeschlossen',
+  result: 'Ergebnis',
+  rewarded: 'Belohnt',
+  hardDeleted: 'Endgültig gelöscht',
+  softDeleted: 'In den Papierkorb',
+  participantCount: 'Teilnehmende',
+  grund: 'Grund',
+  art: 'Art',
+}
+
 export function formatAuditValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'ja' : 'nein'
@@ -54,7 +80,13 @@ export function auditChangeLines(details: Record<string, unknown> | null | undef
     if (isPair(v)) lines.push({ label: label(key), alt: formatAuditValue(v.alt), neu: formatAuditValue(v.neu) })
   }
   if ('from' in details && 'to' in details && !isPair(details.bereich)) {
-    lines.push({ label: 'Wert', alt: formatAuditValue(details.from), neu: formatAuditValue(details.to) })
+    const asRole = (v: unknown) => (typeof v === 'string' && ROLE_LABEL[v]) || formatAuditValue(v)
+    const isRole = typeof details.to === 'string' && details.to in ROLE_LABEL
+    lines.push({ label: isRole ? 'Rolle' : 'Wert', alt: asRole(details.from), neu: asRole(details.to) })
+  }
+  for (const [key, text] of Object.entries(RESULT_LABEL)) {
+    const v = details[key]
+    if (typeof v === 'string' || typeof v === 'number') lines.push({ label: text, alt: null, neu: formatAuditValue(v) })
   }
   if (typeof details.neu === 'object' && details.neu !== null && !isPair(details.neu)) {
     for (const [key, v] of Object.entries(details.neu)) {

@@ -26,6 +26,66 @@ function nameFromEmail(email: string | undefined): string | null {
   return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ')
 }
 
+/** Kürzt lange Fragetexte für die Protokollzeile */
+function shorten(text: string, max = 120): string {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t
+}
+
+type LabelSource = { object_type: unknown; object_id: unknown; object_label: unknown }
+
+/**
+ * Ältere Einträge (und manche Schnittstellen) speichern nur die ID. Damit im
+ * Protokoll nicht `a1122286-…` steht, wird der Name beim Lesen nachgeschlagen:
+ * Fragetext, Fach, Thema, Person. Fehlt das Objekt inzwischen, bleibt die ID.
+ */
+async function lookupObjectLabels(
+  service: ReturnType<typeof createServiceClient>,
+  entries: LabelSource[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  const idsOf = (type: string) =>
+    Array.from(
+      new Set(
+        entries
+          .filter((e) => e.object_type === type && !e.object_label && typeof e.object_id === 'string')
+          .map((e) => e.object_id as string)
+          .filter((id) => z.string().uuid().safeParse(id).success),
+      ),
+    )
+
+  const sources: { type: string; table: string; columns: string; label: (row: Record<string, unknown>) => string | null }[] = [
+    { type: 'question', table: 'questions', columns: 'id, question_text', label: (r) => (r.question_text ? shorten(String(r.question_text)) : null) },
+    { type: 'subject', table: 'subjects', columns: 'id, code, name', label: (r) => [r.code, r.name].filter(Boolean).join(' – ') || null },
+    { type: 'topic', table: 'topics', columns: 'id, name', label: (r) => (r.name ? String(r.name) : null) },
+    {
+      type: 'user',
+      table: 'profiles',
+      columns: 'id, first_name, last_name, display_name',
+      label: (r) =>
+        [String(r.first_name ?? '').trim(), String(r.last_name ?? '').trim()].filter(Boolean).join(' ') ||
+        (r.display_name ? String(r.display_name) : null),
+    },
+  ]
+
+  await Promise.all(
+    sources.map(async (s) => {
+      const ids = idsOf(s.type)
+      if (ids.length === 0) return
+      try {
+        const { data } = await service.from(s.table).select(s.columns).in('id', ids).limit(ids.length)
+        for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {
+          const label = s.label(row)
+          if (label) map.set(`${s.type}:${row.id as string}`, label)
+        }
+      } catch {
+        // Kein Name: die Seite zeigt weiter die ID
+      }
+    }),
+  )
+  return map
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requireManager()
   if (auth.error) return auth.error
@@ -124,9 +184,15 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const labelMap = await lookupObjectLabels(service, entries)
+
     const enriched = entries.map((e) => ({
       ...e,
       admin_name: (e.admin_name as string | null) || adminMap.get(e.admin_id as string) || null,
+      object_label:
+        (e.object_label as string | null) ||
+        (e.object_id ? labelMap.get(`${e.object_type}:${e.object_id}`) : undefined) ||
+        null,
     }))
 
     const total = count ?? enriched.length
