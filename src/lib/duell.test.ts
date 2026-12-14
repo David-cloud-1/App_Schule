@@ -25,6 +25,8 @@ import {
   matchesSearch,
   sortOpponentOptions,
   DuelCreateRequestSchema,
+  DuelOpponentSearchSchema,
+  DuelAllowRequestSchema,
 } from './duell'
 import { isRuleError } from './quiz-round-rules'
 
@@ -445,5 +447,40 @@ describe('DuelCreateRequestSchema (PROJ-160)', () => {
     expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'open' }).success).toBe(true)
     expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'random', opponent_id: S }).success).toBe(false)
     expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'alle' }).success).toBe(false)
+  })
+})
+
+describe('Grenzfälle Gegner finden (PROJ-160, QA)', () => {
+  it('genau 3 Level Abstand zählt noch als gleich gut, 4 nicht', () => {
+    const order = rankRandomCandidates(
+      [
+        { id: 'vier', level: 9 },
+        { id: 'drei', level: 8 },
+      ],
+      5,
+      () => 0.5,
+    ).map((c) => c.id)
+    expect(order).toEqual(['drei', 'vier'])
+  })
+
+  it('Suche: Text bis 50 Zeichen, Seite nicht negativ, Personen-ID nur als UUID', () => {
+    expect(DuelOpponentSearchSchema.safeParse({ q: 'x'.repeat(50) }).success).toBe(true)
+    expect(DuelOpponentSearchSchema.safeParse({ q: 'x'.repeat(51) }).success).toBe(false)
+    expect(DuelOpponentSearchSchema.safeParse({ offset: '-1' }).success).toBe(false)
+    expect(DuelOpponentSearchSchema.safeParse({ offset: '30' }).data?.offset).toBe(30)
+    expect(DuelOpponentSearchSchema.safeParse({ id: 'abc' }).success).toBe(false)
+    expect(DuelOpponentSearchSchema.parse({}).q).toBe('')
+  })
+
+  it('Suche nach Sonderzeichen wirft nicht und findet nichts Falsches', () => {
+    expect(matchesSearch('Lena', '%')).toBe(false)
+    expect(matchesSearch('Lena', '.*')).toBe(false)
+    expect(matchesSearch('Lena', '  len  ')).toBe(true)
+  })
+
+  it('Schalter nimmt nur wahr oder falsch', () => {
+    expect(DuelAllowRequestSchema.safeParse({ allowed: false }).success).toBe(true)
+    expect(DuelAllowRequestSchema.safeParse({ allowed: 'nein' }).success).toBe(false)
+    expect(DuelAllowRequestSchema.safeParse({}).success).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 # PROJ-160: Duell – Gegner finden (Zufallsgegner, offene Herausforderung, aus der Rangliste)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -212,7 +212,93 @@ Keine.
 **Tests:** `tsc` sauber, ESLint auf den geänderten Dateien sauber, ganze Suite 452 Dateien, 6381 Tests grün. **Nicht im Browser geprüft** (kein Dev-Server auf diesem Rechner).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-14
+**Wie:** Code-Prüfung aller vier Wege (Zufall, offen, Rangliste, Gegner suchen) und des Schalters gegen Akzeptanzkriterien und Edge Cases; Migration und Probe gelesen (Prüfabfrage live: alle 10 Werte wie erwartet); Vitest (ganze Suite); `tsc` und ESLint.
+**Tester:** QA Engineer (AI)
+**Nicht möglich in dieser Sitzung:** Browser-Durchlauf (kein Dev-Server auf diesem Rechner, Vorschau-Umgebung kaputt), Durchlauf mit zwei echten Konten, Push auf einem Gerät, Safari/Firefox, Screenreader. Die neue E2E-Datei `tests/PROJ-160-duell-gegner-finden.spec.ts` (Schutz ohne Anmeldung) ist geschrieben und typgeprüft, aber **nicht ausgeführt**. Diese Punkte gehören in die Abnahme nach dem Livegang.
+
+### Acceptance Criteria (✅ erfüllt mit Test · 👁 nur Code geprüft · ❌ Befund)
+
+**Zufallsgegner (6):** 👁 nach der Fachwahl Zufallsgegner (grün), Offene Herausforderung, Link teilen · ✅ eigener Bereich, 14 Tage aktiv, Duelle erlaubt, erst ± 3 Level (Grenze genau 3 getestet), dann nach Abstand · ✅ nicht: ich, Lehrkräfte, laufendes Duell von mir, heute schon 2 Duelle mit mir, gesperrte · 👁 Karte, Zahl und Push wie PROJ-159 (Push in `abschluss` für jeden eingetragenen Gegner) · ✅ niemand frei → offene Herausforderung mit dem Satz aus der Spec (eigener Zwischenschritt) · ✅ höchstens 3 laufende Zufalls-Duelle (429).
+
+**Offene Herausforderung (6):** 👁 erst nach der eigenen Runde in der Liste (`status = open`) · ✅ Name, Level, Fach, Restzeit, keine Punkte · ✅ nur die erste Annahme gilt (bedingtes Update), danach „Schon vergeben“; „sofort“ = beim nächsten Laden (keine Echtzeit, laut Tech Design) · 👁 Verfall nach 24 h über die vorhandene Abrechnung (`unclaimed`) · ✅ höchstens 1 je Azubi (Server + eindeutiger Index) · 👁 Liste auf `/duell`, auf „Heute“ höchstens ein Hinweis.
+
+**Aus der Rangliste (5):** 👁 Schwerter-Knopf (Umriss, `aria-label` „… zum Duell herausfordern“) · 👁 führt zur Fachwahl und startet direkt · 👁 „Überhol im Duell“ bei der Person direkt vor mir, auch außerhalb der Top 10 · 👁 „Wartet“ gesperrt · 👁 Opt-out erscheint nicht. Siehe BUG-3.
+
+**Gegner suchen (7):** 👁 Liste mit Name, Level, „Herausfordern“ · ✅ zuletzt Aktive zuerst, je Seite 30, „Mehr zeigen“ · ✅ Suche nur im angezeigten Namen (verborgener Klarname nicht suchbar) · ✅ ohne mich, Lehrkräfte, „Duelle aus“; gesperrte je gezeigter Seite · 👁 Opt-out mit Pseudonym (`duelName`) · 👁 „Wartet“ · 👁 „Niemand gefunden“ mit Hinweis auf Zufall und offene Herausforderung.
+
+**Duelle erlauben (3):** 👁 Schalter im Profil, Standard an (Spalte für Nutzer lesbar, nur über den Server schreibbar) · ✅ aus: nicht als Zufallsgegner, nicht in der Suche, kein Knopf in der Rangliste, Revanche 403, Link und offene Herausforderung weiter möglich, laufende Duelle bleiben · ✅ „Nimmt gerade keine Duelle an“ in „Zuletzt gespielt“. Siehe BUG-2.
+
+### Edge Cases
+- ✅ Bereich mit wenigen Aktiven: Zufall wird zur offenen Herausforderung, kein Fehler. Ausnahme siehe BUG-1.
+- ✅ Zwei nehmen gleichzeitig an: bedingtes Update, die zweite Person bekommt 409 „Schon vergeben“, die Liste lädt neu.
+- ✅ Eigene Herausforderung annehmen: Server 409, in der Liste fehlt sie (`neq challenger_id`).
+- 👁 Gegner nach der Zufallswahl gesperrt oder „Duelle aus“: Duell bleibt, endet wie in PROJ-159 (gesperrt → kampflos).
+- 👁 Ranglisten-Zeitraum Woche/Monat/Gesamt: Knopf in allen drei Wegen der Schnittstelle.
+- ✅ Dauer-Herausfordern: ein laufendes Duell je Paar und Richtung (Index), höchstens 10 laufende, Belohnung 2× am Tag (PROJ-159).
+
+### Security Audit
+- ✅ Alle neuen Schnittstellen verlangen Anmeldung; Anlegen und Annehmen nur für Azubis (403 für Lehrkräfte).
+- ✅ Fremder Bereich: Annehmen 404 (verrät nichts), Liste und Suche filtern auf den eigenen Bereich, direktes Herausfordern 403.
+- ✅ Liste der offenen Herausforderungen liefert keine Punkte, keine Einladungscodes, keine Rolle.
+- ✅ Suche: Eingaben per Zod begrenzt (q ≤ 50 Zeichen, offset ≥ 0, id = UUID); gesucht wird in JavaScript, keine Abfrage-Einschleusung möglich.
+- ✅ Schalter: nur das eigene Profil, nur `true/false`, Spalte für angemeldete Nutzer nicht direkt schreibbar.
+- ✅ Rangliste gibt nur `can_challenge` aus, nicht den Grund (Rolle, Einstellung).
+- Hinweis: „Gegner suchen“ zeigt Level und Pseudonym auch von Personen mit Ranglisten-Opt-out (so in der Spec gewollt).
+
+### Bugs Found
+
+#### BUG-1: Zufallsgegner mit schon offener Herausforderung endet in einer Fehlermeldung
+- **Severity:** Low
+- **Steps:** 1. Offene Herausforderung stellen. 2. Im Bereich ist niemand frei. 3. „Zufallsgegner“ tippen.
+- **Expected:** Verständliche Antwort, z. B. „Gerade ist niemand frei. Deine offene Herausforderung steht schon für alle.“
+- **Actual:** 409 „Du hast schon eine offene Herausforderung. Warte, bis sie jemand annimmt …“, obwohl man gar keine neue stellen wollte. Gerade im Bereich Tourismus häufig.
+
+#### BUG-2: Revanche-Knopf bleibt sichtbar, wenn der Gegner Duelle abgeschaltet hat
+- **Severity:** Low
+- **Steps:** 1. Duell gegen Lena beenden. 2. Lena schaltet „Andere dürfen mich herausfordern“ aus. 3. Im Ergebnis „Revanche“ tippen, Fach wählen.
+- **Expected:** Statt „Revanche“ der Satz „Nimmt gerade keine Duelle an“ (wie in „Zuletzt gespielt“).
+- **Actual:** Erst nach der Fachwahl kommt die Fehlermeldung (Server 403). Der Server schützt richtig, nur die Oberfläche verspricht zu viel.
+
+#### BUG-3: Rangliste „Gesamt“ mit eigenem Opt-out: falsche oder fehlende „Person vor mir“
+- **Severity:** Low
+- **Steps:** 1. Ranglisten-Opt-out an. 2. Andere im Bereich haben ebenfalls Opt-out und mehr XP. 3. Rangliste „Gesamt“ öffnen.
+- **Expected:** Die sichtbare Person direkt vor mir trägt „Überhol im Duell“.
+- **Actual:** Der eigene Rang zählt in diesem Fall auch versteckte Personen (Alt-Rechnung aus PROJ-8), deshalb zeigt `ahead` auf eine Person weiter oben oder fehlt. Woche/Monat rechnen richtig.
+
+#### BUG-4: Zahl auf „Heute“ kann größer sein als die Liste
+- **Severity:** Low
+- **Steps:** Eine offene Herausforderung stammt von jemandem, der inzwischen Lehrkraft ist oder den Bereich gewechselt hat.
+- **Expected:** „Heute“ und Liste nennen dieselbe Zahl.
+- **Actual:** `countOpenChallenges` zählt alle Einträge, die Liste filtert solche Personen heraus („2 offene Herausforderungen“, Liste zeigt eine).
+
+#### BUG-5: Liste zeigt Herausforderungen, die ich nicht annehmen kann
+- **Severity:** Low
+- **Steps:** 1. Tom hat schon ein laufendes Duell gegen mich gestartet. 2. Tom stellt zusätzlich eine offene Herausforderung. 3. Ich tippe „Annehmen“.
+- **Expected:** Eintrag erscheint nicht oder erklärt sich vorher.
+- **Actual:** 409 „Zwischen euch läuft schon ein Duell“. Ebenso stehen Herausforderungen gesperrter Konten in der Liste (als Abweichung dokumentiert).
+
+#### BUG-6: Grenzen „3 Zufalls-Duelle“ und „10 laufende“ lassen sich mit gleichzeitigen Anfragen überschreiten
+- **Severity:** Low
+- **Steps:** Mehrere `POST /api/duell { mode: "random" }` gleichzeitig senden.
+- **Expected:** Höchstens 3 laufende Zufalls-Duelle.
+- **Actual:** Zählen und Anlegen sind getrennt; parallele Anfragen können 4–5 anlegen. Nur mit Werkzeugen außerhalb der App möglich, Schaden gering (Belohnung bleibt begrenzt).
+
+### Regression
+- ✅ Ganze Vitest-Suite: 452 Dateien, 6385 Tests grün (inkl. PROJ-159-Duell, Rangliste PROJ-8, Profil). `tsc` und ESLint sauber.
+- 👁 Einladungslink (PROJ-159) nutzt jetzt `acceptDuel`; gleiches Verhalten, Tests grün.
+- 👁 Rangliste: neue Felder sind zusätzlich, bestehende Felder unverändert.
+
+### Neue Tests
+- `src/lib/duell.test.ts`: 4 Grenzfall-Tests (Level-Abstand genau 3, Such-Eingaben, Sonderzeichen in der Suche, Schalter-Eingabe).
+- `tests/PROJ-160-duell-gegner-finden.spec.ts`: 8 E2E-Tests (neue Schnittstellen und Seite nur mit Anmeldung), noch nicht ausgeführt.
+
+### Summary
+- **Acceptance Criteria:** 27 von 27 im Code erfüllt, davon viele nur per Code-Prüfung (👁), kein Browser-Durchlauf.
+- **Bugs:** 0 Critical, 0 High, 0 Medium, 6 Low.
+- **Security:** keine Befunde.
+- **Production Ready:** YES (keine Critical/High). Vor oder direkt nach dem Livegang: Durchlauf mit zwei Azubi-Konten (Zufall, offen annehmen, Rangliste, Schalter) am Handy.
 
 ## Deployment
 _To be added by /deploy_
