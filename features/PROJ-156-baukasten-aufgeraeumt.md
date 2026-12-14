@@ -88,7 +88,106 @@ Durchsicht des Baukastens mit dem Nutzer (zwei Screenshots, dazu ein eigener Kli
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Was schon da ist (Bestandsaufnahme 2026-12-14)
+- **⋯-Menü** (`baukasten-editor.tsx`): Seit PROJ-155 stehen dort schon „Teilen …“ (ausgegraut mit „Erst Änderungen übernehmen“) und der Toast mit „Teilen …“ nach dem Übernehmen. **E3 und der Toast sind damit erledigt.** Es fehlen „Lösungen ansehen“ und „Herunterladen“. „Aus Material übernehmen“ muss umziehen. „Entwurf verwerfen“ ist heute nur ausgegraut statt ganz weg.
+- **Entwurf:** Nur eine einzige Stelle schreibt einen Entwurf, das automatische Speichern (PUT `…/editor`). Es speichert, sobald sich die Struktur im Speicher ändert. Ob sie danach anders ist als die übernommene Fassung, prüft niemand. Einen Entwurf, der wieder gleich der Fassung ist, entfernt niemand. Die Pille in der Liste liest nur „Gibt es einen Entwurf?“ (Spalte `hat_entwurf`).
+  → Ursache für Fund 2: Jede Aktion, die etwas schreibt, ohne den Inhalt zu ändern, legt einen Entwurf an und lässt ihn liegen. Beispiele sind eine Umsortierung hin und zurück, Rückgängig bis zum Anfang oder ein Schreib-/Formularfeld, das den Text nur anders darstellt. Die Schreib-Sitzung in der Seite fängt das schon ab (PROJ-118). Andere Wege tun das nicht unbedingt. Welcher Weg es beim Nutzer war, klärt `/frontend` im ersten Schritt mit einem Test („Öffnen, umschalten, auswählen, aufklappen → kein PUT“).
+- **Verbesserungsvorschläge:** Sie kommen aus zwei Quellen. Die Prüfstelle im Kern liefert z. B. „Kapitel 1 – Du-Form statt Sie-Form“. Dazu kommen eigene Prüfungen der App (Beispielinhalt, Video-Adresse). Jeder Vorschlag hat eine Stelle, beim Kern meist nur das **Kapitel**, kein Element und kein Wort. Die Liste ist anklickbar, wenn es eine Stelle gibt. Sie öffnet dann aber die Schublade, statt in der Seite zu springen. Den Satz „was tun“ gibt es nur für einen Teil der Titel (`werkzeugkiste-hinweise.ts`).
+- **Gliederung** (`editor-gliederung.tsx`): Karten je Element mit Typname als Text. Ziehen läuft über dnd-kit (bleibt).
+
+### A) Aufbau der Oberfläche
+
+```
+Baukasten
++-- Kopfzeile
+|   +-- Schließen · Titel
+|   +-- Statuszeile (gleiche Wörter wie die Liste)
+|   |     „Noch nichts geändert“ / „Wird gespeichert …“ /
+|   |     „Entwurf gespeichert · noch nicht übernommen“ / „Alles übernommen“
+|   +-- Rückgängig · Wiederholen
+|   +-- ⋯-Menü
+|   |     Teilen …              (ausgegraut vor dem 1. Übernehmen, mit Grund)
+|   |     Lösungen ansehen      (fehlt bei Formaten ohne Lösungsansicht)
+|   |     Herunterladen         (ausgegraut vor dem 1. Übernehmen, mit Grund)
+|   |     ──────────
+|   |     Entwurf verwerfen     (rot, nur wenn ein Entwurf existiert → AlertDialog)
+|   +-- [Änderungen übernehmen]  (grün, einzige Hauptaktion)
+|
++-- Gliederung (links; am Handy in der Schublade)
+|   +-- [+ Element] [+ Kapitel]
+|   +-- Verbesserungsvorschläge (nur wenn ≥ 1, zugeklappt eine schmale Zeile)
+|   |     +-- Vorschlag: Ort · Satz „was tun“ · [Passt so]
+|   |         Klick auf den Satz → Sprung in die Seite
+|   +-- Deckblatt (kompakte Zeile)
+|   +-- Kapitel (Gruppe mit Kopfzeile, eingerückte Zeilen darunter)
+|   |     +-- Elementzeile, höchstens 44 px: Griff · Typ-Icon · Titel · ⋯
+|   +-- Lernzielkontrolle (kompakte Zeile)
+|
++-- Vorschau (Mitte)
+|   +-- Hinweis „Lösungen sichtbar – nur in ‚Bearbeiten‘“ (neutral)
+|   +-- Block-Leiste: über dem Block; bei hohen Blöcken am oberen Rand
+|   |   des sichtbaren Teils, nie über dem Text am unteren Rand
+|   +-- Markierung der Fundstelle (nach Klick auf einen Vorschlag)
+|
++-- Katalog „+ Element“
+    +-- bisherige Typen
+    +-- Kachel „Aus Material übernehmen“ → bestehender Ablauf (PROJ-108)
+```
+
+### B) Daten (in Worten)
+
+**1. Kein Entwurf ohne echte Änderung (Fund 2)**
+- Jedes Material bekommt einen **Fingerabdruck der übernommenen Fassung**. Das ist eine kurze Prüfsumme über den Inhalt in fester Schreibweise. Er wird beim Übernehmen gesetzt. Fehlt er bei alten Materialien, wird er beim nächsten Öffnen nachgetragen: Der Server übersetzt die Fassung dann ohnehin.
+- Beim automatischen Speichern vergleicht der Server den neuen Inhalt mit diesem Fingerabdruck. **Gleich → der Entwurf wird gelöscht statt gespeichert.** Die Antwort sagt dem Baukasten „kein Entwurf“. Die Statuszeile zeigt dann „Noch nichts geändert“ (deckt auch Rückgängig bis zum Anfang ab).
+- Zusätzlich speichert der Baukasten nur, wenn sich der Inhalt wirklich geändert hat. Ein bloß neu erzeugtes, aber gleiches Objekt löst nichts aus. Die Server-Regel ist das Sicherheitsnetz, falls ein Weg das übersieht.
+- **Alte leere Entwürfe:** Ein einmaliges Skript (`scripts/`) vergleicht alle bestehenden Entwürfe mit ihrer Fassung und löscht die inhaltsgleichen. Danach sind die falschen Pillen weg, ohne dass jemand etwas tun muss. Das Skript zeigt zuerst nur an, was es löschen würde (Trockenlauf).
+- Eigene Seiten, die noch nie übernommen wurden, haben keine Fassung und behalten ihren Entwurf wie bisher.
+- Die Zwei-Fenster-Regel bleibt: Ein gelöschter Entwurf gilt als neuer Stand. Ein zweites Fenster mit altem Stand bekommt wie bisher „Neu laden“.
+
+**2. „Passt so“ (E2)**
+- Neu am Material: eine Liste **ausgeblendeter Vorschläge**. Jeder Eintrag merkt sich die Art des Vorschlags (z. B. „Du-Form statt Sie-Form“), die Stelle (Kapitel/Element) und einen **Fingerabdruck des betroffenen Inhalts**: das Element oder, ohne Element, das ganze Kapitel.
+- Ein Vorschlag wird ausgeblendet, wenn Art, Stelle und Fingerabdruck übereinstimmen. Ändert jemand die Stelle, stimmt der Fingerabdruck nicht mehr, und der Vorschlag kommt wieder. Ein verschobenes, aber unverändertes Element bleibt ausgeblendet, weil der Abgleich über den Inhalt läuft.
+- Die Liste gehört zum Material, nicht zum Entwurf. Sie gilt für alle, die es bearbeiten, bleibt beim Verwerfen und Übernehmen erhalten und ist nicht Teil von Rückgängig. Stattdessen zeigt ein Toast „Rückgängig“.
+- **Kopie aus dem Regal:** Die Kopie fängt mit einer leeren Liste an. Die Kopier-Route übernimmt nur ausgewählte Felder, die neue Spalte ist nicht dabei.
+- Obergrenze: höchstens 200 Einträge je Material. Die ältesten fallen heraus, falls ein Material über Jahre wächst.
+
+**3. Fundstelle eines Vorschlags**
+- Der Kern bleibt unverändert, denn der Spec schließt neue Prüfungen aus. Die App sucht die genaue Stelle selbst, **nur innerhalb des Kapitels, das der Kern nennt**:
+  - „Du-Form statt Sie-Form“: erstes Element im Kapitel mit einem typischen Du-Wort (du, dein, dir, dich …, ganzes Wort), dazu das gefundene Wort.
+  - „Platzhalter im Text“: erstes Element mit dem Platzhalter-Muster.
+  - Weitere Titel bei Bedarf über dieselbe Regeltabelle.
+  - Nichts gefunden → Sprung zum Kapitel (laut Spec).
+- Der Satz „was tun“ steht in derselben Tabelle wie heute (`werkzeugkiste-hinweise.ts`). Kennt die App das gefundene Wort, setzt sie es ein: „Hier steht ‚Dein Einstieg‘. Schülermaterial siezt: ‚Ihr Einstieg‘.“ Für die Sie-Form gibt es eine kleine Wortliste (dein → Ihr, du → Sie …). Ohne passende Form steht nur „Schülermaterial siezt. Bitte in die Sie-Form setzen.“
+- Klick: Die Vorschau scrollt hin, wählt den Block aus und hebt das Wort kurz hervor. Dafür gibt es eine neue Nachricht an das Vorschau-Skript über den bestehenden Kanal (`vorschau-nachrichten.ts`). Die Schublade öffnet sich nicht mehr von selbst.
+
+**4. Was nicht in der Datenbank landet**
+Gliederung, Menü, Farben und Block-Leiste sind reine Darstellung.
+
+### C) Technische Entscheidungen (warum)
+- **Inhaltsgleich prüft der Server, nicht nur der Browser.** Nur der Server kennt die übernommene Fassung sicher (zweites Fenster, alte Entwürfe). Der Fingerabdruck spart dabei bei jedem Speichern die teure Übersetzung der Fassung.
+- **„Passt so“ als eigene Liste am Material statt im Entwurf.** E2 verlangt, dass es für alle und nach Neuladen gilt, auch ohne Entwurf. Im Entwurf ginge es beim Verwerfen verloren und würde den Entwurf selbst anlegen, also genau den Fehler aus Fund 2.
+- **Fundstelle in der App statt im Kern.** Das hält den Spec im Rahmen: nur Darstellung, keine neuen Prüfungen und keine Änderung am Kern-Repository. Der Preis: Die App findet nicht in jedem Fall das genaue Wort. Dann springt der Klick zum Kapitel, wie im Spec vorgesehen.
+- **Menü-Regeln aus einer Quelle.** Ob „Lösungen ansehen“ bei einem Format überhaupt geht, entscheidet die schon vorhandene Regel aus „Meine Materialien“ (`werkzeugkiste-materialien-menue.ts`). Der Baukasten fragt dieselbe Regel, damit Liste und Baukasten nie auseinanderlaufen. „Lösungen ansehen“ und „Herunterladen“ öffnen dieselben Ziele wie in der Liste (bestehende Routen `…/loesungen`, `…/download`).
+- **Gliederung ohne Karten, ohne neues Paket.** Feste Zeilenhöhe von 44 px und schlanke Zeilen genügen für > 100 Elemente. dnd-kit bleibt, eine Listen-Virtualisierung braucht es nicht. Typname nur noch im `title`/`aria-label`, Icon aus der bestehenden Typ-Tabelle.
+- **Block-Leiste:** Die Lage regelt das Vorschau-Skript (wie bei PROJ-146). Ragt der Block über den sichtbaren Bereich hinaus, klebt die Leiste oben am sichtbaren Teil statt unten über dem Text. Farben und Wörter kommen weiter aus `bedien-design.ts` / `bedien-woerter.ts`, der Test `bedien-design.test.tsx` bleibt der Wächter.
+- **Wörter:** Neue Wörter (Statuszeile, „Passt so“, „Lösungen ansehen“, „Herunterladen“, „Erst Änderungen übernehmen“, Kachel „Aus Material übernehmen“) stehen in `bedien-woerter.ts`. Statuswörter, die auch die Liste benutzt, kommen aus einer gemeinsamen Konstante, damit beide gleich bleiben. Danach `npm run schreibwerk:bauen`/`aufgabenwerk:bauen` (nur falls das Vorschau-Skript Wörter liest), den Hilfetext anpassen und `npm run hilfe:leseseite`.
+
+### D) Änderungen im Überblick
+
+| Bereich | Was | Wo |
+|---|---|---|
+| Datenbank | 2 neue Felder am Material: Fingerabdruck der Fassung, ausgeblendete Vorschläge (mit Obergrenze) | Migration `werkzeug_ablaeufe` (+ Down-Migration) |
+| Server | Speichern: inhaltsgleich → Entwurf löschen; Übernehmen/Öffnen: Fingerabdruck setzen; neue Route „Passt so“ setzen/zurücknehmen; Öffnen liefert die ausgeblendete Liste mit | `…/editor`, `…/editor/veroeffentlichen`, neu `…/editor/hinweise` |
+| Skript | Einmalige Bereinigung leerer Entwürfe (mit Trockenlauf) | `scripts/` |
+| Baukasten | Menü neu, Katalog-Kachel, Statuszeile, Vorschläge-Kasten, Gliederungszeilen, Lösungs-Hinweis neutral | `baukasten-editor.tsx`, `editor-gliederung.tsx`, `katalog-dialog.tsx` |
+| Vorschau | Sprung mit Wort-Markierung, Lage der Block-Leiste | `vorschau-skript.ts`, `vorschau-nachrichten.ts` |
+| Texte | Wörter, Hinweissätze, Fundstellen-Regeln, Hilfetext | `bedien-woerter.ts`, `werkzeugkiste-hinweise.ts`, `hilfe-texte.ts` |
+
+**Reihenfolge:** `/frontend` beginnt mit dem Test zu Fund 2 und dem Menü (schnell sichtbar), dann folgen Gliederung, Vorschläge und Block-Leiste. `/backend` übernimmt Fingerabdruck, Speicher-Regel, „Passt so“-Route, Migration und Bereinigungs-Skript.
+
+### E) Pakete
+Keine neuen Pakete. Gebraucht werden die vorhandenen: dnd-kit, shadcn (`DropdownMenu`, `AlertDialog`, `Collapsible`), sonner (Toast), lucide (Icons).
 
 ## QA Test Results
 _To be added by /qa_
