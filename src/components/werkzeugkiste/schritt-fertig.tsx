@@ -242,11 +242,10 @@ export function SchrittFertig({
         geaendert={(_id, stand) => setLink(stand)}
       />
       <TeilenDialog
-        // PROJ-151: Lösungslink bei der fertigen Interaktiven Seite; sonst fehlt der Abschnitt hier
+        // PROJ-155: drei Zeilen; Lösungen (Link) geht bei der fertigen Interaktiven Seite
         ziel={teilenOffen ? { id: ablaufId, titel: ergebnis.titel, werkzeug, linkMoeglich, loesungslinkGesperrt: linkMoeglich ? null : undefined } : null}
         linkGeaendert={(_id, stand, art) => art === 'azubis' && setLink(stand)}
         schliessen={() => setTeilenOffen(false)}
-        gespeichert={() => setTeilenOffen(false)}
       />
     </div>
   )

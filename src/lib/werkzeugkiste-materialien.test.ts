@@ -11,6 +11,7 @@ import {
   speicherStand,
   ueberarbeitenErlaubt,
   untertitel,
+  werkzeugName,
   vonName,
 } from './werkzeugkiste-materialien'
 
@@ -69,10 +70,17 @@ describe('Zeile unter dem Titel (PROJ-52)', () => {
     expect(untertitel({ art: 'material', format: 'h5p', skriptName: 'Haftung.pdf' })).toBe('H5P für Moodle · aus Haftung.pdf')
     expect(untertitel({ art: 'material', format: 'h5p', skriptName: null })).toBe('H5P für Moodle')
     expect(untertitel({ art: 'entwurf', format: null, skriptName: 'Haftung.pdf' })).toBe('')
-    // PROJ-100: Der Name der Urheberin steht in der Spalte „Von“
-    expect(untertitel({ art: 'material', format: 'h5p', skriptName: null, ausRegal: 'Frau Meier' })).toBe('H5P für Moodle · aus dem Regal')
+    // PROJ-155: Herkunft nur noch in der Spalte „Von“, nicht mehr „aus dem Regal“
+    expect(untertitel({ art: 'material', format: 'h5p', skriptName: null, ausRegal: 'Frau Meier' })).toBe('H5P für Moodle')
     expect(vonName({})).toBe('Ich')
     expect(vonName({ ausRegal: 'frau@schule.de' })).toBe('frau@schule.de')
+    expect(vonName({ ausRegal: 'Lehrkraft' })).toBe('Lehrkraft (Name unbekannt)')
+  })
+
+  it('PROJ-155: Werkzeug vorne, „Interaktive Seite“ nur, wenn es ein anderes Format ist', () => {
+    expect(untertitel({ art: 'material', werkzeug: 'skript', format: 'seite', skriptName: 'a.pdf' })).toBe(`${werkzeugName('skript')} · aus a.pdf`)
+    expect(untertitel({ art: 'material', werkzeug: 'skript', format: 'h5p', skriptName: 'a.pdf' })).toBe(`${werkzeugName('skript')} · H5P für Moodle · aus a.pdf`)
+    expect(untertitel({ art: 'material', werkzeug: 'eigen', format: 'seite', skriptName: null })).toBe('')
   })
 })
 

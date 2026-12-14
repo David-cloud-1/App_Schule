@@ -237,6 +237,36 @@ describe('Baukasten-Editor', () => {
     await waitFor(() => expect(api.veroeffentlicheEntwurf).toHaveBeenCalledWith(ID, 'stand-alt'))
   })
 
+  it('PROJ-155: nach „Änderungen übernehmen“ bietet der Toast „Teilen …“ an', async () => {
+    const { toast } = await import('sonner')
+    api.ladeEditor.mockResolvedValue({ ...DATEN, stand: 'stand-alt' })
+    api.veroeffentlicheEntwurf.mockResolvedValue({ befunde: [] })
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    await screen.findByText('Lückentext')
+    fireEvent.click(screen.getByRole('button', { name: 'Änderungen übernehmen' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Änderungen übernehmen' }))
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('Änderungen übernommen', expect.objectContaining({ action: expect.objectContaining({ label: 'Teilen …' }) })),
+    )
+  })
+
+  it('PROJ-155: „Teilen …“ im Menü, vor dem ersten Übernehmen ausgegraut mit Grund', async () => {
+    api.ladeEditor.mockResolvedValue({ ...DATEN, nieVeroeffentlicht: true })
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    await screen.findByText('Lückentext')
+    oeffneMenu(/^Weitere Aktionen$/)
+    const teilen = await screen.findByRole('menuitem', { name: /Teilen …/ })
+    expect(teilen).toHaveAttribute('aria-disabled', 'true')
+    expect(teilen).toHaveTextContent('Erst Änderungen übernehmen')
+  })
+
+  it('PROJ-155: „Teilen …“ im Menü ist bei übernommener Fassung wählbar', async () => {
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    await screen.findByText('Lückentext')
+    oeffneMenu(/^Weitere Aktionen$/)
+    expect(await screen.findByRole('menuitem', { name: /Teilen …/ })).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('ohne Änderungen gibt es nichts zu veröffentlichen', async () => {
     renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
     await screen.findByText('Lückentext')

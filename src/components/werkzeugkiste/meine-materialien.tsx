@@ -9,7 +9,6 @@ import {
   Eye,
   FileDown,
   FilePenLine,
-  Globe,
   Library,
   ListChecks,
   Loader2,
@@ -73,14 +72,14 @@ import {
   ueberarbeitenErlaubt,
   untertitel,
   vonName,
-  werkzeugName,
   HERKUNFT_FILTER,
   type HerkunftFilter,
   type MaterialListe,
   type MaterialZeile,
 } from '@/lib/werkzeugkiste-materialien'
 import { kannLinkHaben, LINK_TEXTE, LOESUNGSLINK_TEXTE, type LinkArt, type LinkStand } from '@/lib/werkzeugkiste-links'
-import { regalPill, type MaterialRegal } from '@/lib/werkzeugkiste-regal'
+import { type MaterialRegal } from '@/lib/werkzeugkiste-regal'
+import { geteiltText, NICHTS_GETEILT } from '@/lib/werkzeugkiste-geteilt'
 import { bearbeitenHref, istEditierbar } from '@/lib/werkzeugkiste-editor'
 
 const MENUE = 'border-ws-line bg-ws-surface text-ws-text'
@@ -280,13 +279,15 @@ export function MeineMaterialien({
 
   const spalten: AdminListColumn<MaterialZeile>[] = [
     { key: 'titel', label: 'Titel', role: 'title', cell: (z) => <TitelZelle z={z} />, className: 'min-w-60' },
-    { key: 'werkzeug', label: 'Werkzeug', role: 'detail', cell: (z) => werkzeugName(z.werkzeug) },
     { key: 'von', label: 'Von', role: 'detail', cell: (z) => (z.art === 'material' ? <VonZelle z={z} /> : null) },
+    // PROJ-155: eine Spalte für alles, was geteilt ist (Regal, Azubi-Link, Lösungen-Link)
+    // Nichts geteilt: in der Tabelle „—“, in der Karte fehlt die Zeile (E: Liste am Handy)
     {
-      key: 'regal',
-      label: 'Fürs Kollegium (Regal)',
+      key: 'geteilt',
+      label: 'Geteilt',
       role: 'detail',
-      cell: (z) => (z.art === 'material' ? <RegalText regal={z.regal} /> : null),
+      cell: (z) => (z.art === 'material' && geteiltText(z) ? <GeteiltZelle z={z} /> : null),
+      emptyTable: NICHTS_GETEILT,
     },
     { key: 'erstellt', label: 'Erstellt', role: 'detail', cell: (z) => relativesDatum(z.erstelltAm) },
   ]
@@ -379,11 +380,11 @@ export function MeineMaterialien({
         ziel={teilen}
         linkGeaendert={setzeOeffentlich}
         schliessen={() => setTeilen(null)}
-        gespeichert={(id, regal, titel) => {
+        regalGeaendert={(id, { regal, titel }) => {
           setzeRegal(id, regal)
           if (titel) setzeTitel(id, titel)
-          setTeilen(null)
         }}
+        neuLaden={() => void lade()}
       />
       <LoeschenDialog
         key={loeschen?.id ?? 'loeschen'}
@@ -399,12 +400,15 @@ export function MeineMaterialien({
   )
 }
 
-/** Spalte „Regal“: wer das Material sieht (privat · Fachbereich · alle · N Personen) */
-function RegalText({ regal }: { regal: MaterialRegal | null | undefined }) {
-  // Text statt Pille: höchstens zwei Pillen je Zeile (PROJ-135)
-  const p = regalPill(regal)
-  const ton = { still: 'text-ws-muted', an: 'text-ws-text', warnung: 'font-medium text-ws-orange' }[p.ton]
-  return <span className={`text-sm ${ton}`}>{p.text}</span>
+/** PROJ-155: Spalte „Geteilt“ in Klartext (Regal, Azubi-Link, Lösungen-Link) */
+function GeteiltZelle({ z }: { z: MaterialZeile }) {
+  const text = geteiltText(z)
+  const warnung = !!z.regal?.entnommen
+  return (
+    <span className={`line-clamp-2 text-sm [overflow-wrap:anywhere] ${warnung ? 'font-medium text-ws-orange' : 'text-ws-text'}`} title={text ?? undefined}>
+      {text}
+    </span>
+  )
 }
 
 /** PROJ-100: wer das Material angelegt hat – „Ich“ oder der Name (bzw. die E-Mail) aus dem Regal */
@@ -417,7 +421,11 @@ function VonZelle({ z }: { z: MaterialZeile }) {
   )
 }
 
-/** Titel, darunter Format · aus Skript bzw. Stand des Entwurfs */
+/**
+ * Titel, darunter „Werkzeug · aus Skript“ bzw. der Stand des Entwurfs. PROJ-155: Die Pille
+ * „Änderungen noch nicht übernommen“ steht unter dem Titel, damit alle Zeilen gleich hoch
+ * beginnen; was geteilt ist, steht in der Spalte „Geteilt“.
+ */
 function TitelZelle({ z }: { z: MaterialZeile }) {
   const entwurf = z.art === 'entwurf'
   const frist = entwurf ? loeschHinweis(z.laeuftAbAm) : null
@@ -428,23 +436,6 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
         {entwurf && (
           <Badge className="rounded-full border border-ws-line bg-ws-raised px-2.5 py-0.5 text-xs font-semibold text-ws-muted hover:bg-ws-raised">
             Entwurf
-          </Badge>
-        )}
-        {z.entwurfOffen && (
-          <Badge
-            title="Im Baukasten gibt es Änderungen, die Azubis und Kollegium noch nicht sehen"
-            className="rounded-full border border-ws-orange/30 bg-ws-orange/15 px-2.5 py-0.5 text-xs font-semibold text-ws-orange hover:bg-ws-orange/15"
-          >
-            Änderungen noch nicht übernommen
-          </Badge>
-        )}
-        {z.oeffentlich && (
-          <Badge
-            title={`Für Azubis (Link): an · ${z.oeffentlich.aufrufe} ${z.oeffentlich.aufrufe === 1 ? 'Aufruf' : 'Aufrufe'}`}
-            className="rounded-full border border-ws-green/30 bg-ws-green/15 px-2.5 py-0.5 text-xs font-semibold text-ws-green hover:bg-ws-green/15"
-          >
-            <Globe className="mr-1 size-3" aria-hidden />
-            Für Azubis (Link): an
           </Badge>
         )}
         {hatBaukastenAlsHaupt(z) ? (
@@ -466,7 +457,14 @@ function TitelZelle({ z }: { z: MaterialZeile }) {
           {klein}
         </p>
       )}
-      {z.loesungsLink && <p className="text-sm font-normal text-ws-muted">{LOESUNGSLINK_TEXTE.zeile}</p>}
+      {z.entwurfOffen && (
+        <Badge
+          title="Im Baukasten gibt es Änderungen, die Azubis und Kollegium noch nicht sehen"
+          className="rounded-full border border-ws-orange/30 bg-ws-orange/15 px-2.5 py-0.5 text-xs font-semibold text-ws-orange hover:bg-ws-orange/15"
+        >
+          Änderungen noch nicht übernommen
+        </Badge>
+      )}
       {frist && <p className="text-sm font-medium text-ws-orange">{frist}</p>}
       {z.skriptEntfernt && !z.ausRegal && <p className="text-xs font-normal text-ws-faint">Skript entfernt</p>}
     </div>
@@ -687,7 +685,9 @@ function ZeilenMenue({
     }
   }
 
-  const gruppen = menueGruppen({ entwurf, interaktiv, format: z.format, hatVorschau: z.hatVorschau, hatAntwort: z.hatAntwort, eigene })
+  // PROJ-155: Ohne Skript fehlen „Mit KI neu erzeugen …“ und „Gleiches Skript, anderes Werkzeug“ ganz
+  const ohneSkript = eigene || !!z.ausRegal || z.skriptEntfernt
+  const gruppen = menueGruppen({ entwurf, interaktiv, format: z.format, hatVorschau: z.hatVorschau, hatAntwort: z.hatAntwort, eigene, ohneSkript })
 
   function eintrag(p: MenuePunkt) {
     switch (p) {
@@ -726,6 +726,7 @@ function ZeilenMenue({
                 titel: z.titel,
                 werkzeug: z.werkzeug,
                 linkMoeglich: kannLinkHaben(z.format, z.hatDatei),
+                linkGesperrt: z.format === 'seite' && !z.hatDatei ? 'Erst Änderungen übernehmen' : null,
                 // PROJ-151: Lösungslink nach derselben Regel wie „Lösungen ansehen“
                 loesungslinkGesperrt: interaktiv ? (erst ? 'Erst Änderungen übernehmen' : null) : LOESUNGSLINK_TEXTE.nurSeite,
               })

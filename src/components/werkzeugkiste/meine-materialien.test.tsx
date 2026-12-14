@@ -70,6 +70,10 @@ function oeffneMenue(titel: string) {
 }
 
 beforeEach(() => {
+  // Radix-Select (Teilen-Fenster) braucht diese Browser-Funktionen
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.hasPointerCapture = vi.fn(() => false)
+  Element.prototype.releasePointerCapture = vi.fn()
   openAt('/admin/werkzeugkiste?tab=materialien')
   mockViewport(1440)
   api.ladeMaterialien.mockReset()
@@ -110,7 +114,8 @@ describe('Meine Materialien (PROJ-52)', () => {
     expect(screen.getAllByText('Entwurf').length).toBeGreaterThan(0)
     expect(screen.getAllByText('bei Schritt 3 · Auftrag kopieren').length).toBeGreaterThan(0)
     expect(screen.getAllByText('wird morgen gelöscht').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('H5P für Moodle · aus Heft 2 Haftung.pdf').length).toBeGreaterThan(0)
+    // PROJ-155: Werkzeug vorne; das Format steht da, weil es nicht die Interaktive Seite ist
+    expect(screen.getAllByText('Ganzes Skript · H5P für Moodle · aus Heft 2 Haftung.pdf').length).toBeGreaterThan(0)
 
     const fortsetzen = screen.getAllByRole('link', { name: /Fortsetzen/ })[0]
     expect(fortsetzen).toHaveAttribute('href', '/admin/werkzeugkiste/ablauf/e1?schritt=3')
@@ -200,19 +205,17 @@ describe('Meine Materialien (PROJ-52)', () => {
     expect(screen.getAllByText('Zweites Material').length).toBeGreaterThan(0)
   })
 
-  it('graut Überarbeiten und anderes Werkzeug aus, wenn das Skript entfernt wurde', async () => {
+  it('PROJ-155: Ohne Skript fehlen Überarbeiten und anderes Werkzeug ganz', async () => {
     api.ladeMaterialien.mockResolvedValue(liste([zeile({ skriptEntfernt: true })]))
     render(<MeineMaterialien />)
     await screen.findAllByText('Haftung im Frachtrecht')
     expect(screen.getAllByText('Skript entfernt').length).toBeGreaterThan(0)
 
     oeffneMenue('Haftung im Frachtrecht')
-    const ueberarbeiten = await screen.findByRole('menuitem', { name: /Überarbeiten/ })
-    expect(ueberarbeiten).toHaveAttribute('aria-disabled', 'true')
-    expect(ueberarbeiten).toHaveTextContent('Skript wurde nach 12 Monaten entfernt')
-    expect(screen.getByRole('menuitem', { name: /anderes Werkzeug/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(await screen.findByRole('menuitem', { name: /Umbenennen/ })).not.toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('menuitem', { name: /Überarbeiten|Mit KI neu erzeugen/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /anderes Werkzeug/ })).not.toBeInTheDocument()
     // Herunterladen, Umbenennen, Antwort der KI und Löschen bleiben möglich
-    expect(screen.getByRole('menuitem', { name: /Umbenennen/ })).not.toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('menuitem', { name: /Antwort der KI herunterladen/ })).toBeInTheDocument()
   })
 
@@ -235,7 +238,7 @@ describe('Meine Materialien (PROJ-52)', () => {
   })
 
   describe('Regal (PROJ-53)', () => {
-    it('zeigt in der Spalte „Fürs Kollegium (Regal)“, wer das Material sieht, und „aus“ ohne Freigabe', async () => {
+    it('PROJ-155: zeigt in der Spalte „Geteilt“, wer das Material sieht, und „—“ ohne Freigabe', async () => {
       api.ladeMaterialien.mockResolvedValue(
         liste([
           zeile({ id: 'm1', titel: 'Privat' }),
@@ -247,7 +250,7 @@ describe('Meine Materialien (PROJ-52)', () => {
       )
       render(<MeineMaterialien />)
       await screen.findAllByText('Privat')
-      for (const text of ['aus', 'an · Bereich', 'an · alle', 'an · 3 Personen', 'vom Admin aus dem Regal genommen']) {
+      for (const text of ['—', 'Kollegium (Bereich)', 'Kollegium (alle)', 'Kollegium (3 Personen)', 'Kollegium (vom Admin entnommen)']) {
         expect(screen.getAllByText(text).length).toBeGreaterThan(0)
       }
     })
@@ -262,7 +265,7 @@ describe('Meine Materialien (PROJ-52)', () => {
       expect(screen.queryByRole('menuitem', { name: /Teilen/ })).not.toBeInTheDocument()
     })
 
-    it('öffnet „Teilen …“ aus dem Menü und zeigt danach die neue Stufe in der Zeile', async () => {
+    it('öffnet „Teilen …“ aus dem Menü; die neue Stufe gilt sofort und steht in der Zeile (PROJ-155)', async () => {
       api.ladeMaterialien.mockResolvedValue(liste([zeile()]))
       render(<MeineMaterialien />)
       await screen.findAllByText('Haftung im Frachtrecht')
@@ -271,14 +274,14 @@ describe('Meine Materialien (PROJ-52)', () => {
       fireEvent.click(await screen.findByRole('menuitem', { name: /Teilen/ }))
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText('Fürs Kollegium (Regal)')).toBeInTheDocument()
-      expect(await within(dialog).findByText('Nur du siehst dieses Material.')).toBeInTheDocument()
+      const auswahl = await within(dialog).findByRole('combobox', { name: 'Wer sieht das Material im Regal?' })
+      expect(auswahl).toHaveTextContent('Nur ich')
 
-      fireEvent.click(within(dialog).getByRole('radio', { name: /^Alle Lehrkräfte/ }))
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+      fireEvent.click(auswahl)
+      fireEvent.click(await screen.findByRole('option', { name: 'Alle Lehrkräfte' }))
       await waitFor(() => expect(api.speichereFreigabe).toHaveBeenCalledWith('m1', expect.objectContaining({ stufe: 'alle' })))
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      expect(screen.getAllByText('an · alle').length).toBeGreaterThan(0)
-      expect(screen.queryByText('aus')).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.getAllByText('Kollegium (alle)').length).toBeGreaterThan(0))
+      expect(screen.getByRole('dialog')).toBeInTheDocument() // bleibt offen, bis „Fertig“
     })
 
     it('warnt im Löschen-Fenster, dass das Material auch aus dem Regal verschwindet', async () => {
@@ -312,15 +315,16 @@ describe('Meine Materialien (PROJ-52)', () => {
       await screen.findAllByText('Haftung (Kopie)')
       // PROJ-100: Der Name steht in der Spalte „Von“ (Tabelle und Karte), nicht mehr im Untertitel
       expect(screen.getAllByText('Frau Meier').length).toBeGreaterThan(0)
-      expect(screen.getAllByText('H5P für Moodle · aus dem Regal').length).toBeGreaterThan(0)
+      // PROJ-155: kein „aus dem Regal“ mehr in der Unterzeile, die Herkunft steht in „Von“
+      expect(screen.getAllByText('Ganzes Skript · H5P für Moodle').length).toBeGreaterThan(0)
+      expect(screen.queryByText(/aus dem Regal$/)).not.toBeInTheDocument()
       expect(screen.queryByText('Skript entfernt')).not.toBeInTheDocument()
 
       oeffneMenue('Haftung (Kopie)')
-      const ueberarbeiten = await screen.findByRole('menuitem', { name: /Überarbeiten/ })
-      expect(ueberarbeiten).not.toHaveAttribute('aria-disabled', 'true')
-      const anderes = screen.getByRole('menuitem', { name: /anderes Werkzeug/ })
-      expect(anderes).toHaveAttribute('aria-disabled', 'true')
-      expect(anderes).toHaveTextContent('Stammt aus dem Regal, es gibt kein Skript dazu')
+      // PROJ-155: ohne Skript fehlen die KI-Einträge, statt ausgegraut zu sein
+      expect(await screen.findByRole('menuitem', { name: /Umbenennen/ })).toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: /Überarbeiten|Mit KI neu erzeugen/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: /anderes Werkzeug/ })).not.toBeInTheDocument()
       // Teilen, Umbenennen, Löschen bleiben möglich
       expect(screen.getByRole('menuitem', { name: /Teilen/ })).not.toHaveAttribute('aria-disabled', 'true')
     })
@@ -443,7 +447,7 @@ describe('Meine Materialien – Liste und Filter (PROJ-139)', () => {
     render(<MeineMaterialien />)
     await screen.findByRole('table', { name: 'Meine Materialien' })
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
-      'Titel', 'Werkzeug', 'Von', 'Fürs Kollegium (Regal)', 'Erstellt', 'Aktionen',
+      'Titel', 'Von', 'Geteilt', 'Erstellt', 'Aktionen',
     ])
   })
 
@@ -453,7 +457,10 @@ describe('Meine Materialien – Liste und Filter (PROJ-139)', () => {
     render(<MeineMaterialien />)
     const karte = await screen.findByRole('listitem', { name: 'Haftung im Frachtrecht' })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    for (const text of ['Werkzeug', 'Von', 'Fürs Kollegium (Regal)', 'Erstellt']) expect(within(karte).getByText(text)).toBeInTheDocument()
+    for (const text of ['Von', 'Erstellt']) expect(within(karte).getByText(text)).toBeInTheDocument()
+    // Nichts geteilt: In der Karte fehlt die Zeile „Geteilt“ statt „—“ zu zeigen
+    expect(within(karte).queryByText('Geteilt')).not.toBeInTheDocument()
+    expect(within(karte).queryByText('—')).not.toBeInTheDocument()
     expect(within(karte).getByRole('button', { name: 'Weitere Aktionen für Haftung im Frachtrecht' })).toBeInTheDocument()
   })
 

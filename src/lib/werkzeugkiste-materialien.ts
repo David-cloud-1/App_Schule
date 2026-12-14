@@ -96,7 +96,9 @@ export const HERKUNFT_FILTER: readonly { value: HerkunftFilter; label: string }[
 /** PROJ-100: Spalte „Von“ – eigene Materialien „Ich“, Kopien aus dem Regal der Name der Urheberin oder des Urhebers */
 export const VON_ICH = 'Ich'
 export function vonName(z: { ausRegal?: string | null }): string {
-  return z.ausRegal || VON_ICH
+  if (!z.ausRegal) return VON_ICH
+  // PROJ-155: Ohne Anzeigenamen setzt das Regal nur „Lehrkraft“ ein; das allein sagt nichts
+  return z.ausRegal === NAME_PLATZHALTER ? `${NAME_PLATZHALTER} (Name unbekannt)` : z.ausRegal
 }
 
 /** Platzhalter, den das Regal einsetzt, wenn im Profil kein Anzeigename steht */
@@ -156,12 +158,17 @@ export function werkzeugName(id: string): string {
 }
 
 /**
- * Zeile unter dem Titel: „Format · aus Skriptname“ (Entwürfe: nur der Stand).
- * Wer ein Material angelegt hat, steht seit PROJ-100 in der Spalte „Von“.
+ * Zeile unter dem Titel (PROJ-155): „Werkzeug · aus Skriptname“, das Format nur, wenn es
+ * NICHT die Interaktive Seite ist (z. B. „Kreative Einheit · H5P für Moodle · aus a.pdf“).
+ * Woher ein Material kommt, steht in der Spalte „Von“. Entwürfe: leer (dort steht der Stand).
  */
-export function untertitel(z: Pick<MaterialZeile, 'format' | 'skriptName' | 'art'> & { ausRegal?: string | null }): string {
+export function untertitel(
+  z: Pick<MaterialZeile, 'format' | 'skriptName' | 'art'> & { werkzeug?: string; ausRegal?: string | null },
+): string {
   if (z.art === 'entwurf') return ''
-  return [formatName(z.format), z.skriptName ? `aus ${z.skriptName}` : z.ausRegal ? 'aus dem Regal' : null].filter(Boolean).join(' · ')
+  const werkzeug = z.werkzeug && z.werkzeug !== 'eigen' ? werkzeugName(z.werkzeug) : null
+  const format = z.format && z.format !== 'seite' ? formatName(z.format) : null
+  return [werkzeug, format, z.skriptName ? `aus ${z.skriptName}` : null].filter(Boolean).join(' · ')
 }
 
 // ── Was geht noch? ─────────────────────────────────────────────────────────

@@ -209,7 +209,7 @@ export function LinkFeld({
   const erzeugenOptik = loesungen && !abbrechen ? NEBENAKTION : HAUPTAKTION
   // BUG-1 (QA PROJ-151): Im Teilen-Fenster stehen beide Link-Felder untereinander. Der unsichtbare
   // Zusatz unterscheidet die Knöpfe für Screenreader; sichtbar bleibt der Text gleich.
-  const zusatz = loesungen ? <span className="sr-only">: Lösungslink</span> : null
+  const zusatz = loesungen ? <span className="sr-only">: Lösungen (Link)</span> : null
 
   if (dateiFehlt && !loesungen) {
     return (
@@ -266,7 +266,7 @@ export function LinkFeld({
         <>
           <div className="space-y-2">
             <label htmlFor={`wk-link-adresse-${art}`} className="text-sm font-medium">
-              {loesungen ? 'Dein Lösungslink' : 'Dein Link für Azubis'}
+              {loesungen ? 'Dein Link zu den Lösungen' : 'Dein Link für Azubis'}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input

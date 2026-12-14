@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Check, CloudOff, Loader2, FolderInput, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Redo2, RotateCcw, Undo2, X } from 'lucide-react'
+import { AlertTriangle, Check, CloudOff, Loader2, FolderInput, MoreHorizontal, Share2, PanelLeftClose, PanelLeftOpen, Plus, Redo2, RotateCcw, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { TeilenDialog } from '@/components/werkzeugkiste/teilen-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
@@ -349,6 +350,9 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   const istMobil = useIsMobile()
   const platzFuerAlles = useMindestBreite(1280)
   const [dialog, setDialog] = useState<'veroeffentlichen' | 'verwerfen' | 'schliessen' | null>(null)
+  /** PROJ-155: „Teilen …“ geht erst, wenn es eine übernommene Fassung gibt */
+  const [hatFassung, setHatFassung] = useState(!daten.nieVeroeffentlicht)
+  const [teilenOffen, setTeilenOffen] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   // PROJ-108: Dialog „Aus Material übernehmen“; `ziel` ist die Stelle, an der er geöffnet wurde (null = es gibt noch kein Thema)
   const [uebernehmen, setUebernehmen] = useState<{ ziel: Ziel | null } | null>(null)
@@ -1404,7 +1408,9 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
       z.neuStart(z.struktur, null)
       v.setBefunde(r.befunde)
       setDialog(null)
-      toast.success('Änderungen übernommen')
+      setHatFassung(true)
+      // PROJ-155 (E4): gleich teilen, ohne zurück in die Liste
+      toast.success('Änderungen übernommen', { action: { label: 'Teilen …', onClick: () => setTeilenOffen(true) } })
     } catch (e) {
       const f = e as { message: string; hinweis?: string }
       toast.error(f.hinweis ? `${f.message} ${f.hinweis}` : f.message)
@@ -1497,6 +1503,13 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={!hatFassung} onSelect={() => setTeilenOffen(true)} className={hatFassung ? '' : 'items-start'}>
+            <Share2 className={`mr-2 size-4 ${hatFassung ? '' : 'mt-0.5'}`} aria-hidden />
+            <span className="grid">
+              Teilen …
+              {!hatFassung && <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>}
+            </span>
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={!!z.gesperrt} onSelect={() => oeffneUebernehmen()}>
             <FolderInput className="mr-2 size-4" aria-hidden /> Aus Material übernehmen
           </DropdownMenuItem>
@@ -1885,6 +1898,11 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <TeilenDialog
+        ziel={teilenOffen ? { id: daten.id, titel: daten.titel, werkzeug: daten.werkzeug, linkMoeglich: true, loesungslinkGesperrt: null } : null}
+        schliessen={() => setTeilenOffen(false)}
+        neuLaden={() => setTeilenOffen(false)}
+      />
      </MaterialBilderProvider>
     </Huelle>
   )

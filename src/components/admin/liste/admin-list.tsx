@@ -22,6 +22,8 @@ export interface AdminListColumn<T> {
   cell: (row: T) => ReactNode
   /** Nur Tabelle, z. B. Breite oder `whitespace-nowrap` */
   className?: string
+  /** Nur Tabelle: Platzhalter, wenn die Zelle leer ist (z. B. „—“). Die Karte lässt leere Angaben weg. */
+  emptyTable?: ReactNode
 }
 
 /**
@@ -186,7 +188,7 @@ export function AdminList<T>({
                   {leading && <TableCell className="p-0 align-middle">{leading.cell(row)}</TableCell>}
                   {columns.map((c) => (
                     <TableCell key={c.key} className={cn('text-sm text-ws-text', c.role === 'title' && 'font-medium', muted, c.className)}>
-                      {c.cell(row)}
+                      {tableCell(c, row)}
                     </TableCell>
                   ))}
                   {actions && (
@@ -210,6 +212,11 @@ export function AdminList<T>({
 }
 
 const hasContent = (node: ReactNode) => node !== null && node !== undefined && node !== false && node !== ''
+
+function tableCell<T>(c: AdminListColumn<T>, row: T): ReactNode {
+  const inhalt = c.cell(row)
+  return hasContent(inhalt) || c.emptyTable === undefined ? inhalt : <span className="text-ws-muted">{c.emptyTable}</span>
+}
 
 /** Leer wegen Filter: überall gleich. Leer ohne Filter zeigt weiter `AdminEmptyState` mit der Hauptaktion. */
 export function AdminFilterEmpty({

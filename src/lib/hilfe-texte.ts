@@ -413,31 +413,20 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
-        titel: 'An Azubis geben',
+        titel: 'Teilen: Kollegium, Azubis, Lösungen',
         schritte: [
-          'Öffne das Menü ⋯ und wähle **Teilen …**.',
-          'Wähle unten **Link erzeugen und kopieren** und gib den Link weiter.',
-          'Azubis brauchen dafür kein Konto.',
-          'Abschalten kannst du den Link an derselben Stelle.',
-          'Einen Link gibt es nur für Interaktive Seiten.',
+          'Öffne das Menü ⋯ und wähle **Teilen …**. Alles gilt sofort.',
+          'Unter **Fürs Kollegium (Regal)** wählst du, wer das Material sieht. Dein Skript bleibt privat.',
+          'Schalte **Für Azubis (Link)** an. Der Link liegt dann in der Zwischenablage, ohne Konto nutzbar.',
+          'Schalte **Lösungen (Link)** an, um Lösungen an Lehrkräfte zu geben.',
+          'Aus Versehen abgeschaltet? Wähle im Hinweis unten **Rückgängig**. Derselbe Link geht wieder.',
         ],
       },
       {
-        titel: 'Mit dem Kollegium teilen',
+        titel: 'Lösungen ansehen',
         schritte: [
-          'Öffne das Menü ⋯ und wähle **Teilen …**.',
-          'Wähle unter **Fürs Kollegium (Regal)**, wer das Material sehen darf.',
-          'Wähle **Speichern**. Dein Skript bleibt privat.',
-        ],
-      },
-      {
-        titel: 'Lösungen ansehen und an Kolleginnen und Kollegen geben',
-        schritte: [
-          'Wähle bei einer Interaktiven Seite im Menü ⋯ **Lösungen ansehen**. Das Lösungsblatt kannst du drucken.',
-          'Für einen Link wähle im Menü ⋯ **Teilen …**.',
-          'Wähle unter **Lösungen (Link)** den Knopf **Link erzeugen**. Er liegt dann in der Zwischenablage.',
-          'Wer den Link hat, sieht alle Lösungen ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
-          'Mit **Link abschalten** beendest du ihn jederzeit.',
+          'Wähle bei einer Interaktiven Seite im Menü ⋯ **Lösungen ansehen**.',
+          'Das Lösungsblatt kannst du drucken.',
         ],
       },
       {
@@ -452,6 +441,10 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
       {
         wort: 'Änderungen noch nicht übernommen',
         bedeutung: 'Im Baukasten liegt eine neuere Fassung, die nur du siehst.',
+      },
+      {
+        wort: 'Geteilt',
+        bedeutung: 'Die Spalte zeigt, wer das Material sieht: Kollegium, Azubi-Link, Lösungen-Link.',
       },
       { wort: 'Entwurf', bedeutung: 'Ein angefangenes Material. Mit „Fortsetzen“ machst du weiter.' },
     ],
@@ -493,7 +486,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
           'Öffne bei einer Interaktiven Seite das Menü ⋯.',
           'Wähle **Für Azubis (Link) …** oder für die Lösungen **Lösungen (Link) …**.',
           'Wähle **Link erzeugen**. Der Link liegt dann in der Zwischenablage.',
-          'Der Lösungslink zeigt alle Lösungen ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
+          'Der Link zu den Lösungen zeigt alle Lösungen ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
           'Nimmt die andere Person das Material aus dem Regal, ist der Link aus. **Link abschalten** beendet ihn sofort.',
         ],
       },

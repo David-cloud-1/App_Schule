@@ -78,5 +78,7 @@ export const ALTE_BEGRIFFE: readonly AlterBegriff[] = [
   { muster: /Gesperrte Fragen/, stattdessen: BEGRIFFE.ausgeschlosseneFragen },
   { muster: /Bearbeitungszeit je Teilnehmer/, stattdessen: BEGRIFFE.dauer },
   { muster: /Bereichsleiste/, stattdessen: BEGRIFFE.bereich },
+  // PROJ-155: Wörterliste sagt „Lösungen (Link)“
+  { muster: /Lösungs-?[Ll]inks?/, stattdessen: BEGRIFFE.loesungenLink },
   { muster: /Nicht zu verwechseln/, stattdessen: 'eine Beschreibung in einem Satz' },
 ]

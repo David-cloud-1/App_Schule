@@ -139,7 +139,7 @@ export function LinkUebersicht() {
       ) : fehler && !liste ? (
         <AdminErrorState message={fehler} onRetry={() => void lade()} />
       ) : liste && liste.eintraege.length === 0 ? (
-        <AdminEmptyState icon={Globe} title="Keine Links." description="Sobald eine Lehrkraft einen Link für Azubis oder einen Lösungslink erzeugt, erscheint er hier." />
+        <AdminEmptyState icon={Globe} title="Keine Links." description="Sobald eine Lehrkraft einen Link für Azubis oder zu den Lösungen erzeugt, erscheint er hier." />
       ) : (
         <>
           <AdminList
@@ -176,7 +176,7 @@ export function LinkUebersicht() {
           <AlertDialogHeader>
             <AlertDialogTitle>{LINK_TEXTE.abschaltenTitel}</AlertDialogTitle>
             <AlertDialogDescription className="text-ws-muted">
-              Der {abschalten?.art === 'loesungen' ? 'Lösungslink' : 'Link für Azubis'} zu „{abschalten?.titel ?? ''}“ von {abschalten?.linkVonName ?? ''} funktioniert danach nicht mehr.{' '}
+              Der {abschalten?.art === 'loesungen' ? 'Link zu den Lösungen' : 'Link für Azubis'} zu „{abschalten?.titel ?? ''}“ von {abschalten?.linkVonName ?? ''} funktioniert danach nicht mehr.{' '}
               {abschalten?.ausRegal ? 'Wer ihn erzeugt hat, kann einen neuen erzeugen.' : 'Die Besitzerin oder der Besitzer kann einen neuen Link erzeugen.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

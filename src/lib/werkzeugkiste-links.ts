@@ -32,15 +32,14 @@ export const LOESUNGSLINK_TEXTE = {
   menue: 'Lösungen (Link) …',
   zeile: 'Lösungen per Link an',
   hinweis: 'Wer diesen Link hat, sieht alle Lösungen dieser Seite ohne Anmeldung. Gib ihn nur an Lehrkräfte weiter.',
-  regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu auch einen Lösungslink erzeugen.',
   abschaltenText:
     'Der Link funktioniert danach nicht mehr. Was schon gesehen, gedruckt oder gespeichert wurde, lässt sich nicht zurückholen.',
   nurSeite: 'Nur bei Interaktiver Seite',
   keineGrundlage: 'Aus diesem Material lassen sich keine Lösungen ableiten.',
   artAdmin: 'Lösungen',
   artAdminAzubis: 'Für Azubis',
-  loeschenHinweis: 'Der Lösungslink wird dabei ebenfalls abgeschaltet.',
-  loeschenHinweisBeide: 'Der Link für Azubis und der Lösungslink werden dabei ebenfalls abgeschaltet.',
+  loeschenHinweis: 'Der Link zu den Lösungen wird dabei ebenfalls abgeschaltet.',
+  loeschenHinweisBeide: 'Der Link für Azubis und der Link zu den Lösungen werden dabei ebenfalls abgeschaltet.',
 } as const
 
 /** PROJ-151: Erklärsatz im Fenster, wenn das Material einer Kollegin oder einem Kollegen gehört */
@@ -69,7 +68,6 @@ export const LINK_TEXTE = {
   regalZeile: 'Link für Azubis an',
   regalErzeugen: 'Link erzeugen',
   dateiFehlt: 'Die Datei fehlt, der Link ist nicht aktiv.',
-  regalTeilenHinweis: 'Wer das Material im Regal sieht, kann dazu einen Link für Azubis erzeugen.',
   // PROJ-151: zählt Links für Azubis und Lösungslinks mit
   fremdeLinksHinweis:
     'Alle Links zu diesem Material (für Azubis und für Lösungen) werden dabei abgeschaltet, auch die von Kolleginnen und Kollegen.',
@@ -79,6 +77,30 @@ export const LINK_TEXTE = {
 export function regalLinkHinweis(besitzerName: string): string {
   return `Jeder, der diesen Link hat, kann das Material öffnen. Der Link zeigt immer die aktuelle Fassung von ${besitzerName}. Nimmt ${besitzerName} das Material aus dem Regal, ist der Link aus.`
 }
+
+/** PROJ-155: Kurzhinweise im Teilen-Fenster (höchstens eine Zeile je Abschnitt) */
+export const TEILEN_TEXTE = {
+  titel: 'Teilen',
+  regal: 'Fürs Kollegium (Regal)',
+  azubis: 'Für Azubis (Link)',
+  loesungen: 'Lösungen (Link)',
+  regalHinweis: 'Dein Skript bleibt privat.',
+  azubisHinweis: 'Ohne Konto. Keine Namen oder Noten von Schülerinnen und Schülern ins Material.',
+  loesungenHinweis: 'Nur an Lehrkräfte weitergeben.',
+  mehrDazu: 'Mehr dazu',
+  mehrZumRegal: 'Mehr zum Regal',
+  fertig: 'Fertig',
+  rueckgaengig: 'Rückgängig',
+  abgeschaltet: 'Link abgeschaltet',
+  zurueck: 'Link wieder an',
+  qrZeigen: 'QR-Code zeigen',
+  personFehlt: 'Wähle mindestens eine Person.',
+  bereichFehlt: 'Wähle mindestens einen Bereich.',
+  titelTeilen: 'Teilen',
+  nurIchTitel: 'Wirklich auf „Nur ich“?',
+  nurIchAktion: 'Auf „Nur ich“ stellen',
+  materialWeg: 'Dieses Material gibt es nicht mehr oder es wurde gerade geändert. Die Liste wird neu geladen.',
+} as const
 
 export interface LinkStand {
   code: string
