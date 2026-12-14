@@ -1,6 +1,6 @@
 # PROJ-157: Spürbares Feedback – Ton, Vibration und Konfetti
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -86,7 +86,89 @@ Lern-App spürbar „cool“ und kosten wenig.
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Ausgangslage (was heute passiert)
+- Drei Spieloberflächen zeigen Antworten an:
+  - **Normales Quiz** (`quiz-round-client.tsx`),
+  - **„Lücken schließen“** (`quiz-client.tsx`, älterer Weg über `/api/quiz/sessions`),
+  - **Blitzrunde** (`blitz-round-client.tsx`).
+- Alle drei zeigen bei einer Antwort den grünen bzw. roten Blitz (`FeedbackFlash`).
+- Zwei Feier-Fenster gibt es schon: `LevelUpDialog` und `BadgeUnlockModal`.
+- Die Abrechnung am Rundenende liefert bereits alles, was für die Konfetti-Anlässe nötig ist:
+  - neues Level (`leveled_up`),
+  - neue Badges (`new_badges`),
+  - Zahl der richtigen Antworten (perfekte Runde),
+  - Ausgang der Wette.
+- **Ergebnis: reine Oberflächen-Arbeit.** Kein neuer Server-Weg, keine Datenbank-Änderung.
+
+### A) Bausteine
+
+```
+Ein gemeinsamer „Feedback“-Baustein (eine Stelle für alles)
++-- Ton: richtig · falsch · Rundenende · Feier
++-- Vibration: richtig · falsch · Feier
++-- Konfetti: Feier
++-- Merkt sich: Ton an/aus (auf dem Gerät)
+
+Ton-Knopf (Lautsprecher-Symbol, 44 × 44 px)
++-- sitzt in der Kopfzeile von Quiz, „Lücken schließen“ und Blitzrunde
++-- zeigt „Ton aus“ (durchgestrichen) oder „Ton an“
+
+Normales Quiz / Lücken schließen / Blitzrunde
++-- bei jeder Antwort: neben dem Blitz auch Ton + Vibration
++-- am Rundenende: Ton „Runde fertig“
++-- Ergebnis-Bildschirm: prüft einmal, ob es etwas zu feiern gibt
+    +-- ja → ein Konfetti + ein Feier-Ton + Feier-Vibration
+    +-- danach wie heute: Level-up-Fenster, Badge-Fenster
+```
+
+Übungsprüfung und Leistungsnachweise binden den Baustein **nicht** ein. So bleiben sie ruhig, ohne dass es dort einen eigenen Schalter braucht.
+
+### B) Daten
+- **Ton an/aus:** eine Einstellung im Speicher des Geräts (Browser), Standard „aus“. Sie gilt für alle Schülerseiten auf diesem Gerät.
+- Kein Konto-Feld, keine Datenbank. Wer das Gerät wechselt, startet wieder stumm. Das ist gewollt, denn ein neues Gerät steht vielleicht im Klassenzimmer.
+- Ist der Speicher gesperrt (privater Modus), gilt einfach „aus“.
+
+### C) Wann wird gefeiert (eine Regel, an einer Stelle)
+Am Rundenende gibt es **genau ein** Konfetti, wenn mindestens eines davon zutrifft:
+1. neues Level,
+2. mindestens ein neues Badge,
+3. perfekte Runde: alle Fragen richtig, mindestens 5 Fragen,
+4. Wette gewonnen.
+
+Diese Regel ist eine kleine reine Funktion mit eigenen Tests. Alle drei Oberflächen benutzen sie, damit sie sich gleich verhalten.
+
+### D) Tech-Entscheidungen (warum so)
+
+| Entscheidung | Warum |
+|---|---|
+| **Töne werden im Browser erzeugt**, nicht als Audio-Dateien geladen | Kostet 0 KB Download, braucht keine Lizenz und klingt auf allen Geräten gleich. Für vier kurze Klänge (kleine Tonfolgen, „Pling“) reicht das völlig. |
+| Töne werden **erst nach dem Einschalten** vorbereitet | Browser erlauben Ton erst nach einer Berührung. Das Einschalten ist diese Berührung, deshalb klappt es ohne Tricks. |
+| Neuer Ton **ersetzt** den laufenden | Kein Tonbrei bei schnellem Tippen in der Blitzrunde. |
+| Auf iPhones wird der Ton als „Umgebungston“ angemeldet, wo der Browser das kann | Dann respektiert Safari den Lautlos-Schalter. Wo es nicht geht, bleibt es beim Knopf in der App. |
+| **Vibration über die eingebaute Browser-Funktion** | Läuft auf Android ohne Zusatz. iPhones können das im Browser nicht, dort passiert einfach nichts und es gibt keinen Fehler. |
+| **Konfetti mit einer kleinen, verbreiteten Bibliothek** (`canvas-confetti`, ca. 6 KB) | Sie zeichnet auf einer Fläche über der Seite, die keine Klicks abfängt. Bei „Bewegung reduzieren“ schaltet sie sich selbst ab, und sie räumt nach dem Ende selbst auf. Selbst bauen wäre mehr Code bei schlechterer Leistung auf schwachen Handys. |
+| Konfetti wird **erst geladen, wenn gefeiert wird** | Der Start des Quiz wird nicht langsamer. |
+| Farben fest aus `docs/DESIGN.md` | Grün #58CC02, Hellblau #1CB0F6, Orange #FF9600, Gold #FFD700. |
+| Ein Baustein statt Code in drei Oberflächen | Gleiche Regeln überall, ein Ort für Tests, und später (PROJ-158 „Serie gerettet“) einfach wiederverwendbar. |
+
+### E) Abhängigkeiten (Pakete)
+- `canvas-confetti`: Konfetti-Effekt.
+- `@types/canvas-confetti`: Typen für die Entwicklung.
+
+### F) Tests
+- **Feier-Regel:** alle vier Anlässe, Kombinationen (ein Konfetti), 4 Fragen alle richtig (keine Feier).
+- **Ton-Einstellung:** Standard aus, merkt sich die Wahl, gesperrter Speicher.
+- **Baustein:** spielt keinen Ton, wenn aus; ruft keine Vibration auf Geräten ohne Unterstützung auf; kein Konfetti bei „Bewegung reduzieren“.
+- **Oberflächen:** Ton-Knopf vorhanden und mit Screenreader-Text in allen drei; Übungsprüfung ohne Knopf.
+- **Handy-Test von Hand:** Android (Vibration, Ton), iPhone (Ton mit Lautlos-Schalter, kein Fehler ohne Vibration).
+
+### G) Bau-Reihenfolge
+1. Baustein und Feier-Regel mit Tests.
+2. Einbau ins normale Quiz (meiste Nutzung), dann „Lücken schließen“, dann Blitzrunde.
+3. Ton-Knopf in allen drei Kopfzeilen.
+
+Alles ist Frontend. `/backend` entfällt für dieses Feature.
 
 ## QA Test Results
 _To be added by /qa_
