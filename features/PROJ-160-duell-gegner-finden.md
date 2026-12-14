@@ -192,7 +192,7 @@ Keine.
 
 **Tests:** 22 neue Schnittstellen-Tests in `src/app/api/duell/duell.test.ts` (direkt, Zufall, offen, Suche, Schalter; die 5 BUG-1-Tests sind ersetzt), 6 Regel-Tests in `src/lib/duell.test.ts`, Ranglisten-Test um die Duell-Felder erweitert. Ganze Suite **450 Dateien, 6368 Tests grün**, `tsc` und ESLint sauber.
 
-**Noch nicht live:** Migration muss vor dem Code in Supabase eingespielt werden. Oberfläche folgt mit `/frontend`.
+**Datenbank live:** Migration am 2026-12-14 vom Nutzer im Supabase-SQL-Editor eingespielt. Prüfabfrage: alle 10 Werte wie erwartet (beide Spalten da, Schalter standardmäßig an, kein Duell mit falschem Weg, Bestand richtig als „direkt“ markiert, Sperre „eine offene Herausforderung“ und Listen-Index da, angemeldete Nutzer können den Schalter nicht selbst setzen und Duelle nicht lesen, unbekannter Weg wird abgelehnt). Der Code liegt auf `claude/proj-160-gegner-finden` und geht mit der Oberfläche live.
 
 ## QA Test Results
 _To be added by /qa_
