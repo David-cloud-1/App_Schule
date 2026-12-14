@@ -8,6 +8,7 @@ vi.mock('@/lib/duell-api', () => api)
 
 const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
   id,
+  match_kind: 'link',
   role: 'opponent',
   other: { id: 'x', name: 'Lena' },
   subject_code: 'STG',
@@ -19,6 +20,7 @@ const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
   ...over,
 })
 const overview = (over: Partial<DuelOverview> = {}): DuelOverview => ({
+  open_challenges_count: 0,
   record: { wins: 0, losses: 0, draws: 0 },
   waiting_for_me: [],
   waiting_for_other: [],

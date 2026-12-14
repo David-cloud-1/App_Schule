@@ -16,6 +16,10 @@
  *   POST /api/duell/[id]/abschluss       → DuelFinishResponse
  *   GET  /api/duell/einladung/[code]     → DuelInvite
  *   POST /api/duell/einladung/[code]     → { duel_id }
+ *   GET  /api/duell/herausforderungen    → DuelOpenChallengesResponse (PROJ-160)
+ *   POST /api/duell/herausforderungen/[id] → { duel_id }  (offene Herausforderung annehmen)
+ *   GET  /api/duell/gegner?q=&offset=    → DuelOpponentSearchResponse (PROJ-160)
+ *   PATCH /api/profile/duelle            { allowed } → { allowed } (PROJ-160)
  *   GET  /api/cron/duell-abrechnen       (nächtlicher Lauf, CRON_SECRET)
  */
 import { z } from 'zod'
@@ -45,6 +49,19 @@ export const DUEL_RECENT_MAX = 10
 export const DUEL_RESULT_CARD_DAYS = 7
 /** So viele laufende Duelle darf eine Person gleichzeitig gestartet haben */
 export const DUEL_MAX_RUNNING_AS_CHALLENGER = 10
+
+// ── PROJ-160: Gegner finden ─────────────────────────────────────────────────
+/** Zufallsgegner: in so vielen Tagen zuletzt gespielt */
+export const DUEL_RANDOM_ACTIVE_DAYS = 14
+/** Zufallsgegner: so viele Level Abstand gelten als „gleich gut“ */
+export const DUEL_RANDOM_LEVEL_RANGE = 3
+/** Je Azubi höchstens so viele laufende Zufalls-Duelle */
+export const DUEL_MAX_RANDOM_RUNNING = 3
+/** Zufallsgegner: gegen dieselbe Person höchstens so viele Duelle am Tag */
+export const DUEL_RANDOM_PAIR_PER_DAY = 2
+/** „Gegner suchen“: so viele Personen auf einmal */
+export const DUEL_SEARCH_PAGE = 30
+export const DUEL_SEARCH_MAX_QUERY = 50
 
 /**
  * Belohnung. Wird so an die Datenbank-Funktion `duel_settle` übergeben – eine
@@ -111,6 +128,8 @@ export type DuelStatus = 'preparing' | 'open' | 'finished'
 export type DuelEndKind = 'played' | 'walkover' | 'unclaimed'
 export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed'
 export type DuelRewardStatus = 'pending' | 'granted' | 'limited'
+/** Wie der Gegner gefunden wurde (PROJ-160) */
+export type DuelMatchKind = 'link' | 'direct' | 'random' | 'open'
 
 export interface DuelRow {
   id: string
@@ -128,6 +147,7 @@ export interface DuelRow {
   deadline_at: string | null
   accepted_at: string | null
   finished_at: string | null
+  match_kind: DuelMatchKind
 }
 
 export interface DuelPlayRow {
@@ -159,12 +179,32 @@ export type DuelPlayState = Pick<
 export const DuelIdSchema = z.string().uuid()
 export const DuelInviteCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)
 
-export const DuelCreateRequestSchema = z.object({
-  subject_id: z.string().uuid(),
-  /** Revanche oder „Zuletzt gespielt“: direkt gegen diese Person */
-  opponent_id: z.string().uuid().optional(),
-})
+export const DuelCreateRequestSchema = z
+  .object({
+    subject_id: z.string().uuid(),
+    /** Revanche, „Zuletzt gespielt“, Rangliste, „Gegner suchen“: direkt gegen diese Person */
+    opponent_id: z.string().uuid().optional(),
+    /** Ohne Gegner: Link (Standard), offene Herausforderung oder Zufallsgegner (PROJ-160) */
+    mode: z.enum(['link', 'open', 'random']).optional(),
+  })
+  .refine((r) => !(r.opponent_id && r.mode), { message: 'Gegner und Weg schließen sich aus', path: ['mode'] })
 export type DuelCreateRequest = z.infer<typeof DuelCreateRequestSchema>
+
+export interface DuelCreateResponse {
+  duel_id: string
+  match_kind: DuelMatchKind
+  /** Zufallsgegner gesucht, aber niemand frei: daraus wurde eine offene Herausforderung */
+  fell_back_to_open: boolean
+  /** Name des Gegners (direkt oder Zufall), sonst leer */
+  opponent_name: string | null
+}
+
+export const DuelOpponentSearchSchema = z.object({
+  q: z.string().trim().max(DUEL_SEARCH_MAX_QUERY).default(''),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+})
+
+export const DuelAllowRequestSchema = z.object({ allowed: z.boolean() })
 
 export const DuelAnswerRequestSchema = z.object({
   index: z.number().int().min(0).max(DUEL_QUESTION_COUNT - 1),
@@ -237,6 +277,7 @@ export type DuelPlayPhase = 'not_started' | 'playing' | 'finished'
 
 export interface DuelView {
   id: string
+  match_kind: DuelMatchKind
   role: DuelRole
   status: DuelStatus
   end_kind: DuelEndKind | null
@@ -261,6 +302,7 @@ export interface DuelFinishResponse {
 
 export interface DuelCard {
   id: string
+  match_kind: DuelMatchKind
   /** challenger bei „wartet auf dich“ = eigene Runde noch nicht fertig (weiterspielen) */
   role: DuelRole
   other: DuelPerson
@@ -283,6 +325,8 @@ export interface DuelRecentOpponent {
   last_played_at: string
   /** Läuft schon ein Duell von mir gegen diese Person? Dann ist „Herausfordern“ gesperrt. */
   open_duel_id: string | null
+  /** false = „Nimmt gerade keine Duelle an“ (PROJ-160) */
+  accepts_challenges: boolean
 }
 
 export interface DuelRecord {
@@ -298,6 +342,38 @@ export interface DuelOverview {
   /** Beendete Duelle, deren Ergebnis ich noch nicht angesehen habe */
   new_results: DuelCard[]
   recent: DuelRecentOpponent[]
+  /** Offene Herausforderungen anderer in meinem Bereich, die ich annehmen kann (PROJ-160) */
+  open_challenges_count: number
+}
+
+/** Eintrag der Liste „Offene Herausforderungen“ – bewusst ohne Punkte (PROJ-160) */
+export interface DuelOpenChallenge {
+  id: string
+  challenger_name: string
+  level: number
+  subject_code: string | null
+  subject_name: string | null
+  deadline_at: string | null
+}
+
+export interface DuelOpenChallengesResponse {
+  challenges: DuelOpenChallenge[]
+}
+
+/** Eintrag in „Gegner suchen“ (PROJ-160) */
+export interface DuelOpponentOption {
+  user_id: string
+  name: string
+  level: number
+  /** in den letzten 14 Tagen gespielt */
+  recently_active: boolean
+  /** Läuft schon ein Duell von mir gegen diese Person? Dann „Wartet“. */
+  open_duel_id: string | null
+}
+
+export interface DuelOpponentSearchResponse {
+  people: DuelOpponentOption[]
+  has_more: boolean
 }
 
 export type DuelInviteState = 'available' | 'mine' | 'own' | 'taken' | 'expired' | 'other_department' | 'not_found'
@@ -599,6 +675,7 @@ export function buildDuelView(input: {
 
   return {
     id: duel.id,
+    match_kind: duel.match_kind ?? 'link',
     role,
     status: duel.status,
     end_kind: duel.end_kind,
@@ -654,8 +731,8 @@ export function buildRecent(
   duels: FinishedDuel[],
   userId: string,
   nowMs: number,
-): Omit<DuelRecentOpponent, 'name' | 'open_duel_id'>[] {
-  const byOther = new Map<string, Omit<DuelRecentOpponent, 'name' | 'open_duel_id'>>()
+): Omit<DuelRecentOpponent, 'name' | 'open_duel_id' | 'accepts_challenges'>[] {
+  const byOther = new Map<string, Omit<DuelRecentOpponent, 'name' | 'open_duel_id' | 'accepts_challenges'>>()
   const since = nowMs - DUEL_RECENT_DAYS * 86_400_000
   for (const d of duels) {
     const x = resultFor(d, userId)
@@ -673,6 +750,47 @@ export function buildRecent(
     .filter((e) => Date.parse(e.last_played_at) >= since)
     .sort((a, b) => b.last_played_at.localeCompare(a.last_played_at))
     .slice(0, DUEL_RECENT_MAX)
+}
+
+// ── PROJ-160: Gegner finden ─────────────────────────────────────────────────
+export interface RandomCandidate {
+  id: string
+  level: number
+}
+
+/**
+ * Reihenfolge für den Zufallsgegner: zuerst alle im Abstand von höchstens 3
+ * Level (untereinander zufällig), danach die übrigen nach Abstand, bei gleichem
+ * Abstand zufällig. Der Server nimmt den ersten, der nicht gesperrt ist.
+ */
+export function rankRandomCandidates(
+  candidates: RandomCandidate[],
+  myLevel: number,
+  random: () => number = Math.random,
+): RandomCandidate[] {
+  const keyed = candidates.map((c) => {
+    const distance = Math.abs(c.level - myLevel)
+    return { c, bucket: distance <= DUEL_RANDOM_LEVEL_RANGE ? 0 : distance, tie: random() }
+  })
+  keyed.sort((a, b) => a.bucket - b.bucket || a.tie - b.tie)
+  return keyed.map((k) => k.c)
+}
+
+/** Suche im angezeigten Namen: ohne Groß-/Kleinschreibung und Akzente */
+export function normalizeSearch(text: string): string {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('de').trim()
+}
+
+export function matchesSearch(name: string, query: string): boolean {
+  const q = normalizeSearch(query)
+  return q === '' || normalizeSearch(name).includes(q)
+}
+
+/** „Gegner suchen“: zuletzt Aktive zuerst, dann alphabetisch */
+export function sortOpponentOptions<T extends { name: string; recently_active: boolean }>(people: T[]): T[] {
+  return [...people].sort(
+    (a, b) => Number(b.recently_active) - Number(a.recently_active) || a.name.localeCompare(b.name, 'de'),
+  )
 }
 
 // ── Push-Texte ──────────────────────────────────────────────────────────────

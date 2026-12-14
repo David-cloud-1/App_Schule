@@ -5,8 +5,55 @@ import { getLevelFromXp } from '@/lib/xp-utils'
 import { getDepartmentOfUser } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
 import { shownName } from '@/lib/display-name'
+import { acceptsChallenges, runningAgainst } from '@/lib/duell-server'
 
 type Period = 'week' | 'month' | 'all'
+
+interface DuelProfile {
+  id: string
+  role: string | null
+  duel_challenges_allowed?: boolean | null
+}
+
+interface RankedEntry {
+  id: string
+  display_name: string | null
+  total_xp: number
+  level: number
+  rank: number
+  is_current_user: boolean
+}
+
+/**
+ * PROJ-160: Duell-Angaben je Zeile. `can_challenge` = Knopf „Duell“ (nur für
+ * Azubis, nur gegen Azubis, die Duelle erlauben), `duel_waiting` = von mir läuft
+ * schon ein Duell gegen die Person („Wartet“), `is_ahead` = Person direkt vor
+ * mir („Überhol im Duell“). Steht sie nicht in den Top 10, kommt sie als `ahead` dazu.
+ */
+async function withDuelInfo(
+  service: ReturnType<typeof createServiceClient>,
+  userId: string,
+  profiles: Map<string, DuelProfile>,
+  top10: RankedEntry[],
+  ahead: RankedEntry | null,
+) {
+  const viewerIsStudent = profiles.get(userId)?.role === 'student'
+  const running = viewerIsStudent ? await runningAgainst(service, userId) : new Map<string, string>()
+  const flag = (e: RankedEntry) => {
+    const p = profiles.get(e.id)
+    return {
+      ...e,
+      can_challenge: viewerIsStudent && e.id !== userId && p?.role === 'student' && acceptsChallenges(p),
+      duel_waiting: running.has(e.id),
+      is_ahead: !!ahead && e.id === ahead.id,
+    }
+  }
+  const inTop10 = !!ahead && top10.some((e) => e.id === ahead.id)
+  return {
+    entries: top10.map(flag),
+    ahead: ahead && !inTop10 && ahead.id !== userId ? flag(ahead) : null,
+  }
+}
 
 function getStartDate(period: Period): string | null {
   const now = new Date()
@@ -47,7 +94,7 @@ export async function GET(request: NextRequest) {
     // All-time: use total_xp from profiles
     const { data: rows, error } = await service
       .from('profiles')
-      .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out')
+      .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out, duel_challenges_allowed')
       .eq('department_id', departmentId)
       .order('total_xp', { ascending: false })
       .order('display_name', { ascending: true })
@@ -90,9 +137,24 @@ export async function GET(request: NextRequest) {
     }))
     const currentUserInTop10 = top10.some((r) => r.is_current_user)
 
+    const myRank = top10.find((r) => r.is_current_user)?.rank ?? currentUserEntry?.rank ?? 0
+    const aheadRow = myRank > 1 ? rankedPublic[myRank - 2] : undefined
+    const ahead: RankedEntry | null = aheadRow
+      ? {
+          id: aheadRow.id,
+          display_name: shownName(aheadRow),
+          total_xp: aheadRow.total_xp,
+          rank: aheadRow.rank,
+          level: getLevelFromXp(aheadRow.total_xp ?? 0),
+          is_current_user: false,
+        }
+      : null
+    const duel = await withDuelInfo(service, user.id, new Map(allRows.map((r) => [r.id, r])), top10, ahead)
+
     return NextResponse.json({
-      entries: top10,
+      entries: duel.entries,
       current_user: currentUserInTop10 ? null : currentUserEntry,
+      ahead: duel.ahead,
     })
   }
 
@@ -113,7 +175,7 @@ export async function GET(request: NextRequest) {
   // Fetch all profiles to get display names, opt-out, and total_xp (for level)
   const { data: profileRows, error: profileError } = await service
     .from('profiles')
-    .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out')
+    .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out, duel_challenges_allowed')
     .eq('department_id', departmentId)
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 })
@@ -168,8 +230,23 @@ export async function GET(request: NextRequest) {
     is_opted_out: currentUserProfile?.leaderboard_opt_out ?? false,
   }
 
+  const myRank = currentUserEntry.rank
+  const aheadRow = myRank > 1 ? rankedPublic[myRank - 2] : undefined
+  const ahead: RankedEntry | null = aheadRow
+    ? {
+        id: aheadRow.id,
+        display_name: aheadRow.display_name,
+        total_xp: aheadRow.xp,
+        level: getLevelFromXp(profileMap.get(aheadRow.id)?.total_xp ?? 0),
+        rank: aheadRow.rank,
+        is_current_user: false,
+      }
+    : null
+  const duel = await withDuelInfo(service, user.id, profileMap, top10, ahead)
+
   return NextResponse.json({
-    entries: top10,
+    entries: duel.entries,
     current_user: currentUserInTop10 ? null : currentUserEntry,
+    ahead: duel.ahead,
   })
 }

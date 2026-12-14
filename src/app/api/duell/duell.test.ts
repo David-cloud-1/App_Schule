@@ -27,6 +27,12 @@ import { POST as answerPOST } from './[id]/antwort/route'
 import { POST as finishPOST } from './[id]/abschluss/route'
 import { GET as inviteGET, POST as invitePOST } from './einladung/[code]/route'
 import { GET as subjectsGET } from './faecher/route'
+import { GET as challengesGET } from './herausforderungen/route'
+import { POST as challengeAcceptPOST } from './herausforderungen/[id]/route'
+import { GET as searchGET } from './gegner/route'
+import { PATCH as allowPATCH } from '../profile/duelle/route'
+import { getXpForLevel } from '@/lib/xp-utils'
+import { getBerlinDateStr } from '@/lib/quiz-round-rules'
 import { getLockedQuestionIds } from '@/lib/answer-key'
 import { DUEL_NO_REWARD_RULES, DUEL_REWARD_RULES } from '@/lib/duell'
 
@@ -113,6 +119,19 @@ function signIn(userId: string | null) {
   })
 }
 
+/** In den letzten Tagen gespielt (für den Zufallsgegner) */
+function active(userId: string, xp?: number) {
+  const p = db.tables.profiles.find((x) => x.id === userId)!
+  p.last_session_date = getBerlinDateStr(0)
+  if (xp !== undefined) p.total_xp = xp
+}
+function setXp(userId: string, xp: number) {
+  db.tables.profiles.find((x) => x.id === userId)!.total_xp = xp
+}
+function setAllowed(userId: string, allowed: boolean) {
+  db.tables.profiles.find((x) => x.id === userId)!.duel_challenges_allowed = allowed
+}
+
 const json = (body: unknown) => new Request('http://x', { method: 'POST', body: JSON.stringify(body) })
 const idParams = (id: string) => ({ params: Promise.resolve({ id }) })
 const codeParams = (code: string) => ({ params: Promise.resolve({ code }) })
@@ -183,6 +202,11 @@ beforeEach(() => {
       duels: [
         (r) => (r.invite_code as string) ?? null,
         (r) => (['preparing', 'open'].includes(r.status as string) && r.opponent_id ? `${r.challenger_id}>${r.opponent_id}` : null),
+        // PROJ-160: höchstens eine offene Herausforderung je Azubi
+        (r) =>
+          r.match_kind === 'open' && ['preparing', 'open'].includes(r.status as string) && !r.opponent_id
+            ? `open:${r.challenger_id}`
+            : null,
       ],
       duel_plays: [(r) => `${r.duel_id}/${r.user_id}`, (r) => `${r.duel_id}:${r.role}`],
     },
@@ -414,33 +438,267 @@ describe('Übersicht', () => {
 
 // ── Befunde aus der QA (2026-12-14) ─────────────────────────────────────────
 
-describe('BUG-1: direkt herausfordern nur mit gemeinsamem Duell der letzten 30 Tage', () => {
-  it('ohne früheres Duell → 403, nichts angelegt', async () => {
+describe('PROJ-160: jeden im eigenen Bereich direkt herausfordern', () => {
+  it('ohne früheres Duell erlaubt (löst BUG-1 ab), Weg „direkt“ mit Namen', async () => {
+    const res = await create(A, { subject_id: STG, opponent_id: B })
+    expect(res.status).toBe(201)
+    const body = await res.json()
+    expect(body).toMatchObject({ match_kind: 'direct', fell_back_to_open: false, opponent_name: 'Nutzer-2' })
+    expect(db.tables.duels[0]).toMatchObject({ match_kind: 'direct', opponent_id: B })
+  })
+
+  it('wer Duelle ausgeschaltet hat, kann nicht direkt herausgefordert werden (auch nicht als Revanche)', async () => {
+    pastDuel(B, A)
+    setAllowed(B, false)
     const res = await create(A, { subject_id: STG, opponent_id: B })
     expect(res.status).toBe(403)
-    expect((await res.json()).error).toContain('Link')
-    expect(db.tables.duels).toHaveLength(0)
+    expect((await res.json()).error).toContain('keine Duelle')
+    expect(db.tables.duels).toHaveLength(1)
   })
 
-  it('früheres Duell älter als 30 Tage zählt nicht', async () => {
-    pastDuel(A, B, 31)
-    expect((await create(A, { subject_id: STG, opponent_id: B })).status).toBe(403)
+  it('Gegner und Weg zugleich → 400', async () => {
+    expect((await create(A, { subject_id: STG, opponent_id: B, mode: 'random' })).status).toBe(400)
   })
 
-  it('ein früheres Duell in Gegenrichtung reicht (Revanche)', async () => {
-    pastDuel(B, A)
-    expect((await create(A, { subject_id: STG, opponent_id: B })).status).toBe(201)
+  it('ohne Angabe bleibt es beim Einladungslink', async () => {
+    const res = await create(A, { subject_id: STG })
+    expect((await res.json()).match_kind).toBe('link')
+  })
+})
+
+describe('PROJ-160: Zufallsgegner', () => {
+  it('wählt eine aktive Person aus dem eigenen Bereich, nahe am eigenen Level', async () => {
+    active(B, getXpForLevel(2))
+    active(C, getXpForLevel(30))
+    active(T)
+    setXp(A, getXpForLevel(1))
+    const res = await create(A, { subject_id: STG, mode: 'random' })
+    expect(res.status).toBe(201)
+    expect(await res.json()).toMatchObject({ match_kind: 'random', fell_back_to_open: false, opponent_name: 'Nutzer-2' })
+    expect(db.tables.duels[0]).toMatchObject({ opponent_id: B, match_kind: 'random' })
+    expect(db.tables.duel_plays.map((p) => p.user_id).sort()).toEqual([A, B].sort())
   })
 
-  it('ein Duell mit einer dritten Person zählt nicht', async () => {
-    pastDuel(A, C)
-    expect((await create(A, { subject_id: STG, opponent_id: B })).status).toBe(403)
+  it('ist niemand nah dran, nimmt er den Nächstbesten', async () => {
+    active(C, getXpForLevel(30))
+    const res = await create(A, { subject_id: STG, mode: 'random' })
+    expect(db.tables.duels[0].opponent_id).toBe(C)
+    expect((await res.json()).fell_back_to_open).toBe(false)
   })
 
-  it('ein verfallener Link (niemand hat angenommen) zählt nicht', async () => {
-    const id = pastDuel(A, B)
-    Object.assign(db.tables.duels.find((d) => d.id === id)!, { end_kind: 'unclaimed' })
-    expect((await create(A, { subject_id: STG, opponent_id: B })).status).toBe(403)
+  it('nicht gewählt: inaktiv (> 14 Tage), Duelle aus, Lehrkraft, gesperrt, laufendes Duell von mir, heute schon 2 Duelle', async () => {
+    const extra = ['a0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000007', 'a0000000-0000-4000-8000-000000000008']
+    db.tables.profiles.push(...extra.map((id) => profile(id, SPED)))
+    db.tables.profiles.find((p) => p.id === B)!.last_session_date = getBerlinDateStr(-20)
+    active(C)
+    setAllowed(C, false)
+    active(TEACHER)
+    active(extra[0])
+    banned.add(extra[0])
+    active(extra[1])
+    expect((await create(A, { subject_id: STG, opponent_id: extra[1] })).status).toBe(201)
+    active(extra[2])
+    // zwei Duelle heute mit extra[2] (beide in Gegenrichtung, beendet)
+    pastDuel(extra[2], A, 0)
+    pastDuel(extra[2], A, 0)
+
+    const res = await create(A, { subject_id: STG, mode: 'random' })
+    const body = await res.json()
+    expect(body).toMatchObject({ match_kind: 'open', fell_back_to_open: true, opponent_name: null })
+    const created = db.tables.duels.find((d) => d.id === body.duel_id)!
+    expect(created).toMatchObject({ opponent_id: null, match_kind: 'open' })
+  })
+
+  it('niemand frei → offene Herausforderung; hat man schon eine, gibt es 409', async () => {
+    const first = await (await create(A, { subject_id: STG, mode: 'random' })).json()
+    expect(first.fell_back_to_open).toBe(true)
+    const second = await create(A, { subject_id: LOP, mode: 'random' })
+    expect(second.status).toBe(409)
+    expect((await second.json()).error).toContain('offene Herausforderung')
+  })
+
+  it('höchstens 3 laufende Zufalls-Duelle', async () => {
+    const people = ['a0000000-0000-4000-8000-000000000016', 'a0000000-0000-4000-8000-000000000017', 'a0000000-0000-4000-8000-000000000018', 'a0000000-0000-4000-8000-000000000019']
+    db.tables.profiles.push(...people.map((id) => ({ ...profile(id, SPED), last_session_date: getBerlinDateStr(0) })))
+    for (let i = 0; i < 3; i++) expect((await create(A, { subject_id: STG, mode: 'random' })).status).toBe(201)
+    const res = await create(A, { subject_id: STG, mode: 'random' })
+    expect(res.status).toBe(429)
+    expect(new Set(db.tables.duels.map((d) => d.opponent_id)).size).toBe(3)
+  })
+})
+
+describe('PROJ-160: offene Herausforderung', () => {
+  async function openChallenge(by = A) {
+    const { duel_id } = await (await create(by, { subject_id: STG, mode: 'open' })).json()
+    await playAll(by, duel_id, [true, true, true, true, true])
+    return duel_id as string
+  }
+
+  it('erscheint erst nach der eigenen Runde, ohne Punkte, nicht für mich selbst, nicht für andere Bereiche', async () => {
+    const { duel_id } = await (await create(A, { subject_id: STG, mode: 'open' })).json()
+    signIn(B)
+    expect((await (await challengesGET()).json()).challenges).toEqual([])
+
+    await playAll(A, duel_id, [true, true, true, true, true])
+    signIn(B)
+    const list = await (await challengesGET()).json()
+    expect(list.challenges).toEqual([
+      expect.objectContaining({ id: duel_id, challenger_name: 'Nutzer-1', level: 1, subject_code: 'STG', subject_name: 'Spedition' }),
+    ])
+    expect(JSON.stringify(list)).not.toMatch(/points|correct|Klarname/)
+
+    signIn(A)
+    expect((await (await challengesGET()).json()).challenges).toEqual([])
+    signIn(T)
+    expect((await (await challengesGET()).json()).challenges).toEqual([])
+  })
+
+  it('je Azubi höchstens eine offene Herausforderung', async () => {
+    expect((await create(A, { subject_id: STG, mode: 'open' })).status).toBe(201)
+    const res = await create(A, { subject_id: LOP, mode: 'open' })
+    expect(res.status).toBe(409)
+  })
+
+  it('erste Annahme gilt, die zweite sieht „Schon vergeben“, danach verschwindet der Eintrag', async () => {
+    const id = await openChallenge()
+    signIn(B)
+    const ok = await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))
+    expect(ok.status).toBe(200)
+    expect(db.tables.duels.find((d) => d.id === id)!.opponent_id).toBe(B)
+    // wiederholbar für B
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))).status).toBe(200)
+
+    signIn(C)
+    const late = await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))
+    expect(late.status).toBe(409)
+    expect((await late.json()).error).toContain('Schon vergeben')
+    expect((await (await challengesGET()).json()).challenges).toEqual([])
+    // nach der Annahme darf A eine neue offene Herausforderung stellen
+    expect((await create(A, { subject_id: LOP, mode: 'open' })).status).toBe(201)
+  })
+
+  it('eigene, fremder Bereich, Lehrkraft, andere Duell-Art, abgelaufen', async () => {
+    const id = await openChallenge()
+    signIn(A)
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))).status).toBe(409)
+    signIn(T)
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))).status).toBe(404)
+    signIn(TEACHER)
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))).status).toBe(403)
+
+    const link = await (await create(C, { subject_id: STG })).json()
+    await playAll(C, link.duel_id, [true, true, true, true, true])
+    signIn(B)
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(link.duel_id))).status).toBe(404)
+
+    Object.assign(db.tables.duels.find((d) => d.id === id)!, { deadline_at: new Date(Date.now() - 1000).toISOString() })
+    expect((await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))).status).toBe(410)
+  })
+
+  it('läuft schon ein Duell vom Herausforderer gegen mich, gibt es 409 statt eines zweiten', async () => {
+    const id = await openChallenge()
+    expect((await create(A, { subject_id: LOP, opponent_id: B })).status).toBe(201)
+    signIn(B)
+    const res = await challengeAcceptPOST(new Request('http://x', { method: 'POST' }), idParams(id))
+    expect(res.status).toBe(409)
+    expect(db.tables.duels.find((d) => d.id === id)!.opponent_id).toBeNull()
+  })
+
+  it('niemand nimmt an → nach 24 h „unclaimed“ wie ein Link', async () => {
+    const id = await openChallenge()
+    Object.assign(db.tables.duels.find((d) => d.id === id)!, { deadline_at: new Date(Date.now() - 1000).toISOString() })
+    signIn(A)
+    await overviewGET()
+    expect(settleCalls).toEqual([{ p_duel_id: id, p_end_kind: 'unclaimed' }])
+  })
+
+  it('die Übersicht zählt offene Herausforderungen anderer', async () => {
+    await openChallenge(A)
+    await openChallenge(C)
+    signIn(B)
+    expect((await (await overviewGET()).json()).open_challenges_count).toBe(2)
+    signIn(A)
+    expect((await (await overviewGET()).json()).open_challenges_count).toBe(1)
+  })
+})
+
+describe('PROJ-160: Gegner suchen', () => {
+  const search = async (user: string, q = '', offset = 0) => {
+    signIn(user)
+    const res = await searchGET(new Request(`http://x/api/duell/gegner?q=${encodeURIComponent(q)}&offset=${offset}`))
+    return { status: res.status, body: await res.json() }
+  }
+
+  it('zeigt Azubis des Bereichs ohne mich, Lehrkräfte, andere Bereiche, „Duelle aus“ und Gesperrte', async () => {
+    const extra = 'a0000000-0000-4000-8000-000000000006'
+    db.tables.profiles.push(profile(extra, SPED))
+    setAllowed(C, false)
+    banned.add(extra)
+    const { body } = await search(A)
+    expect(body.people.map((p: { user_id: string }) => p.user_id)).toEqual([B])
+    expect(body.has_more).toBe(false)
+  })
+
+  it('zuletzt Aktive zuerst, mit Level und „Wartet“', async () => {
+    active(C, getXpForLevel(4))
+    expect((await create(A, { subject_id: STG, opponent_id: C })).status).toBe(201)
+    const { body } = await search(A)
+    expect(body.people).toEqual([
+      expect.objectContaining({ user_id: C, name: 'Nutzer-3', level: 4, recently_active: true, open_duel_id: db.tables.duels[0].id }),
+      expect.objectContaining({ user_id: B, recently_active: false, open_duel_id: null }),
+    ])
+  })
+
+  it('sucht nur im angezeigten Namen: verborgener Klarname ist nicht suchbar', async () => {
+    expect((await search(A, 'nutzer-2')).body.people.map((p: { user_id: string }) => p.user_id)).toEqual([B])
+    expect((await search(A, 'Klarname')).body.people).toEqual([])
+    db.tables.profiles.find((p) => p.id === B)!.show_real_name = true
+    expect((await search(A, 'klarname 2')).body.people.map((p: { user_id: string }) => p.user_id)).toEqual([B])
+    // Opt-out zeigt immer das Pseudonym – dann ist auch der Klarname nicht suchbar
+    db.tables.profiles.find((p) => p.id === B)!.leaderboard_opt_out = true
+    expect((await search(A, 'klarname')).body.people).toEqual([])
+  })
+
+  it('seitenweise je 30, zu lange Suche → 400, ohne Anmeldung 401', async () => {
+    db.tables.profiles.push(
+      ...Array.from({ length: 35 }, (_, i) => profile(`b0000000-0000-4000-8000-${String(i).padStart(12, '0')}`, SPED)),
+    )
+    const first = await search(A)
+    expect(first.body.people).toHaveLength(30)
+    expect(first.body.has_more).toBe(true)
+    const second = await search(A, '', 30)
+    expect(second.body.people).toHaveLength(7)
+    expect(second.body.has_more).toBe(false)
+    expect((await search(A, 'x'.repeat(51))).status).toBe(400)
+    signIn(null)
+    expect((await searchGET(new Request('http://x/api/duell/gegner'))).status).toBe(401)
+  })
+})
+
+describe('PROJ-160: Schalter „Andere dürfen mich herausfordern“', () => {
+  const patch = (body: unknown) => allowPATCH(new Request('http://x', { method: 'PATCH', body: JSON.stringify(body) }))
+
+  it('schreibt nur das eigene Profil, prüft die Eingabe, verlangt Anmeldung', async () => {
+    signIn(A)
+    expect((await patch({ allowed: 'nein' })).status).toBe(400)
+    const res = await patch({ allowed: false })
+    expect(res.status).toBe(200)
+    expect(db.tables.profiles.find((p) => p.id === A)!.duel_challenges_allowed).toBe(false)
+    expect(db.tables.profiles.find((p) => p.id === B)!.duel_challenges_allowed).toBeUndefined()
+    signIn(null)
+    expect((await patch({ allowed: true })).status).toBe(401)
+  })
+
+  it('„Zuletzt gespielt“ zeigt, wer gerade keine Duelle annimmt; offene Duelle bleiben bestehen', async () => {
+    const { duel_id } = await (await create(A, { subject_id: STG, opponent_id: B })).json()
+    await playAll(A, duel_id, [true, true, true, true, true])
+    await playAll(B, duel_id, [true, false, false, false, false])
+    const running = await (await create(B, { subject_id: LOP, opponent_id: A })).json()
+    signIn(A)
+    await patch({ allowed: false })
+    signIn(B)
+    expect((await (await overviewGET()).json()).recent[0]).toMatchObject({ user_id: A, accepts_challenges: false })
+    expect(db.tables.duels.find((d) => d.id === running.duel_id)!.status).toBe('preparing')
   })
 })
 

@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser, getDepartmentSubjectIds } from '@/lib/departments-server'
+import { getLevelFromXp } from '@/lib/xp-utils'
+import { duelName } from '@/lib/display-name'
 import {
+  DUEL_MAX_RANDOM_RUNNING,
   DUEL_MAX_RUNNING_AS_CHALLENGER,
   DUEL_RESULT_CARD_DAYS,
   DuelCreateRequestSchema,
+  type DuelCreateResponse,
+  type DuelMatchKind,
   buildRecent,
   buildRecord,
   canPlay,
@@ -15,14 +20,16 @@ import {
 } from '@/lib/duell'
 import {
   DUEL_COLS,
-  hasRecentDuel,
+  acceptsChallenges,
+  checkDirectOpponent,
+  findRandomOpponent,
   isDuelLoadError,
   loadBannedIds,
-  loadNames,
   loadPlays,
   loadProfiles,
   loadSubjects,
   newInviteCode,
+  openChallengesQuery,
   pickDuelQuestions,
   settleDueForUser,
 } from '@/lib/duell-server'
@@ -33,7 +40,7 @@ import { badRequest, readJson, requirePlayer, studentsOnly } from './helpers'
  * neue Ergebnisse, zuletzt gespielt, Bilanz. Rechnet vorher Fälliges ab.
  */
 export async function GET() {
-  const { user, denied } = await requirePlayer()
+  const { supabase, user, denied } = await requirePlayer()
   if (denied) return denied
 
   const service = createServiceClient()
@@ -64,10 +71,13 @@ export async function GET() {
   const bannedRecent = await loadBannedIds(service, recentAll.map((r) => r.user_id), nowMs)
   const recentBase = recentAll.filter((r) => !bannedRecent.has(r.user_id))
 
-  const [names, subjects] = await Promise.all([
-    loadNames(service, [...duels.map(otherOf), ...recentBase.map((r) => r.user_id)].filter((x): x is string => !!x)),
+  const department = await getDepartmentOfUser(supabase, user.id)
+  const [profiles, subjects, openCount] = await Promise.all([
+    loadProfiles(service, [...duels.map(otherOf), ...recentBase.map((r) => r.user_id)].filter((x): x is string => !!x)),
     loadSubjects(service, duels.map((d) => d.subject_id)),
+    department ? countOpenChallenges(service, department.id, user.id, nowMs) : Promise.resolve(0),
   ])
+  const names = new Map([...profiles].map(([id, p]) => [id, duelName(p)]))
 
   const card = (d: DuelRow): DuelCard => {
     const other = otherOf(d)
@@ -75,6 +85,7 @@ export async function GET() {
     const subject = d.subject_id ? subjects.get(d.subject_id) : undefined
     return {
       id: d.id,
+      match_kind: d.match_kind ?? 'link',
       role: d.challenger_id === user.id ? 'challenger' : 'opponent',
       other: { id: other, name: other ? names.get(other) ?? null : null },
       subject_code: subject?.code ?? null,
@@ -111,15 +122,56 @@ export async function GET() {
       open_duel_id:
         duels.find((d) => d.status !== 'finished' && d.challenger_id === user.id && d.opponent_id === r.user_id)?.id ??
         null,
+      accepts_challenges: acceptsChallenges(profiles.get(r.user_id)),
     })),
+    open_challenges_count: openCount,
   }
   return NextResponse.json(body)
 }
 
+/** Wie viele offene Herausforderungen anderer ich gerade annehmen könnte (Hinweis auf „Heute“) */
+async function countOpenChallenges(
+  service: ReturnType<typeof createServiceClient>,
+  departmentId: string,
+  userId: string,
+  nowMs: number,
+): Promise<number> {
+  const { data, error } = await openChallengesQuery(service, departmentId, userId, nowMs).limit(100)
+  if (error) {
+    console.error('[GET /api/duell] open challenges:', error)
+    return 0
+  }
+  return (data ?? []).length
+}
+
+async function countRunning(
+  service: ReturnType<typeof createServiceClient>,
+  userId: string,
+  kind?: DuelMatchKind,
+): Promise<number | null> {
+  let query = service
+    .from('duels')
+    .select('id', { count: 'exact', head: true })
+    .eq('challenger_id', userId)
+    .neq('status', 'finished')
+  if (kind) query = query.eq('match_kind', kind)
+  const { count, error } = await query
+  if (error) {
+    console.error('[POST /api/duell] running:', error)
+    return null
+  }
+  return count ?? 0
+}
+
+const OPEN_LIMIT_MESSAGE = 'Du hast schon eine offene Herausforderung. Warte, bis sie jemand annimmt oder sie abläuft.'
+
 /**
- * POST /api/duell (PROJ-159) — Duell anlegen: Fach wählen, optional direkt
- * gegen eine Person (Revanche, „Zuletzt gespielt“). Danach spielt der
- * Herausforderer seine Runde über /api/duell/[id]/frage.
+ * POST /api/duell (PROJ-159, PROJ-160) — Duell anlegen. Wege zum Gegner:
+ *   opponent_id → direkt (Revanche, Zuletzt gespielt, Rangliste, Gegner suchen)
+ *   mode=random → Zufallsgegner; ist niemand frei, wird eine offene Herausforderung daraus
+ *   mode=open   → offene Herausforderung für den ganzen Bereich
+ *   sonst       → Einladungslink
+ * Danach spielt der Herausforderer seine Runde über /api/duell/[id]/frage.
  */
 export async function POST(request: Request) {
   const { supabase, user, isStudent, denied } = await requirePlayer()
@@ -130,7 +182,8 @@ export async function POST(request: Request) {
   if (!json.ok) return json.res
   const parsed = DuelCreateRequestSchema.safeParse(json.body)
   if (!parsed.success) return badRequest(parsed.error.flatten())
-  const { subject_id, opponent_id } = parsed.data
+  const { subject_id, mode } = parsed.data
+  let opponentId: string | null = parsed.data.opponent_id ?? null
 
   const department = await getDepartmentOfUser(supabase, user.id)
   if (!department) return NextResponse.json({ error: 'Kein Bereich gefunden' }, { status: 500 })
@@ -140,48 +193,54 @@ export async function POST(request: Request) {
   }
 
   const service = createServiceClient()
+  const nowMs = Date.now()
 
-  const { count: running, error: runningError } = await service
-    .from('duels')
-    .select('id', { count: 'exact', head: true })
-    .eq('challenger_id', user.id)
-    .neq('status', 'finished')
-  if (runningError) {
-    console.error('[POST /api/duell] running:', runningError)
-    return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
-  }
-  if ((running ?? 0) >= DUEL_MAX_RUNNING_AS_CHALLENGER) {
+  const running = await countRunning(service, user.id)
+  if (running === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+  if (running >= DUEL_MAX_RUNNING_AS_CHALLENGER) {
     return NextResponse.json(
       { error: `Du hast schon ${DUEL_MAX_RUNNING_AS_CHALLENGER} laufende Duelle. Warte, bis eins beendet ist.` },
       { status: 429 },
     )
   }
 
-  if (opponent_id) {
-    if (opponent_id === user.id) return NextResponse.json({ error: 'Du kannst dich nicht selbst herausfordern' }, { status: 400 })
-    const opponent = (await loadProfiles(service, [opponent_id])).get(opponent_id)
-    if (!opponent || opponent.role !== 'student') {
-      return NextResponse.json({ error: 'Diese Person kann nicht herausgefordert werden' }, { status: 404 })
-    }
-    const opponentDepartment = await getDepartmentOfUser(service, opponent_id)
-    if (opponentDepartment?.id !== department.id) {
-      return NextResponse.json({ error: 'Diese Person ist in einem anderen Bereich' }, { status: 403 })
-    }
-    // Direkt nur, wer in den letzten 30 Tagen gegen mich gespielt hat (Revanche,
-    // „Zuletzt gespielt“). Alle anderen Wege gehen über den Einladungslink (BUG-1).
-    const playedBefore = await hasRecentDuel(service, user.id, opponent_id, Date.now())
-    if (playedBefore === null) {
-      return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
-    }
-    if (!playedBefore) {
+  let kind: DuelMatchKind = opponentId ? 'direct' : mode ?? 'link'
+  let fellBack = false
+  let opponentName: string | null = null
+
+  if (opponentId) {
+    const problem = await checkDirectOpponent(service, user.id, department.id, opponentId)
+    if (problem) return NextResponse.json({ error: problem.message }, { status: problem.status })
+  }
+
+  if (kind === 'random') {
+    const runningRandom = await countRunning(service, user.id, 'random')
+    if (runningRandom === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+    if (runningRandom >= DUEL_MAX_RANDOM_RUNNING) {
       return NextResponse.json(
-        { error: 'Direkt herausfordern kannst du nur, wen du in den letzten 30 Tagen im Duell hattest. Schick sonst einen Link.' },
-        { status: 403 },
+        { error: `Du hast schon ${DUEL_MAX_RANDOM_RUNNING} Zufalls-Duelle laufen. Warte, bis eins beendet ist.` },
+        { status: 429 },
       )
     }
-    if ((await loadBannedIds(service, [opponent_id])).has(opponent_id)) {
-      return NextResponse.json({ error: 'Diese Person kann nicht herausgefordert werden' }, { status: 404 })
+    const me = (await loadProfiles(service, [user.id])).get(user.id)
+    const found = await findRandomOpponent(service, user.id, department.id, getLevelFromXp(me?.total_xp ?? 0), nowMs)
+    if (found === undefined) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+    if (found) {
+      opponentId = found.id
+      opponentName = duelName(found)
+    } else {
+      kind = 'open'
+      fellBack = true
     }
+  } else if (opponentId) {
+    const p = (await loadProfiles(service, [opponentId])).get(opponentId)
+    opponentName = p ? duelName(p) : null
+  }
+
+  if (kind === 'open') {
+    const runningOpen = await countOpenUnclaimed(service, user.id)
+    if (runningOpen === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+    if (runningOpen > 0) return NextResponse.json({ error: OPEN_LIMIT_MESSAGE }, { status: 409 })
   }
 
   const questions = await pickDuelQuestions(supabase, service, user.id, subject_id)
@@ -193,15 +252,19 @@ export async function POST(request: Request) {
       department_id: department.id,
       subject_id,
       challenger_id: user.id,
-      opponent_id: opponent_id ?? null,
+      opponent_id: opponentId,
       invite_code: newInviteCode(),
       questions,
+      match_kind: kind,
     })
     .select('id')
     .single()
   if (createError || !created) {
     if (createError?.code === '23505') {
-      return NextResponse.json({ error: 'Gegen diese Person läuft schon ein Duell von dir' }, { status: 409 })
+      return NextResponse.json(
+        { error: kind === 'open' ? OPEN_LIMIT_MESSAGE : 'Gegen diese Person läuft schon ein Duell von dir' },
+        { status: 409 },
+      )
     }
     console.error('[POST /api/duell] insert:', createError)
     return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
@@ -209,7 +272,7 @@ export async function POST(request: Request) {
 
   const playRows = [
     { duel_id: created.id, user_id: user.id, role: 'challenger' },
-    ...(opponent_id ? [{ duel_id: created.id, user_id: opponent_id, role: 'opponent' }] : []),
+    ...(opponentId ? [{ duel_id: created.id, user_id: opponentId, role: 'opponent' }] : []),
   ]
   const { error: playError } = await service.from('duel_plays').insert(playRows)
   if (playError) {
@@ -218,5 +281,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
   }
 
-  return NextResponse.json({ duel_id: created.id }, { status: 201 })
+  const body: DuelCreateResponse = {
+    duel_id: created.id,
+    match_kind: kind,
+    fell_back_to_open: fellBack,
+    opponent_name: opponentName,
+  }
+  return NextResponse.json(body, { status: 201 })
+}
+
+/** Offene Herausforderungen, die ich gestellt habe und die noch niemand angenommen hat */
+async function countOpenUnclaimed(service: ReturnType<typeof createServiceClient>, userId: string): Promise<number | null> {
+  const { count, error } = await service
+    .from('duels')
+    .select('id', { count: 'exact', head: true })
+    .eq('challenger_id', userId)
+    .eq('match_kind', 'open')
+    .neq('status', 'finished')
+    .is('opponent_id', null)
+  if (error) {
+    console.error('[POST /api/duell] open:', error)
+    return null
+  }
+  return count ?? 0
 }

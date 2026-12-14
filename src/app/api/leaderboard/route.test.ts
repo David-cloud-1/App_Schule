@@ -347,7 +347,7 @@ describe('GET /api/leaderboard', () => {
 
       const body = await (await GET(makeRequest('all'))).json()
       for (const entry of body.entries) {
-        expect(Object.keys(entry).sort()).toEqual(['display_name', 'id', 'is_current_user', 'level', 'rank', 'total_xp'])
+        expect(Object.keys(entry).sort()).toEqual(['can_challenge', 'display_name', 'duel_waiting', 'id', 'is_ahead', 'is_current_user', 'level', 'rank', 'total_xp'])
       }
       expect(JSON.stringify(body)).not.toMatch(/teacher|role|show_real_name|pseudonym/)
     })

@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser } from '@/lib/departments-server'
 import { getDepartmentById } from '@/lib/departments'
 import { DuelInviteCodeSchema, type DuelInvite, type DuelRow } from '@/lib/duell'
-import { DUEL_COLS, isDuelLoadError, loadNames, loadPlays, loadSubjects, settleDuel } from '@/lib/duell-server'
+import { DUEL_COLS, acceptDuel, isDuelLoadError, loadNames, loadPlays, loadSubjects, settleDuel } from '@/lib/duell-server'
 import { requirePlayer, studentsOnly } from '../../helpers'
 
 const NOT_FOUND: DuelInvite = {
@@ -105,33 +105,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ co
   if (state === 'taken') return NextResponse.json({ error: 'Dieses Duell hat schon einen Gegner' }, { status: 409 })
   if (state === 'expired') return NextResponse.json({ error: 'Diese Einladung ist abgelaufen' }, { status: 410 })
 
-  const { data, error } = await service
-    .from('duels')
-    .update({ opponent_id: user.id, accepted_at: new Date(nowMs).toISOString() })
-    .eq('id', duel.id)
-    .eq('status', 'open')
-    .is('opponent_id', null)
-    .gt('deadline_at', new Date(nowMs).toISOString())
-    .select('id')
-  if (error) {
-    if (error.code === '23505') {
-      return NextResponse.json({ error: 'Zwischen euch läuft schon ein Duell – spielt erst das' }, { status: 409 })
-    }
-    console.error('[duell einladung] accept:', error)
-    return NextResponse.json({ error: 'Einladung konnte nicht angenommen werden' }, { status: 500 })
+  const result = await acceptDuel(service, duel.id, user.id, nowMs)
+  if (result === 'pair_conflict') {
+    return NextResponse.json({ error: 'Zwischen euch läuft schon ein Duell – spielt erst das' }, { status: 409 })
   }
-  if (!data || data.length !== 1) {
-    return NextResponse.json({ error: 'Dieses Duell hat schon einen Gegner' }, { status: 409 })
-  }
-
-  const { error: playError } = await service
-    .from('duel_plays')
-    .upsert({ duel_id: duel.id, user_id: user.id, role: 'opponent' }, { onConflict: 'duel_id,user_id', ignoreDuplicates: true })
-  if (playError) {
-    console.error('[duell einladung] play:', playError)
-    // Annahme zurücknehmen, damit der Link nicht ins Leere zeigt
-    await service.from('duels').update({ opponent_id: null, accepted_at: null }).eq('id', duel.id).eq('opponent_id', user.id)
-    return NextResponse.json({ error: 'Einladung konnte nicht angenommen werden' }, { status: 500 })
-  }
+  if (result === 'taken') return NextResponse.json({ error: 'Dieses Duell hat schon einen Gegner' }, { status: 409 })
+  if (result === 'error') return NextResponse.json({ error: 'Einladung konnte nicht angenommen werden' }, { status: 500 })
   return NextResponse.json({ duel_id: duel.id })
 }

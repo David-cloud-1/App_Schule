@@ -8,6 +8,7 @@ vi.mock('@/lib/duell-api', () => api)
 
 const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
   id,
+  match_kind: 'link',
   role: 'opponent',
   other: { id: 'x', name: 'Lena' },
   subject_code: 'STG',
@@ -20,6 +21,7 @@ const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
 })
 
 const overview = (over: Partial<DuelOverview> = {}): DuelOverview => ({
+  open_challenges_count: 0,
   record: { wins: 12, losses: 5, draws: 1 },
   waiting_for_me: [],
   waiting_for_other: [],
@@ -75,8 +77,8 @@ describe('DuellUebersicht (PROJ-159)', () => {
       ok(
         overview({
           recent: [
-            { user_id: 'u-lena', name: 'Lena', wins: 3, losses: 1, draws: 0, last_played_at: '2026-12-13T10:00:00Z', open_duel_id: null },
-            { user_id: 'u-tom', name: 'Tom', wins: 0, losses: 2, draws: 1, last_played_at: '2026-12-12T10:00:00Z', open_duel_id: 'd-open' },
+            { user_id: 'u-lena', name: 'Lena', wins: 3, losses: 1, draws: 0, last_played_at: '2026-12-13T10:00:00Z', open_duel_id: null, accepts_challenges: true },
+            { user_id: 'u-tom', name: 'Tom', wins: 0, losses: 2, draws: 1, last_played_at: '2026-12-12T10:00:00Z', open_duel_id: 'd-open', accepts_challenges: true },
           ],
         }),
       ),
@@ -95,7 +97,7 @@ describe('DuellUebersicht (PROJ-159)', () => {
       ok(
         overview({
           waiting_for_me: [card('d1')],
-          recent: [{ user_id: 'u-lena', name: 'Lena', wins: 1, losses: 0, draws: 0, last_played_at: '2026-12-13T10:00:00Z', open_duel_id: null }],
+          recent: [{ user_id: 'u-lena', name: 'Lena', wins: 1, losses: 0, draws: 0, last_played_at: '2026-12-13T10:00:00Z', open_duel_id: null, accepts_challenges: true }],
         }),
       ),
     )

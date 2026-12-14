@@ -148,6 +148,7 @@ describe('fehlerText', () => {
 
 const karte = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
   id,
+  match_kind: 'link',
   role: 'opponent',
   other: { id: 'x', name: 'Lena' },
   subject_code: 'STG',

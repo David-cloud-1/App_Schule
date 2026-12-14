@@ -21,6 +21,10 @@ import {
   type DuelPlayRow,
   type DuelPlayState,
   type DuelRow,
+  rankRandomCandidates,
+  matchesSearch,
+  sortOpponentOptions,
+  DuelCreateRequestSchema,
 } from './duell'
 import { isRuleError } from './quiz-round-rules'
 
@@ -206,6 +210,7 @@ describe('Runde beenden', () => {
 // ── Frist ───────────────────────────────────────────────────────────────────
 const openDuel = (over: Partial<DuelRow> = {}): DuelRow => ({
   id: 'd1',
+  match_kind: 'direct',
   department_id: 'dep',
   subject_id: 's1',
   challenger_id: A,
@@ -385,3 +390,60 @@ describe('Push-Ruhezeit', () => {
 
 // Typ-Hilfe für unbenutzte Importe
 export type _Unused = DuelAnswer
+
+// ── PROJ-160: Gegner finden ─────────────────────────────────────────────────
+describe('rankRandomCandidates (PROJ-160)', () => {
+  it('zuerst ± 3 Level, dann nach Abstand', () => {
+    const order = rankRandomCandidates(
+      [
+        { id: 'weit', level: 20 },
+        { id: 'nah-oben', level: 8 },
+        { id: 'mittel', level: 12 },
+        { id: 'nah-unten', level: 2 },
+      ],
+      5,
+      () => 0.5,
+    ).map((c) => c.id)
+    expect(order.slice(0, 2).sort()).toEqual(['nah-oben', 'nah-unten'])
+    expect(order.slice(2)).toEqual(['mittel', 'weit'])
+  })
+
+  it('unter gleich guten entscheidet der Zufall', () => {
+    const seq = [0.9, 0.1]
+    let i = 0
+    const order = rankRandomCandidates([{ id: 'x', level: 5 }, { id: 'y', level: 6 }], 5, () => seq[i++]).map((c) => c.id)
+    expect(order).toEqual(['y', 'x'])
+  })
+
+  it('leere Liste bleibt leer', () => {
+    expect(rankRandomCandidates([], 1)).toEqual([])
+  })
+})
+
+describe('Suche im angezeigten Namen (PROJ-160)', () => {
+  it('ohne Groß-/Kleinschreibung und Akzente, leer passt immer', () => {
+    expect(matchesSearch('Jörg Müller', 'jorg mu')).toBe(true)
+    expect(matchesSearch('Lena', 'LEN')).toBe(true)
+    expect(matchesSearch('Lena', '')).toBe(true)
+    expect(matchesSearch('Lena', 'tom')).toBe(false)
+  })
+
+  it('zuletzt Aktive zuerst, dann alphabetisch', () => {
+    const sorted = sortOpponentOptions([
+      { name: 'Zoe', recently_active: true },
+      { name: 'Anna', recently_active: false },
+      { name: 'Ben', recently_active: true },
+    ]).map((p) => p.name)
+    expect(sorted).toEqual(['Ben', 'Zoe', 'Anna'])
+  })
+})
+
+describe('DuelCreateRequestSchema (PROJ-160)', () => {
+  const S = '50000000-0000-4000-8000-000000000001'
+  it('Weg ohne Gegner ist erlaubt, Weg mit Gegner nicht, unbekannter Weg nicht', () => {
+    expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'random' }).success).toBe(true)
+    expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'open' }).success).toBe(true)
+    expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'random', opponent_id: S }).success).toBe(false)
+    expect(DuelCreateRequestSchema.safeParse({ subject_id: S, mode: 'alle' }).success).toBe(false)
+  })
+})

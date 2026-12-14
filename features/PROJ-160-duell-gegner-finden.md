@@ -1,6 +1,6 @@
 # PROJ-160: Duell – Gegner finden (Zufallsgegner, offene Herausforderung, aus der Rangliste)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -162,6 +162,37 @@ Keine.
 
 ### F) Reihenfolge
 1. Datenbank und Schnittstellen (`/backend`) 2. Oberfläche (`/frontend`) 3. `/qa`
+
+## Implementation Notes (Backend, 2026-12-14)
+
+**Datenbank** ([Migration](../supabase/migrations/20261216_proj160_duell_gegner_finden.sql), Rückweg `…_down.sql`, [Probe](../supabase/tests/proj160_duell_gegner_finden_probe.sql)), rein ergänzend:
+- `duels.match_kind` (`link | direct | random | open`, Standard `link`). Bestand: Duelle mit Gegner ohne Annahme per Link werden `direct`.
+- Eindeutiger Index `uq_duels_one_open_challenge`: je Azubi höchstens eine offene Herausforderung, die noch niemand angenommen hat. Index `idx_duels_open_challenges` für die Liste.
+- `profiles.duel_challenges_allowed` (Standard an). Kein Spaltenrecht für angemeldete Nutzer, geschrieben nur über den Server.
+
+**Schnittstellen** (Regeln in `src/lib/duell.ts`, Datenzugriff in `src/lib/duell-server.ts`):
+- `POST /api/duell` nimmt `mode` (`link`, `open`, `random`) oder `opponent_id` (direkt; beides zusammen = 400). Antwort: `duel_id`, `match_kind`, `fell_back_to_open`, `opponent_name`.
+  - **Direkt:** jede Person im eigenen Bereich, die Azubi ist, nicht gesperrt ist und Duelle erlaubt (`checkDirectOpponent`). Die Regel „nur nach früherem Duell“ aus PROJ-159 BUG-1 ist entfernt. „Duelle aus“ → 403 „Diese Person nimmt gerade keine Duelle an“, auch bei Revanche.
+  - **Zufall:** `findRandomOpponent` – in den letzten 14 Tagen gespielt (`last_session_date`), Duelle erlaubt, kein laufendes Duell von mir gegen die Person, heute (Berliner Tag) noch keine 2 angelegten Duelle mit mir, nicht gesperrt. Erst ± 3 Level (zufällig), dann nach Abstand. Niemand frei → offene Herausforderung (`fell_back_to_open: true`). Höchstens 3 laufende Zufalls-Duelle (429).
+  - **Offen:** höchstens eine noch nicht angenommene (409, zusätzlich durch den Index abgesichert).
+- `GET /api/duell/herausforderungen`: offene Herausforderungen anderer im Bereich, bald ablaufende zuerst, höchstens 50; Name, Level, Fach, Frist, **keine Punkte**.
+- `POST /api/duell/herausforderungen/[id]`: annehmen. Nur die erste Annahme gilt (409 „Schon vergeben“), wiederholbar für die Person selbst; fremder Bereich, Link-Duelle und unbekannte IDs 404, abgelaufen 410, Lehrkräfte 403.
+- `GET /api/duell/gegner?q=&offset=`: „Gegner suchen“. Sucht nur im angezeigten Namen (nach `duelName`, also nie in einem verborgenen Klarnamen; ohne Groß-/Kleinschreibung und Akzente). Zuletzt Aktive zuerst, dann alphabetisch, je Seite 30 mit `has_more`; `open_duel_id` für „Wartet“. Gesperrte werden nur für die gezeigte Seite nachgesehen.
+- `PATCH /api/profile/duelle { allowed }`: Schalter im eigenen Profil.
+- `GET /api/duell`: neu `open_challenges_count` (Hinweis auf „Heute“), `match_kind` je Karte, `accepts_challenges` je Person in „Zuletzt gespielt“.
+- `GET /api/duell/[id]`: neu `match_kind`.
+- `GET /api/leaderboard`: je Zeile `can_challenge`, `duel_waiting`, `is_ahead`; dazu `ahead` (Person direkt vor mir), wenn sie nicht in den Top 10 steht.
+- Annehmen per Link und offene Herausforderung teilen sich `acceptDuel` (ein bedingtes Update „noch kein Gegner, Frist läuft, nicht ich selbst“).
+
+**Abweichungen / Entscheidungen:**
+- Aktiv = `last_session_date` in den letzten 14 Tagen (zählt Quiz, Blitzrunde und Duell).
+- „Heute schon 2 Duelle“ zählt beim Zufallsgegner alle Duelle mit dieser Person, die heute angelegt wurden, in beiden Richtungen.
+- Die Liste der offenen Herausforderungen prüft nicht, ob der Herausforderer gesperrt ist (kostet je Eintrag eine Abfrage). Nimmt jemand an, läuft das Duell normal.
+- In der Rangliste verrät `can_challenge: false` nicht, warum (Lehrkraft oder „Duelle aus“); Rolle und Einstellungen verlassen den Server weiterhin nicht.
+
+**Tests:** 22 neue Schnittstellen-Tests in `src/app/api/duell/duell.test.ts` (direkt, Zufall, offen, Suche, Schalter; die 5 BUG-1-Tests sind ersetzt), 6 Regel-Tests in `src/lib/duell.test.ts`, Ranglisten-Test um die Duell-Felder erweitert. Ganze Suite **450 Dateien, 6368 Tests grün**, `tsc` und ESLint sauber.
+
+**Noch nicht live:** Migration muss vor dem Code in Supabase eingespielt werden. Oberfläche folgt mit `/frontend`.
 
 ## QA Test Results
 _To be added by /qa_

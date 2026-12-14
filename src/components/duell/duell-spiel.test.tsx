@@ -16,6 +16,7 @@ vi.mock('@/lib/feedback', async (orig) => ({ ...(await orig<typeof import('@/lib
 
 const view = (over: Partial<DuelView> = {}): DuelView => ({
   id: 'd1',
+  match_kind: 'link',
   role: 'opponent',
   status: 'open',
   end_kind: null,

@@ -14,17 +14,20 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLockedQuestionIds } from '@/lib/answer-key'
 import { duelName, type NameFields } from '@/lib/display-name'
 import { fetchAllRows } from '@/lib/fetch-all-rows'
-import { isRuleError, shuffle, type RuleError } from '@/lib/quiz-round-rules'
+import { getBerlinDateStr, isRuleError, shuffle, type RuleError } from '@/lib/quiz-round-rules'
+import { getLevelFromXp } from '@/lib/xp-utils'
 import { toSlipSources, type PoolQuestion } from '@/lib/quiz-round-server'
 import {
   DUEL_NO_REWARD_RULES,
   DUEL_QUESTION_COUNT,
-  DUEL_RECENT_DAYS,
+  DUEL_RANDOM_ACTIVE_DAYS,
+  DUEL_RANDOM_PAIR_PER_DAY,
   DUEL_REWARD_RULES,
   type DuelEndKind,
   DUEL_SEEN_DAYS,
   completePlay,
   dueAction,
+  rankRandomCandidates,
   type DuelFrozenQuestion,
   type DuelPlayRow,
   type DuelPlayState,
@@ -35,7 +38,7 @@ import {
 type AnyClient = SupabaseClient<any>
 
 export const DUEL_COLS =
-  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at'
+  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at, match_kind'
 export const PLAY_COLS =
   'duel_id, user_id, role, answers, current_index, served_at, started_at, finished_at, points, version, outcome, reward_status, reward_day, xp_awarded, coins_awarded, result_seen_at'
 
@@ -81,35 +84,23 @@ export async function loadParticipation(
   return { duel, plays }
 }
 
-/**
- * Haben die beiden in den letzten 30 Tagen ein Duell gegeneinander beendet
- * (gespielt oder kampflos, in welcher Richtung auch immer)? Grundlage für
- * Revanche und „Herausfordern“ aus „Zuletzt gespielt“. `null` = Fehler.
- */
-export async function hasRecentDuel(service: AnyClient, a: string, b: string, nowMs: number): Promise<boolean | null> {
-  const since = new Date(nowMs - DUEL_RECENT_DAYS * 86_400_000).toISOString()
-  // challenger und opponent beide aus {a, b}; „nicht gegen sich selbst“ erzwingt die Datenbank
-  const { data, error } = await service
-    .from('duels')
-    .select('id')
-    .in('challenger_id', [a, b])
-    .in('opponent_id', [a, b])
-    .eq('status', 'finished')
-    .neq('end_kind', 'unclaimed')
-    .gte('finished_at', since)
-    .limit(1)
-  if (error) {
-    console.error('[duell] recent pair:', error)
-    return null
-  }
-  return (data ?? []).length > 0
-}
-
 // ── Spieler ─────────────────────────────────────────────────────────────────
 export interface PlayerProfile extends NameFields {
   id: string
   department_id: string | null
   leaderboard_opt_out?: boolean | null
+  total_xp?: number | null
+  last_session_date?: string | null
+  /** PROJ-160: „Andere dürfen mich herausfordern“ (fehlt = an) */
+  duel_challenges_allowed?: boolean | null
+}
+
+export const PLAYER_COLS =
+  'id, department_id, display_name, pseudonym, show_real_name, role, leaderboard_opt_out, total_xp, last_session_date, duel_challenges_allowed'
+
+/** Darf man diese Person herausfordern? (Standard an) */
+export function acceptsChallenges(p: Pick<PlayerProfile, 'duel_challenges_allowed'> | undefined | null): boolean {
+  return !!p && p.duel_challenges_allowed !== false
 }
 
 export async function loadProfiles(service: AnyClient, ids: string[]): Promise<Map<string, PlayerProfile>> {
@@ -117,7 +108,7 @@ export async function loadProfiles(service: AnyClient, ids: string[]): Promise<M
   if (unique.length === 0) return new Map()
   const { data, error } = await service
     .from('profiles')
-    .select('id, department_id, display_name, pseudonym, show_real_name, role, leaderboard_opt_out')
+    .select(PLAYER_COLS)
     .in('id', unique)
     .limit(unique.length)
   if (error) console.error('[duell] profiles:', error)
@@ -448,6 +439,195 @@ export async function pickDuelQuestions(
     }
   }
   return picked.length === DUEL_QUESTION_COUNT ? picked : null
+}
+
+// ── PROJ-160: Gegner finden ─────────────────────────────────────────────────
+
+/**
+ * Darf `userId` diese Person direkt herausfordern? Jede Person im eigenen
+ * Bereich, die Azubi ist, nicht gesperrt ist und Duelle erlaubt. Gilt für alle
+ * direkten Wege (Revanche, Zuletzt gespielt, Rangliste, Gegner suchen).
+ * `null` = erlaubt, sonst der Fehler.
+ */
+export async function checkDirectOpponent(
+  service: AnyClient,
+  userId: string,
+  departmentId: string,
+  opponentId: string,
+): Promise<DuelLoadError | null> {
+  if (opponentId === userId) return { status: 400, message: 'Du kannst dich nicht selbst herausfordern' }
+  const opponent = (await loadProfiles(service, [opponentId])).get(opponentId)
+  if (!opponent || opponent.role !== 'student') {
+    return { status: 404, message: 'Diese Person kann nicht herausgefordert werden' }
+  }
+  if (opponent.department_id !== departmentId) {
+    return { status: 403, message: 'Diese Person ist in einem anderen Bereich' }
+  }
+  if (!acceptsChallenges(opponent)) return { status: 403, message: 'Diese Person nimmt gerade keine Duelle an' }
+  if ((await loadBannedIds(service, [opponentId])).has(opponentId)) {
+    return { status: 404, message: 'Diese Person kann nicht herausgefordert werden' }
+  }
+  return null
+}
+
+/**
+ * Laufende Duelle, die `userId` gegen andere gestartet hat: Gegner → Duell.
+ * Grundlage für „Wartet“ (Rangliste, Gegner suchen, Zuletzt gespielt).
+ */
+export async function runningAgainst(service: AnyClient, userId: string): Promise<Map<string, string>> {
+  const { data, error } = await service
+    .from('duels')
+    .select('id, opponent_id')
+    .eq('challenger_id', userId)
+    .neq('status', 'finished')
+    .limit(100)
+  if (error) console.error('[duell] running against:', error)
+  const map = new Map<string, string>()
+  for (const d of (data ?? []) as { id: string; opponent_id: string | null }[]) {
+    if (d.opponent_id) map.set(d.opponent_id, d.id)
+  }
+  return map
+}
+
+/**
+ * Azubis des Bereichs, die man herausfordern darf (ohne mich, ohne Lehrkräfte,
+ * ohne „Duelle aus“). Gesperrte Konten prüft der Aufrufer nur für die, die er
+ * wirklich zeigt oder wählt (das kostet je Person eine Abfrage).
+ */
+export async function loadChallengeablePeople(
+  service: AnyClient,
+  userId: string,
+  departmentId: string,
+  { activeSince }: { activeSince?: string } = {},
+): Promise<PlayerProfile[] | null> {
+  let query = service
+    .from('profiles')
+    .select(PLAYER_COLS)
+    .eq('department_id', departmentId)
+    .eq('role', 'student')
+    .neq('id', userId)
+  if (activeSince) query = query.gte('last_session_date', activeSince)
+  const { data, error } = await query.limit(2000)
+  if (error) {
+    console.error('[duell] challengeable:', error)
+    return null
+  }
+  return ((data ?? []) as PlayerProfile[]).filter(acceptsChallenges)
+}
+
+/**
+ * Zufallsgegner (PROJ-160): im eigenen Bereich, in den letzten 14 Tagen
+ * gespielt, Duelle erlaubt, nicht gesperrt, kein laufendes Duell von mir gegen
+ * ihn, heute noch keine 2 Duelle mit mir. Möglichst nah am eigenen Level.
+ * `null` = niemand frei, `undefined` = Fehler.
+ */
+export async function findRandomOpponent(
+  service: AnyClient,
+  userId: string,
+  departmentId: string,
+  myLevel: number,
+  nowMs: number,
+  random: () => number = Math.random,
+): Promise<PlayerProfile | null | undefined> {
+  const people = await loadChallengeablePeople(service, userId, departmentId, {
+    activeSince: getBerlinDateStr(-DUEL_RANDOM_ACTIVE_DAYS, nowMs),
+  })
+  if (!people) return undefined
+  if (people.length === 0) return null
+
+  const running = await runningAgainst(service, userId)
+
+  // Duelle mit mir, die heute (Berliner Tag) angelegt wurden, je Person
+  const { data: recent, error } = await service
+    .from('duels')
+    .select('challenger_id, opponent_id, created_at')
+    .or(`challenger_id.eq.${userId},opponent_id.eq.${userId}`)
+    .gte('created_at', new Date(nowMs - 2 * 86_400_000).toISOString())
+    .limit(200)
+  if (error) {
+    console.error('[duell] random today:', error)
+    return undefined
+  }
+  const today = getBerlinDateStr(0, nowMs)
+  const todayCount = new Map<string, number>()
+  for (const d of (recent ?? []) as { challenger_id: string; opponent_id: string | null; created_at: string }[]) {
+    const other = d.challenger_id === userId ? d.opponent_id : d.challenger_id
+    if (!other || getBerlinDateStr(0, Date.parse(d.created_at)) !== today) continue
+    todayCount.set(other, (todayCount.get(other) ?? 0) + 1)
+  }
+
+  const free = people.filter((p) => !running.has(p.id) && (todayCount.get(p.id) ?? 0) < DUEL_RANDOM_PAIR_PER_DAY)
+  const byId = new Map(free.map((p) => [p.id, p]))
+  const ranked = rankRandomCandidates(
+    free.map((p) => ({ id: p.id, level: getLevelFromXp(p.total_xp ?? 0) })),
+    myLevel,
+    random,
+  )
+  // Gesperrte in kleinen Gruppen nachsehen, bis jemand frei ist
+  for (let i = 0; i < ranked.length; i += 5) {
+    const group = ranked.slice(i, i + 5).map((c) => c.id)
+    const banned = await loadBannedIds(service, group, nowMs)
+    const hit = group.find((id) => !banned.has(id))
+    if (hit) return byId.get(hit) ?? null
+  }
+  return null
+}
+
+export type AcceptResult = 'accepted' | 'taken' | 'pair_conflict' | 'error'
+
+/**
+ * Ein Duell ohne Gegner annehmen (Einladungslink oder offene Herausforderung).
+ * Nur die erste Annahme gilt: der Gegner wird nur gesetzt, solange noch keiner
+ * eingetragen ist und die Frist läuft.
+ */
+export async function acceptDuel(
+  service: AnyClient,
+  duelId: string,
+  userId: string,
+  nowMs: number,
+  { onlyOpenChallenge = false }: { onlyOpenChallenge?: boolean } = {},
+): Promise<AcceptResult> {
+  const now = new Date(nowMs).toISOString()
+  let query = service
+    .from('duels')
+    .update({ opponent_id: userId, accepted_at: now })
+    .eq('id', duelId)
+    .eq('status', 'open')
+    .is('opponent_id', null)
+    .neq('challenger_id', userId)
+    .gt('deadline_at', now)
+  if (onlyOpenChallenge) query = query.eq('match_kind', 'open')
+  const { data, error } = await query.select('id')
+  if (error) {
+    if (error.code === '23505') return 'pair_conflict'
+    console.error('[duell] accept:', error)
+    return 'error'
+  }
+  if (!data || data.length !== 1) return 'taken'
+
+  const { error: playError } = await service
+    .from('duel_plays')
+    .upsert({ duel_id: duelId, user_id: userId, role: 'opponent' }, { onConflict: 'duel_id,user_id', ignoreDuplicates: true })
+  if (playError) {
+    console.error('[duell] accept play:', playError)
+    // Annahme zurücknehmen, damit das Duell nicht ins Leere zeigt
+    await service.from('duels').update({ opponent_id: null, accepted_at: null }).eq('id', duelId).eq('opponent_id', userId)
+    return 'error'
+  }
+  return 'accepted'
+}
+
+/** Offene Herausforderungen anderer im Bereich, die man jetzt annehmen kann */
+export function openChallengesQuery(service: AnyClient, departmentId: string, userId: string, nowMs: number) {
+  return service
+    .from('duels')
+    .select('id, challenger_id, subject_id, deadline_at')
+    .eq('department_id', departmentId)
+    .eq('match_kind', 'open')
+    .eq('status', 'open')
+    .is('opponent_id', null)
+    .neq('challenger_id', userId)
+    .gt('deadline_at', new Date(nowMs).toISOString())
 }
 
 export function newInviteCode(): string {
