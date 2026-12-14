@@ -3,7 +3,7 @@
  * Eintrag aktiv ist. Laufende Sessions (Quiz, Blitzrunde, Prüfung,
  * Leistungsnachweis) bleiben bewusst ohne Leiste.
  */
-const NAV_PATHS = ['/', '/subjects', '/betrieb', '/shop', '/leaderboard', '/profile', '/exam', '/exam-history', '/leistungsnachweise']
+const NAV_PATHS = ['/', '/subjects', '/betrieb', '/shop', '/leaderboard', '/profile', '/exam', '/exam-history', '/leistungsnachweise', '/duell', '/duell/neu']
 
 /** Fachseiten der Lernbibliothek (PROJ-43): /subjects/stg … */
 const SUBJECT_PAGE = /^\/subjects\/[^/]+$/
@@ -24,6 +24,9 @@ export function bottomNavActiveHref(pathname: string | null, betriebHref: string
   if (SUBJECT_PAGE.test(path)) return '/subjects'
   switch (path) {
     case '/':
+    // Duell-Übersicht und „Neues Duell“ (PROJ-159) gehören zu „Heute“; das laufende Duell und Einladungen haben keine Leiste
+    case '/duell':
+    case '/duell/neu':
       return '/'
     case '/subjects':
     case '/exam':

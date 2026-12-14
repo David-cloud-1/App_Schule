@@ -29,6 +29,7 @@ import { daysInRow, daysWord, streakNudge } from '@/lib/streak-text'
 import { compactNumber, currencyWord } from '@/lib/stat-format'
 import { BlitzRoundTile } from '@/components/blitz-round-card'
 import { StarterCoinsBanner } from '@/components/starter-coins-banner'
+import { HeuteDuell } from '@/components/duell/heute-duell'
 import { TodayWeekDots } from '@/components/today-week-dots'
 import { TodayHeroCard } from '@/components/today-hero-card'
 import { SubjectRings, type SubjectRing } from '@/components/subject-rings'
@@ -289,6 +290,9 @@ export default async function HomePage({
           isMaxLevel={level >= MAX_LEVEL}
           continueTarget={continueTarget}
         />
+
+        {/* Duell: Karten für wartende Duelle und Ergebnisse, dazu der Einstieg (PROJ-159) */}
+        <HeuteDuell darfSpielen={profile?.role === 'student'} />
 
         {/* Nebenaktionen */}
         <div className="grid grid-cols-2 gap-3">

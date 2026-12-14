@@ -17,6 +17,7 @@ import { AreaSwitcher } from '@/components/area-switcher'
 import { getLinkContext, LINKED_DEPARTMENT_CODE } from '@/lib/linked-account'
 import { OverallStatsRow } from '@/components/overall-stats-row'
 import { MyQuestionReportsList } from '@/components/my-question-reports'
+import { DuellBilanzKarte } from '@/components/duell/duell-bilanz-karte'
 import { WeekActivityDots } from '@/components/week-activity-dots'
 import { fetchAllUserAnswers } from '@/lib/quiz-answers'
 import { buildLast7Days, toBerlinDateStr } from '@/lib/home-today'
@@ -178,6 +179,9 @@ export default async function ProfilePage() {
             <div className="bg-[#1F2937] border border-[#4B5563] rounded-2xl p-5">
               <BadgeGallery definitions={badgeDefinitions} unlockedBadges={unlockedBadges} />
             </div>
+
+            {/* Duell-Bilanz (PROJ-159) */}
+            <DuellBilanzKarte />
           </>
         )}
 
@@ -204,6 +208,10 @@ export default async function ProfilePage() {
             <PseudonymSettings initialPseudonym={pseudonym} initialShowRealName={showRealName} />
             <div className="border-t border-[#374151] pt-4">
               <LeaderboardOptOutToggle initialOptOut={leaderboardOptOut} />
+              {/* PROJ-159: Duelle brauchen einen Namen, auch ohne Rangliste */}
+              <p className="mt-3 text-xs text-[#9CA3AF]">
+                Duelle: Auch wenn du dich in der Rangliste ausblendest, sehen Duell-Gegner dein Pseudonym. Sonst wäre ein Duell sinnlos.
+              </p>
             </div>
           </div>
         )}

@@ -338,7 +338,32 @@ Keine. Push (`web-push`), Konfetti und Ton (PROJ-157) und alle UI-Bausteine sind
 
 **Datenbank live:** Migration am 2026-12-14 mit Freigabe in Supabase (Spedilern App) eingespielt. Prüfabfrage: alle 10 Werte wie erwartet (RLS an, keine Richtlinien, kein Zugriff für anon/angemeldet, Abrechnung nur für den Service-Schlüssel, Paar- und Selbst-Sperre greifen). Sicherheitshinweise von Supabase: nur „RLS an, keine Richtlinie“ (gewollt).
 
-**Offen:** `/frontend`.
+**Offen:** `/qa`. (Frontend siehe unten.)
+
+## Implementation Notes (Frontend, 2026-12-14)
+
+**Seiten** (Schülerseite, dunkel, mobile-first, Bausteine in `src/components/duell/`):
+- `/duell` Übersicht: Bilanz, **Neues Duell**, Wartet auf dich, Neue Ergebnisse, Wartet auf Gegner (mit „Link teilen“), Zuletzt gespielt (Bilanz „3 : 1“, „Herausfordern“, gesperrt als „Wartet auf Lena“). Leerzustand: ein Satz.
+- `/duell/neu` Fach wählen (Fächer mit < 5 Fragen gesperrt mit Grund). `?gegner=<id>` (aus „Zuletzt gespielt“) und `?revanche=<duelId>` (Gegner und Fach des letzten Duells, Fach änderbar, „Wie im letzten Duell“) legen mit einem Tippen auf das Fach das Duell an.
+- `/duell/[id]` eine Seite, vier Zustände: Vorab-Karte (Gegner, Fach, Restzeit, Regeln) → Spielen → Warten (Herausforderer: „Link teilen“ oder „Jetzt ist Lena dran“) → Ergebnis. Beim Zurückkehren in die App wird ein offenes Duell neu geladen.
+- `/duell/einladung/[code]` Einladung annehmen oder freundliche Meldung (eigenes Duell, schon angenommen, schon ein Gegner → „Selbst herausfordern“, abgelaufen, anderer Bereich, unbekannt). Ohne Konto leitet der Rahmen zu `/login?redirect=…` und danach zurück (geprüft).
+- Ergänzt: **„Heute“** (Karten je wartendem Duell mit Restzeit und „Jetzt spielen“, ab 3 eine Sammelkarte „3 Duelle warten auf dich“, ebenso neue Ergebnisse; dazu fester Einstieg „Duell“ mit Bilanz), **Navigation** (Zahl am Eintrag „Heute“ mit Vorlesetext „3 offene Duelle“, ab 10 „9+“, keine Zahl bei 0 oder Fehler), **Profil „Ich“** (Bilanz-Karte mit Link, Satz zum Ranglisten-Opt-out).
+- Navigation: sichtbar auf `/duell` und `/duell/neu` (aktiv: „Heute“), nicht in der laufenden Runde `/duell/[id]` und bei Einladungen.
+
+**Spielansicht** (`duell-spiel.tsx`): eine Frage nach der anderen vom Server, Uhr zeigt die vom Server gemeldete Restzeit (Neuladen setzt sie nicht zurück), Punkte-Zähler, Antwort-Knöpfe und Flash aus dem Quiz, Ton-Knopf und Ton/Vibration aus PROJ-157. Nach der Antwort bleibt die Wertung 1,1 s (falsch 1,7 s) stehen, dann kommt die nächste Frage. Verlassen mitten in der Runde fragt nach (Uhr läuft weiter). Ergebnis: Sieg → Konfetti und Ton (einmal je Duell und Sitzung), Niederlage/Unentschieden nur der Rundenende-Ton direkt nach der eigenen Runde. Neue Badges über den vorhandenen Badge-Dialog.
+
+**Abweichungen / Entscheidungen:**
+- **Zeitablauf:** Es gibt keinen eigenen Weg „Zeit abgelaufen“. Der Server schließt die Frage ab, wenn die nächste geholt wird, und liefert im Netz-Puffer (2 s) noch einmal dieselbe Frage mit 0 Restzeit. Die Oberfläche zeigt bei 0 sofort „Zeit abgelaufen – zählt als falsch“, sperrt die Antworten und fragt im Abstand von 0,7 s (höchstens 8-mal) nach, bis eine neue Frage oder das Ende kommt. Meldet der Server noch Restzeit (Uhr des Geräts geht vor), gilt seine Uhr.
+- **Revanche** führt über `/duell/neu?revanche=…` statt direkt ins Duell, damit das Fach änderbar bleibt (Spec). Der Name steht nie in der Adresse.
+- „Link teilen“: Teilen-Menü des Handys, sonst Kopieren, sonst Link zum Markieren. Der Link enthält nur den zufälligen Code.
+- Lehrkräfte in der Schüleransicht sehen alle Seiten; Herausfordern, Annehmen, Spielen und Revanche fehlen, `/duell/neu` leitet zur Übersicht (die Schnittstellen verbieten es zusätzlich).
+- Die Duell-Übersicht lädt über `GET /api/duell` (rechnet Fälliges ab); die Zahl an der Navigation über das billige `GET /api/duell/offen`.
+
+**Neue Dateien:** `src/app/duell/**` (4 Seiten), `src/components/duell/*` (Übersicht, Neu, Spiel, Ergebnis, Einladung, Karte, Teilen-Knopf, Restzeit, Heute, Bilanz-Karte), `src/lib/duell-api.ts` (Browser-Aufrufe), `src/lib/duell-text.ts` (Texte und Rechnungen, `heuteHinweise`), `src/lib/duell-viewer.ts`, `src/hooks/use-offene-duelle.ts`. Geändert: `bottom-nav` (Komponente und Regeln), `src/app/page.tsx`, `src/app/profile/page.tsx`.
+
+**Tests:** 90 neue Tests in 7 Dateien (`duell-text` 36, Spiel 13, Ergebnis 12, Einladung 9, Übersicht 7, Heute 7, Neu 6), dazu erweiterte Tests der Navigation (Zahl an „Heute“, Duell-Adressen). Gesamtsuite 6323 grün, `tsc` sauber, Lint ohne neue Meldungen (2 bestehende Fehler in `shop-items/[id]/route.test.ts` und `quiz-round-client.tsx`, unabhängig von diesem Feature).
+
+**Sicht-Prüfung (Handybreite 390 px, mit nachgebauter Anmeldung und festen Beispieldaten für die Schnittstellen):** Übersicht, Neues Duell (auch mit langem Fachnamen), Vorab-Karte, Frage, richtige Antwort, Warten mit Link, Ergebnis mit aufgeklappter Lösung und Konfetti, Einladung, „Heute“ und Profil gesehen. **Nicht geprüft:** echter Durchlauf mit zwei Konten gegen die Datenbank, Push auf einem Gerät, Teilen-Menü auf einem Handy, Screenreader. Das gehört in `/qa`.
 
 ## QA Test Results
 _To be added by /qa_
