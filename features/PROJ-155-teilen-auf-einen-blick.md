@@ -1,6 +1,6 @@
 # PROJ-155: Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -89,7 +89,109 @@ Durchsicht der Werkzeugkiste mit dem Nutzer (drei Screenshots, 2026-12-14): List
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Entscheidungen aus der Architektur (Nutzer, 2026-12-14)
+- **E6 – Titel, Fach, Notiz:** Fach und Notiz stehen unter „Mehr zum Regal“ zum Aufklappen und gelten, sobald man das Feld verlässt. Ist der Titel nur der Werkzeugname, erscheint beim Teilen zuerst das Feld „Titel fürs Regal“ mit dem Knopf „Teilen“ (Umriss). Die Freigabe gilt erst, wenn der Titel passt. Bis dahin bleibt der alte Stand.
+- **E7 – Fremde Links:** Gibt es Links von Kolleginnen und Kollegen zu diesem Material, fragt „Nur ich“ vorher per `AlertDialog` nach, weil sich deren Links nicht zurückholen lassen. Das ist die einzige Rückfrage im Fenster, alles andere gilt sofort mit „Rückgängig“.
+
+### Ausgangslage im Code
+| Was | Wo heute | Was passiert |
+|---|---|---|
+| Teilen-Fenster | `teilen-dialog.tsx` (Formular mit „Speichern“, Regal als Karten-Auswahl, zwei Link-Abschnitte darunter) | wird neu aufgebaut |
+| Link-Bereich | `link-fuer-alle.tsx` → `LinkFeld` (Erzeugen, Kopieren, QR, Abschalten mit Rückfrage), auch genutzt in „Fertig“-Schritt und Regal | wird um eine kompakte Zeilen-Form ergänzt; die bisherige Form bleibt für die anderen Stellen |
+| Texte | `werkzeugkiste-links.ts` (`LINK_TEXTE`, `LOESUNGSLINK_TEXTE`), `werkzeugkiste-regal.ts` | doppelter Satz und „Lösungslink“ raus, neue Kurzhinweise rein |
+| Liste | `meine-materialien.tsx` (Spalten Titel · Werkzeug · Von · Fürs Kollegium (Regal) · Erstellt; Pillen im Titel; ⋯-Menü mit Gruppen) | Spalten, Unterzeile und Menü umgebaut |
+| Baukasten | `baukasten-editor.tsx` (Toast „Änderungen übernommen“, ⋯-Menü) | Toast mit „Teilen …“, Menüpunkt „Teilen …“ |
+| Schnittstellen | `ablaeufe/[id]/freigabe` (lesen, setzen, entfernen), `ablaeufe/[id]/link` (lesen, erzeugen, abschalten je Art) | Freigabe bleibt; Link bekommt „wieder anschalten“ |
+
+### A) Aufbau des Teilen-Fensters
+```
+Teilen-Fenster (Laptop: Dialog · Handy: Schublade von unten)
++-- Kopf: „Teilen“ + Titel (gekürzt, voller Titel im title)
++-- Zeile 1: Fürs Kollegium (Regal)
+|   +-- links Name + Kurzhinweis „Dein Skript bleibt privat.“
+|   +-- rechts Auswahl: Nur ich · Mein Bereich (Name) · Alle Lehrkräfte · Ausgewählte Kolleginnen und Kollegen
+|   +-- bei „Mein Bereich“ mit mehreren Bereichen: Häkchen je Bereich (aufgeklappt)
+|   +-- bei „Ausgewählte …“: Personenwahl (bestehende Suche + Chips), Hinweis „Wähle mindestens eine Person.“
+|   +-- falls nötig: Titel fürs Regal + „Teilen“ (E6)
+|   +-- „Mehr zum Regal“ (zugeklappt): Fach, Notiz (E6)
+|   +-- bei vom Admin entnommen: eine Zeile mit Grund, Auswahl gesperrt
++-- Zeile 2: Für Azubis (Link)
+|   +-- links Name + „Ohne Konto. Keine Namen oder Noten …“ + „Mehr dazu“ (Lernfortschritt)
+|   +-- rechts Schalter
+|   +-- wenn an: Adresse · „Link kopieren“ · „12 Aufrufe“ · QR-Code hinter „QR-Code zeigen“
+|   +-- wenn nicht möglich: Schalter aus und gesperrt, Grund in einer Zeile
++-- Zeile 3: Lösungen (Link)
+|   +-- links Name + „Nur an Lehrkräfte weitergeben.“
+|   +-- rechts Schalter (wenn an: Adresse · „Link kopieren“ · Aufrufe)
+|   +-- wenn nicht möglich (H5P, noch nicht übernommen): gesperrt mit Grund
++-- Fuß: „Fertig“ (Umriss)
++-- Rückfrage (nur E7): „Wirklich auf Nur ich?“
+```
+- Der QR-Code steht hinter einem kleinen Umriss-Knopf, damit das Fenster bei 1280 × 720 ohne Scrollen passt, auch wenn beide Links an sind.
+- Laptop und Handy teilen sich **einen** Inhalt. Nur der Rahmen wechselt (Dialog bzw. `Sheet` von unten, Umschaltung über den vorhandenen `use-mobile`-Haken, wie beim Filter-Muster).
+
+### B) Was gespeichert wird (Daten)
+Keine neue Tabelle. Alles, was das Fenster zeigt, gibt es schon:
+- **Regal-Freigabe** je Material: Stufe, Bereiche, Personen, Fach, Notiz, Regal-Titel, ggf. „vom Admin entnommen“.
+- **Links** je Material und Art (Azubis, Lösungen): Code, erzeugt am, abgeschaltet am/von, Aufrufe.
+
+**Einzige Erweiterung:** Ein abgeschalteter Link kann von der Besitzerin oder dem Besitzer **wieder angeschaltet** werden, und zwar nur
+- derselbe Link (gleicher Code, Aufrufe bleiben),
+- nur innerhalb von **2 Minuten** nach dem Abschalten (der Toast bietet 10 Sekunden, die Datenbank lässt etwas Luft für langsame Verbindungen),
+- nur wenn für diese Art inzwischen kein anderer Link aktiv ist (sonst gilt „höchstens ein aktiver Link“ weiter).
+Abschalten durch den Super-Admin oder durch Rollenentzug lässt sich so **nicht** zurückholen.
+
+### C) Wie „sofort wirksam“ funktioniert
+- Jede Änderung ruft sofort die bestehende Schnittstelle auf. Das Bedienelement zeigt den neuen Stand gleich an und springt bei einem Fehler zurück, mit Fehler-Toast.
+- **Rückgängig** (10 s, Toast von `sonner`):
+  - Link aus → „Rückgängig“ schaltet denselben Link wieder an (neue Funktion oben).
+  - Regal geteilt ↔ „Nur ich“ → „Rückgängig“ setzt den vorher gemerkten Stand (Stufe, Bereiche, Personen, Fach, Notiz) wieder.
+  - Der Toast lebt außerhalb des Fensters weiter. „Rückgängig“ wirkt also auch nach „Fertig“ und meldet der Liste den Stand.
+- **Schnelles Schalten** (an–aus–an): Jede Zeile arbeitet ihre Änderungen nacheinander ab, es gilt immer der letzte Stand. Weil „erzeugen“ einen schon aktiven Link zurückgibt und „wieder an“ denselben Code nimmt, entsteht nie ein zweiter Link.
+- **Material weg oder geändert** (404/409 von der Schnittstelle): Fehler-Toast, das Fenster schließt, die Liste lädt neu.
+
+### D) Liste „Meine Materialien“
+```
+Tabelle (≤ 5 Spalten): Titel | Von | Geteilt | Erstellt | Aktionen
+Titel-Zelle
++-- Titel (Link in den Baukasten wie heute)
++-- Unterzeile: Werkzeug · aus <Datei>  [· Format, nur wenn nicht Interaktive Seite]
++-- Pille „Änderungen noch nicht übernommen“ (unter dem Titel)
+Geteilt-Zelle: „Kollegium (alle) · Azubi-Link · Lösungen-Link“ oder „—“
+Aktionen: Bearbeiten · Herunterladen · ⋯
+```
+- Die Spalte „Werkzeug“ entfällt. Der Werkzeug-Filter bleibt.
+- Der Text „Geteilt“ entsteht in **einer** reinen Hilfsfunktion (mit Unit-Test), die Liste, Karte und Fenster gemeinsam nutzen.
+- Die grüne Pille „Für Azubis (Link): an“ und die Zeile „Lösungen per Link an“ entfallen, beides steht jetzt in „Geteilt“.
+- „Von“: Fehlt der Name, steht „Lehrkraft (Name unbekannt)“. Die Daten liefert die Materialliste schon.
+
+### E) ⋯-Menü
+- Drei Gruppen: **Ansehen/Teilen** (Vorschau, Lösungen ansehen, Teilen …, Umbenennen) · **Erzeugen** (Mit KI neu erzeugen …, Gleiches Skript, anderes Werkzeug, Antwort der KI herunterladen) · **Löschen**.
+- „Mit KI neu erzeugen …“ und „Gleiches Skript, anderes Werkzeug“ **fehlen**, wenn es kein Skript gibt (Regal-Kopie, Skript entfernt, eigene Seite). Ausgegraut mit Grund bleibt nur, was später geht („Erst Änderungen übernehmen“).
+- Die Regeln, was im Menü steht, wandern in eine reine Hilfsfunktion mit Unit-Test.
+
+### F) Baukasten
+- Nach erfolgreichem „Änderungen übernehmen“: Toast „Änderungen übernommen“ mit Knopf **„Teilen …“**, der dasselbe Teilen-Fenster öffnet.
+- Im ⋯-Menü des Baukastens: „Teilen …“. Vor dem ersten Übernehmen ist es ausgegraut mit „Erst Änderungen übernehmen“. Wo genau es steht, legt PROJ-156 fest. Bis dahin steht es oben in der ersten Gruppe.
+
+### G) Texte und Tests
+- Neue Kurzhinweise in `werkzeugkiste-links.ts` bzw. `werkzeugkiste-regal.ts`. `regalTeilenHinweis` (beide Fassungen) entfällt. „Lösungslink“ kommt in sichtbaren Texten nicht mehr vor, `begriffe.test.ts` bekommt das Wort in die Sperrliste.
+- `hilfe-texte.ts` für Meine Materialien und Teilen anpassen, danach `npm run hilfe:leseseite`.
+- Tests: Unit (Geteilt-Text, Menü-Regeln, Rückgängig-Ablauf im Fenster), Datenbank-Probe für „wieder anschalten“ (nur Besitzer, nur 2 Minuten, nicht nach Admin-Abschaltung, nie zwei aktive), E2E für Fenster ohne Scrollen bei 1280 × 720.
+
+### H) Technische Entscheidungen, kurz begründet
+- **Kein „Speichern“, sondern sofort plus Rückgängig:** Lehrkräfte müssen nicht mehr raten, ob etwas schon gilt. Rückgängig ersetzt die Rückfragen und ist schneller.
+- **Derselbe Link beim Rückgängig:** Verschickte Links an Azubis bleiben gültig. Ein neuer Code würde sie still brechen.
+- **2-Minuten-Grenze in der Datenbank:** Abschalten bleibt ein echtes Abschalten. Niemand kann einen alten Link Tage später wiederbeleben.
+- **Ein Inhalt, zwei Rahmen:** Laptop und Handy zeigen dasselbe, das hält Test und Pflege klein.
+- **Hilfsfunktionen statt Logik in der Liste:** „Geteilt“-Text und Menü-Regeln werden prüfbar, die 986 Zeilen lange Liste wird kürzer.
+
+### I) Pakete
+Keine neuen. Genutzt werden die vorhandenen shadcn-Bausteine `Dialog`, `Sheet`, `Select`, `Switch`, `Collapsible`, `AlertDialog`, `Checkbox`, `Popover`/`Tooltip` sowie `sonner` und `qrcode.react`.
+
+### J) Backend-Bedarf
+Klein: **eine** neue Datenbankfunktion „Link wieder anschalten“ (mit Migration und Probe) und dazu eine Schnittstelle am bestehenden Link-Endpunkt. Freigabe und Liste kommen mit den vorhandenen Schnittstellen aus.
 
 ## QA Test Results
 _To be added by /qa_

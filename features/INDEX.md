@@ -174,7 +174,7 @@
 
 | PROJ-154 | Leitlinien übersichtlicher – flachere Übersicht, Reihenfolgen als Liste, ruhigerer Seitenkopf | Deployed | [PROJ-154-leitlinien-uebersichtlicher.md](PROJ-154-leitlinien-uebersichtlicher.md) | 2026-12-12 |
 
-| PROJ-155 | Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten | Planned | [PROJ-155-teilen-auf-einen-blick.md](PROJ-155-teilen-auf-einen-blick.md) | 2026-12-14 |
+| PROJ-155 | Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten | Architected | [PROJ-155-teilen-auf-einen-blick.md](PROJ-155-teilen-auf-einen-blick.md) | 2026-12-14 |
 | PROJ-156 | Baukasten aufgeräumt – Menü, Status, Verbesserungsvorschläge und Gliederung | Planned | [PROJ-156-baukasten-aufgeraeumt.md](PROJ-156-baukasten-aufgeraeumt.md) | 2026-12-14 |
 
 ## Next Available ID: PROJ-157
