@@ -159,7 +159,7 @@ export function TeilenDialog({
 
   return (
     <Dialog open={offen} onOpenChange={zu}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl border-ws-line bg-ws-surface text-ws-text sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-2xl border-ws-line bg-ws-surface text-ws-text sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{TEILEN_TEXTE.titel}</DialogTitle>
           <DialogDescription className="truncate text-ws-muted" title={ziel?.titel}>
