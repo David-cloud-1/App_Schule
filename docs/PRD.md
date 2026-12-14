@@ -184,7 +184,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-152: Leitlinien finden – alle Handlungsleitlinien an einem Ort | Deployed |
 | P1 | PROJ-153: Erinnerungs-Karte nach einer guten Runde | Deployed |
 | P1 | PROJ-154: Leitlinien übersichtlicher | Deployed |
-| P1 | PROJ-155: Teilen auf einen Blick | Architected |
+| P1 | PROJ-155: Teilen auf einen Blick | Deployed |
 | P1 | PROJ-156: Baukasten aufgeräumt | Planned |
 
 ## Success Metrics

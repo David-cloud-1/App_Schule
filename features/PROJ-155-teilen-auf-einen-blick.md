@@ -1,6 +1,6 @@
 # PROJ-155: Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -236,4 +236,7 @@ Klein: **eine** neue Datenbankfunktion „Link wieder anschalten“ (mit Migrati
 - `npm run lint`: 2 Fehler, beide schon vorher vorhanden und in nicht berührten Dateien (`shop-items/route.test.ts`, `quiz-round-client.tsx`).
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-14
+- **Datenbank:** Migration `proj155_link_wieder_an` in der Produktion eingespielt. Die Probe (T1–T7) lief live und ist bestanden, alle Daten wurden zurückgerollt.
+- **App:** `main` auf 91cac9d gebracht, Vercel-Projekt „spedilern“ baut automatisch.
+- **Tag:** `v1.155.0-PROJ-155`
