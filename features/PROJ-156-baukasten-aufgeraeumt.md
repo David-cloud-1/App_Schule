@@ -1,6 +1,6 @@
 # PROJ-156: Baukasten aufgeräumt – Menü, Status, Verbesserungsvorschläge und Gliederung
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -228,5 +228,5 @@ Keine neuen Pakete. Gebraucht werden die vorhandenen: dnd-kit, shadcn (`Dropdown
 ## Deployment
 - **Datum:** 2026-12-14
 - **Migration:** `proj156_baukasten_aufgeraeumt` in Produktion angewendet (vor dem Code).
-- **Code:** liegt fertig auf `claude/modest-noether-fjp6xj`. `main` und Tag `v1.156.0-PROJ-156` stehen noch aus (aus dieser Sitzung nicht erlaubt). Danach baut Vercel („spedilern“) automatisch, und der Status wird „Deployed“.
+- **Code:** am 2026-12-14 per Merge (#7, Commit `f1846e9`) in `main`; Vercel („spedilern“) hat automatisch gebaut, die Produktion läuft. Tag `v1.156.0-PROJ-156` konnte aus der Sitzung nicht auf GitHub hochgeladen werden.
 - Die Migration ist rein ergänzend; der bisherige Code läuft mit ihr unverändert.
