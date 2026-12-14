@@ -336,7 +336,9 @@ Keine. Push (`web-push`), Konfetti und Ton (PROJ-157) und alle UI-Bausteine sind
 
 **Tests:** `src/lib/duell.test.ts` (35, Regeln) und `src/app/api/duell/duell.test.ts` (16, Schnittstellen mit nachgebauter Datenbank `src/lib/__fixtures__/fake-supabase.ts`). Die Migration ist lokal gegen Postgres 16 geprüft: hin, zurück, hin, Abrechnung, Grenzen, Kaskade.
 
-**Offen:** Migration in Supabase einspielen (nach Freigabe), danach `/frontend`.
+**Datenbank live:** Migration am 2026-12-14 mit Freigabe in Supabase (Spedilern App) eingespielt. Prüfabfrage: alle 10 Werte wie erwartet (RLS an, keine Richtlinien, kein Zugriff für anon/angemeldet, Abrechnung nur für den Service-Schlüssel, Paar- und Selbst-Sperre greifen). Sicherheitshinweise von Supabase: nur „RLS an, keine Richtlinie“ (gewollt).
+
+**Offen:** `/frontend`.
 
 ## QA Test Results
 _To be added by /qa_
