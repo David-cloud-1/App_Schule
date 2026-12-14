@@ -133,6 +133,24 @@ export function bereiteTonVor(): AudioContext | null {
   }
 }
 
+/**
+ * Gibt den Ton bei der ersten Berührung der Seite frei, wenn er eingeschaltet ist.
+ * Nötig für iPhone-Safari: Dort darf Ton nur innerhalb einer Berührung starten,
+ * die Klänge kommen aber erst nach der Server-Antwort. Gibt eine Aufräum-Funktion zurück.
+ */
+export function gibTonBeiBeruehrungFrei(): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const events = ['pointerdown', 'touchend', 'keydown'] as const
+  const handler = () => {
+    if (!istTonAn()) return
+    const ctx = bereiteTonVor()
+    if (ctx && ctx.state !== 'suspended') aus()
+  }
+  const aus = () => events.forEach((e) => window.removeEventListener(e, handler, true))
+  events.forEach((e) => window.addEventListener(e, handler, true))
+  return aus
+}
+
 function stoppeKlang() {
   try {
     laufend?.stop()

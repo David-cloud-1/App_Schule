@@ -6,6 +6,7 @@ vi.mock('canvas-confetti', () => ({ default: confettiMock }))
 import {
   _resetFeedbackFuerTests,
   abonniereTon,
+  gibTonBeiBeruehrungFrei,
   antwortFeedback,
   istTonAn,
   KLAENGE,
@@ -150,6 +151,32 @@ describe('Klänge', () => {
     delete (window as unknown as { AudioContext?: unknown }).AudioContext
     setzeTon(true)
     expect(() => spieleKlang('richtig')).not.toThrow()
+  })
+})
+
+describe('Freigabe bei der ersten Berührung (iPhone-Safari)', () => {
+  it('legt den Audio-Kontext bei der ersten Berührung an, wenn der Ton an ist', () => {
+    window.localStorage.setItem(TON_SPEICHER_KEY, 'an')
+    const aus = gibTonBeiBeruehrungFrei()
+    expect(FakeAudioContext.created).toBe(0)
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(FakeAudioContext.created).toBe(1)
+    aus()
+  })
+
+  it('tut nichts, solange der Ton aus ist', () => {
+    const aus = gibTonBeiBeruehrungFrei()
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(FakeAudioContext.created).toBe(0)
+    aus()
+  })
+
+  it('hört nach erfolgreicher Freigabe auf zu lauschen', () => {
+    window.localStorage.setItem(TON_SPEICHER_KEY, 'an')
+    const remove = vi.spyOn(window, 'removeEventListener')
+    gibTonBeiBeruehrungFrei()
+    window.dispatchEvent(new Event('keydown'))
+    expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true)
   })
 })
 

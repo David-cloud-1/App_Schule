@@ -1,6 +1,6 @@
 # PROJ-157: Spürbares Feedback – Ton, Vibration und Konfetti
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -199,7 +199,56 @@ Alles ist Frontend. `/backend` entfällt für dieses Feature.
 - Kein Test im echten Browser (keine Zugangsdaten für einen Dev-Server in dieser Sitzung).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-14
+**Wie:** Vitest; echtes Chromium (375/768/1440 px, Touch, „Bewegung reduzieren“) über eine vorübergehende Prüfseite, die die echten Oberflächen `QuizRoundClient`, `QuizClient` und `BlitzRoundClient` mit Testdaten zeigt (nicht im Repo). Gemessen wurde an echten Browser-APIs: angelegte AudioContexts und gestartete Töne, Vibrationsmuster, Konfetti-Zeichenfläche. Dazu Playwright-E2E gegen den lokalen Dev-Server.
+**Tester:** QA Engineer (AI)
+**Nicht möglich in dieser Sitzung:** echtes iPhone-Safari (kein WebKit installiert) und angemeldete Durchläufe gegen Produktion.
+
+### Acceptance Criteria (✅ erfüllt · 👁 nur Code/Unit-Test, kein Gerätetest)
+
+**Ton (7):** ✅ startet aus · ✅ Knopf in Quiz, „Lücken schließen“ und Blitzrunde, 44 × 44 px, „Ton an“/„Ton aus“ · ✅ Wahl gemerkt (Neuladen), gilt auf allen Schülerseiten · ✅ eigene Klänge für richtig (2 Noten), falsch, Rundenende (3), Feier (5) · ✅ jeder Klang unter 1 s, Lautstärke 0,12 · ✅ kein Tonbrei: 6 schnelle Blitz-Antworten, ein AudioContext, laufender Klang wird abgebrochen · 👁 Lautlos-Schalter: Anmeldung als „Umgebungston“ (Safari 17+), am iPhone noch von Hand zu prüfen.
+
+**Vibration (4):** ✅ richtig `[25]`, falsch `[60,50,60]` · ✅ Feier `[40,40,40,40,120]` · ✅ ohne Vibration kein Fehler (Unit-Test) · ✅ hängt nicht am Ton-Knopf (Vibration bei Ton aus gemessen).
+
+**Konfetti (5):** ✅ bei gewonnener Wette, perfekter Runde („Lücken schließen“ 5/5, Blitzrunde 6/6); Level und Badge über die Feier-Regel (Unit-Test) · ✅ mehrere Anlässe = ein Konfetti (Unit-Test; im Browser genau eine Zeichenfläche) · ✅ blockiert keine Klicks (`pointer-events: none`), nach etwa 3 s leer · ✅ Farben aus DESIGN.md · ✅ entfällt bei „Bewegung reduzieren“, Ton und Vibration bleiben.
+
+**Gilt wo (3):** ✅ normales Quiz, „Lücken schließen“, Blitzrunde · ✅ Übungsprüfung und Leistungsnachweise unverändert (kein Import des Bausteins; E2E: kein Knopf) · ✅ Schüleransicht für Lehrkräfte nutzt dieselben Oberflächen.
+
+### Edge Cases
+- ✅ Ton vor der ersten Berührung: Das Einschalten selbst gibt frei. Nach Neuladen mit gespeichertem „an“ siehe BUG-1 (behoben).
+- ✅ Ton-Erzeugung nicht möglich (kein Web Audio): Quiz läuft ohne Ton (Unit-Test).
+- ✅ Schnelles Antworten in der Blitzrunde: ein AudioContext, keine Fehler.
+- ✅ Wette gewonnen + perfekt + Level: ein Konfetti, ein Feier-Klang (Feier ersetzt den Rundenende-Klang).
+- ✅ Gesperrter Speicher (privater Modus): Ton startet aus, Umschalten gilt bis zum Neuladen (Unit-Test).
+- ✅ Konfetti lädt nicht oder Gerät ohne Zeichenfläche: kein Konfetti, kein Fehler.
+- ✅ Verlorene Wette bei 2/3: kein Konfetti, nur Rundenende-Klang.
+
+### Sicherheits-Audit (Red Team)
+- ✅ Kein neuer Server-Weg, keine Datenbank-Änderung; Anmeldeschutz der drei Seiten unverändert (E2E: Weiterleitung zum Login).
+- ✅ Gespeichert wird nur `spedilern-ton` = `an`/`aus` auf dem Gerät, keine personenbezogenen Daten.
+- ✅ Die Feier wird nur aus der Server-Antwort abgeleitet; ein manipulierter Browser kann sich höchstens selbst Konfetti zeigen, nichts gutschreiben.
+- ✅ Neues Paket `canvas-confetti` (ISC-Lizenz, keine Abhängigkeiten), wird erst bei einer Feier nachgeladen (eigener Teil, 4,2 KB gzip).
+
+### Bugs
+
+| ID | Schwere | Befund | Status |
+|---|---|---|---|
+| BUG-1 | Medium | **iPhone-Safari blieb stumm, wenn „Ton an“ gespeichert war.** Der erste Klang entstand erst nach der Server-Antwort, also außerhalb einer Berührung; Safari gibt Ton nur innerhalb einer Berührung frei. Erst nach erneutem Umschalten wäre Ton gekommen. | ✅ behoben: `gibTonBeiBeruehrungFrei()` gibt den Ton bei der ersten Berührung der Seite frei (über `useTon`, also auf jeder Seite mit Ton-Knopf). 3 Unit-Tests; Browser-Prüfung: Audio-Kontext entsteht beim ersten Tippen. |
+
+Keine weiteren Befunde. Hinweis ohne Handlungsbedarf: Bei Rauswerfen gibt es Feedback erst, wenn die Frage entschieden ist (in der Umsetzung dokumentiert).
+
+### Automatische Tests
+- Vitest: alle Dateien grün (Stand nach BUG-1: siehe Deployment-Abschnitt), PROJ-157-Bereich 50/50.
+- Playwright (Chromium, Dev-Server): `PROJ-157` 5/5, Regression `PROJ-147` und `PROJ-14` grün – insgesamt 27/27.
+- Browser-Prüfung über die Prüfseite: 23/23 (die einzige Konsolen-Meldung war das fehlende `favicon.ico` der Prüfseite).
+
+### Zusammenfassung
+- **Acceptance Criteria:** 19/19 erfüllt, davon 1 nur im Code geprüft (Lautlos-Schalter am iPhone).
+- **Bugs:** 1 gefunden (Medium), 1 behoben.
+- **Sicherheit:** ohne Befund.
+- **Production Ready:** JA.
+- **Nach dem Deploy von Hand prüfen:** iPhone (Ton mit Lautlos-Schalter, Ton nach Neuladen) und Android (Vibration).
 
 ## Deployment
 _To be added by /deploy_

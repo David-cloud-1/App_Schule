@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useSyncExternalStore } from 'react'
-import { abonniereTon, istTonAn, setzeTon } from '@/lib/feedback'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { abonniereTon, gibTonBeiBeruehrungFrei, istTonAn, setzeTon } from '@/lib/feedback'
 
 /**
  * PROJ-157: Ton an/aus für die Schülerseite. Standard aus, auf dem Gerät
@@ -9,6 +9,8 @@ import { abonniereTon, istTonAn, setzeTon } from '@/lib/feedback'
  */
 export function useTon(): [boolean, () => void] {
   const an = useSyncExternalStore(abonniereTon, istTonAn, () => false)
+  // iPhone-Safari: gespeicherten „Ton an“ bei der ersten Berührung freigeben
+  useEffect(() => (an ? gibTonBeiBeruehrungFrei() : undefined), [an])
   const umschalten = useCallback(() => setzeTon(!istTonAn()), [])
   return [an, umschalten]
 }
