@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
@@ -14,8 +15,11 @@ import {
   type AblaufZeile,
 } from '@/lib/werkzeugkiste-server'
 import {
+  AUSGEBLENDET_MAX,
   ENTWURF_MAX_ZEICHEN,
   grundgeruest,
+  stabilesJson,
+  type AusgeblendeterHinweis,
   istEditierbar,
   kernWerkzeug,
   nieVeroeffentlicht,
@@ -31,12 +35,68 @@ import {
  * Regal lesen nur `ausgabe` und sehen den Entwurf deshalb nie (E3).
  */
 
-export const EDITOR_SPALTEN = `${ABLAUF_SPALTEN}, entwurf, entwurf_am, entwurf_pruefung`
+export const EDITOR_SPALTEN = `${ABLAUF_SPALTEN}, entwurf, entwurf_am, entwurf_pruefung, fassung_fingerabdruecke, ausgeblendete_hinweise`
 
 export interface EditorZeile extends AblaufZeile {
   entwurf: Struktur | null
   entwurf_am: string | null
   entwurf_pruefung: { befunde: EditorBefund[] } | null
+  /** PROJ-156: Abdrücke der übernommenen Fassung (höchstens zwei) */
+  fassung_fingerabdruecke?: string[] | null
+  /** PROJ-156: mit „Passt so“ ausgeblendete Vorschläge */
+  ausgeblendete_hinweise?: AusgeblendeterHinweis[] | null
+}
+
+// ── Inhaltsgleich (PROJ-156) ─────────────────────────────────────────────
+
+/** Fingerabdruck einer Struktur (sha256 über JSON mit sortierten Schlüsseln) */
+export function fassungsAbdruck(s: Struktur): string {
+  return createHash('sha256').update(stabilesJson(s)).digest('hex')
+}
+
+/** Neue Liste der Fassungs-Abdrücke: der neue zuerst, höchstens zwei, ohne Doppelte */
+export function mitAbdruck(alt: string[] | null | undefined, neu: string): string[] {
+  return [neu, ...(alt ?? []).filter((a) => a !== neu)].slice(0, 2)
+}
+
+/** Gleicht die Struktur einer übernommenen Fassung? Bei Seiten ohne Fassung nie. */
+export function gleichFassung(zeile: Pick<EditorZeile, 'fassung_fingerabdruecke'>, s: Struktur): boolean {
+  const liste = zeile.fassung_fingerabdruecke ?? []
+  return liste.length > 0 && liste.includes(fassungsAbdruck(s))
+}
+
+// ── „Passt so“ (PROJ-156) ────────────────────────────────────────────────
+
+export const hinweisSchema = z
+  .object({
+    titel: z.string().trim().min(1).max(300),
+    ort: z.enum(['kapitel', 'element', 'abschluss', 'ganz']),
+    abdruck: z.string().regex(/^[0-9a-f]{0,32}$/),
+  })
+  .strict()
+
+export const hinweiseSchema = z
+  .object({ aktion: z.enum(['ausblenden', 'einblenden']), hinweis: hinweisSchema })
+  .strict()
+
+/** Gespeicherte Liste lesen; Unbrauchbares fällt weg */
+export function ausgeblendeteVon(zeile: Pick<EditorZeile, 'ausgeblendete_hinweise'>): AusgeblendeterHinweis[] {
+  const roh = Array.isArray(zeile.ausgeblendete_hinweise) ? zeile.ausgeblendete_hinweise : []
+  return roh.flatMap((h) => {
+    const r = hinweisSchema.safeParse(h)
+    return r.success ? [r.data] : []
+  })
+}
+
+/** Liste nach „Passt so“ oder „Rückgängig“: ohne Doppelte, die ältesten fallen über der Obergrenze heraus */
+export function aendereAusgeblendete(
+  alt: AusgeblendeterHinweis[],
+  aktion: 'ausblenden' | 'einblenden',
+  h: AusgeblendeterHinweis,
+): AusgeblendeterHinweis[] {
+  const gleich = (a: AusgeblendeterHinweis) => a.titel === h.titel && a.ort === h.ort && a.abdruck === h.abdruck
+  const ohne = alt.filter((a) => !gleich(a))
+  return aktion === 'einblenden' ? ohne : [...ohne, h].slice(-AUSGEBLENDET_MAX)
 }
 
 export const entwurfVorschauPfad = (ownerId: string, id: string) => `${ablaufOrdner(ownerId, id)}/entwurf.html`

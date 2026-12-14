@@ -66,6 +66,8 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
   const [gespeichertAm, setGespeichertAm] = useState(0)
   /** PROJ-113: Fingerabdrücke der zuletzt gespeicherten Struktur (gehört zu `gespeichertAm`) */
   const [gespeichertSchluessel, setGespeichertSchluessel] = useState<Record<string, string>>(() => markenSchluessel(start))
+  /** PROJ-156: Gerade übernommen und seitdem nichts geändert („Alles übernommen“) */
+  const [uebernommen, setUebernommen] = useState(false)
 
   const struktur = verlauf.liste[verlauf.index]
   const standRef = useRef<string | null>(startStand)
@@ -83,6 +85,11 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
       // Während des Speicherns weitergetippt? Dann gleich hinterher – bis nichts mehr offen ist
       while (aktuellRef.current !== gespeichertRef.current) {
         const ziel = aktuellRef.current
+        // PROJ-156: Neues Objekt, gleicher Inhalt (Auswählen, Umschalten, hin und zurück) – nichts zu speichern
+        if (JSON.stringify(ziel) === JSON.stringify(gespeichertRef.current)) {
+          gespeichertRef.current = ziel
+          continue
+        }
         setSpeicherstand('speichert')
         const { stand } = await speichereEntwurf(id, ziel, standRef.current)
         standRef.current = stand
@@ -126,6 +133,7 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
   // Nach jeder Änderung kurz warten, dann speichern
   useEffect(() => {
     if (struktur === gespeichertRef.current || konfliktRef.current) return
+    setUebernommen(false)
     setSpeicherstand((s) => (s === 'speichert' ? s : 'ungespeichert'))
     if (zeitgeber.current) clearTimeout(zeitgeber.current)
     zeitgeber.current = setTimeout(() => void speichern(), SPEICHERN_NACH_MS)
@@ -180,13 +188,14 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
   }, [])
 
   /** Nach Verwerfen oder Veröffentlichen: neuer Ausgangspunkt, Verlauf beginnt neu */
-  const neuStart = useCallback((s: Struktur, stand: string | null) => {
+  const neuStart = useCallback((s: Struktur, stand: string | null, nachUebernehmen = false) => {
     if (zeitgeber.current) clearTimeout(zeitgeber.current)
     standRef.current = stand
     gespeichertRef.current = s
     aktuellRef.current = s
     setVerlauf({ liste: [s], index: 0, gruppe: null, zeit: 0 })
     setSpeicherstand('gespeichert')
+    setUebernommen(nachUebernehmen)
     setGespeichertAm(Date.now())
   }, [])
 
@@ -205,6 +214,7 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
     jetztSpeichern: speichern,
     stand: () => standRef.current,
     hatEntwurf: () => standRef.current !== null,
+    uebernommen,
     gespeichertAm,
     gespeichertSchluessel,
     neuStart,

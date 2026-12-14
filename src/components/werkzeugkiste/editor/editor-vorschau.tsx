@@ -402,7 +402,7 @@ export function EditorVorschau({
           </span>
         )}
         {zeigtLoesungen && !laedt && !fehler && (
-          <span className="flex items-center gap-1.5 text-ws-green" title={LOESUNGEN_SICHTBAR.erklaerung} data-testid="loesungen-hinweis">
+          <span className="flex items-center gap-1.5 text-ws-muted" title={LOESUNGEN_SICHTBAR.erklaerung} data-testid="loesungen-hinweis">
             <CircleCheck className="size-3.5" aria-hidden /> {LOESUNGEN_SICHTBAR.hinweis}
           </span>
         )}

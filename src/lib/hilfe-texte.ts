@@ -408,6 +408,7 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         titel: 'Eine Interaktive Seite ändern',
         schritte: [
           'Wähle **Bearbeiten**. Die Seite öffnet sich im Baukasten.',
+          'Inhalte aus anderen Materialien: Wähle **Element** und dann **Aus Material übernehmen**.',
           'Wähle dort am Ende **Änderungen übernehmen**.',
           'Vorher sehen Azubis und Kollegium noch die alte Fassung.',
         ],

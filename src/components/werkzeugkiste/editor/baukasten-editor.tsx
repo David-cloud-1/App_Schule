@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Check, CloudOff, Loader2, FolderInput, MoreHorizontal, Share2, PanelLeftClose, PanelLeftOpen, Plus, Redo2, RotateCcw, Undo2, X } from 'lucide-react'
+import { AlertTriangle, Check, CloudOff, Download, ListChecks, Loader2, MoreHorizontal, Share2, PanelLeftClose, PanelLeftOpen, Plus, Redo2, RotateCcw, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,14 +16,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { TeilenDialog } from '@/components/werkzeugkiste/teilen-dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
+import { BAUKASTEN_MENUE, BAUKASTEN_STATUS } from '@/components/werkzeugkiste/editor/bedien-woerter'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { useIsApplePlatform } from '@/hooks/use-is-apple-platform'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { WERKZEUGKISTE_HREF } from '@/lib/werkzeugkiste'
-import { ladeEditor, uebernehmeBilder, veroeffentlicheEntwurf, verwirfEntwurf } from '@/lib/werkzeugkiste-api'
+import { downloadHref, ladeEditor, uebernehmeBilder, veroeffentlicheEntwurf, verwirfEntwurf } from '@/lib/werkzeugkiste-api'
 import {
   befundeJeStelle,
   dupliziereBlock,
@@ -270,22 +272,27 @@ function Speicheranzeige({
   stand,
   text,
   hatEntwurf,
+  uebernommen,
 }: {
   stand: ReturnType<typeof useEditorZustand>['speicherstand']
   text: string | null
   /** false = noch nichts geändert; dann nicht „gespeichert“ behaupten (B62) */
   hatEntwurf: boolean
+  /** PROJ-156: gerade übernommen, seitdem nichts geändert */
+  uebernommen: boolean
 }) {
+  const ruhig = uebernommen ? BAUKASTEN_STATUS.alles : hatEntwurf ? BAUKASTEN_STATUS.entwurf : BAUKASTEN_STATUS.nichts
   const inhalt = {
-    gespeichert: { icon: <Check className="size-4 text-ws-green" aria-hidden />, satz: hatEntwurf ? 'Entwurf gespeichert' : 'Noch nichts geändert' },
-    ungespeichert: { icon: <Loader2 className="size-4 animate-spin" aria-hidden />, satz: 'Wird gespeichert …' },
-    speichert: { icon: <Loader2 className="size-4 animate-spin" aria-hidden />, satz: 'Wird gespeichert …' },
-    fehler: { icon: <CloudOff className="size-4 text-ws-red" aria-hidden />, satz: 'Nicht gespeichert – wird erneut versucht' },
+    // PROJ-135: Grün nur für Erfolg. „Noch nichts geändert“ und ein offener Entwurf sind kein Erfolg.
+    gespeichert: { icon: <Check className={cn('size-4', uebernommen ? 'text-ws-green' : 'text-ws-muted')} aria-hidden />, satz: ruhig },
+    ungespeichert: { icon: <Loader2 className="size-4 animate-spin" aria-hidden />, satz: BAUKASTEN_STATUS.speichert },
+    speichert: { icon: <Loader2 className="size-4 animate-spin" aria-hidden />, satz: BAUKASTEN_STATUS.speichert },
+    fehler: { icon: <CloudOff className="size-4 text-ws-red" aria-hidden />, satz: BAUKASTEN_STATUS.fehler },
   }[stand]
   return (
-    <span className="flex items-center gap-1.5 text-xs text-ws-muted sm:text-sm" role="status" aria-live="polite" title={text ?? undefined}>
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-ws-muted sm:text-sm" role="status" aria-live="polite" title={text ?? inhalt.satz}>
       {inhalt.icon}
-      {inhalt.satz}
+      <span className="truncate">{inhalt.satz}</span>
     </span>
   )
 }
@@ -353,6 +360,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   /** PROJ-155: „Teilen …“ geht erst, wenn es eine übernommene Fassung gibt */
   const [hatFassung, setHatFassung] = useState(!daten.nieVeroeffentlicht)
   const [teilenOffen, setTeilenOffen] = useState(false)
+  const [loesungenOffen, setLoesungenOffen] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   // PROJ-108: Dialog „Aus Material übernehmen“; `ziel` ist die Stelle, an der er geöffnet wurde (null = es gibt noch kein Thema)
   const [uebernehmen, setUebernehmen] = useState<{ ziel: Ziel | null } | null>(null)
@@ -1405,7 +1413,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
         return
       }
       const r = await veroeffentlicheEntwurf(daten.id, z.stand())
-      z.neuStart(z.struktur, null)
+      z.neuStart(z.struktur, null, true)
       v.setBefunde(r.befunde)
       setDialog(null)
       setHatFassung(true)
@@ -1462,6 +1470,8 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
   const kuerzel = apple ? '⌥⇧B' : 'Alt+Umschalt+B'
   const kleinerKnopf = 'size-11 shrink-0 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text'
   const offeneHinweise = kernBefunde?.length ?? 0
+  // PROJ-156: Teilen, Lösungen und Datei beziehen sich auf die übernommene Fassung
+  const fassungsHinweis = !hatFassung ? BAUKASTEN_MENUE.erstUebernehmen : hatAenderungen ? BAUKASTEN_MENUE.uebernommeneFassung : null
 
   const kopf = (
     <>
@@ -1472,7 +1482,7 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
         <h1 className="truncate text-sm font-bold sm:text-base" title={daten.titel}>
           {daten.titel}
         </h1>
-        <Speicheranzeige stand={z.speicherstand} text={z.fehlertext} hatEntwurf={z.hatEntwurf()} />
+        <Speicheranzeige stand={z.speicherstand} text={z.fehlertext} hatEntwurf={z.hatEntwurf()} uebernommen={z.uebernommen} />
       </div>
       <Button
         variant="ghost"
@@ -1502,24 +1512,48 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
             <MoreHorizontal className="size-5" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={!hatFassung} onSelect={() => setTeilenOffen(true)} className={hatFassung ? '' : 'items-start'}>
-            <Share2 className={`mr-2 size-4 ${hatFassung ? '' : 'mt-0.5'}`} aria-hidden />
-            <span className="grid">
-              Teilen …
-              {!hatFassung && <span className="text-xs text-ws-muted">Erst Änderungen übernehmen</span>}
-            </span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!!z.gesperrt} onSelect={() => oeffneUebernehmen()}>
-            <FolderInput className="mr-2 size-4" aria-hidden /> Aus Material übernehmen
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={!hatAenderungen}
-            onSelect={() => setDialog('verwerfen')}
-            className="text-ws-red focus:text-ws-red"
-          >
-            <RotateCcw className="mr-2 size-4" aria-hidden /> {nie ? 'Zurück auf das Grundgerüst' : 'Entwurf verwerfen'}
-          </DropdownMenuItem>
+        <DropdownMenuContent align="end" className="w-64">
+          {(
+            [
+              { id: 'teilen', icon: Share2, text: BAUKASTEN_MENUE.teilen, tun: () => setTeilenOffen(true) },
+              { id: 'loesungen', icon: ListChecks, text: BAUKASTEN_MENUE.loesungen, tun: () => setLoesungenOffen(true) },
+            ] as const
+          ).map((p) => (
+            <DropdownMenuItem key={p.id} disabled={!hatFassung} onSelect={p.tun} className="min-h-11 items-start">
+              <p.icon className="mr-2 mt-0.5 size-4" aria-hidden />
+              <span className="grid">
+                {p.text}
+                {fassungsHinweis && <span className="text-xs text-ws-muted">{fassungsHinweis}</span>}
+              </span>
+            </DropdownMenuItem>
+          ))}
+          {hatFassung ? (
+            <DropdownMenuItem asChild className="min-h-11 items-start">
+              <a href={downloadHref(daten.id)} download>
+                <Download className="mr-2 mt-0.5 size-4" aria-hidden />
+                <span className="grid">
+                  {BAUKASTEN_MENUE.herunterladen}
+                  {fassungsHinweis && <span className="text-xs text-ws-muted">{fassungsHinweis}</span>}
+                </span>
+              </a>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem disabled className="min-h-11 items-start">
+              <Download className="mr-2 mt-0.5 size-4" aria-hidden />
+              <span className="grid">
+                {BAUKASTEN_MENUE.herunterladen}
+                <span className="text-xs text-ws-muted">{BAUKASTEN_MENUE.erstUebernehmen}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          {hatAenderungen && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setDialog('verwerfen')} className="min-h-11 text-ws-red focus:text-ws-red">
+                <RotateCcw className="mr-2 size-4" aria-hidden /> {nie ? BAUKASTEN_MENUE.grundgeruest : BAUKASTEN_MENUE.verwerfen}
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Button
@@ -1903,6 +1937,9 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
         schliessen={() => setTeilenOffen(false)}
         neuLaden={() => setTeilenOffen(false)}
       />
+      {loesungenOffen && (
+        <LoesungenDialog quelle={{ art: 'eigen', id: daten.id }} titel={daten.titel} eigenes schliessen={() => setLoesungenOffen(false)} />
+      )}
      </MaterialBilderProvider>
     </Huelle>
   )

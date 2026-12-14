@@ -59,6 +59,8 @@ export interface EditorDaten {
   nieVeroeffentlicht?: boolean
   /** PROJ-102: wer das Material gerade bearbeitet (die Zwischenablage gehört einer Person) */
   nutzer?: string
+  /** PROJ-156: Verbesserungsvorschläge, die für dieses Material mit „Passt so“ ausgeblendet sind */
+  ausgeblendet?: AusgeblendeterHinweis[]
 }
 
 /** Werkzeuge, deren Seite aus der Kapitel-YAML gebaut wird (E2) */
@@ -320,6 +322,81 @@ export function sprungmarke(ort: Ort | 'deckblatt' | 'abschluss' | { thema: numb
   return 'block' in ort ? `k${ort.thema}-e${ort.block}` : `k${ort.thema}`
 }
 
+// ── Inhaltsgleich und „Passt so“ (PROJ-156) ────────────────────────────
+
+/**
+ * JSON mit sortierten Schlüsseln: Die Datenbank (jsonb) ordnet Schlüssel um, der Browser nicht.
+ * Gleicher Inhalt ergibt so immer denselben Text. `undefined` fällt weg wie bei JSON.stringify.
+ */
+export function stabilesJson(wert: unknown): string {
+  if (wert === null || typeof wert !== 'object') return JSON.stringify(wert) ?? 'null'
+  if (Array.isArray(wert)) return `[${wert.map((w) => (w === undefined ? 'null' : stabilesJson(w))).join(',')}]`
+  const o = wert as Record<string, unknown>
+  const teile = Object.keys(o)
+    .sort()
+    .filter((k) => o[k] !== undefined && typeof o[k] !== 'function')
+    .map((k) => `${JSON.stringify(k)}:${stabilesJson(o[k])}`)
+  return `{${teile.join(',')}}`
+}
+
+/** Kurze Prüfsumme (cyrb53, 53 Bit, hex) – läuft im Browser und auf dem Server gleich */
+export function kurzerAbdruck(text: string): string {
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 2654435761)
+    h2 = Math.imul(h2 ^ c, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16)
+}
+
+/** Ein mit „Passt so“ ausgeblendeter Vorschlag: welcher Hinweis, wo, und wie die Stelle damals aussah */
+export interface AusgeblendeterHinweis {
+  /** Titel des Hinweises ohne Ort („Du-Form statt Sie-Form“) */
+  titel: string
+  /** Art der Stelle: `kapitel`, `element`, `abschluss` oder `ganz` (ganzes Material) */
+  ort: 'kapitel' | 'element' | 'abschluss' | 'ganz'
+  /** Abdruck des Inhalts der Stelle; leer beim ganzen Material (bleibt dann ausgeblendet) */
+  abdruck: string
+}
+
+export const AUSGEBLENDET_MAX = 200
+
+/** Titel eines Hinweises ohne den Ort davor („Kapitel 1 – Du-Form …“ → „Du-Form …“) */
+export function hinweisTitel(text: string): string {
+  const i = text.indexOf(' – ')
+  return (i >= 0 ? text.slice(i + 3) : text).trim()
+}
+
+/**
+ * Schlüssel eines Vorschlags für „Passt so“. Der Abgleich läuft über den Inhalt der Stelle, nicht über ihre
+ * Nummer: Ein verschobenes, aber unverändertes Element bleibt ausgeblendet, ein geändertes kommt wieder.
+ */
+export function hinweisSchluessel(b: EditorBefund, s: Struktur): AusgeblendeterHinweis {
+  const titel = hinweisTitel(b.text).slice(0, 300)
+  const st = b.stellen[0]
+  if (!st) return { titel, ort: 'ganz', abdruck: '' }
+  if ('abschluss' in st) return { titel, ort: 'abschluss', abdruck: kurzerAbdruck(stabilesJson(s.final_chapter ?? null)) }
+  const kapitel = s.chapters[st.kapitel]
+  if (st.element === undefined) return { titel, ort: 'kapitel', abdruck: kurzerAbdruck(stabilesJson(kapitel ?? null)) }
+  return { titel, ort: 'element', abdruck: kurzerAbdruck(stabilesJson(kapitel?.elements[st.element] ?? null)) }
+}
+
+export function gleicherHinweis(a: AusgeblendeterHinweis, b: AusgeblendeterHinweis): boolean {
+  return a.titel === b.titel && a.ort === b.ort && a.abdruck === b.abdruck
+}
+
+/** Vorschläge ohne die mit „Passt so“ ausgeblendeten */
+export function ohneAusgeblendete(befunde: EditorBefund[], s: Struktur, aus: AusgeblendeterHinweis[]): EditorBefund[] {
+  if (!aus.length) return befunde
+  return befunde.filter((b) => {
+    const k = hinweisSchluessel(b, s)
+    return !aus.some((a) => gleicherHinweis(a, k))
+  })
+}
 
 // ── Eigene Seite ohne Skript (PROJ-94) ────────────────────────────────────
 

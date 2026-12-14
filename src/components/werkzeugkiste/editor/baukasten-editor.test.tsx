@@ -173,14 +173,40 @@ describe('Baukasten-Editor', () => {
     expect(id).toBe(ID)
     expect(stand).toBeNull()
     expect(gespeichert.chapters[0].elements).toHaveLength(1)
-    expect(await screen.findByText('Entwurf gespeichert')).toBeInTheDocument()
+    expect(await screen.findByText('Entwurf gespeichert · noch nicht übernommen')).toBeInTheDocument()
 
+    // PROJ-156: Der Server meldet beim Rückgängig bis zum Anfang „kein Entwurf mehr“
+    api.speichereEntwurf.mockResolvedValueOnce({ stand: null })
     fireEvent.click(screen.getByRole('button', { name: /Rückgängig/ }))
     expect(screen.getByText('Lückentext')).toBeInTheDocument()
     await waitFor(() => expect(api.speichereEntwurf).toHaveBeenCalledTimes(2), { timeout: 3000 })
     // Der zweite Speichervorgang kennt den Stand des ersten
     expect(api.speichereEntwurf.mock.calls[1][2]).toBe('stand-1')
     expect(api.speichereEntwurf.mock.calls[1][1].chapters[0].elements).toHaveLength(2)
+    expect(await screen.findByText('Noch nichts geändert')).toBeInTheDocument()
+  })
+
+  it('PROJ-156: speichert nichts, solange sich der Inhalt nicht ändert', async () => {
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    await screen.findByText('Lückentext')
+    fireEvent.click(screen.getByRole('button', { name: /Deckblatt/ }))
+    oeffneMenu(/Weitere Aktionen für Lehrtext/)
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Nach unten/ }))
+    oeffneMenu(/Weitere Aktionen für Lehrtext/)
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Nach oben/ }))
+    await new Promise((r) => setTimeout(r, 1800))
+    expect(api.speichereEntwurf).not.toHaveBeenCalled()
+    expect(screen.getByText('Noch nichts geändert')).toBeInTheDocument()
+  })
+
+  it('PROJ-156: Menü oben mit Teilen, Lösungen, Herunterladen; Verwerfen nur mit Entwurf', async () => {
+    renderInWorkspace(<BaukastenEditor id={ID} />, { withSidebar: false })
+    await screen.findByText('Lückentext')
+    oeffneMenu(/^Weitere Aktionen$/)
+    const punkte = (await screen.findAllByRole('menuitem')).map((m) => m.textContent ?? '')
+    expect(punkte.map((p) => p.replace(/Zeigt.*|Erst.*/, '').trim())).toEqual(['Teilen …', 'Lösungen ansehen', 'Herunterladen'])
+    expect(screen.queryByRole('menuitem', { name: /Aus Material übernehmen/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Entwurf verwerfen/ })).not.toBeInTheDocument()
   })
 
   it('verschiebt einen Block ohne Maus über das Menü', async () => {

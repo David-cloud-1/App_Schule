@@ -1,6 +1,6 @@
 import type { Loesungsblatt } from '@/lib/werkzeugkiste-loesungen'
 import type { Ablauf, AblaufAuswahl, AblaufEinstellungen, AblaufTeil, DirektSperre, LaufInfo } from '@/lib/werkzeugkiste'
-import type { Block, EditorBefund, EditorDaten, MaterialBild, Struktur, Thema } from '@/lib/werkzeugkiste-editor'
+import type { AusgeblendeterHinweis, Block, EditorBefund, EditorDaten, MaterialBild, Struktur, Thema } from '@/lib/werkzeugkiste-editor'
 import type { Gliederung, QuelleRef, UebernahmeAuswahl } from '@/lib/werkzeugkiste-uebernahme'
 import type { HilfeAngebot, HilfeAngebotAntwort } from '@/lib/werkzeugkiste-hilfe-angebot'
 import type { ModellPreis } from '@/lib/werkzeugkiste-kosten'
@@ -568,9 +568,18 @@ export function ladeEditor(id: string) {
 
 /** Ganzer Entwurf; `stand` = zuletzt gesehener Speicherstand (null = noch kein Entwurf) */
 export function speichereEntwurf(id: string, struktur: Struktur, stand: string | null) {
-  return anfrage<{ stand: string }>(`/ablaeufe/${id}/editor`, {
+  // PROJ-156: `stand: null` = der Inhalt gleicht der übernommenen Fassung, es gibt keinen Entwurf (mehr)
+  return anfrage<{ stand: string | null }>(`/ablaeufe/${id}/editor`, {
     method: 'PUT',
     body: JSON.stringify({ struktur, stand }),
+  })
+}
+
+/** PROJ-156: „Passt so“ bei einem Verbesserungsvorschlag (oder zurücknehmen) */
+export function setzeHinweisAusgeblendet(id: string, aktion: 'ausblenden' | 'einblenden', hinweis: AusgeblendeterHinweis) {
+  return anfrage<{ ausgeblendet: AusgeblendeterHinweis[] }>(`/ablaeufe/${id}/editor/hinweise`, {
+    method: 'PUT',
+    body: JSON.stringify({ aktion, hinweis }),
   })
 }
 

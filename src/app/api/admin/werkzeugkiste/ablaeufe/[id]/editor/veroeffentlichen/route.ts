@@ -24,6 +24,7 @@ import {
   befundeAusKern,
   bildQuelle,
   editorZeileOderFehler,
+  fassungsAbdruck,
   gleicherStand,
   loescheEntwurfVorschau,
   neueAusgabePfad,
@@ -150,6 +151,8 @@ export async function POST(request: Request, { params }: Kontext) {
       entwurf: null,
       entwurf_am: null,
       entwurf_pruefung: null,
+      // PROJ-156: Ab jetzt gilt dieser Inhalt als „nichts geändert“
+      fassung_fingerabdruecke: [fassungsAbdruck(zeile.entwurf)],
       updated_at: jetzt,
     })
     .eq('id', zeile.id)
@@ -180,6 +183,7 @@ export async function POST(request: Request, { params }: Kontext) {
         entwurf: zeile.entwurf,
         entwurf_am: zeile.entwurf_am,
         entwurf_pruefung: zeile.entwurf_pruefung,
+        fassung_fingerabdruecke: zeile.fassung_fingerabdruecke ?? null,
         updated_at: zeile.updated_at,
       })
       .eq('id', zeile.id)

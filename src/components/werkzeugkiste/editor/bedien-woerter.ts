@@ -90,3 +90,44 @@ export const LOESUNGEN_SICHTBAR = {
   richtig: 'Lösung',
   passtNirgends: 'passt nirgends',
 } as const
+
+/**
+ * PROJ-156: Statuszeile im Baukasten. Gleiche Wörter wie die Liste „Meine Materialien“
+ * („Änderungen noch nicht übernommen“), damit ein Zustand nur einen Namen hat.
+ */
+export const BAUKASTEN_STATUS = {
+  nichts: 'Noch nichts geändert',
+  speichert: 'Wird gespeichert …',
+  entwurf: 'Entwurf gespeichert · noch nicht übernommen',
+  alles: 'Alles übernommen',
+  fehler: 'Nicht gespeichert – wird erneut versucht',
+} as const
+
+/** PROJ-156: ⋯-Menü oben im Baukasten, in dieser Reihenfolge */
+export const BAUKASTEN_MENUE = {
+  teilen: 'Teilen …',
+  loesungen: 'Lösungen ansehen',
+  herunterladen: 'Herunterladen',
+  verwerfen: 'Entwurf verwerfen',
+  grundgeruest: 'Zurück auf das Grundgerüst',
+  /** Grund, solange es keine übernommene Fassung gibt */
+  erstUebernehmen: 'Erst Änderungen übernehmen',
+  /** Hinweis, solange ein Entwurf offen ist: Teilen, Lösungen und Datei zeigen den übernommenen Stand */
+  uebernommeneFassung: 'Zeigt den übernommenen Stand',
+} as const
+
+/** PROJ-156: Kachel im Katalog „+ Element“ (vorher im ⋯-Menü) */
+export const AUS_MATERIAL = {
+  text: 'Aus Material übernehmen',
+  lang: 'Kapitel oder Elemente aus einem anderen Material oder dem Regal übernehmen',
+} as const
+
+/** PROJ-156: Verbesserungsvorschläge in der Gliederung */
+export const VORSCHLAEGE = {
+  titel: (n: number) => (n === 1 ? '1 Verbesserungsvorschlag' : `${n} Verbesserungsvorschläge`),
+  passtSo: 'Passt so',
+  passtSoLang: 'Diesen Vorschlag für dieses Material ausblenden',
+  ausgeblendet: 'Vorschlag ausgeblendet',
+  rueckgaengig: 'Rückgängig',
+  hinspringen: 'Zur Stelle springen',
+} as const

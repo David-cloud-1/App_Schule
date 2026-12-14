@@ -1,5 +1,6 @@
 'use client'
 
+import { AUS_MATERIAL } from '@/components/werkzeugkiste/editor/bedien-woerter'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, FolderInput, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -234,9 +235,9 @@ export function KatalogDialog({
               />
             </div>
             {onAusMaterial && !wechsel && !erlaubt && (
-              <Button type="button" variant="ghost" className="min-h-11 gap-2 rounded-xl text-ws-blue hover:bg-ws-blue/10 hover:text-ws-blue" onClick={onAusMaterial}>
+              <Button type="button" variant="ghost" className="min-h-11 gap-2 rounded-xl text-ws-blue hover:bg-ws-blue/10 hover:text-ws-blue" onClick={onAusMaterial} title={AUS_MATERIAL.lang}>
                 <FolderInput className="size-4" aria-hidden />
-                Aus Material übernehmen
+                {AUS_MATERIAL.text}
               </Button>
             )}
           </div>

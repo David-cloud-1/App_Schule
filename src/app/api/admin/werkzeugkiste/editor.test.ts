@@ -13,6 +13,8 @@ import { POST as rohfassung } from './ablaeufe/[id]/editor/rohfassung/route'
 import { POST as veroeffentlichen } from './ablaeufe/[id]/editor/veroeffentlichen/route'
 import { POST as bilder } from './ablaeufe/[id]/editor/bilder/route'
 import { POST as hochladen } from './ablaeufe/[id]/editor/bilder/hochladen/route'
+import { PUT as hinweise } from './ablaeufe/[id]/editor/hinweise/route'
+import { fassungsAbdruck } from '@/lib/werkzeugkiste-editor-server'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const ctx = { params: Promise.resolve({ id: ID }) }
@@ -668,5 +670,94 @@ describe('Eigene Bilder in Liste, Vorschau und Veröffentlichen (PROJ-92)', () =
     expect((await veroeffentlichen(json({ stand: '2026-11-12T09:00:00Z' }), ctx)).status).toBe(200)
     const entfernt = speicher.remove.mock.calls.flatMap((a) => a[0] as string[])
     expect(entfernt).not.toContain(`u1/${ID}/eigen_neuvonhier.jpg`)
+  })
+})
+
+describe('PROJ-156: kein Entwurf ohne echte Änderung', () => {
+  it('merkt beim Öffnen ohne Entwurf den Abdruck der Fassung', async () => {
+    kernSagt('/api/editor/struktur', { struktur: STRUKTUR })
+    const d = await (await laden(new Request('http://t'), ctx)).json()
+    expect(d.ausgeblendet).toEqual([])
+    expect(updates[0].payload).toEqual({ fassung_fingerabdruecke: [fassungsAbdruck(STRUKTUR as never)] })
+    // Schon bekannt: kein zweites Schreiben
+    updates = []
+    await laden(new Request('http://t'), ctx)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('legt keinen Entwurf an, wenn der Inhalt der Fassung gleicht (auch mit anderer Schlüssel-Reihenfolge)', async () => {
+    zeile = { ...BASIS, fassung_fingerabdruecke: [fassungsAbdruck(STRUKTUR as never)] }
+    const umsortiert = { chapters: [{ elements: [{ content: '<p>Hallo</p>', type: 'text' }], title: 'Grundlagen' }], cover: { title: 'Haftung' } }
+    const res = await speichern(json({ struktur: umsortiert, stand: null }, 'PUT'), ctx)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ stand: null })
+    expect(updates).toHaveLength(0)
+  })
+
+  it('entfernt einen bestehenden Entwurf, sobald er wieder der Fassung gleicht (Rückgängig bis zum Anfang)', async () => {
+    zeile = { ...BASIS, entwurf: GEAENDERT, entwurf_am: '2026-11-12T09:00:00Z', fassung_fingerabdruecke: ['x', fassungsAbdruck(STRUKTUR as never)] }
+    const res = await speichern(json({ struktur: STRUKTUR, stand: '2026-11-12T09:00:00Z' }, 'PUT'), ctx)
+    expect(await res.json()).toEqual({ stand: null })
+    expect(updates[0].payload).toMatchObject({ entwurf: null, entwurf_am: null, entwurf_pruefung: null })
+    // Die Zwei-Fenster-Regel gilt auch hier
+    expect(updates[0].calls.some((c) => c.method === 'eq' && c.args[0] === 'entwurf_am')).toBe(true)
+  })
+
+  it('speichert eine echte Änderung wie bisher', async () => {
+    zeile = { ...BASIS, fassung_fingerabdruecke: [fassungsAbdruck(STRUKTUR as never)] }
+    const res = await speichern(json({ struktur: GEAENDERT, stand: null }, 'PUT'), ctx)
+    expect(typeof (await res.json()).stand).toBe('string')
+    expect(updates[0].payload).toMatchObject({ entwurf: GEAENDERT })
+  })
+
+  it('eine eigene Seite ohne Fassung behält ihren Entwurf immer', async () => {
+    zeile = { ...BASIS, werkzeug: 'eigen', antwort: null, ergebnis: null, entwurf: STRUKTUR, entwurf_am: '2026-11-12T09:00:00Z', fassung_fingerabdruecke: [fassungsAbdruck(STRUKTUR as never)] }
+    const res = await speichern(json({ struktur: STRUKTUR, stand: '2026-11-12T09:00:00Z' }, 'PUT'), ctx)
+    expect(typeof (await res.json()).stand).toBe('string')
+    expect(updates[0].payload).toMatchObject({ entwurf: STRUKTUR })
+  })
+})
+
+describe('PROJ-156: Passt so', () => {
+  const H = { titel: 'Du-Form statt Sie-Form', ort: 'kapitel', abdruck: 'abc123' }
+
+  it('blendet einen Vorschlag am Material aus, ohne Doppelte, und nimmt es zurück', async () => {
+    let res = await hinweise(json({ aktion: 'ausblenden', hinweis: H }, 'PUT'), ctx)
+    expect(res.status).toBe(200)
+    expect((await res.json()).ausgeblendet).toEqual([H])
+    expect(updates[0].payload).toEqual({ ausgeblendete_hinweise: [H] })
+    // Kein Entwurf entsteht
+    expect(updates[0].payload).not.toHaveProperty('entwurf')
+    zeile = { ...zeile, ausgeblendete_hinweise: [H] }
+    res = await hinweise(json({ aktion: 'ausblenden', hinweis: H }, 'PUT'), ctx)
+    expect((await res.json()).ausgeblendet).toEqual([H])
+    res = await hinweise(json({ aktion: 'einblenden', hinweis: H }, 'PUT'), ctx)
+    expect((await res.json()).ausgeblendet).toEqual([])
+  })
+
+  it('hält die Obergrenze ein (die ältesten fallen heraus)', async () => {
+    zeile = { ...BASIS, ausgeblendete_hinweise: Array.from({ length: 200 }, (_, i) => ({ ...H, abdruck: i.toString(16) })) }
+    const d = await (await hinweise(json({ aktion: 'ausblenden', hinweis: H }, 'PUT'), ctx)).json()
+    expect(d.ausgeblendet).toHaveLength(200)
+    expect(d.ausgeblendet[0].abdruck).toBe('1')
+    expect(d.ausgeblendet.at(-1)).toEqual(H)
+  })
+
+  it('lehnt kaputte Eingaben ab', async () => {
+    for (const kaputt of [{}, { aktion: 'weg', hinweis: H }, { aktion: 'ausblenden', hinweis: { ...H, ort: 'x' } }, { aktion: 'ausblenden', hinweis: { ...H, abdruck: '<script>' } }]) {
+      expect((await hinweise(json(kaputt, 'PUT'), ctx)).status).toBe(400)
+    }
+    expect(updates).toHaveLength(0)
+  })
+
+  it('verlangt eine Anmeldung', async () => {
+    vi.mocked(requireTeacherOrAdmin).mockResolvedValueOnce({ error: new Response(null, { status: 401 }) } as never)
+    expect((await hinweise(json({ aktion: 'ausblenden', hinweis: H }, 'PUT'), ctx)).status).toBe(401)
+  })
+
+  it('setzt beim Übernehmen den Abdruck der neuen Fassung', async () => {
+    // geprüft über die Veröffentlichen-Tests: hier nur die Funktion selbst
+    expect(fassungsAbdruck(STRUKTUR as never)).toMatch(/^[0-9a-f]{64}$/)
+    expect(fassungsAbdruck(STRUKTUR as never)).toBe(fassungsAbdruck(JSON.parse(JSON.stringify(STRUKTUR))))
   })
 })

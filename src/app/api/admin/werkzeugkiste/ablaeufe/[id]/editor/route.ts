@@ -6,6 +6,10 @@ import { ABLAUF_TABELLE, fehler, kernFehlerAntwort, ungueltig } from '@/lib/werk
 import {
   ANDERES_FENSTER,
   aktuelleStruktur,
+  ausgeblendeteVon,
+  fassungsAbdruck,
+  gleichFassung,
+  mitAbdruck,
   editorZeileOderFehler,
   geteiltStatus,
   gleicherStand,
@@ -32,6 +36,21 @@ export async function GET(_request: Request, { params }: Kontext) {
   if (!zeile.entwurf && !zeile.antwort && !nieVeroeffentlicht(zeile)) return fehler('Zu diesem Material gibt es keine Inhalte zum Bearbeiten.', 400)
   try {
     const [struktur, geteilt] = await Promise.all([aktuelleStruktur(zeile), geteiltStatus(auth.supabase, zeile.id)])
+    // PROJ-156: Ohne Entwurf startet der Baukasten bei der übernommenen Fassung. Ihr Abdruck wird gemerkt, damit
+    // ein Speichern mit genau diesem Inhalt keinen Entwurf anlegt (best effort, das Öffnen hängt nie daran).
+    if (!zeile.entwurf && !nieVeroeffentlicht(zeile)) {
+      const abdruck = fassungsAbdruck(struktur)
+      if (!(zeile.fassung_fingerabdruecke ?? []).includes(abdruck)) {
+        await auth.supabase
+          .from(ABLAUF_TABELLE)
+          .update({ fassung_fingerabdruecke: mitAbdruck(zeile.fassung_fingerabdruecke, abdruck) })
+          .eq('id', zeile.id)
+          .then(
+            () => undefined,
+            () => undefined,
+          )
+      }
+    }
     const daten: EditorDaten = {
       id: zeile.id,
       titel: titelVon(zeile),
@@ -42,6 +61,7 @@ export async function GET(_request: Request, { params }: Kontext) {
       ...geteilt,
       nutzer: auth.user.id,
       ...(nieVeroeffentlicht(zeile) ? { nieVeroeffentlicht: true } : {}),
+      ausgeblendet: ausgeblendeteVon(zeile),
     }
     return NextResponse.json(daten)
   } catch (e) {
@@ -53,6 +73,10 @@ export async function GET(_request: Request, { params }: Kontext) {
  * PUT …/ablaeufe/:id/editor (PROJ-89) — speichert den ganzen Entwurf
  * (automatisch, E10). Zwei-Tabs-Regel: Nur wer den zuletzt gespeicherten Stand
  * kennt, darf schreiben; sonst 409 und nichts wird überschrieben.
+ *
+ * PROJ-156: Gleicht der Inhalt der übernommenen Fassung (Rückgängig bis zum Anfang,
+ * hin und zurück verschoben …), gibt es keinen Entwurf: Ein bestehender wird
+ * entfernt, ein neuer gar nicht erst angelegt. Antwort dann `{ stand: null }`.
  */
 export async function PUT(request: Request, { params }: Kontext) {
   const auth = await requireTeacherOrAdmin()
@@ -66,14 +90,22 @@ export async function PUT(request: Request, { params }: Kontext) {
   if (!gleicherStand(eingabe.data.stand, bekannt)) return fehler(ANDERES_FENSTER, 409, 'Neu laden')
 
   const jetzt = new Date().toISOString()
+  const leer = !nieVeroeffentlicht(zeile) && gleichFassung(zeile, eingabe.data.struktur)
+  if (leer && !bekannt) return NextResponse.json({ stand: null })
   let abfrage = auth.supabase
     .from(ABLAUF_TABELLE)
-    .update({ entwurf: eingabe.data.struktur, entwurf_am: jetzt, updated_at: jetzt })
+    .update(
+      leer
+        ? { entwurf: null, entwurf_am: null, entwurf_pruefung: null, updated_at: jetzt }
+        : { entwurf: eingabe.data.struktur, entwurf_am: jetzt, updated_at: jetzt },
+    )
     .eq('id', zeile.id)
   abfrage = bekannt ? abfrage.eq('entwurf_am', bekannt) : abfrage.is('entwurf_am', null)
   const { data, error } = await abfrage.select('id, entwurf_am').maybeSingle()
   if (error) return fehler('Der Entwurf konnte nicht gespeichert werden.', 500)
   if (!data) return fehler(ANDERES_FENSTER, 409, 'Neu laden')
+  // Die Vorschau baut der Baukasten gleich danach ohnehin neu (dann aus der Fassung)
+  if (leer) return NextResponse.json({ stand: null })
   // Den Stand so zurückgeben, wie ihn die Datenbank schreibt (QA BUG-1)
   return NextResponse.json({ stand: (data as { entwurf_am?: string | null }).entwurf_am ?? jetzt })
 }
