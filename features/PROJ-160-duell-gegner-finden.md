@@ -1,6 +1,6 @@
 # PROJ-160: Duell – Gegner finden (Zufallsgegner, offene Herausforderung, aus der Rangliste)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -311,4 +311,8 @@ Alle 6 Befunde behoben, ohne neue Migration:
 - **BUG-6:** Nach dem Anlegen wird noch einmal gezählt; liegt die Zahl über der Grenze, wird das eigene Duell zurückgenommen (429). Bei gleichzeitigen Anfragen können so eher zu viele abgelehnt werden, nie zu viele bleiben.
 
 ## Deployment
-_To be added by /deploy_
+- **Live seit 2026-12-14:** https://spedilern.vercel.app (Commit `8c10f58`, Tag `v1.160.0-PROJ-160`)
+- Migration `20261216_proj160_duell_gegner_finden.sql` war vorher eingespielt.
+- Vor dem Push: 452 Testdateien (eine angepasste Erwartung danach einzeln grün), `tsc`, `npm run build`, ESLint auf den geänderten Dateien.
+- Nach dem Deploy: `/api/duell`, `/api/duell/gegner`, `/api/duell/herausforderungen`, `/api/leaderboard` antworten ohne Anmeldung mit 401, die Startseite mit 200.
+- **Offen:** Durchlauf mit zwei Azubi-Konten am Handy (Zufall, offene Herausforderung annehmen, Rangliste, Schalter).
