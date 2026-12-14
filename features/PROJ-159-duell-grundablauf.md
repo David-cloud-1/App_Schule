@@ -36,6 +36,7 @@ Wege (Zufallsgegner, offene Herausforderung, Rangliste) folgen in PROJ-160.
 - **Belohnung:** XP + Frachtmünzen für den Sieger, kleiner Trostpreis für den Verlierer.
 - **Grenze gegen Farmen:** höchstens **5 belohnte Duelle pro Tag** und höchstens **2 belohnte pro Tag gegen denselben Gegner**. Danach geht Spielen weiter, aber ohne Belohnung.
 - **Hinweis an den Gegner:** Karte auf „Heute“, Web-Push (wenn erlaubt) und Zahl an der Navigation.
+- **Kein Erinnerungs-Push vor Fristende** (2026-12-14, bei der Architektur): braucht einen stündlichen Zeitplan, den der Vercel-Gratistarif nicht erlaubt.
 
 ## Begriffe
 - **Duell:** ein Spiel zwischen zwei Azubis mit 5 gleichen Fragen.
@@ -105,7 +106,7 @@ Wege (Zufallsgegner, offene Herausforderung, Rangliste) folgen in PROJ-160.
 ### Hinweise auf offene Duelle
 - [ ] „Heute“ zeigt eine Karte je offenem Duell, in dem ich Gegner bin: Name, Fach, Restzeit, Knopf „Jetzt spielen“. Mehr als 2 werden zu „3 Duelle warten auf dich“ zusammengefasst.
 - [ ] Der Eintrag „Heute“ der Bottom-Navigation zeigt die **Anzahl** offener Duelle, in denen ich Gegner bin (Zahl mit Vorlesetext „3 offene Duelle“). Ohne offene Duelle keine Zahl.
-- [ ] Wer Push erlaubt hat, bekommt beim Herausfordern **einen** Push („Lena fordert dich in STG heraus – 24 h Zeit“) und **einen** Erinnerungs-Push ca. 3 Stunden vor Fristende. Nicht mehr. Ruhezeiten aus PROJ-18 gelten.
+- [ ] Wer Push erlaubt hat, bekommt beim Herausfordern **einen** Push („Lena fordert dich in STG heraus – 24 h Zeit“). Es gibt **keinen** Erinnerungs-Push vor Fristende (Entscheidung 2026-12-14: der Gratistarif erlaubt keinen stündlichen Zeitplan). Zwischen 21 und 7 Uhr wird kein Push geschickt; die Karte auf „Heute“ reicht dann.
 
 ### Namen und Datenschutz
 - [ ] Überall im Duell wird der Name so gezeigt wie in der Rangliste (Pseudonym oder Klarname nach eigener Einstellung). Der Klarname erreicht den Browser nur, wenn die Person das erlaubt hat.
@@ -132,7 +133,7 @@ Wege (Zufallsgegner, offene Herausforderung, Rangliste) folgen in PROJ-160.
 ## Technical Requirements
 - Sicherheit: Alle Duell-Aktionen nur angemeldet; Bereich, Teilnahme und Zeiten prüft der Server. Ein Gegner kann vor seiner eigenen Runde weder Antworten noch Punkte des Herausforderers abrufen.
 - Datenschutz: Keine Klarnamen ohne Erlaubnis im Browser; Links enthalten keine Namen, nur eine zufällige Kennung.
-- Kosten: Läuft im Supabase-Gratistarif und Vercel Hobby. Keine Echtzeit-Verbindung; Fristende über den bestehenden täglichen/stündlichen Cron oder beim nächsten Aufruf.
+- Kosten: Läuft im Supabase-Gratistarif und Vercel Hobby. Keine Echtzeit-Verbindung; Fristende wird beim nächsten Aufruf und in einem nächtlichen Lauf abgerechnet.
 - Mobile-First, Dark Mode, Touch-Ziele ≥ 44 px (siehe `docs/DESIGN.md`).
 
 ## Nicht Teil dieses Features
@@ -145,7 +146,169 @@ Wege (Zufallsgegner, offene Herausforderung, Rangliste) folgen in PROJ-160.
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Stand:** 2026-12-14 · **Status:** vorgeschlagen, wartet auf Freigabe
+
+### Kurz gesagt
+Das Duell baut auf dem **Rundenzettel** aus PROJ-129 auf: Der Server hält Fragen und
+Lösungen, der Browser bekommt nie eine Lösung. Neu ist eine Tabelle **„Duelle“**, die
+beide Spieler, die eingefrorenen 5 Fragen, die Frist und die Ergebnisse festhält.
+Es gibt keine Echtzeit-Verbindung: Alles passiert, wenn jemand die App öffnet, plus
+ein Lauf pro Nacht.
+
+### A) Seiten und Bausteine (Schülerseite, Dark Mode, Mobile-First)
+
+```
+/duell  (Duell-Übersicht)
++-- Kopf: Bilanz („12 Siege · 5 Niederlagen · 1 Unentschieden“)
++-- Knopf „Neues Duell“ (grün, Hauptaktion)
++-- Abschnitt „Wartet auf dich“      → Duell-Karten mit Restzeit + „Jetzt spielen“
++-- Abschnitt „Wartet auf Gegner“    → Duell-Karten mit „Link teilen“
++-- Abschnitt „Zuletzt gespielt“     → bis 10 Personen, Bilanz „3 : 1“, „Herausfordern“
++-- Leerzustand: ein Satz + „Neues Duell“
+
+/duell/neu  (Fach wählen)
++-- Fach-Kacheln des eigenen Bereichs (gesperrt mit Grund bei < 5 Fragen)
++-- [optional: Gegner aus „Zuletzt gespielt“ / Revanche schon vorgewählt]
+
+/duell/[id]  (eine Seite, drei Zustände)
++-- Vor dem Spielen: Gegner, Fach, Restzeit, „Los geht's“
++-- Spielen: Duell-Runde (eine Frage nach der anderen, 20-s-Uhr, Punkte-Zähler)
++-- Danach:
+    +-- Herausforderer, noch kein Gegner → „Link teilen“
+    +-- Warten auf Gegner → eigene Punkte, Restzeit
+    +-- Ergebnis → Sieger, Konfetti, Frage-für-Frage-Vergleich,
+                   Belohnung, „Revanche“ (Hauptaktion), „Lösungen ansehen“
+
+/duell/einladung/[code]  (Link öffnen)
++-- Annehmen-Seite oder freundliche Meldung (verbraucht, anderer Bereich, eigenes Duell)
+
+Bestehende Seiten, ergänzt:
++-- „Heute“: Duell-Karte(n) „Wartet auf dich“ + Einstieg „Duell“
++-- Bottom-Navigation: Zahl am Eintrag „Heute“
++-- „Ich“ (Profil): Bilanz + Link zur Duell-Übersicht
+```
+
+Die Duell-Runde ist eine **eigene, schlanke Spielansicht**, kein Umbau des normalen
+Quiz: Joker, Wette und Varianten fehlen dort ohnehin, dafür kommen Uhr und
+Punkte dazu. Antwort-Knöpfe, Richtig/Falsch-Flash, Ton und Konfetti werden aus dem
+Quiz bzw. PROJ-157 übernommen.
+
+### B) Daten (in Worten)
+
+**Neue Tabelle „Duelle“** – je Duell eine Zeile:
+- Kennung, Bereich, Fach
+- Herausforderer, Gegner (leer, solange niemand per Link angenommen hat)
+- Einladungscode (zufällig, nicht erratbar, ohne Namen)
+- Die **5 eingefrorenen Fragen** samt Antworten und Lösungen (Kopie zum Startzeitpunkt)
+- Status: *wird gespielt* → *offen* → *beendet* / *verfallen* / *aufgelöst*
+- Frist (24 h ab „offen“)
+- Ergebnis je Spieler und Frage: richtig/falsch, Zeit, Punkte; Summe je Spieler
+- Sieger (oder Unentschieden), Art des Endes (gespielt, kampflos, verfallen)
+- Je Spieler: Belohnung bekommen ja/nein, an welchem Tag, wie viel
+- Zeitpunkte: angelegt, offen, angenommen, beendet
+
+**Wer sieht was:** Wie beim Rundenzettel liest und schreibt **nur der Server** diese
+Tabelle (Datenbank-Schutz an, keine Leserechte für Browser). Die Schnittstellen
+geben jedem Spieler nur das Erlaubte heraus: die eigene aktuelle Frage ohne Lösung;
+die Punkte des anderen erst, wenn man selbst fertig ist.
+
+**Spielen** läuft über einen normalen Rundenzettel der Art „Duell“ je Spieler
+(Kopie der eingefrorenen Fragen). Das tägliche Aufräumen alter Zettel lässt
+Duell-Zettel so lange stehen, bis das Duell beendet ist.
+
+**Gespielte Antworten** werden wie bei jeder Runde gespeichert (Lernsitzung +
+Antworten). Damit zählen sie für Fortschritt, Lücken, Statistik „Was fällt allen
+schwer?“ und Tagesserie, ohne dass dort etwas geändert werden muss.
+
+**Bilanz und „Zuletzt gespielt“** werden aus der Duell-Tabelle berechnet, nicht
+extra gespeichert.
+
+### C) Technische Entscheidungen (mit Begründung)
+
+**1. Fragen einzeln ausliefern statt alle auf einmal**
+- *Gewählt:* Der Browser holt jede Frage einzeln; der Server merkt sich den
+  Zeitpunkt der Auslieferung und misst die Zeit bis zur Antwort.
+- *Verworfen:* alle 5 Fragen auf einmal (wie Quiz/Blitzrunde). Dann könnte jemand
+  die Fragen vorab lesen und nur das Tempo würde gemessen – unfair, weil beide
+  dieselben Fragen haben und es um Tempo geht.
+- *Folge:* Neuladen setzt die Uhr nicht zurück; eine abgelaufene Frage zählt als falsch.
+
+**2. Fragen beim Start einfrieren**
+- *Gewählt:* Kopie von Frage, Antworten und Lösung in die Duell-Zeile.
+- *Verworfen:* nur Verweise auf die Fragen. Wird eine Frage zwischendurch geändert
+  oder gesperrt, hätten beide Spieler verschiedene Fragen gesehen.
+
+**3. Frist ohne Echtzeit und ohne stündlichen Zeitplan**
+- *Gewählt:* Abgelaufene Duelle werden **beim nächsten Aufruf** der Duell-Seite,
+  von „Heute“ oder der Navigation abgerechnet, und zusätzlich in einem **nächtlichen
+  Lauf** (passt in den Gratistarif: ein Lauf pro Tag).
+- *Verworfen:* stündlicher Lauf (Vercel Hobby erlaubt nur täglich), Echtzeit-Server
+  (PRD Non-Goal, Kosten).
+- *Folge:* Ein kampfloser Sieg erscheint spätestens beim nächsten Öffnen der App –
+  für den Spieler sieht es pünktlich aus.
+
+**4. Belohnung sicher verbuchen**
+- Heute addieren Quiz und Blitzrunde XP und Münzen per „lesen, rechnen, schreiben“.
+  Beim Duell können zwei Abrechnungen fast gleichzeitig laufen (Ergebnis des Gegners
+  + Fristende im nächtlichen Lauf). Deshalb verbucht eine **Datenbank-Funktion** XP
+  und Münzen in einem Schritt und nur **einmal je Spieler und Duell**.
+- Die Tagesgrenze (5 belohnte Duelle, 2 gegen dieselbe Person) wird in derselben
+  Funktion geprüft, damit sie auch bei gleichzeitigen Abrechnungen hält.
+- Diese Funktion ist auch die Grundlage für den Einsatz in PROJ-161.
+
+**5. Link annehmen ohne Doppel-Gegner**
+- Annehmen setzt den Gegner nur, **wenn noch keiner eingetragen ist** (ein Schritt in
+  der Datenbank). Die zweite Person bekommt „hat schon einen Gegner“.
+
+**6. Namen**
+- Die Regel „Pseudonym oder Klarname“ steckt heute in der Ranglisten-Schnittstelle.
+  Sie wird in eine gemeinsame Hilfsfunktion verschoben und vom Duell mitbenutzt;
+  Klarnamen verlassen den Server nur mit Erlaubnis.
+
+**7. Push**
+- Der vorhandene Push-Versand (PROJ-18) wird für zwei **Ereignis-Pushes** genutzt:
+  „Du wurdest herausgefordert“ und „Ergebnis ist da“. Nur an Geräte mit Erlaubnis,
+  nicht zwischen 21 und 7 Uhr, kein Erinnerungs-Push (Entscheidung 2026-12-14).
+
+**8. Bereich und Rollen**
+- Jede Duell-Aktion prüft auf dem Server: gleicher Bereich, Rolle Azubi, Teilnehmer
+  des Duells. Lehrkräfte in der Schüleransicht sehen die Seiten nur.
+
+### D) Schnittstellen (Überblick)
+| Zweck | Wer |
+|---|---|
+| Duell anlegen (Fach, optional Gegner) und eigene Runde starten | Herausforderer |
+| Nächste Frage holen / Antwort schicken | beide Spieler |
+| Runde abschließen (macht das Duell „offen“ oder rechnet ab) | beide Spieler |
+| Einladung ansehen und annehmen | Gegner per Link |
+| Übersicht: offene, wartende, zuletzt gespielte Duelle, Bilanz, Zahl für die Navigation | alle Azubis |
+| Ergebnis eines Duells | beide Spieler |
+| Nächtlicher Lauf: abgelaufene Duelle abrechnen, Duell-Zettel aufräumen | Zeitplan |
+
+Alle Eingaben werden auf dem Server mit Zod geprüft; jede Schnittstelle verlangt
+eine Anmeldung.
+
+### E) Neue Pakete
+Keine. Push (`web-push`), Konfetti und Ton (PROJ-157) und alle UI-Bausteine sind schon da.
+
+### F) Was leichter, was schwerer wird
+- **Leichter:** PROJ-160 (Zufallsgegner, offene Herausforderung, Rangliste) setzt nur
+  andere Wege zum Gegner auf dieselbe Duell-Tabelle. PROJ-161 (Einsatz) nutzt die
+  sichere Verbuchung aus Entscheidung 4.
+- **Schwerer:** Eine zweite Spielansicht neben dem Quiz muss gepflegt werden. Bewusst
+  in Kauf genommen, weil Uhr, Einzel-Auslieferung und Punkte das Quiz sonst
+  verkomplizieren würden.
+- **Später prüfen:** Wenn die Abrechnung „lesen, rechnen, schreiben“ im normalen Quiz
+  auch auf die sichere Datenbank-Funktion umgestellt wird, wäre das eine Verbesserung
+  für alle Runden (eigenes Feature, nicht Teil hiervon).
+
+### G) Reihenfolge beim Bauen
+1. Datenbank: Tabelle „Duelle“, Verbuchungs-Funktion, Aufräumen anpassen (`/backend`)
+2. Schnittstellen für Anlegen, Spielen, Annehmen, Übersicht, Ergebnis (`/backend`)
+3. Seiten `/duell`, `/duell/neu`, `/duell/[id]`, Einladung; Karte auf „Heute“, Zahl an der Navigation (`/frontend`)
+4. Push-Ereignisse und nächtlicher Lauf
+5. `/qa` gegen die Akzeptanzkriterien
 
 ## QA Test Results
 _To be added by /qa_
