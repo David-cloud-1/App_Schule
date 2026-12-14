@@ -262,13 +262,31 @@ describe('Modus Bearbeiten: Rahmen und Leiste', () => {
     expect(Number.parseInt(leiste().style.top)).toBe(254)
   })
 
-  it('PROJ-146: ragt der erste Block nach unten aus dem Bild, bleibt die Leiste am unteren Rand', () => {
+  it('PROJ-156: ragt der erste Block nach unten aus dem Bild, steht die Leiste über der Überschrift, nie unten über dem Text', () => {
     laufenLassen({ modus: 'bearbeiten' })
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(500)
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 900, left: 0, right: 300, width: 300, height: 800, x: 0, y: 100, toJSON() {} } as DOMRect)
+    const rechteck = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+    rechteck.mockReturnValue({ top: 100, bottom: 900, left: 0, right: 300, width: 300, height: 800, x: 0, y: 100, toJSON() {} } as DOMRect)
+    const top = () => Number.parseInt(document.querySelector<HTMLElement>('.wk-leiste')!.style.top)
     vomEditor({ wk: 'k0-e0', name: 'x', still: true })
-    expect(Number.parseInt(document.querySelector<HTMLElement>('.wk-leiste')!.style.top)).toBe(456)
+    // über der Kapitel-Überschrift (Überschrift beginnt bei 100, Leiste 40 hoch, 6 Abstand)
+    expect(top()).toBe(54)
+    // Überschrift ganz oben: oben am sichtbaren Teil statt am unteren Rand
+    rechteck.mockReturnValue({ top: 20, bottom: 900, left: 0, right: 300, width: 300, height: 880, x: 0, y: 20, toJSON() {} } as DOMRect)
+    vomEditor({ wk: 'k0-e1', name: 'x', still: true })
+    vomEditor({ wk: 'k0-e0', name: 'x', still: true })
+    expect(top()).toBe(4)
+  })
+
+  it('PROJ-156: Sprung zur Fundstelle scrollt hin, ohne das DOM zu ändern', () => {
+    laufenLassen({ modus: 'bearbeiten' })
+    const vorher = document.body.innerHTML
+    vomEditor({ wkFund: { marke: 'k0-e1', wort: 'gibt-es-nicht' } })
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    expect(document.body.innerHTML).toBe(vorher)
+    // Unsinnige Nachrichten werden ignoriert
+    vomEditor({ wkFund: { marke: 5, wort: null } })
   })
 
   it('scrollt nur zur Stelle, wenn der Klick nicht aus der Seite kam', () => {

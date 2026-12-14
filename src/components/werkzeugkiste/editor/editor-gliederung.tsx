@@ -129,6 +129,14 @@ const ZEILE = 'flex min-h-11 items-center gap-1 rounded-xl border border-ws-line
 const GRIFF =
   'flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-ws-faint hover:bg-ws-raised hover:text-ws-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green active:cursor-grabbing'
 const MENUKNOPF = 'size-11 shrink-0 rounded-xl text-ws-muted hover:bg-ws-raised hover:text-ws-text'
+/**
+ * PROJ-156: Elementzeile ohne Kartenrahmen, am Rechner 36 px hoch (Touch: 44 px über globals.css).
+ * So passen doppelt so viele Elemente in die Gliederung, und der Titel hat die Breite des Typnamens dazu.
+ */
+const ELEMENT_ZEILE = 'flex min-h-8 items-center gap-0.5 rounded-lg border border-transparent pr-0.5 hover:bg-ws-raised/60 [@media(pointer:coarse)]:min-h-11'
+const KLEINER_GRIFF =
+  'flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-ws-faint hover:bg-ws-raised hover:text-ws-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green active:cursor-grabbing [@media(pointer:coarse)]:size-11'
+const KLEINER_MENUKNOPF = 'size-8 shrink-0 rounded-lg text-ws-muted hover:bg-ws-raised hover:text-ws-text [@media(pointer:coarse)]:size-11'
 
 function TypIcon({ typ }: { typ: string }) {
   const k = 'size-4 shrink-0 text-ws-muted'
@@ -700,7 +708,7 @@ function ThemaKarte({
 
       {!zu && (
         <SortableContext items={bloecke.map((_, bi) => `b-${index}-${bi}`)} strategy={verticalListSortingStrategy}>
-          <ol className="mt-2 space-y-2 pl-2 sm:pl-6" aria-label={`Elemente in „${name}“`}>
+          <ol className="mt-1 pl-1 sm:pl-3" aria-label={`Elemente in „${name}“`}>
             {bloecke.map((block, bi) => [
               bi > 0 && <Einfuegestelle key={`plus-${index}-${bi}`} onClick={() => einfuegenBei({ thema: index, index: bi })} />,
               <BlockZeile
@@ -733,10 +741,10 @@ function ThemaKarte({
               {bloecke.length === 0 ? 'Noch keine Elemente' : <span className="sr-only">Ende des Kapitels</span>}
             </li>
           </ol>
-          <div className="mt-2 pl-2 sm:pl-6">
+          <div className="mt-1 pl-1 sm:pl-3">
             <Button
-              variant="outline"
-              className={cn(NEBENAKTION, 'w-full justify-center border-dashed')}
+              variant="ghost"
+              className="min-h-9 w-full justify-start rounded-lg px-2 text-sm text-ws-muted hover:bg-ws-raised hover:text-ws-text [@media(pointer:coarse)]:min-h-11"
               onClick={() => einfuegenBei({ thema: index, index: bloecke.length })}
               aria-label={`Element hinzufügen in „${name}“`}
             >
@@ -756,21 +764,21 @@ function ThemaKarte({
  */
 function Einfuegestelle({ onClick }: { onClick: () => void }) {
   return (
-    // Am Desktop ragt der Knopf (24 px) nur in den Zeilenabstand, nie über die Nachbarzeilen
-    <li className="relative flex h-3 items-center [@media(pointer:coarse)]:h-11">
+    // PROJ-156: Am Desktop ist der Spalt 4 px, der Knopf 12 px hoch: Er ragt nur 4 px in die Nachbarzeilen
+    <li className="relative flex h-1 items-center [@media(pointer:coarse)]:h-11">
       <button
         type="button"
         onClick={onClick}
         aria-label="Element hier einfügen"
         className={cn(
-          'absolute inset-x-0 top-1/2 flex h-6 -translate-y-1/2 [@media(pointer:coarse)]:h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-ws-text',
+          'absolute inset-x-0 top-1/2 z-10 flex h-3 -translate-y-1/2 [@media(pointer:coarse)]:h-11 items-center justify-center gap-2 rounded-xl text-xs font-semibold text-ws-text',
           'opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-green',
           '[@media(pointer:coarse)]:opacity-100',
         )}
       >
         <span className="h-px flex-1 bg-ws-muted" aria-hidden />
-        <span className="flex size-6 items-center justify-center rounded-full border border-ws-muted bg-ws-surface">
-          <Plus className="size-3.5" aria-hidden />
+        <span className="flex size-5 items-center justify-center rounded-full border border-ws-muted bg-ws-surface [@media(pointer:coarse)]:size-6">
+          <Plus className="size-3" aria-hidden />
         </span>
         <span className="h-px flex-1 bg-ws-muted" aria-hidden />
       </button>
@@ -818,7 +826,8 @@ function BlockZeile({
   })
   const typ = String(block.type ?? '')
   const name = typName(typ)
-  const kurz = kurzzeile(block)
+  const kurz = kurzzeile(block, 120)
+  const voll = kurzzeile(block, 400)
   const ort = { thema, block: index }
   // Aufgabentyp ändern (PROJ-95): nur Blöcke mit verwandten Typen
   const [wechselOffen, setWechselOffen] = useState(false)
@@ -831,11 +840,11 @@ function BlockZeile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn('scroll-mt-24', isDragging && 'z-10 opacity-80')}
     >
-      <div className={cn(ZEILE, (gewaehlt || inMehr) && 'border-ws-muted bg-ws-raised', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
+      <div className={cn(ELEMENT_ZEILE, (gewaehlt || inMehr) && 'border-ws-muted bg-ws-raised hover:bg-ws-raised', !istBekannterTyp(typ) && 'border-ws-orange/50')}>
         <button
           type="button"
           ref={setActivatorNodeRef}
-          className={GRIFF}
+          className={KLEINER_GRIFF}
           aria-label={`${name} verschieben`}
           {...attributes}
           {...listeners}
@@ -847,20 +856,26 @@ function BlockZeile({
           onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey ? mehrKlick(e.shiftKey ? 'bereich' : 'umschalten') : waehlen())}
           aria-current={gewaehlt ? 'true' : undefined}
           aria-pressed={inMehr ? true : undefined}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1 text-left"
+          title={voll ? `${name}: ${voll}` : name}
+          className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left [@media(pointer:coarse)]:min-h-11"
         >
-          <TypIcon typ={typ} />
-          <span className="shrink-0 text-sm font-semibold">{name}</span>
-          {kurz && (
-            <span className="truncate text-sm text-ws-muted" title={kurz}>
-              {kurz}
-            </span>
+          <span className="flex shrink-0" title={name}>
+            <TypIcon typ={typ} />
+          </span>
+          {/* Der Typname steht nur noch für Screenreader da, sichtbar ist der Titel */}
+          {kurz ? (
+            <>
+              <span className="sr-only">{name}</span>
+              <span className={cn('truncate text-sm', gewaehlt ? 'font-semibold text-ws-text' : 'text-ws-text')}>{kurz}</span>
+            </>
+          ) : (
+            <span className="truncate text-sm font-semibold">{name}</span>
           )}
         </button>
         <HinweisMarke anzahl={hinweise} was={name} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={MENUKNOPF} aria-label={`Weitere Aktionen für ${name}`}>
+            <Button variant="ghost" size="icon" className={KLEINER_MENUKNOPF} aria-label={`Weitere Aktionen für ${name}`}>
               <MoreHorizontal className="size-4" aria-hidden />
             </Button>
           </DropdownMenuTrigger>

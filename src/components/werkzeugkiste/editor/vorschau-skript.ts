@@ -291,9 +291,12 @@ function plaziereLeiste(){
   // PROJ-146 (B63): Unter einer Kapitel-Überschrift steht die Leiste unter dem Block, damit sie die Überschrift nicht verdeckt.
   var kapAnfang=/^k\d+-e0$/.test(String(auswahl))&&!!e.previousElementSibling&&e.previousElementSibling.tagName==="H2";
   if(kapAnfang){
-    top=r.bottom+6;
-    // Kein Platz darunter: am unteren Rand des Bildes bleiben (nie oben, dort läge sie auf der Überschrift)
-    if(top+h>innerHeight-4)top=Math.max(4,innerHeight-h-4);
+    // PROJ-156: Nie mehr am unteren Rand über dem Text, den man gerade liest. Reihenfolge: unter dem Block (passt er
+    // ganz ins Bild), über der Kapitel-Überschrift, sonst oben am sichtbaren Teil.
+    var kopf=e.previousElementSibling.getBoundingClientRect();
+    if(r.bottom+6+h<=innerHeight-4)top=r.bottom+6;
+    else if(kopf.top-h-6>=4)top=kopf.top-h-6;
+    else top=4;
   }else if(top<4){
     // Kein Platz darüber: Beginnt der Block noch im Bild, steht die Leiste darunter (sonst verdeckt sie seinen Anfang).
     // Ragt er oben aus dem Bild, bleibt sie am oberen Rand des Blocks kleben.
@@ -319,7 +322,7 @@ function zeigeFund(m,wort){
       if(i>=0){r=document.createRange();r.setStart(n,i);r.setEnd(n,i+wort.length);ziel=n.parentElement||e;break}
     }
   }
-  ziel.scrollIntoView({block:ziel===e?"start":"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  ziel.scrollIntoView({block:ziel===e?"start":"center",behavior:typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
   if(r&&hl){CSS.highlights.set("wk-fund",new Highlight(r));fundUhr=setTimeout(function(){CSS.highlights.delete("wk-fund")},5000)}
 }
 function markiere(m,name,liste){
