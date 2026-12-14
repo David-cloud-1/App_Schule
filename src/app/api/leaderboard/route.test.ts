@@ -157,6 +157,22 @@ describe('GET /api/leaderboard', () => {
     })
   })
 
+  describe('PROJ-160 BUG-3: „Gesamt“ mit eigenem Opt-out', () => {
+    it('zählt versteckte Personen weder beim Rang noch bei der Person vor mir', async () => {
+      const top = Array.from({ length: 12 }, (_, i) => ({
+        id: `u-${i}`, display_name: `User${i}`, role: 'student', total_xp: 1000 - i * 10, leaderboard_opt_out: false,
+      }))
+      const hidden = { id: OPT_OUT_ID, display_name: 'Charlie', role: 'student', total_xp: 2000, leaderboard_opt_out: true }
+      const me = { id: USER_ID, display_name: 'Alice', role: 'student', total_xp: 5, leaderboard_opt_out: true }
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(makeServiceClientAllTime([hidden, ...top, me]) as never)
+
+      const body = await (await GET(makeRequest('all'))).json()
+      expect(body.current_user.rank).toBe(13)
+      expect(body.ahead).toMatchObject({ id: 'u-11', is_ahead: true })
+    })
+  })
+
   describe('period=week (default)', () => {
     it('aggregates XP from quiz_sessions for the current week', async () => {
       const sessions = [

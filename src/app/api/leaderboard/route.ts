@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
         display_name: currentUserRow.leaderboard_opt_out ? null : shownName(currentUserRow),
         total_xp: currentUserRow.total_xp,
         level: getLevelFromXp(currentUserRow.total_xp ?? 0),
-        rank: myRankInAll >= 0 ? myRankInAll + 1 : allRows.filter((r) => r.total_xp > (currentUserRow.total_xp ?? 0)).length + 1,
+        rank: myRankInAll >= 0 ? myRankInAll + 1 : allRows.filter((r) => !r.leaderboard_opt_out && r.total_xp > (currentUserRow.total_xp ?? 0)).length + 1,
         is_current_user: true,
         is_opted_out: currentUserRow.leaderboard_opt_out,
       }

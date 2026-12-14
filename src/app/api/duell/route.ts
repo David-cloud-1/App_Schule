@@ -28,8 +28,8 @@ import {
   loadPlays,
   loadProfiles,
   loadSubjects,
+  loadOpenChallenges,
   newInviteCode,
-  openChallengesQuery,
   pickDuelQuestions,
   settleDueForUser,
 } from '@/lib/duell-server'
@@ -72,10 +72,10 @@ export async function GET() {
   const recentBase = recentAll.filter((r) => !bannedRecent.has(r.user_id))
 
   const department = await getDepartmentOfUser(supabase, user.id)
-  const [profiles, subjects, openCount] = await Promise.all([
+  const [profiles, subjects, openChallenges] = await Promise.all([
     loadProfiles(service, [...duels.map(otherOf), ...recentBase.map((r) => r.user_id)].filter((x): x is string => !!x)),
     loadSubjects(service, duels.map((d) => d.subject_id)),
-    department ? countOpenChallenges(service, department.id, user.id, nowMs) : Promise.resolve(0),
+    department ? loadOpenChallenges(service, department.id, user.id, nowMs) : Promise.resolve([]),
   ])
   const names = new Map([...profiles].map(([id, p]) => [id, duelName(p)]))
 
@@ -124,24 +124,9 @@ export async function GET() {
         null,
       accepts_challenges: acceptsChallenges(profiles.get(r.user_id)),
     })),
-    open_challenges_count: openCount,
+    open_challenges_count: openChallenges?.length ?? 0,
   }
   return NextResponse.json(body)
-}
-
-/** Wie viele offene Herausforderungen anderer ich gerade annehmen könnte (Hinweis auf „Heute“) */
-async function countOpenChallenges(
-  service: ReturnType<typeof createServiceClient>,
-  departmentId: string,
-  userId: string,
-  nowMs: number,
-): Promise<number> {
-  const { data, error } = await openChallengesQuery(service, departmentId, userId, nowMs).limit(100)
-  if (error) {
-    console.error('[GET /api/duell] open challenges:', error)
-    return 0
-  }
-  return (data ?? []).length
 }
 
 async function countRunning(
@@ -162,6 +147,11 @@ async function countRunning(
   }
   return count ?? 0
 }
+
+const CREATE_FAILED = 'Duell konnte nicht angelegt werden'
+const NOBODY_FREE_MESSAGE = 'Gerade ist niemand frei. Deine offene Herausforderung steht schon für alle.'
+const RUNNING_LIMIT_MESSAGE = `Du hast schon ${DUEL_MAX_RUNNING_AS_CHALLENGER} laufende Duelle. Warte, bis eins beendet ist.`
+const RANDOM_LIMIT_MESSAGE = `Du hast schon ${DUEL_MAX_RANDOM_RUNNING} Zufalls-Duelle laufen. Warte, bis eins beendet ist.`
 
 const OPEN_LIMIT_MESSAGE = 'Du hast schon eine offene Herausforderung. Warte, bis sie jemand annimmt oder sie abläuft.'
 
@@ -198,10 +188,7 @@ export async function POST(request: Request) {
   const running = await countRunning(service, user.id)
   if (running === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
   if (running >= DUEL_MAX_RUNNING_AS_CHALLENGER) {
-    return NextResponse.json(
-      { error: `Du hast schon ${DUEL_MAX_RUNNING_AS_CHALLENGER} laufende Duelle. Warte, bis eins beendet ist.` },
-      { status: 429 },
-    )
+    return NextResponse.json({ error: RUNNING_LIMIT_MESSAGE }, { status: 429 })
   }
 
   let kind: DuelMatchKind = opponentId ? 'direct' : mode ?? 'link'
@@ -217,10 +204,7 @@ export async function POST(request: Request) {
     const runningRandom = await countRunning(service, user.id, 'random')
     if (runningRandom === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
     if (runningRandom >= DUEL_MAX_RANDOM_RUNNING) {
-      return NextResponse.json(
-        { error: `Du hast schon ${DUEL_MAX_RANDOM_RUNNING} Zufalls-Duelle laufen. Warte, bis eins beendet ist.` },
-        { status: 429 },
-      )
+      return NextResponse.json({ error: RANDOM_LIMIT_MESSAGE }, { status: 429 })
     }
     const me = (await loadProfiles(service, [user.id])).get(user.id)
     const found = await findRandomOpponent(service, user.id, department.id, getLevelFromXp(me?.total_xp ?? 0), nowMs)
@@ -240,7 +224,9 @@ export async function POST(request: Request) {
   if (kind === 'open') {
     const runningOpen = await countOpenUnclaimed(service, user.id)
     if (runningOpen === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
-    if (runningOpen > 0) return NextResponse.json({ error: OPEN_LIMIT_MESSAGE }, { status: 409 })
+    if (runningOpen > 0) {
+      return NextResponse.json({ error: fellBack ? NOBODY_FREE_MESSAGE : OPEN_LIMIT_MESSAGE }, { status: 409 })
+    }
   }
 
   const questions = await pickDuelQuestions(supabase, service, user.id, subject_id)
@@ -262,12 +248,27 @@ export async function POST(request: Request) {
   if (createError || !created) {
     if (createError?.code === '23505') {
       return NextResponse.json(
-        { error: kind === 'open' ? OPEN_LIMIT_MESSAGE : 'Gegen diese Person läuft schon ein Duell von dir' },
+        {
+          error:
+            kind !== 'open'
+              ? 'Gegen diese Person läuft schon ein Duell von dir'
+              : fellBack
+                ? NOBODY_FREE_MESSAGE
+                : OPEN_LIMIT_MESSAGE,
+        },
         { status: 409 },
       )
     }
     console.error('[POST /api/duell] insert:', createError)
     return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+  }
+
+  // Gleichzeitige Anfragen kommen alle an der Prüfung oben vorbei: nach dem
+  // Anlegen noch einmal zählen und das eigene Duell zurücknehmen (BUG-6).
+  const overLimit = await limitExceeded(service, user.id, kind)
+  if (overLimit) {
+    await service.from('duels').delete().eq('id', created.id)
+    return NextResponse.json({ error: overLimit.message }, { status: overLimit.status })
   }
 
   const playRows = [
@@ -288,6 +289,21 @@ export async function POST(request: Request) {
     opponent_name: opponentName,
   }
   return NextResponse.json(body, { status: 201 })
+}
+
+async function limitExceeded(
+  service: ReturnType<typeof createServiceClient>,
+  userId: string,
+  kind: DuelMatchKind,
+): Promise<{ status: number; message: string } | null> {
+  const [all, random] = await Promise.all([
+    countRunning(service, userId),
+    kind === 'random' ? countRunning(service, userId, 'random') : Promise.resolve(0),
+  ])
+  if (all === null || random === null) return { status: 500, message: CREATE_FAILED }
+  if (all > DUEL_MAX_RUNNING_AS_CHALLENGER) return { status: 429, message: RUNNING_LIMIT_MESSAGE }
+  if (random > DUEL_MAX_RANDOM_RUNNING) return { status: 429, message: RANDOM_LIMIT_MESSAGE }
+  return null
 }
 
 /** Offene Herausforderungen, die ich gestellt habe und die noch niemand angenommen hat */

@@ -125,7 +125,9 @@ export function DuelErgebnis({ view, geradeGespielt = false, currencyName, darfH
   const zeigtVergleich = view.comparison !== null
   const zeigtPunkte = view.other.points !== null && view.me.points !== null
   // Revanche nur gegen eine Person, die wirklich mitgespielt hat oder hätte
-  const revanche = darfHerausfordern && !!view.other.id && view.end_kind !== 'unclaimed'
+  const gegnerDa = darfHerausfordern && !!view.other.id && view.end_kind !== 'unclaimed'
+  const abgeschaltet = view.other.accepts_challenges === false
+  const revanche = gegnerDa && !abgeschaltet
 
   return (
     <div className="min-h-screen bg-[#111827]">
@@ -187,6 +189,11 @@ export function DuelErgebnis({ view, geradeGespielt = false, currencyName, darfH
                 Revanche
               </Link>
             </Button>
+          )}
+          {gegnerDa && abgeschaltet && (
+            <p className="text-center text-sm text-[#9CA3AF]">
+              {view.other.name ?? 'Diese Person'} nimmt gerade keine Duelle an
+            </p>
           )}
           <Button asChild variant="outline" className={outlineBtn}>
             <Link href="/duell">Zu den Duellen</Link>

@@ -316,7 +316,7 @@ describe('Was wer sieht', () => {
   it('Gegner sieht vor seiner Runde weder Punkte noch Lösungen des Herausforderers', () => {
     const v = view(openDuel(), [challengerPlay, playRow(B, 'opponent', null)], B)!
     expect(v.role).toBe('opponent')
-    expect(v.other).toEqual({ id: A, name: 'Lena', points: null })
+    expect(v.other).toEqual({ id: A, name: 'Lena', points: null, accepts_challenges: true })
     expect(v.comparison).toBeNull()
     expect(v.can_play).toBe(true)
     expect(JSON.stringify(v)).not.toContain('correct_option_id')
@@ -327,7 +327,7 @@ describe('Was wer sieht', () => {
     const v = view(openDuel({ opponent_id: null }), [challengerPlay], A)!
     expect(v.me.points).toBe(challengerPlay.points)
     expect(v.invite_code).toBe('abcdefghijklmnop')
-    expect(v.other).toEqual({ id: null, name: null, points: null })
+    expect(v.other).toEqual({ id: null, name: null, points: null, accepts_challenges: true })
     // Lösungen erst nach dem Ende des Duells
     expect(v.comparison).toBeNull()
   })

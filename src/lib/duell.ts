@@ -288,7 +288,8 @@ export interface DuelView {
   /** Nur für den Herausforderer, solange niemand angenommen hat */
   invite_code: string | null
   me: DuelPerson & { phase: DuelPlayPhase; points: number | null }
-  other: DuelPerson & { points: number | null }
+  /** `accepts_challenges` false = keine Revanche möglich */
+  other: DuelPerson & { points: number | null; accepts_challenges?: boolean }
   /** Darf ich jetzt (weiter)spielen? */
   can_play: boolean
   outcome: DuelOutcome | null
@@ -640,8 +641,9 @@ export function buildDuelView(input: {
   names: Map<string, string>
   subject: { id: string; code: string; name: string } | null
   nowMs: number
+  otherAccepts?: boolean
 }): DuelView | null {
-  const { duel, plays, viewerId, names, subject, nowMs } = input
+  const { duel, plays, viewerId, names, subject, nowMs, otherAccepts = true } = input
   const role: DuelRole | null =
     duel.challenger_id === viewerId ? 'challenger' : duel.opponent_id === viewerId ? 'opponent' : null
   if (!role) return null
@@ -694,6 +696,7 @@ export function buildDuelView(input: {
       id: otherId,
       name: otherId ? names.get(otherId) ?? null : null,
       points: showOther ? theirs?.points ?? null : null,
+      accepts_challenges: otherAccepts,
     },
     can_play: canPlay(duel, role, mine, nowMs),
     outcome,

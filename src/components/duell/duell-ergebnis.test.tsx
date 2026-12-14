@@ -69,6 +69,12 @@ describe('DuelErgebnis (PROJ-159)', () => {
     expect(link).toHaveAttribute('href', '/duell/neu?revanche=d1')
   })
 
+  it('PROJ-160: hat die Person Duelle abgeschaltet, steht ein Satz statt „Revanche“', () => {
+    render(<DuelErgebnis view={base({ other: { id: 'lena', name: 'Lena', points: 310, accepts_challenges: false } })} />)
+    expect(screen.queryByRole('link', { name: 'Revanche' })).not.toBeInTheDocument()
+    expect(screen.getByText('Lena nimmt gerade keine Duelle an')).toBeInTheDocument()
+  })
+
   it('Lehrkräfte sehen das Ergebnis, aber keine Revanche', () => {
     render(<DuelErgebnis view={base()} darfHerausfordern={false} />)
     expect(screen.queryByRole('link', { name: 'Revanche' })).not.toBeInTheDocument()

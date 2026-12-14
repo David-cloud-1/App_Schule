@@ -301,7 +301,7 @@ describe('Ein ganzes Duell', () => {
 
     // B sieht vor dem Spielen weder Punkte noch Lösungen von A; Name ist das Pseudonym
     const before = await viewAs(B, duel_id)
-    expect(before.body.other).toEqual({ id: A, name: 'Nutzer-1', points: null })
+    expect(before.body.other).toEqual({ id: A, name: 'Nutzer-1', points: null, accepts_challenges: true })
     expect(before.body.comparison).toBeNull()
     expect(before.body.can_play).toBe(true)
     expect(JSON.stringify(before.body)).not.toContain('Klarname')
@@ -619,6 +619,65 @@ describe('PROJ-160: offene Herausforderung', () => {
     expect((await (await overviewGET()).json()).open_challenges_count).toBe(2)
     signIn(A)
     expect((await (await overviewGET()).json()).open_challenges_count).toBe(1)
+  })
+})
+
+describe('PROJ-160: Fehler aus der QA', () => {
+  async function openChallenge(by: string) {
+    const { duel_id } = await (await create(by, { subject_id: STG, mode: 'open' })).json()
+    await playAll(by, duel_id, [true, true, true, true, true])
+    return duel_id as string
+  }
+  async function listAndCount(user: string) {
+    signIn(user)
+    const list = (await (await challengesGET()).json()).challenges as { id: string }[]
+    const count = (await (await overviewGET()).json()).open_challenges_count as number
+    return { ids: list.map((c) => c.id), count }
+  }
+
+  it('BUG-1: Zufall ohne freie Person bei schon offener Herausforderung erklärt sich', async () => {
+    await openChallenge(A)
+    const res = await create(A, { subject_id: LOP, mode: 'random' })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Gerade ist niemand frei. Deine offene Herausforderung steht schon für alle.')
+  })
+
+  it('BUG-2: das Ergebnis sagt, ob der Gegner noch Duelle annimmt', async () => {
+    const { duel_id } = await (await create(A, { subject_id: STG, opponent_id: B })).json()
+    expect((await viewAs(A, duel_id)).body.other.accepts_challenges).toBe(true)
+    setAllowed(B, false)
+    expect((await viewAs(A, duel_id)).body.other.accepts_challenges).toBe(false)
+  })
+
+  it('BUG-4: Liste und Zahl auf „Heute“ lassen dieselben Einträge weg', async () => {
+    await openChallenge(A)
+    db.tables.profiles.find((p) => p.id === A)!.role = 'teacher'
+    expect(await listAndCount(B)).toEqual({ ids: [], count: 0 })
+  })
+
+  it('BUG-5: gesperrte Herausforderer und schon laufende Paare fehlen', async () => {
+    const vonA = await openChallenge(A)
+    await openChallenge(C)
+    banned.add(C)
+    expect(await listAndCount(B)).toEqual({ ids: [vonA], count: 1 })
+    expect((await create(A, { subject_id: LOP, opponent_id: B })).status).toBe(201)
+    expect(await listAndCount(B)).toEqual({ ids: [], count: 0 })
+  })
+
+  it('BUG-6: gleichzeitige Anfragen überschreiten die Grenze der Zufalls-Duelle nicht', async () => {
+    active(B)
+    for (let i = 0; i < 2; i++) expect((await create(A, { subject_id: STG, mode: 'random' })).status).toBe(201)
+    // Weitere freie Gegner, damit nicht die Sperre je Paar greift
+    for (let i = 6; i <= 9; i++) {
+      const id = `a0000000-0000-4000-8000-00000000000${i}`
+      db.tables.profiles.push(profile(id, SPED))
+      active(id)
+    }
+    signIn(A)
+    await Promise.all(
+      Array.from({ length: 4 }, () => createPOST(json({ subject_id: STG, mode: 'random' }))),
+    )
+    expect(db.tables.duels.filter((d) => d.match_kind === 'random').length).toBeLessThanOrEqual(3)
   })
 })
 

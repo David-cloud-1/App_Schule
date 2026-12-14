@@ -300,5 +300,15 @@ Keine.
 - **Security:** keine Befunde.
 - **Production Ready:** YES (keine Critical/High). Vor oder direkt nach dem Livegang: Durchlauf mit zwei Azubi-Konten (Zufall, offen annehmen, Rangliste, Schalter) am Handy.
 
+## Bugfixes nach der QA (2026-12-14)
+
+Alle 6 Befunde behoben, ohne neue Migration:
+
+- **BUG-1:** Ist beim Zufallsgegner niemand frei und steht schon eine offene Herausforderung, heißt es jetzt „Gerade ist niemand frei. Deine offene Herausforderung steht schon für alle.“
+- **BUG-2:** Das Ergebnis zeigt „… nimmt gerade keine Duelle an“ statt „Revanche“ (`DuelView.other.accepts_challenges`).
+- **BUG-3:** Der eigene Rang in „Gesamt“ zählt bei eigenem Opt-out keine versteckten Personen mehr (wie Woche/Monat); „Person vor mir“ stimmt.
+- **BUG-4 / BUG-5:** Liste und Zahl auf „Heute“ nutzen dieselbe Funktion (`loadOpenChallenges`). Es fehlen Nicht-Azubis, Bereichswechsler, gesperrte Konten und Personen, deren Duell gegen mich schon läuft.
+- **BUG-6:** Nach dem Anlegen wird noch einmal gezählt; liegt die Zahl über der Grenze, wird das eigene Duell zurückgenommen (429). Bei gleichzeitigen Anfragen können so eher zu viele abgelehnt werden, nie zu viele bleiben.
+
 ## Deployment
 _To be added by /deploy_

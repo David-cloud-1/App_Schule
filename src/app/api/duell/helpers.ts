@@ -4,9 +4,10 @@
 import { NextResponse, after } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase-server'
+import { duelName } from '@/lib/display-name'
 import type { RuleError } from '@/lib/quiz-round-rules'
 import { buildDuelView, type DuelPlayRow, type DuelRow, type DuelView } from '@/lib/duell'
-import { loadNames, loadSubjects, type DuelLoadError } from '@/lib/duell-server'
+import { acceptsChallenges, loadProfiles, loadSubjects, type DuelLoadError } from '@/lib/duell-server'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = SupabaseClient<any>
@@ -63,12 +64,15 @@ export async function viewFor(
   viewerId: string,
   nowMs: number,
 ): Promise<DuelView | null> {
-  const [names, subjects] = await Promise.all([
-    loadNames(service, [duel.challenger_id, duel.opponent_id ?? '']),
+  const [profiles, subjects] = await Promise.all([
+    loadProfiles(service, [duel.challenger_id, duel.opponent_id ?? '']),
     loadSubjects(service, [duel.subject_id]),
   ])
   const s = duel.subject_id ? subjects.get(duel.subject_id) ?? null : null
-  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs })
+  const names = new Map([...profiles].map(([id, p]) => [id, duelName(p)]))
+  const other = profiles.get((duel.challenger_id === viewerId ? duel.opponent_id : duel.challenger_id) ?? '')
+  const otherAccepts = !other || acceptsChallenges(other)
+  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs, otherAccepts })
 }
 
 /** Nach der Antwort erledigen (Push); außerhalb einer Anfrage (Tests) sofort im Hintergrund */

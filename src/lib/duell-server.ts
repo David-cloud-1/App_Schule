@@ -617,17 +617,58 @@ export async function acceptDuel(
   return 'accepted'
 }
 
-/** Offene Herausforderungen anderer im Bereich, die man jetzt annehmen kann */
-export function openChallengesQuery(service: AnyClient, departmentId: string, userId: string, nowMs: number) {
-  return service
-    .from('duels')
-    .select('id, challenger_id, subject_id, deadline_at')
-    .eq('department_id', departmentId)
-    .eq('match_kind', 'open')
-    .eq('status', 'open')
-    .is('opponent_id', null)
-    .neq('challenger_id', userId)
-    .gt('deadline_at', new Date(nowMs).toISOString())
+/** So viele offene Herausforderungen zeigt die Liste höchstens */
+export const OPEN_CHALLENGES_MAX = 50
+
+export interface OpenChallenge {
+  id: string
+  subject_id: string | null
+  deadline_at: string | null
+  challenger: PlayerProfile
+}
+
+/**
+ * Offene Herausforderungen anderer im Bereich, die man jetzt annehmen kann,
+ * bald ablaufende zuerst. Liste und Zahl auf „Heute“ nutzen dieselbe Funktion.
+ * Es fehlen: Herausforderer, die nicht (mehr) Azubi im Bereich oder gesperrt
+ * sind, und solche, deren Duell gegen mich schon läuft (Annehmen ginge nicht).
+ * `null` = Fehler.
+ */
+export async function loadOpenChallenges(
+  service: AnyClient,
+  departmentId: string,
+  userId: string,
+  nowMs: number,
+): Promise<OpenChallenge[] | null> {
+  const [open, against] = await Promise.all([
+    service
+      .from('duels')
+      .select('id, challenger_id, subject_id, deadline_at')
+      .eq('department_id', departmentId)
+      .eq('match_kind', 'open')
+      .eq('status', 'open')
+      .is('opponent_id', null)
+      .neq('challenger_id', userId)
+      .gt('deadline_at', new Date(nowMs).toISOString())
+      .order('deadline_at', { ascending: true })
+      .limit(OPEN_CHALLENGES_MAX),
+    service.from('duels').select('challenger_id').eq('opponent_id', userId).neq('status', 'finished').limit(100),
+  ])
+  if (open.error || against.error) {
+    console.error('[duell] open challenges:', open.error ?? against.error)
+    return null
+  }
+  const busy = new Set(((against.data ?? []) as { challenger_id: string }[]).map((d) => d.challenger_id))
+  const rows = ((open.data ?? []) as (Omit<OpenChallenge, 'challenger'> & { challenger_id: string })[]).filter(
+    (r) => !busy.has(r.challenger_id),
+  )
+  const ids = rows.map((r) => r.challenger_id)
+  const [profiles, banned] = await Promise.all([loadProfiles(service, ids), loadBannedIds(service, ids, nowMs)])
+  return rows.flatMap((r) => {
+    const p = profiles.get(r.challenger_id)
+    if (!p || p.role !== 'student' || p.department_id !== departmentId || banned.has(p.id)) return []
+    return [{ id: r.id, subject_id: r.subject_id, deadline_at: r.deadline_at, challenger: p }]
+  })
 }
 
 export function newInviteCode(): string {
