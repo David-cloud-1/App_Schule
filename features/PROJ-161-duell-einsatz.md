@@ -1,6 +1,6 @@
 # PROJ-161: Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -71,7 +71,62 @@ Spielwährung für Hof und Shop; XP werden nie eingesetzt (Trennung aus PROJ-19)
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+**Stand:** 2026-12-14 · **Status:** freigegeben am 2026-12-14 · **Bau nach PROJ-160**
+
+### Kurz gesagt
+Der Einsatz ist eine **Umbuchung von Frachtmünzen**, die ausschließlich die Datenbank ausführt:
+abziehen, festhalten, auszahlen oder erstatten. Jede Bewegung wird protokolliert.
+
+### A) Seiten und Bausteine
+```
+/duell/neu          +-- Segmente „Einsatz 0 · 10 · 25 · 50“ (zu teuer = gesperrt mit Grund)
+Vor dem Spielen     +-- groß: „Einsatz: 25 Münzen – wer gewinnt, bekommt 50“
+(auch Einladung)    +-- „Annehmen und spielen“ / „Ablehnen“
+Offene Liste        +-- Einsatz steht beim Eintrag
+Ergebnis            +-- eigene Zeile „+50 Münzen Einsatz gewonnen“ / „−25 … verloren“
+„Heute“             +-- Hinweis „Lena hat abgelehnt – dein Einsatz ist zurück“
+```
+
+### B) Daten (in Worten)
+- **Duell** bekommt die Höhe des Einsatzes und das neue Ende „abgelehnt“.
+- **Runde je Spieler** bekommt: eingezahlt ja/nein und Ausgang des Einsatzes.
+- **Neues Münzprotokoll:** wer, wann, welches Duell, Betrag, Art (eingezahlt, gewonnen,
+  erstattet). Es bleibt erhalten, auch wenn Duell oder Gegner gelöscht werden.
+  Nur der Server liest es.
+
+### C) Technische Entscheidungen
+1. **Alle Münzbewegungen in einem Schritt in der Datenbank.** Abziehen prüft zugleich
+   Münzstand, höchstens 100 festgehalten und höchstens 2 Einsatz-Duelle je Paar und Tag.
+   Die Auszahlung gehört zur vorhandenen Abrechnung und läuft dadurch nur einmal.
+2. **Voraussetzung: Quiz und Blitzrunde müssen Münzen anders buchen.** Sie lesen heute den
+   Stand, rechnen und schreiben das Ergebnis zurück. Fällt ein Einsatz dazwischen, wird der
+   Abzug überschrieben und es entstehen Münzen aus dem Nichts. Künftig buchen sie nur noch
+   „plus X / minus X“. Für Azubis ändert sich nichts.
+3. **Erstattung bei gelöschten Konten sichert die Datenbank selbst.** Heute verschwindet ein
+   Duell einfach mit dem Konto; der Einsatz wäre weg. Beim Löschen eines laufenden
+   Einsatz-Duells erstattet die Datenbank: Gegner gelöscht → Herausforderer bekommt alles
+   Eingezahlte; Herausforderer gelöscht → Gegner bekommt seinen Einsatz. Gesperrter Gegner
+   wird wie gelöscht behandelt.
+4. **Nie fertig gespielte Runde des Herausforderers:** Einsatz zurück (niemand wurde eingeladen).
+5. **Ablehnen** rechnet wie „niemand hat angenommen“ ab: Herausforderer bekommt Einsatz und
+   normale Runden-Belohnung, kein Sieg. Geht nur vor dem Einzahlen.
+6. **Einsatz 0** verhält sich exakt wie PROJ-159.
+
+### D) Schnittstellen
+| Zweck | Änderung |
+|---|---|
+| Duell anlegen | nimmt den Einsatz mit |
+| Annehmen (Karte, Link, offene Liste) | zieht den Einsatz ab |
+| Ablehnen | neu |
+| Ansicht, Übersicht, Ergebnis | zeigen Einsatz und Ausgang |
+
+### E) Neue Pakete
+Keine.
+
+### F) Reihenfolge
+1. Münzbuchung in Quiz und Blitzrunde umstellen (für sich testbar und auslieferbar)
+2. Datenbank: Einsatz, Protokoll, Abrechnung 3. Schnittstellen und Oberfläche 4. `/qa`
 
 ## QA Test Results
 _To be added by /qa_
