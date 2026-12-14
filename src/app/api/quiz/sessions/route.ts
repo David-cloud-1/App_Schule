@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { verifyAnswers } from '@/lib/answer-key'
+import { bookRoundReward } from '@/lib/book-reward'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { checkAndAwardBadges, toBadgeDisplay } from '@/lib/badges'
 
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
   // ── Fetch current profile stats ────────────────────────────────────────────
   const { data: profile } = await supabase
     .from('profiles')
-    .select('total_xp, current_streak, longest_streak, last_session_date, coin_balance')
+    .select('total_xp, current_streak, longest_streak, last_session_date')
     .eq('id', user.id)
     .single()
 
@@ -98,7 +99,6 @@ export async function POST(request: NextRequest) {
   const prevStreak       = (profile?.current_streak  as number | null) ?? 0
   const prevLongest      = (profile?.longest_streak  as number | null) ?? 0
   const lastSessionDate  = (profile?.last_session_date as string | null) ?? null
-  const prevCoinBalance  = (profile?.coin_balance   as number | null) ?? 0
 
   // ── Streak calculation (PROJ-5) ────────────────────────────────────────────
   const today      = getBerlinDateStr()
@@ -118,7 +118,6 @@ export async function POST(request: NextRequest) {
 
   // ── Coin calculation (PROJ-19) ────────────────────────────────────────────
   const coinsEarned    = score * COIN_PER_CORRECT + (total >= COIN_SESSION_MIN_TOTAL ? COIN_SESSION_BONUS : 0)
-  const newCoinBalance = prevCoinBalance + coinsEarned
 
   // ── Insert session row ────────────────────────────────────────────────────
   const { data: session, error: sessionError } = await supabase
@@ -155,21 +154,16 @@ export async function POST(request: NextRequest) {
   }
 
   // ── Update profile (XP + streak) ──────────────────────────────────────────
-  const { error: profileError } = await service
-    .from('profiles')
-    .update({
-      total_xp:          newTotalXp,
-      current_streak:    newStreak,
-      longest_streak:    newLongest,
-      last_session_date: today,
-      coin_balance:      newCoinBalance,
-    })
-    .eq('id', user.id)
-
-  if (profileError) {
-    console.error('[POST /api/quiz/sessions] profile update:', profileError)
-    // Non-fatal — session is saved; XP will be out of sync but we still return response
-  }
+  // Gebucht wird der Zuwachs, nicht der Stand (PROJ-161). Fehlschlag ist nicht
+  // fatal: Die Runde ist gespeichert, die Antwort zeigt den gerechneten Stand.
+  const booked = await bookRoundReward(service, {
+    userId: user.id,
+    xp: xpEarned,
+    coins: coinsEarned,
+    streak: newStreak,
+    longestStreak: newLongest,
+    day: today,
+  })
 
   // ── Badge check (PROJ-7) ──────────────────────────────────────────────────
   const newBadges = await checkAndAwardBadges(supabase, user.id, {
@@ -185,7 +179,7 @@ export async function POST(request: NextRequest) {
     score,
     total,
     xp_earned:    xpEarned,
-    new_total_xp: newTotalXp,
+    new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak:   newStreak,
     leveled_up:   leveledUp,
     old_level:    oldLevel,

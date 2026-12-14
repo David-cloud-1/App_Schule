@@ -105,6 +105,13 @@ function makeSupabaseMock(user: unknown, opts: MockOptions = {}) {
   let profileCallCount = 0
 
   currentMock = {
+    rpc: vi.fn(async (_name: string, p: { p_xp: number; p_coins: number }) => ({
+      data: {
+        total_xp: (profile?.total_xp ?? 0) + p.p_xp,
+        coin_balance: Math.max(0, (profile?.coin_balance ?? 0) + p.p_coins),
+      },
+      error: null,
+    })),
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
     from: vi.fn().mockImplementation((table: string) => {
       if (table === 'profiles') {

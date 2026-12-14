@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase-server'
+import { bookRoundReward } from '@/lib/book-reward'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { checkAndAwardBadges, toBadgeDisplay } from '@/lib/badges'
 import type { BlitzRoundResult, QuizRoundResult } from '@/lib/quiz-round'
@@ -100,9 +101,6 @@ async function finishQuiz(
   const newTotalXp = profile.totalXp + s.xp
   const oldLevel = getLevelFromXp(profile.totalXp)
   const newLevel = getLevelFromXp(newTotalXp)
-  // Joker werden hier abgebucht; der Stand wird nie negativ
-  const newCoinBalance = Math.max(0, profile.coinBalance + s.net_coins)
-
   const { data: session, error: sessionError } = await service
     .from('quiz_sessions')
     .insert({
@@ -136,17 +134,15 @@ async function finishQuiz(
   const { error: answersError } = await service.from('quiz_answers').insert(answerRows)
   if (answersError) console.error('[quiz-rounds finish] answers insert:', answersError)
 
-  const { error: profileError } = await service
-    .from('profiles')
-    .update({
-      total_xp: newTotalXp,
-      current_streak: newStreak,
-      longest_streak: newLongest,
-      last_session_date: today,
-      coin_balance: newCoinBalance,
-    })
-    .eq('id', userId)
-  if (profileError) console.error('[quiz-rounds finish] profile update:', profileError)
+  // Joker werden hier abgebucht; die Datenbank lässt den Stand nie negativ werden
+  const booked = await bookRoundReward(service, {
+    userId,
+    xp: s.xp,
+    coins: s.net_coins,
+    streak: newStreak,
+    longestStreak: newLongest,
+    day: today,
+  })
 
   const newBadges = await checkAndAwardBadges(supabase, userId, {
     streak: newStreak,
@@ -160,7 +156,7 @@ async function finishQuiz(
     score: s.score,
     total: s.total,
     xp_earned: s.xp,
-    new_total_xp: newTotalXp,
+    new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak: newStreak,
     leveled_up: newLevel > oldLevel,
     old_level: oldLevel,
@@ -205,19 +201,14 @@ async function finishBlitz(
   const profile = await loadProfile(service, userId)
   const newStreak = calcNewStreak(profile.lastSessionDate, profile.streak, today, getBerlinDateStr(-1))
   const newTotalXp = profile.totalXp + s.xp
-  const newCoinBalance = profile.coinBalance + s.coins
-
-  const { error: profileError } = await service
-    .from('profiles')
-    .update({
-      total_xp: newTotalXp,
-      current_streak: newStreak,
-      longest_streak: Math.max(profile.longest, newStreak),
-      last_session_date: today,
-      coin_balance: newCoinBalance,
-    })
-    .eq('id', userId)
-  if (profileError) console.error('[quiz-rounds finish] blitz profile update:', profileError)
+  const booked = await bookRoundReward(service, {
+    userId,
+    xp: s.xp,
+    coins: s.coins,
+    streak: newStreak,
+    longestStreak: Math.max(profile.longest, newStreak),
+    day: today,
+  })
 
   return {
     form,
@@ -226,8 +217,8 @@ async function finishBlitz(
     points: s.points,
     coins_earned: s.coins,
     xp_earned: s.xp,
-    new_coin_balance: newCoinBalance,
-    new_total_xp: newTotalXp,
+    new_coin_balance: booked?.coinBalance ?? profile.coinBalance + s.coins,
+    new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak: newStreak,
   }
 }

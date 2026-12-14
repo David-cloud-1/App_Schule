@@ -69,7 +69,18 @@ function signedIn(user: typeof USER | null = USER, extra: Record<string, unknown
 function service(profile: Record<string, unknown>) {
   const inserts: Record<string, unknown[]> = {}
   const updates: Record<string, unknown[]> = {}
+  const booked: unknown[] = []
   const client = {
+    rpc: vi.fn(async (_name: string, params: { p_xp: number; p_coins: number }) => {
+      booked.push(params)
+      return {
+        data: {
+          total_xp: ((profile.total_xp as number) ?? 0) + params.p_xp,
+          coin_balance: Math.max(0, ((profile.coin_balance as number) ?? 0) + params.p_coins),
+        },
+        error: null,
+      }
+    }),
     from: vi.fn((table: string) => {
       const chain: Record<string, unknown> = {}
       const self = () => chain
@@ -93,7 +104,7 @@ function service(profile: Record<string, unknown>) {
     }),
   }
   vi.mocked(createServiceClient).mockReturnValue(client as never)
-  return { inserts, updates }
+  return { inserts, updates, booked }
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -246,7 +257,9 @@ describe('POST /api/quiz/rounds/[id]/finish', () => {
     })
     const answers = db.inserts.quiz_answers[0] as { presentation: string }[]
     expect(answers.map((a) => a.presentation)).toEqual(['joker', 'classic', 'classic', 'classic', 'classic', 'classic'])
-    expect(db.updates.profiles[0]).toMatchObject({ coin_balance: 23, total_xp: 50 })
+    // Gebucht wird der Zuwachs, nie der Stand (PROJ-161)
+    expect(db.booked).toEqual([expect.objectContaining({ p_coins: 3, p_xp: 50 })])
+    expect(db.updates.profiles).toBeUndefined()
     expect(storeRoundResult).toHaveBeenCalled()
   })
 

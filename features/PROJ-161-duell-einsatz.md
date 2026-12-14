@@ -1,6 +1,6 @@
 # PROJ-161: Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -127,6 +127,20 @@ Keine.
 ### F) Reihenfolge
 1. Münzbuchung in Quiz und Blitzrunde umstellen (für sich testbar und auslieferbar)
 2. Datenbank: Einsatz, Protokoll, Abrechnung 3. Schnittstellen und Oberfläche 4. `/qa`
+
+## Implementation Notes
+
+### Schritt 1: Münzbuchung in Quiz und Blitzrunde (2026-12-14)
+- Neue Datenbankfunktion `book_round_reward` (Migration `20261217_proj161_muenzbuchung.sql`,
+  Probe `supabase/tests/proj161_muenzbuchung_probe.sql`): addiert Münzen und XP in einem Schritt,
+  Münzstand nie unter 0, nur für den Server.
+- `src/lib/book-reward.ts` wird von `quiz/sessions`, `quiz/blitz/finish` und
+  `quiz/rounds/[id]/finish` (Quiz und Blitz) genutzt.
+- Abweichung: Auch **XP** werden addiert statt überschrieben (gleiche Lücke gegenüber dem Duell).
+- Reihenfolge beim Ausliefern: **erst Migration, dann Code**. Ohne die Funktion würde kein
+  Rundenlohn gebucht.
+- Migration am 2026-12-14 in Produktion eingespielt, Probe vollständig bestanden.
+- Offen: Schritt 2 (Datenbank für den Einsatz).
 
 ## QA Test Results
 _To be added by /qa_

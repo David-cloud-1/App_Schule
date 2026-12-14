@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
+import { bookRoundReward } from '@/lib/book-reward'
 import { verifyAnswers } from '@/lib/answer-key'
 
 const MAX_ANSWERS = 60
@@ -141,30 +142,24 @@ export async function POST(request: NextRequest) {
   const newCoinBalance = prevCoinBalance + coinsEarned
 
   // Service client: users may no longer write XP/streak/coins on their own
-  // profile row directly (PROJ-19 BUG-1).
-  const { error: profileError } = await createServiceClient()
-    .from('profiles')
-    .update({
-      total_xp:          newTotalXp,
-      current_streak:    newStreak,
-      longest_streak:    newLongest,
-      last_session_date: today,
-      coin_balance:      newCoinBalance,
-    })
-    .eq('id', user.id)
-
-  if (profileError) {
-    console.error('[POST /api/quiz/blitz/finish] profile update:', profileError)
-    // Non-fatal — the round is already recorded; profile totals would be
-    // out of sync, same trade-off the normal quiz-sessions endpoint makes.
-  }
+  // profile row directly (PROJ-19 BUG-1). Gebucht wird der Zuwachs (PROJ-161).
+  // Non-fatal — the round is already recorded; profile totals would be out of
+  // sync, same trade-off the normal quiz-sessions endpoint makes.
+  const booked = await bookRoundReward(createServiceClient(), {
+    userId: user.id,
+    xp: xpEarned,
+    coins: coinsEarned,
+    streak: newStreak,
+    longestStreak: newLongest,
+    day: today,
+  })
 
   return NextResponse.json({
     correct_count:     correctCount,
     coins_earned:      coinsEarned,
     xp_earned:         xpEarned,
-    new_coin_balance:  newCoinBalance,
-    new_total_xp:      newTotalXp,
+    new_coin_balance:  booked?.coinBalance ?? newCoinBalance,
+    new_total_xp:      booked?.totalXp ?? newTotalXp,
     new_streak:        newStreak,
   })
 }
