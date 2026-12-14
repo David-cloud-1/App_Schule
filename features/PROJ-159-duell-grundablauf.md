@@ -1,6 +1,6 @@
 # PROJ-159: Duell – Grundablauf (asynchron, Einladungslink, Revanche, Zuletzt gespielt)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -440,4 +440,23 @@ Alle 7 Befunde behoben (siehe Tabelle). Keine Datenbank-Änderung nötig. 22 neu
 - **Production Ready:** JA. **Empfehlung:** vor dem Deploy einen Durchlauf mit zwei echten Konten machen (Push, Teilen-Menü, iPhone-Safari).
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-14
+- **Produktion:** https://spedilern.vercel.app (auch https://touristiklern.vercel.app)
+- **Vercel-Deployment:** `dpl_Cu2jg7Jf6nAinM9n5QycCLaoB2Hi`, Status READY, Commit `15cfaec` auf `main` (Fast-Forward von `claude/duell-specs`)
+- **Datenbank:** Migration `20261215_proj159_duell.sql` war schon vorher live eingespielt; vor dem Deploy erneut geprüft (2 Tabellen, RLS an, keine Policies, `duel_settle` nur für den Server, Tabellen leer).
+- **Keine neuen Umgebungsvariablen.** Neuer nächtlicher Lauf `/api/cron/duell-abrechnen` (02:10 UTC) nutzt das vorhandene `CRON_SECRET`.
+
+### Prüfungen vor dem Deploy
+- `npm run build` ohne Fehler, `tsc` sauber.
+- Vitest: 6345 Tests grün; E2E PROJ-159 30/30 (Chromium, 375 und 1440 px).
+- Lint: keine Befunde in den Duell-Dateien (die 2 vorhandenen Fehler in `admin/shop-items/[id]/route.test.ts` und `quiz-round-client.tsx` bestehen schon auf `main`).
+- Keine Schlüssel im Diff.
+
+### Prüfungen nach dem Deploy
+- `/duell` leitet ohne Anmeldung auf `/login?redirect=/duell` um; Sicherheits-Kopfzeilen vorhanden.
+- `/api/duell` ohne Anmeldung → 401; `/api/cron/duell-abrechnen` ohne Schlüssel → 401.
+- Vercel-Laufzeitfehler der letzten Stunde: keine.
+
+### Noch offen (von Hand)
+- Ein Duell mit zwei echten Konten durchspielen (Einladungslink, Push, Revanche, Belohnung).
+- Teilen-Menü am Handy, iPhone-Safari, Firefox, Bildschirmleser.
