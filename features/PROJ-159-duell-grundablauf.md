@@ -1,6 +1,6 @@
 # PROJ-159: Duell – Grundablauf (asynchron, Einladungslink, Revanche, Zuletzt gespielt)
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -366,7 +366,75 @@ Keine. Push (`web-push`), Konfetti und Ton (PROJ-157) und alle UI-Bausteine sind
 **Sicht-Prüfung (Handybreite 390 px, mit nachgebauter Anmeldung und festen Beispieldaten für die Schnittstellen):** Übersicht, Neues Duell (auch mit langem Fachnamen), Vorab-Karte, Frage, richtige Antwort, Warten mit Link, Ergebnis mit aufgeklappter Lösung und Konfetti, Einladung, „Heute“ und Profil gesehen. **Nicht geprüft:** echter Durchlauf mit zwei Konten gegen die Datenbank, Push auf einem Gerät, Teilen-Menü auf einem Handy, Screenreader. Das gehört in `/qa`.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-14
+**Wie:** Code-Prüfung aller Duell-Wege gegen Akzeptanzkriterien und Edge Cases; Vitest (ganze Suite); Migration und `duel_settle` gegen ein lokales Postgres 16 mit nachgebauten Nachbartabellen (hin, zurück, hin; Sieg/Niederlage/Unentschieden, kampflos, niemand angenommen, doppelte Abrechnung, Tagesgrenze, Paargrenze, Rechte, zwei gleichzeitige Abrechnungen); Playwright-E2E gegen den lokalen Dev-Server in Chromium bei 375 und 1440 px.
+**Tester:** QA Engineer (AI)
+**Nicht möglich in dieser Sitzung:** angemeldeter Durchlauf mit zwei echten Konten gegen die Datenbank (keine Zugangsdaten), Push auf einem Gerät, Teilen-Menü am Handy, Safari/WebKit (nicht installiert), Firefox, Screenreader. Diese Punkte gehören in die Abnahme vor `/deploy`.
+
+### Acceptance Criteria (✅ erfüllt · 👁 nur Code/Unit-Test, kein Durchlauf mit echten Konten · ❌ Befund)
+
+**Einstieg (3):** 👁 `/duell` mit Karte auf „Heute“ und Link im Profil · 👁 Neues Duell, Wartet auf dich, Wartet auf Gegner, Zuletzt gespielt, Bilanz · 👁 Lehrkräfte sehen alles; Schnittstellen verlangen `role = student` für Anlegen, Annehmen, Spielen, Abschluss.
+
+**Duell starten (8):** 👁 nur Fach, danach direkt die Runde · 👁 5 freigegebene Fragen, 7-Tage-Meiden (gesehene Fragen kommen nur ans Ende) · 👁 „Link teilen“ erst nach der eigenen Runde · 👁 erste Annahme gewinnt (bedingtes Update „Gegner noch leer“), danach „hat schon einen Gegner“ · ✅ ohne Konto → `/login?redirect=/duell/einladung/…` (E2E) · 👁 anderer Bereich: Meldung, keine Annahme, kein Name · 👁 eigenes Duell: „Das ist dein eigenes Duell“ · ✅ niemand nimmt an: verfällt, Runden-XP und -Münzen ohne Sieg (Datenbank-Test: 10 XP für 1 richtige Antwort, Ausgang `unclaimed`).
+
+**Spielen (6):** 👁 20 s mit Uhr, ohne Antwort falsch · ✅ Punkte 100 + bis zu 50 Tempo, linear (Unit-Tests) · 👁 Zeit misst der Server, Neuladen liefert dieselbe Frage mit Restzeit · 👁 kein Joker, keine Wette · 👁 Abbrechen: Uhr läuft weiter, abgelaufene Fragen zählen falsch · 👁 Gegner sieht vorher Name und Fach, nicht die Punkte. ❌ Antworten zwischen 20 und 22 s zählen noch als richtig (BUG-4).
+
+**Ergebnis (6):** 👁 beide sehen dasselbe Ergebnis mit Frage-für-Frage-Vergleich · ✅ gleiche Punkte = Unentschieden (Datenbank-Test) · 👁 Konfetti und Ton beim Sieg · 👁 Karte und Push „… hat gespielt“ für den Herausforderer · 👁 „Revanche“ als Hauptaktion (über `/duell/neu?revanche=…`, Fach änderbar) · 👁 Lösungen mit Erklärung nach dem Ergebnis.
+
+**Belohnung (5):** ✅ je richtige Antwort 10 XP / 1 Münze · ✅ Sieg +20/+15, Unentschieden +10/+8, Niederlage +5/+3, kampflos +10/+8 (Datenbank-Test) · ✅ höchstens 5 belohnte Duelle am Tag und 2 gegen dieselbe Person, danach `limited` (Datenbank-Test) · 👁 zählt für die Tagesserie (Serie wird beim eigenen Abschluss fortgeschrieben) · 👁 Duell-XP in Level und Rangliste (über `total_xp` und `quiz_sessions`); siehe BUG-7.
+
+**Hinweise (3):** 👁 Karte je wartendem Duell, ab 3 Sammelkarte · 👁 Zahl an „Heute“ mit Vorlesetext · 👁 ein Push beim Herausfordern, keiner zwischen 21 und 7 Uhr, kein Erinnerungs-Push.
+
+**Namen (2):** 👁 Namen über dieselbe Regel wie die Rangliste, Klarname nur mit Erlaubnis · ❌ Ranglisten-Opt-out mit erlaubtem Klarnamen erscheint mit Klarnamen statt Pseudonym (BUG-6).
+
+**Zuletzt gespielt und Bilanz (4):** ✅ bis 10 Personen der letzten 30 Tage, neueste zuerst, Bilanz je Person (Unit-Tests) · 👁 „Herausfordern“ startet direkt · ✅ höchstens ein laufendes Duell je Richtung (eindeutiger Index, Datenbank-Test) · ✅ Bilanz über alle Duelle (Unit-Tests). ❌ Der Server erlaubt das direkte Herausfordern jeder Person, nicht nur aus dieser Liste (BUG-1).
+
+### Edge Cases
+- ❌ Gegner gelöscht: Duell verschwindet per Kaskade (als Abweichung dokumentiert). Gegner **gesperrt/deaktiviert**: nicht behandelt (BUG-2).
+- ✅ Herausforderer bricht ab: Duell bleibt `preparing`, Link erst danach sichtbar; nach 24 h ohne Belohnung verworfen.
+- ✅ Frage wird gesperrt oder gelöscht: Fragen samt Lösung eingefroren; Antworten nur übernommen, wenn die Option noch existiert.
+- ❌ Zu wenige Fragen: gesperrt nur, wenn weniger als 5 **aktive** Fragen da sind; gesperrte Fragen zählen mit (BUG-5).
+- ✅ Revanche in beide Richtungen: zwei getrennte Duelle erlaubt. Gleichzeitig abgerechnet → Deadlock (BUG-3).
+- ✅ Gleicher Link auf zwei Geräten: nur die erste Annahme gilt.
+- ✅ Uhr am Gerät falsch: der Server misst.
+- ❌ Schlechtes Netz: Antwort nach 20 s zählt erst ab 22 s als falsch (BUG-4).
+- ✅ Tageswechsel: Grenze zählt am Tag der Abrechnung (Berliner Datum).
+- ✅ Frist läuft während des Spiels ab: wer vorher begonnen hat, darf fertig spielen (5 × 22 s + 1 min), danach wird zu Ende gewertet.
+
+### Sicherheits-Audit (Red Team)
+- ✅ Ohne Anmeldung: alle Duell-Seiten leiten zum Login, alle 10 Schnittstellen antworten 401 ohne Inhalt, der nächtliche Lauf verlangt das `CRON_SECRET` mit Vergleich in konstanter Zeit (E2E).
+- ✅ `duels` und `duel_plays`: RLS an, keine Richtlinie, kein Zugriff für `anon`/`authenticated` (lokal geprüft: „permission denied“); `duel_settle` nur für den Service-Schlüssel, `SECURITY DEFINER` mit festem `search_path`.
+- ✅ Fremde Duelle: wer nicht teilnimmt, bekommt 404 (keine Bestätigung, dass es die ID gibt).
+- ✅ Lösungen und Punkte des anderen: der Browser bekommt nie `correct_option_id` vor der eigenen Antwort, die Punkte des anderen erst nach dem Ende, Vergleich erst nach der eigenen Runde.
+- ✅ Einladungscode: 96 Bit Zufall, ohne Namen; fremder Bereich erfährt keinen Namen.
+- ✅ Eingaben mit Zod geprüft (UUIDs, Index 0–4, Code-Format); Doppelt- und Parallel-Anfragen über Versionsprüfung abgefangen.
+- ✅ Anlegen begrenzt auf 10 laufende Duelle je Person.
+- ❌ Direktes Herausfordern beliebiger Azubis des Bereichs per ID (BUG-1).
+- Hinweis (bestehend, nicht neu): `questions.explanation` ist für Azubis lesbar. Wer die Frage-ID aus der Antwort nimmt, kann in den 20 s die Erklärung nachschlagen. Gilt genauso für das normale Quiz; im Duell zählt es mehr.
+
+### Bugs
+
+| ID | Schwere | Befund | Status |
+|---|---|---|---|
+| BUG-1 | Medium | **Direktes Herausfordern ohne Bezug.** `POST /api/duell` mit `opponent_id` prüft nur „Azubi im selben Bereich“. Die IDs stehen in der Antwort von `/api/leaderboard`. So kann jede Person jede andere direkt herausfordern und ihr einen Push schicken (bis zu 10 gleichzeitig, ohne Ablehnen). Laut Spec gibt es Direkt-Duelle nur als Revanche oder aus „Zuletzt gespielt“; die Rangliste kommt erst mit PROJ-160. **Schritte:** 1. `GET /api/leaderboard` → `id` einer fremden Person. 2. `POST /api/duell {subject_id, opponent_id}`. 3. Erwartet: 403. Tatsächlich: 201, nach der eigenen Runde bekommt die Person einen Push. **Vorschlag:** Direkt-Duell nur erlauben, wenn ein beendetes Duell der beiden in den letzten 30 Tagen existiert. | Offen – vor dem Deploy beheben |
+| BUG-2 | Medium | **Gesperrte Konten nicht behandelt.** Wird ein Gegner gesperrt (`banned_until`), läuft das Duell bis zur Frist und endet als kampfloser Sieg **mit** Belohnung. Die Person bleibt in „Zuletzt gespielt“ und kann weiter herausgefordert werden. Spec: kampfloser Sieg ohne Belohnung, Person verschwindet aus der Liste. | Offen |
+| BUG-3 | Low | **Deadlock bei gleichzeitiger Abrechnung.** Werden A→B und B→A gleichzeitig abgerechnet, nimmt `duel_settle` die Sperren der Spieler in unterschiedlicher Reihenfolge. Lokal nachgestellt: „deadlock detected“, eine Abrechnung bricht ab. Keine Daten gehen verloren, der nächste Aufruf rechnet ab (lokal geprüft). Wer gerade fertig gespielt hat, sieht aber „Warten“ statt des Ergebnisses. **Vorschlag:** vor der Schleife beide Sperren nach `user_id` sortiert nehmen. | Offen |
+| BUG-4 | Low | **Puffer nach 20 s.** Antworten bis 22 s zählen noch als richtig (100 Punkte, kein Tempo-Bonus). Die Oberfläche sperrt bei 0, ein direkter Aufruf der Schnittstelle nicht. Spec: nach 20 s falsch. **Entscheidung nötig:** Puffer behalten und Spec anpassen, oder Antworten nach 20 s (Eingang) als falsch werten. | Offen |
+| BUG-5 | Low | **Fächerauswahl zählt gesperrte Fragen mit.** `/api/duell/faecher` zählt alle aktiven Fragen, die Auswahl beim Anlegen lässt Fragen aus laufenden Leistungsnachweisen und `assessment_only` weg. Ein Fach kann wählbar sein, das Anlegen meldet dann „Zu wenige Fragen für ein Duell“. | Offen |
+| BUG-6 | Low | **Opt-out mit Klarnamen.** `shownName` berücksichtigt das Ranglisten-Opt-out nicht. Wer ausgetragen ist, aber „Mit Klarnamen erscheinen“ an hat, erscheint im Duell mit Klarnamen. Spec: „als Pseudonym“. | Offen |
+| BUG-7 | Low | **XP des Herausforderers landen später in der Rangliste.** Die Lernsitzung entsteht erst bei der Abrechnung (bis zu 24 h nach dem Spielen). Woche und Monat der Rangliste zählen nach `completed_at`, die XP können also in die nächste Woche rutschen. | Offen – mit Nutzer klären |
+
+### Automatische Tests
+- Vitest: **449 Dateien, 6323 Tests grün** (davon neu für PROJ-159: `duell.test.ts`, `duell-text.test.ts`, `api/duell/duell.test.ts` und 6 Bausteintests). `tsc --noEmit` sauber, ESLint über alle Duell-Dateien ohne Meldung.
+- Datenbank (lokal, Postgres 16): Migration hin/zurück/hin, alle Ausgänge, doppelte Abrechnung (`already`/kein zweites Buchen), Tages- und Paargrenze, Rechte, Deadlock (BUG-3).
+- Playwright: neu `tests/PROJ-159-duell-grundablauf.spec.ts` (15 Tests: Seiten nur mit Anmeldung, Einladungslink merkt sich das Ziel, 10 Schnittstellen 401, Cron ohne Geheimnis 401). Grün in Chromium bei 375 und 1440 px. Das Repo pinnt Playwright 1.58.2, in dieser Umgebung fehlen dazu die Browser; gelaufen mit dem vorhandenen Chromium.
+
+### Zusammenfassung
+- **Acceptance Criteria:** 37 Kriterien geprüft; 3 mit Befund (BUG-1, BUG-4, BUG-6), Rest erfüllt. Die meisten nur per Code und Unit-Test, ohne Durchlauf mit echten Konten.
+- **Bugs:** 7 (0 Critical, 0 High, 2 Medium, 5 Low)
+- **Sicherheit:** Grundschutz in Ordnung; BUG-1 öffnet unerwünschte Push-Herausforderungen.
+- **Production Ready:** JA nach der Regel (keine Critical/High). **Empfehlung:** BUG-1 und BUG-2 vor dem Deploy beheben und einen Durchlauf mit zwei echten Konten machen (Push, Teilen-Menü, iPhone-Safari).
 
 ## Deployment
 _To be added by /deploy_
