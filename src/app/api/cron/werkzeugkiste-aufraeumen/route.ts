@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { createServiceClient } from '@/lib/supabase-server'
 import { ABLAUF_TABELLE, loescheDateien } from '@/lib/werkzeugkiste-server'
 import { entferneAlteSkripte } from '@/lib/werkzeugkiste-materialien-server'
+import { raeumeLeereEntwuerfeAuf } from '@/lib/werkzeugkiste-editor-server'
 
 export const maxDuration = 300
 
@@ -26,6 +27,8 @@ function erlaubt(request: Request): boolean {
  *     kommen hier nie vor.
  *  2. Bei fertigen Materialien Skript und Einlesung 12 Monate nach dem
  *     Hochladen entfernen; Ergebnis, Antwort und Vorschau bleiben.
+ *  3. PROJ-156: Baukasten-Entwürfe entfernen, die genau der übernommenen Fassung
+ *     gleichen (falsche Pille „Änderungen noch nicht übernommen“). Je Material einmal.
  * Ohne gültiges CRON_SECRET: 401.
  */
 export async function GET(request: Request) {
@@ -69,5 +72,12 @@ export async function GET(request: Request) {
   } catch {
     // morgen wieder
   }
-  return NextResponse.json({ geloescht, gefunden: abgelaufen.length, skripteEntfernt, faelleGeloescht })
+  // PROJ-156: leere Baukasten-Entwürfe (je Lauf höchstens 40, jeder braucht den Kern)
+  let leereEntwuerfe = 0
+  try {
+    leereEntwuerfe = (await raeumeLeereEntwuerfeAuf(service, 40)).entfernt
+  } catch {
+    // morgen wieder
+  }
+  return NextResponse.json({ geloescht, gefunden: abgelaufen.length, skripteEntfernt, faelleGeloescht, leereEntwuerfe })
 }

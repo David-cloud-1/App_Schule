@@ -761,3 +761,36 @@ describe('PROJ-156: Passt so', () => {
     expect(fassungsAbdruck(STRUKTUR as never)).toBe(fassungsAbdruck(JSON.parse(JSON.stringify(STRUKTUR))))
   })
 })
+
+describe('PROJ-156: alte leere Entwürfe aufräumen (täglicher Zeitplan)', () => {
+  it('entfernt nur Entwürfe, die der Fassung gleichen; die anderen bekommen nur den Abdruck', async () => {
+    const { raeumeLeereEntwuerfeAuf } = await import('@/lib/werkzeugkiste-editor-server')
+    kernSagt('/api/editor/struktur', { struktur: STRUKTUR })
+    const leer = { ...BASIS, id: 'a', entwurf: STRUKTUR, entwurf_am: '2026-11-12T09:00:00Z' }
+    const echt = { ...BASIS, id: 'b', entwurf: GEAENDERT, entwurf_am: '2026-11-12T10:00:00Z' }
+    const db = chainMock((_t, calls) => {
+      const upd = calls.find((c) => c.method === 'update')
+      if (upd) return { data: { id: 'x' } }
+      return { data: [leer, echt] }
+    })
+    const service = { ...db.client, storage: { from: () => speicher } }
+    const r = await raeumeLeereEntwuerfeAuf(service as never, 40)
+    expect(r).toEqual({ geprueft: 2, entfernt: 1 })
+    const schreiben = db.writes.map((w) => w.payload)
+    const abdruck = fassungsAbdruck(STRUKTUR as never)
+    expect(schreiben[0]).toEqual({ entwurf: null, entwurf_am: null, entwurf_pruefung: null, fassung_fingerabdruecke: [abdruck] })
+    expect(schreiben[1]).toEqual({ fassung_fingerabdruecke: [abdruck] })
+    // Nur, solange niemand weiterbearbeitet hat
+    expect(db.queries.filter((q) => q.calls.some((c) => c.method === 'update')).every((q) => q.calls.some((c) => c.method === 'eq' && c.args[0] === 'entwurf_am'))).toBe(true)
+    expect(speicher.remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('merkt sich einen Fehler des Kerns als „geprüft“, damit es nicht täglich neu versucht', async () => {
+    const { raeumeLeereEntwuerfeAuf } = await import('@/lib/werkzeugkiste-editor-server')
+    kernSagt('/api/editor/struktur', { error: 'kaputt' }, 400)
+    const db = chainMock((_t, calls) => (calls.some((c) => c.method === 'update') ? { data: { id: 'x' } } : { data: [{ ...BASIS, entwurf: STRUKTUR, entwurf_am: '2026-11-12T09:00:00Z' }] }))
+    const r = await raeumeLeereEntwuerfeAuf({ ...db.client, storage: { from: () => speicher } } as never, 40)
+    expect(r.entfernt).toBe(0)
+    expect(db.writes[0].payload).toEqual({ fassung_fingerabdruecke: [] })
+  })
+})

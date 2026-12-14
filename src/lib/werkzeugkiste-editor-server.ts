@@ -65,6 +65,51 @@ export function gleichFassung(zeile: Pick<EditorZeile, 'fassung_fingerabdruecke'
   return liste.length > 0 && liste.includes(fassungsAbdruck(s))
 }
 
+/**
+ * PROJ-156: Alte „leere“ Entwürfe aufräumen (Entwürfe, die genau der übernommenen Fassung gleichen, z. B. weil
+ * früher schon das Öffnen gespeichert hat). Läuft im täglichen Zeitplan, je Lauf höchstens `jeLauf` Materialien.
+ * Jedes Material wird nur einmal geprüft: Danach ist sein Fassungs-Abdruck gesetzt (bei Fehlern des Kerns leer).
+ * Ein Entwurf, der inzwischen weiterbearbeitet wurde, bleibt (Bedingung auf `entwurf_am`).
+ */
+export async function raeumeLeereEntwuerfeAuf(service: SupabaseClient, jeLauf: number): Promise<{ geprueft: number; entfernt: number }> {
+  const { data, error } = await service
+    .from(ABLAUF_TABELLE)
+    .select(EDITOR_SPALTEN)
+    .not('entwurf', 'is', null)
+    .not('antwort', 'is', null)
+    .is('fassung_fingerabdruecke', null)
+    .order('updated_at', { ascending: true })
+    .limit(jeLauf)
+  if (error) throw new Error('Abfrage fehlgeschlagen')
+  let entfernt = 0
+  const zeilen = (data ?? []) as unknown as EditorZeile[]
+  for (const zeile of zeilen) {
+    let abdruck: string | null = null
+    try {
+      abdruck = fassungsAbdruck(await aktuelleStruktur({ ...zeile, entwurf: null }))
+    } catch {
+      // Der Kern kann die Fassung nicht lesen: nicht jeden Tag neu versuchen (leere Liste = geprüft, ohne Abdruck)
+    }
+    const leer = abdruck !== null && zeile.entwurf !== null && fassungsAbdruck(zeile.entwurf) === abdruck
+    const { data: neu } = await service
+      .from(ABLAUF_TABELLE)
+      .update(
+        leer
+          ? { entwurf: null, entwurf_am: null, entwurf_pruefung: null, fassung_fingerabdruecke: [abdruck] }
+          : { fassung_fingerabdruecke: abdruck ? [abdruck] : [] },
+      )
+      .eq('id', zeile.id)
+      .eq('entwurf_am', zeile.entwurf_am)
+      .select('id')
+      .maybeSingle()
+    if (leer && neu) {
+      entfernt++
+      await loescheEntwurfVorschau(service, zeile).catch(() => undefined)
+    }
+  }
+  return { geprueft: zeilen.length, entfernt }
+}
+
 // ── „Passt so“ (PROJ-156) ────────────────────────────────────────────────
 
 export const hinweisSchema = z
