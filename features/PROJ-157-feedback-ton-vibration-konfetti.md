@@ -1,6 +1,6 @@
 # PROJ-157: Spürbares Feedback – Ton, Vibration und Konfetti
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-14
 
@@ -251,4 +251,24 @@ Keine weiteren Befunde. Hinweis ohne Handlungsbedarf: Bei Rauswerfen gibt es Fee
 - **Nach dem Deploy von Hand prüfen:** iPhone (Ton mit Lautlos-Schalter, Ton nach Neuladen) und Android (Vibration).
 
 ## Deployment
-_To be added by /deploy_
+- **Datum:** 2026-12-14
+- **Produktion:** https://spedilern.vercel.app (auch https://touristiklern.vercel.app)
+- **Vercel-Deployment:** `dpl_J3rz72xoPXpKLjbY5V3ih2Dstr1C`, Status READY, Commit `335ebb9` auf `main`
+- **Keine Datenbank-Änderung, keine neuen Umgebungsvariablen.** Neues Paket: `canvas-confetti`.
+
+### Prüfungen vor dem Deploy
+- `npm run build` ohne Fehler, `tsc` sauber.
+- Vitest: 6170 Tests grün. Ein Lauf meldete einen unbehandelten Fehler aus `checkliste-seite.test.tsx` (Timer nach Testende, ohne Bezug zu PROJ-157); die Datei lief danach 3× einzeln grün.
+- Lint: keine neuen Befunde (die vorhandenen in `quiz-round-client.tsx` und `blitz-round-client.tsx` bestehen schon auf `main`).
+- Keine Schlüssel im Diff.
+
+### Prüfungen nach dem Deploy
+- `/quiz` leitet ohne Anmeldung auf `/login?redirect=/quiz` weiter, Login-Seite lädt (HTTP 200).
+- Vercel-Laufzeitfehler: keine.
+
+### Noch von Hand zu prüfen
+- iPhone: Ton mit Lautlos-Schalter (soll still bleiben), Ton nach Neuladen bei gespeichertem „Ton an“.
+- Android: Vibration bei richtig/falsch und bei der Feier.
+
+### Rollback
+Im Vercel-Dashboard das vorherige Production-Deployment (Commit `f1846e9`) „Promote to Production“.
