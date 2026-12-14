@@ -15,7 +15,9 @@ import {
 } from '@/lib/duell'
 import {
   DUEL_COLS,
+  hasRecentDuel,
   isDuelLoadError,
+  loadBannedIds,
   loadNames,
   loadPlays,
   loadProfiles,
@@ -57,7 +59,10 @@ export async function GET() {
   const otherOf = (d: DuelRow) => (d.challenger_id === user.id ? d.opponent_id : d.challenger_id)
 
   const finished = duels.filter((d) => d.status === 'finished')
-  const recentBase = buildRecent(finished, user.id, nowMs)
+  // Gesperrte Konten erscheinen nicht in „Zuletzt gespielt“ (BUG-2)
+  const recentAll = buildRecent(finished, user.id, nowMs)
+  const bannedRecent = await loadBannedIds(service, recentAll.map((r) => r.user_id), nowMs)
+  const recentBase = recentAll.filter((r) => !bannedRecent.has(r.user_id))
 
   const [names, subjects] = await Promise.all([
     loadNames(service, [...duels.map(otherOf), ...recentBase.map((r) => r.user_id)].filter((x): x is string => !!x)),
@@ -161,6 +166,21 @@ export async function POST(request: Request) {
     const opponentDepartment = await getDepartmentOfUser(service, opponent_id)
     if (opponentDepartment?.id !== department.id) {
       return NextResponse.json({ error: 'Diese Person ist in einem anderen Bereich' }, { status: 403 })
+    }
+    // Direkt nur, wer in den letzten 30 Tagen gegen mich gespielt hat (Revanche,
+    // „Zuletzt gespielt“). Alle anderen Wege gehen über den Einladungslink (BUG-1).
+    const playedBefore = await hasRecentDuel(service, user.id, opponent_id, Date.now())
+    if (playedBefore === null) {
+      return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+    }
+    if (!playedBefore) {
+      return NextResponse.json(
+        { error: 'Direkt herausfordern kannst du nur, wen du in den letzten 30 Tagen im Duell hattest. Schick sonst einen Link.' },
+        { status: 403 },
+      )
+    }
+    if ((await loadBannedIds(service, [opponent_id])).has(opponent_id)) {
+      return NextResponse.json({ error: 'Diese Person kann nicht herausgefordert werden' }, { status: 404 })
     }
   }
 

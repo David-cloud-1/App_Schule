@@ -12,13 +12,16 @@
 import { randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLockedQuestionIds } from '@/lib/answer-key'
-import { shownName, type NameFields } from '@/lib/display-name'
+import { duelName, type NameFields } from '@/lib/display-name'
 import { fetchAllRows } from '@/lib/fetch-all-rows'
 import { isRuleError, shuffle, type RuleError } from '@/lib/quiz-round-rules'
 import { toSlipSources, type PoolQuestion } from '@/lib/quiz-round-server'
 import {
+  DUEL_NO_REWARD_RULES,
   DUEL_QUESTION_COUNT,
+  DUEL_RECENT_DAYS,
   DUEL_REWARD_RULES,
+  type DuelEndKind,
   DUEL_SEEN_DAYS,
   completePlay,
   dueAction,
@@ -78,10 +81,35 @@ export async function loadParticipation(
   return { duel, plays }
 }
 
+/**
+ * Haben die beiden in den letzten 30 Tagen ein Duell gegeneinander beendet
+ * (gespielt oder kampflos, in welcher Richtung auch immer)? Grundlage für
+ * Revanche und „Herausfordern“ aus „Zuletzt gespielt“. `null` = Fehler.
+ */
+export async function hasRecentDuel(service: AnyClient, a: string, b: string, nowMs: number): Promise<boolean | null> {
+  const since = new Date(nowMs - DUEL_RECENT_DAYS * 86_400_000).toISOString()
+  // challenger und opponent beide aus {a, b}; „nicht gegen sich selbst“ erzwingt die Datenbank
+  const { data, error } = await service
+    .from('duels')
+    .select('id')
+    .in('challenger_id', [a, b])
+    .in('opponent_id', [a, b])
+    .eq('status', 'finished')
+    .neq('end_kind', 'unclaimed')
+    .gte('finished_at', since)
+    .limit(1)
+  if (error) {
+    console.error('[duell] recent pair:', error)
+    return null
+  }
+  return (data ?? []).length > 0
+}
+
 // ── Spieler ─────────────────────────────────────────────────────────────────
 export interface PlayerProfile extends NameFields {
   id: string
   department_id: string | null
+  leaderboard_opt_out?: boolean | null
 }
 
 export async function loadProfiles(service: AnyClient, ids: string[]): Promise<Map<string, PlayerProfile>> {
@@ -89,19 +117,42 @@ export async function loadProfiles(service: AnyClient, ids: string[]): Promise<M
   if (unique.length === 0) return new Map()
   const { data, error } = await service
     .from('profiles')
-    .select('id, department_id, display_name, pseudonym, show_real_name, role')
+    .select('id, department_id, display_name, pseudonym, show_real_name, role, leaderboard_opt_out')
     .in('id', unique)
     .limit(unique.length)
   if (error) console.error('[duell] profiles:', error)
   return new Map(((data ?? []) as PlayerProfile[]).map((p) => [p.id, p]))
 }
 
-/** Namen wie in der Rangliste (Pseudonym oder erlaubter Klarname) */
+/** Namen wie in der Rangliste; Ranglisten-Opt-out immer als Pseudonym */
 export async function loadNames(service: AnyClient, ids: string[]): Promise<Map<string, string>> {
   const profiles = await loadProfiles(service, ids)
   const names = new Map<string, string>()
-  for (const [id, p] of profiles) names.set(id, shownName(p) ?? 'Unbekannt')
+  for (const [id, p] of profiles) names.set(id, duelName(p))
   return names
+}
+
+/**
+ * Gesperrte Konten (Supabase-Auth `banned_until` in der Zukunft). Fehler beim
+ * Nachsehen gelten als „nicht gesperrt“, damit ein Ausfall kein Duell beendet.
+ */
+export async function loadBannedIds(service: AnyClient, ids: string[], nowMs: number = Date.now()): Promise<Set<string>> {
+  const unique = [...new Set(ids.filter(Boolean))]
+  const banned = new Set<string>()
+  const admin = (service as { auth?: { admin?: { getUserById?: (id: string) => Promise<unknown> } } }).auth?.admin
+  if (unique.length === 0 || typeof admin?.getUserById !== 'function') return banned
+  await Promise.all(
+    unique.map(async (id) => {
+      try {
+        const res = (await admin.getUserById!(id)) as { data?: { user?: { banned_until?: string | null } | null } }
+        const until = res?.data?.user?.banned_until
+        if (until && Date.parse(until) > nowMs) banned.add(id)
+      } catch (err) {
+        console.error('[duell] banned lookup:', err)
+      }
+    }),
+  )
+  return banned
 }
 
 export interface SubjectInfo {
@@ -175,14 +226,82 @@ export async function mutatePlay<R>(
 // ── Abrechnen ───────────────────────────────────────────────────────────────
 export type SettleResult = 'none' | 'settled' | 'discarded' | 'error'
 
-/** Fälliges erledigen: Frist vorbei, Gegner fertig oder Herausforderer nie fertig geworden. */
+/** Postgres meldet „deadlock detected“, wenn zwei Abrechnungen sich kreuzen */
+const DEADLOCK = '40P01'
+
+/**
+ * `duel_settle` aufrufen. Kreuzen sich zwei Abrechnungen (A→B und B→A
+ * gleichzeitig), bricht Postgres eine davon mit einem Deadlock ab; sie wird
+ * dann kurz danach wiederholt, damit das Ergebnis sofort da ist (BUG-3).
+ */
+async function callSettle(
+  service: AnyClient,
+  duelId: string,
+  end: DuelEndKind,
+  rules: typeof DUEL_REWARD_RULES | typeof DUEL_NO_REWARD_RULES,
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error } = await service.rpc('duel_settle', { p_duel_id: duelId, p_end_kind: end, p_rules: rules })
+    if (!error) return true
+    if ((error as { code?: string }).code !== DEADLOCK || attempt === 2) {
+      console.error('[duell] settle:', error)
+      return false
+    }
+    await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 100)))
+  }
+  return false
+}
+
+/**
+ * Die Lernsitzung eines Duells entsteht erst bei der Abrechnung. Damit die XP
+ * in Woche und Monat der Rangliste zählen, in der wirklich gespielt wurde, bekommt
+ * sie als Zeitpunkt das Ende der eigenen Runde (BUG-7).
+ */
+async function backdateSessions(service: AnyClient, duelId: string): Promise<void> {
+  const { data, error } = await service
+    .from('duel_plays')
+    .select('session_id, finished_at')
+    .eq('duel_id', duelId)
+    .limit(2)
+  if (error) {
+    console.error('[duell] sessions:', error)
+    return
+  }
+  for (const p of (data ?? []) as { session_id: string | null; finished_at: string | null }[]) {
+    if (!p.session_id || !p.finished_at) continue
+    const { error: updateError } = await service
+      .from('quiz_sessions')
+      .update({ completed_at: p.finished_at })
+      .eq('id', p.session_id)
+    if (updateError) console.error('[duell] session time:', updateError)
+  }
+}
+
+/**
+ * Fälliges erledigen: Frist vorbei, Gegner fertig, Gegner gesperrt oder
+ * Herausforderer nie fertig geworden. `banned` = schon bekannte gesperrte
+ * Konten (sonst wird hier nachgesehen).
+ */
 export async function settleDuel(
   service: AnyClient,
   duel: DuelRow,
   plays: DuelPlayRow[],
   nowMs: number,
+  banned?: Set<string>,
 ): Promise<SettleResult> {
   const opponentPlay = plays.find((p) => p.duel_id === duel.id && p.role === 'opponent') ?? null
+
+  // Gegner gesperrt, solange das Duell auf ihn wartet: kampfloser Sieg ohne Belohnung (BUG-2)
+  if (needsBanCheck(duel, opponentPlay)) {
+    const opponentId = duel.opponent_id as string
+    const known = banned ?? (await loadBannedIds(service, [opponentId], nowMs))
+    if (known.has(opponentId)) {
+      if (!(await callSettle(service, duel.id, 'walkover', DUEL_NO_REWARD_RULES))) return 'error'
+      await backdateSessions(service, duel.id)
+      return 'settled'
+    }
+  }
+
   const action = dueAction(duel, opponentPlay, nowMs)
   if (action.kind === 'none') return 'none'
 
@@ -206,16 +325,14 @@ export async function settleDuel(
     }
   }
 
-  const { error } = await service.rpc('duel_settle', {
-    p_duel_id: duel.id,
-    p_end_kind: action.end,
-    p_rules: DUEL_REWARD_RULES,
-  })
-  if (error) {
-    console.error('[duell] settle:', error)
-    return 'error'
-  }
+  if (!(await callSettle(service, duel.id, action.end, DUEL_REWARD_RULES))) return 'error'
+  await backdateSessions(service, duel.id)
   return 'settled'
+}
+
+/** Muss nachgesehen werden, ob der Gegner gesperrt ist? (offen, Gegner eingetragen, noch nicht fertig) */
+function needsBanCheck(duel: DuelRow, opponentPlay: DuelPlayRow | null): boolean {
+  return duel.status === 'open' && !!duel.opponent_id && !opponentPlay?.finished_at
 }
 
 /** Alle laufenden Duelle einer Person prüfen (beim Öffnen von Übersicht und Duell) */
@@ -246,9 +363,14 @@ async function settleMany(service: AnyClient, duels: DuelRow[], nowMs: number): 
   if (duels.length === 0) return 0
   const plays = await loadPlays(service, duels.map((d) => d.id))
   if (isDuelLoadError(plays)) return 0
+  // Gesperrte Gegner einmal für alle nachsehen statt je Duell
+  const toCheck = duels.filter((d) =>
+    needsBanCheck(d, plays.find((p) => p.duel_id === d.id && p.role === 'opponent') ?? null),
+  )
+  const banned = await loadBannedIds(service, toCheck.map((d) => d.opponent_id as string), nowMs)
   let changed = 0
   for (const d of duels) {
-    const r = await settleDuel(service, d, plays, nowMs)
+    const r = await settleDuel(service, d, plays, nowMs, banned)
     if (r === 'settled' || r === 'discarded') changed++
   }
   return changed
@@ -258,7 +380,11 @@ async function settleMany(service: AnyClient, duels: DuelRow[], nowMs: number): 
 const FULL_COLS = 'id, question_text, explanation, difficulty, answer_options ( id, option_text, display_order )'
 
 /** Freigegebene Fragen-IDs eines Fachs, sichtbar für diese Person (wie im normalen Quiz) */
-export async function subjectQuestionIds(supabase: AnyClient, subjectId: string): Promise<string[] | null> {
+export async function subjectQuestionIds(
+  supabase: AnyClient,
+  subjectId: string,
+  lockedIds?: Set<string>,
+): Promise<string[] | null> {
   const { rows, error } = await fetchAllRows<{ id: string }>('duel pool', (from, to) =>
     supabase
       .from('questions')
@@ -269,7 +395,7 @@ export async function subjectQuestionIds(supabase: AnyClient, subjectId: string)
       .range(from, to),
   )
   if (error) return null
-  const locked = await getLockedQuestionIds()
+  const locked = lockedIds ?? (await getLockedQuestionIds())
   return rows.map((r) => r.id).filter((id) => !locked.has(id))
 }
 

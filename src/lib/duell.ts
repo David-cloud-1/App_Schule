@@ -26,7 +26,11 @@ import type { RuleError } from '@/lib/quiz-round-rules'
 export const DUEL_QUESTION_COUNT = 5
 export const DUEL_SECONDS = 20
 export const DUEL_ANSWER_MS = DUEL_SECONDS * 1000
-/** Netz-Puffer: so lange nach Ablauf der 20 s zählt eine Antwort noch (Tempo-Bonus ist dann 0) */
+/**
+ * Netz-Puffer: so lange nach Ablauf der 20 s bleibt die Frage noch „dran“, damit
+ * eine verspätete Antwort als „zu spät“ (falsch) gewertet wird statt als Fehler.
+ * Eine Antwort, die nach 20 s ankommt, zählt nie als richtig.
+ */
 export const DUEL_ANSWER_GRACE_MS = 2000
 export const DUEL_DEADLINE_MS = 24 * 60 * 60 * 1000
 /** Ein Duell, dessen Herausforderer nie fertig wird, verschwindet nach dieser Zeit */
@@ -56,6 +60,25 @@ export const DUEL_REWARD_RULES = {
     draw: { xp: 10, coins: 8 },
     loss: { xp: 5, coins: 3 },
     walkover: { xp: 10, coins: 8 },
+    unclaimed: { xp: 0, coins: 0 },
+  },
+} as const
+
+/**
+ * Abrechnung ohne Belohnung: Gegner wurde gesperrt, während das Duell auf ihn
+ * wartete (Spec: kampfloser Sieg ohne Belohnung). Hohe Grenzen, damit der
+ * Ausgang nicht als „Tagesgrenze erreicht“ erscheint.
+ */
+export const DUEL_NO_REWARD_RULES = {
+  xp_per_correct: 0,
+  coins_per_correct: 0,
+  daily_limit: 1_000_000,
+  pair_limit: 1_000_000,
+  outcome: {
+    win: { xp: 0, coins: 0 },
+    draw: { xp: 0, coins: 0 },
+    loss: { xp: 0, coins: 0 },
+    walkover: { xp: 0, coins: 0 },
     unclaimed: { xp: 0, coins: 0 },
   },
 } as const
@@ -415,6 +438,16 @@ export function answerQuestion(
   if (!q.options.some((o) => o.id === req.option_id)) return { error: 'bad_request', message: 'Unbekannte Antwort' }
 
   const ms = Math.max(0, nowMs - Date.parse(play.served_at))
+  if (ms > DUEL_ANSWER_MS) {
+    // Kam nach 20 s an: zählt als falsch (Spec), auch wenn der Puffer noch läuft
+    const late = timeoutAnswer(req.index, play.served_at)
+    const answers = [...play.answers, late]
+    return {
+      play: { ...play, answers, current_index: play.current_index + 1, served_at: null },
+      changed: true,
+      response: answerResponse(late, q, answers, questions.length),
+    }
+  }
   const correct = req.option_id === q.correct_option_id
   const answer: DuelAnswer = {
     index: req.index,

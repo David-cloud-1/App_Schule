@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser, getDepartmentSubjectIds } from '@/lib/departments-server'
+import { getLockedQuestionIds } from '@/lib/answer-key'
 import { DUEL_QUESTION_COUNT, type DuelSubjectsResponse } from '@/lib/duell'
-import { loadSubjects } from '@/lib/duell-server'
+import { loadSubjects, subjectQuestionIds } from '@/lib/duell-server'
 import { requirePlayer } from '../helpers'
 
 /**
  * GET /api/duell/faecher (PROJ-159) — Fächer des eigenen Bereichs für „Neues
- * Duell“. Fächer mit weniger als 5 Fragen sind gesperrt.
+ * Duell“. Fächer mit weniger als 5 Fragen sind gesperrt. Gezählt wird genau
+ * der Bestand, aus dem auch das Anlegen wählt: aktiv und nicht gesperrt
+ * (laufende Leistungsnachweise, nur für Nachweise importiert) – BUG-5.
  */
 export async function GET() {
   const { supabase, user, denied } = await requirePlayer()
@@ -16,17 +19,13 @@ export async function GET() {
   const department = await getDepartmentOfUser(supabase, user.id)
   const subjectIds = department ? await getDepartmentSubjectIds(department.id) : []
   const service = createServiceClient()
-  const subjects = await loadSubjects(service, subjectIds)
+  const [subjects, locked] = await Promise.all([loadSubjects(service, subjectIds), getLockedQuestionIds()])
 
   const counts = await Promise.all(
     subjectIds.map(async (id) => {
-      const { count, error } = await supabase
-        .from('questions')
-        .select('id, question_subjects!inner(subject_id)', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .eq('question_subjects.subject_id', id)
-      if (error) console.error('[GET /api/duell/faecher]', error)
-      return count ?? 0
+      const ids = await subjectQuestionIds(supabase, id, locked)
+      if (!ids) console.error('[GET /api/duell/faecher] Fragen konnten nicht gezählt werden', id)
+      return ids?.length ?? 0
     }),
   )
 

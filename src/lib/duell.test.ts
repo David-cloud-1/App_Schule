@@ -153,10 +153,18 @@ describe('Antworten', () => {
     expect(answerQuestion(served, QUESTIONS, { index: 0, option_id: opt(1, 0) }, T0 + 1)).toMatchObject({ error: 'bad_request' })
   })
 
-  it('knapp nach 20 s (Netz-Puffer) zählt richtig, aber ohne Tempo-Bonus', () => {
+  it('genau bei 20 s zählt noch richtig, ohne Tempo-Bonus', () => {
+    const served = ok(serveNext(fresh(), QUESTIONS, T0)).play
+    const out = ok(answerQuestion(served, QUESTIONS, { index: 0, option_id: opt(0, 0) }, T0 + DUEL_ANSWER_MS))
+    expect(out.response).toMatchObject({ correct: true, points: 100, timed_out: false })
+  })
+
+  it('knapp nach 20 s (im Netz-Puffer) zählt als falsch: „zu spät“ (BUG-4)', () => {
     const served = ok(serveNext(fresh(), QUESTIONS, T0)).play
     const out = ok(answerQuestion(served, QUESTIONS, { index: 0, option_id: opt(0, 0) }, T0 + DUEL_ANSWER_MS + 1_000))
-    expect(out.response).toMatchObject({ correct: true, points: 100, timed_out: false })
+    expect(out.response).toMatchObject({ correct: false, points: 0, timed_out: true, correct_option_id: opt(0, 0) })
+    expect(out.play.current_index).toBe(1)
+    expect(out.play.answers[0]).toMatchObject({ option_id: null, timed_out: true })
   })
 
   it('nach Ablauf von Zeit und Puffer: „zu spät“, Frage zählt als falsch', () => {
