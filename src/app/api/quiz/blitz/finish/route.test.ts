@@ -17,6 +17,7 @@ vi.mock('@/lib/answer-key', () => ({
 
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { verifyAnswers } from '@/lib/answer-key'
+import { addDays, berlinDay, weekStart } from '@/lib/streak-rules'
 
 // The profile write now goes through the service client; route it to the
 // same mock so the existing SELECT-then-UPDATE call order still holds.
@@ -73,25 +74,27 @@ function makeSupabaseMock(user: unknown, opts: MockOpts = {}) {
     insert: vi.fn().mockResolvedValue({ error: roundInsertError }),
   }
 
-  let profileCallCount = 0
+  // PROJ-158: Gratis-Freeze dieser Woche gilt als abgerechnet, Vorrat 0 – außer der Test sagt es anders
+  const fullProfile = profile === null ? null : { streak_freezes: 0, freeze_credit_week: weekStart(berlinDay()), ...profile }
   const profileSelectBuilder = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    single: vi.fn().mockResolvedValue({ data: profile, error: null }),
-  }
-  const profileUpdateBuilder = {
-    update: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockResolvedValue({ error: null }),
+    single: vi.fn().mockResolvedValue({ data: fullProfile, error: null }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: fullProfile, error: null }),
   }
 
   currentMock = {
-    rpc: vi.fn(async (_name: string, p: { p_xp: number; p_coins: number }) => ({
-      data: {
-        total_xp: (profile?.total_xp ?? 0) + p.p_xp,
-        coin_balance: Math.max(0, (profile?.coin_balance ?? 0) + p.p_coins),
-      },
-      error: null,
-    })),
+    rpc: vi.fn(async (name: string, p: { p_xp: number; p_coins: number }) => {
+      if (name === 'apply_learning_day') return { data: true, error: null }
+      if (name === 'take_freeze_notice') return { data: null, error: null }
+      return {
+        data: {
+          total_xp: (profile?.total_xp ?? 0) + p.p_xp,
+          coin_balance: Math.max(0, (profile?.coin_balance ?? 0) + p.p_coins),
+        },
+        error: null,
+      }
+    }),
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
     from: vi.fn().mockImplementation((table: string) => {
       if (table === 'blitz_starts') {
@@ -99,8 +102,7 @@ function makeSupabaseMock(user: unknown, opts: MockOpts = {}) {
         return blitzStartsCallCount === 1 ? blitzStartsSelectBuilder : blitzStartsUpdateBuilder
       }
       if (table === 'blitz_rounds') return blitzRoundsBuilder
-      profileCallCount++
-      return profileCallCount === 1 ? profileSelectBuilder : profileUpdateBuilder
+      return profileSelectBuilder
     }),
   }
   return currentMock
@@ -206,9 +208,7 @@ describe('POST /api/quiz/blitz/finish', () => {
   })
 
   it('increments the streak the same way as a normal session', async () => {
-    const yesterday = new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Berlin' }).format(
-      new Date(Date.now() - 86_400_000),
-    )
+    const yesterday = addDays(berlinDay(), -1)
     vi.mocked(createClient).mockResolvedValue(
       makeSupabaseMock(
         { id: 'user-1' },
@@ -218,5 +218,6 @@ describe('POST /api/quiz/blitz/finish', () => {
     const res = await POST(makeRequest({ token: TOKEN, answers: VALID_ANSWERS }))
     const body = await res.json()
     expect(body.new_streak).toBe(5)
+    expect(body.freeze_rescued).toBe(0)
   })
 })

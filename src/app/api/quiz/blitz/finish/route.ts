@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { bookRoundReward } from '@/lib/book-reward'
 import { verifyAnswers } from '@/lib/answer-key'
+import { getBerlinDateStr } from '@/lib/quiz-round-rules'
+import { recordLearningDay, takeFreezeNotice } from '@/lib/streak-server'
 
 const MAX_ANSWERS = 60
 const MAX_ROUND_AGE_SECONDS = 90 // 60s round + buffer for network/render latency
@@ -23,24 +25,6 @@ const BodySchema = z.object({
 const COIN_PER_CORRECT   = 3
 const COIN_ROUND_BONUS   = 10
 const XP_PER_CORRECT     = 5 // half of the normal-round rate — speed isn't the fastest path to level/rank
-
-/** Returns a date string in YYYY-MM-DD format using Europe/Berlin timezone. */
-function getBerlinDateStr(offsetDays = 0): string {
-  const date = new Date(Date.now() + offsetDays * 86_400_000)
-  return new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Berlin' }).format(date)
-}
-
-/**
- * Same rule as the normal quiz session endpoint (PROJ-5): same day → no
- * change, yesterday → increment, otherwise reset to 1.
- */
-function calcNewStreak(lastSessionDate: string | null, currentStreak: number, today: string): number {
-  if (!lastSessionDate) return 1
-  if (lastSessionDate === today) return currentStreak
-  const yesterday = getBerlinDateStr(-1)
-  if (lastSessionDate === yesterday) return currentStreak + 1
-  return 1
-}
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -126,33 +110,25 @@ export async function POST(request: NextRequest) {
   // ── Credit profile (coins, XP, streak) ────────────────────────────────────
   const { data: profile } = await supabase
     .from('profiles')
-    .select('total_xp, current_streak, longest_streak, last_session_date, coin_balance')
+    .select('total_xp, coin_balance')
     .eq('id', user.id)
     .single()
 
-  const prevTotalXp     = (profile?.total_xp        as number | null) ?? 0
-  const prevStreak      = (profile?.current_streak   as number | null) ?? 0
-  const prevLongest     = (profile?.longest_streak   as number | null) ?? 0
-  const lastSessionDate = (profile?.last_session_date as string | null) ?? null
-  const prevCoinBalance = (profile?.coin_balance     as number | null) ?? 0
-
-  const newStreak      = calcNewStreak(lastSessionDate, prevStreak, today)
-  const newLongest     = Math.max(prevLongest, newStreak)
-  const newTotalXp     = prevTotalXp + xpEarned
-  const newCoinBalance = prevCoinBalance + coinsEarned
+  const prevTotalXp     = (profile?.total_xp    as number | null) ?? 0
+  const prevCoinBalance = (profile?.coin_balance as number | null) ?? 0
+  const newTotalXp      = prevTotalXp + xpEarned
+  const newCoinBalance  = prevCoinBalance + coinsEarned
 
   // Service client: users may no longer write XP/streak/coins on their own
-  // profile row directly (PROJ-19 BUG-1). Gebucht wird der Zuwachs (PROJ-161).
+  // profile row directly (PROJ-19 BUG-1). Gebucht wird der Zuwachs (PROJ-161),
+  // die Serie samt Freeze schreibt recordLearningDay (PROJ-158).
   // Non-fatal — the round is already recorded; profile totals would be out of
   // sync, same trade-off the normal quiz-sessions endpoint makes.
-  const booked = await bookRoundReward(createServiceClient(), {
-    userId: user.id,
-    xp: xpEarned,
-    coins: coinsEarned,
-    streak: newStreak,
-    longestStreak: newLongest,
-    day: today,
-  })
+  const service = createServiceClient()
+  const day = await recordLearningDay(service, user.id, today)
+  const newStreak = day.streak
+  const booked = await bookRoundReward(service, { userId: user.id, xp: xpEarned, coins: coinsEarned })
+  const freezeRescued = await takeFreezeNotice(service, user.id)
 
   return NextResponse.json({
     correct_count:     correctCount,
@@ -161,5 +137,6 @@ export async function POST(request: NextRequest) {
     new_coin_balance:  booked?.coinBalance ?? newCoinBalance,
     new_total_xp:      booked?.totalXp ?? newTotalXp,
     new_streak:        newStreak,
+    freeze_rescued:    freezeRescued,
   })
 }

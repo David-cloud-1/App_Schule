@@ -20,13 +20,12 @@ import {
   type RoundWagerResponse,
   type WagerOutcome,
 } from '@/lib/quiz-round'
+import { addDays, berlinDay, streakBonusXp } from '@/lib/streak-rules'
 
 // ── Zahlen (Tech Design Abschnitt D) ───────────────────────────────────────
 export const QUIZ_XP_FULL = 10
-export const QUIZ_XP_FULL_STREAK_BONUS = 5
 export const QUIZ_XP_HALF = 5
-export const QUIZ_XP_HALF_STREAK_BONUS = 2
-export const STREAK_BONUS_THRESHOLD = 7
+// Serien-Bonus: Stufen und Zahlen stehen seit PROJ-158 in streak-rules.ts
 export const QUIZ_ROUND_BONUS = 3
 export const QUIZ_ROUND_BONUS_MIN_TOTAL = 5
 /** Wie lange ein Zettel gilt */
@@ -251,9 +250,14 @@ export function rewardTier(q: SlipQuestion): RewardTier {
   return 'full'
 }
 
-export function xpFor(tier: RewardTier, streakBonus: boolean): number {
-  if (tier === 'full') return QUIZ_XP_FULL + (streakBonus ? QUIZ_XP_FULL_STREAK_BONUS : 0)
-  if (tier === 'half') return QUIZ_XP_HALF + (streakBonus ? QUIZ_XP_HALF_STREAK_BONUS : 0)
+/** Serien-Bonus je Antwort (PROJ-158: ab 2 Tagen klein, ab 7 groß) */
+export function streakBonusFor(tier: RewardTier, streak: number): number {
+  return tier === 'none' ? 0 : streakBonusXp(streak, tier)
+}
+
+export function xpFor(tier: RewardTier, streak: number): number {
+  if (tier === 'full') return QUIZ_XP_FULL + streakBonusFor(tier, streak)
+  if (tier === 'half') return QUIZ_XP_HALF + streakBonusFor(tier, streak)
   return 0
 }
 
@@ -476,6 +480,8 @@ export interface QuizSettlement {
   score: number
   total: number
   xp: number
+  /** Davon Serien-Bonus (für die Zeile „+2 XP Serien-Bonus · 3 Tage in Folge“) */
+  streak_bonus_xp: number
   answer_coins: number
   round_bonus: number
   joker_cost: number
@@ -484,15 +490,18 @@ export interface QuizSettlement {
   net_coins: number
 }
 
-export function settleQuiz(slip: RoundSlip, streakBonus: boolean): QuizSettlement {
+/** `streak`: Serie nach diesem Lerntag (bestimmt die Bonus-Stufe) */
+export function settleQuiz(slip: RoundSlip, streak: number): QuizSettlement {
   const answered = slip.questions.filter((q) => q.answered)
   const total = answered.length
   let xp = 0
+  let streakBonus = 0
   let half = 0
   let score = 0
   for (const q of answered) {
     const tier = rewardTier(q)
-    xp += xpFor(tier, streakBonus)
+    xp += xpFor(tier, streak)
+    streakBonus += streakBonusFor(tier, streak)
     half += halfCoinsFor(tier)
     if (q.correct) score++
   }
@@ -517,6 +526,7 @@ export function settleQuiz(slip: RoundSlip, streakBonus: boolean): QuizSettlemen
     score,
     total,
     xp,
+    streak_bonus_xp: streakBonus,
     answer_coins: answerCoins,
     round_bonus: roundBonus,
     joker_cost: jokerCost,
@@ -555,15 +565,14 @@ export function settleBlitz(slip: RoundSlip, form: 'true_false' | 'classic') {
   }
 }
 
-// ── Streak (wie PROJ-5) ─────────────────────────────────────────────────────
+// ── Kalendertag ─────────────────────────────────────────────────────────────
+/**
+ * Berliner Kalendertag, verschoben um `offsetDays` Kalendertage. Seit PROJ-158
+ * über das Datum gerechnet, nicht als 24 Stunden – vorher lag „gestern“ an den
+ * Tagen der Zeitumstellung eine Stunde lang falsch. Die Serie selbst rechnet
+ * `streak-rules.ts`.
+ */
 export function getBerlinDateStr(offsetDays = 0, nowMs: number = Date.now()): string {
-  const date = new Date(nowMs + offsetDays * 86_400_000)
-  return new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Berlin' }).format(date)
-}
-
-export function calcNewStreak(lastSessionDate: string | null, currentStreak: number, today: string, yesterday: string): number {
-  if (!lastSessionDate) return 1
-  if (lastSessionDate === today) return currentStreak
-  if (lastSessionDate === yesterday) return currentStreak + 1
-  return 1
+  const today = berlinDay(new Date(nowMs))
+  return offsetDays === 0 ? today : addDays(today, offsetDays)
 }

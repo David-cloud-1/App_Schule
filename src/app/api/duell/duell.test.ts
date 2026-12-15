@@ -127,6 +127,20 @@ function balance(userId: string): number {
   return (db.tables.profiles.find((x) => x.id === userId)?.coin_balance as number) ?? 0
 }
 
+/** Lerntag speichern wie apply_learning_day (PROJ-158), ohne Vergleich */
+function fakeLearningDay(args: Record<string, unknown>) {
+  const p = db.tables.profiles.find((x) => x.id === args.p_user_id)
+  if (!p) return { data: false, error: null }
+  Object.assign(p, {
+    current_streak: args.p_streak,
+    longest_streak: Math.max((p.longest_streak as number) ?? 0, args.p_longest as number),
+    last_session_date: args.p_day,
+    streak_freezes: args.p_freezes,
+    freeze_credit_week: args.p_week,
+  })
+  return { data: true, error: null }
+}
+
 /** Einzahlen wie duel_stake_pay, vereinfacht (Münzstand, Haltegrenze, Annehmen ohne Gegner) */
 function fakeStakePay(args: Record<string, unknown>) {
   stakePayCalls.push(args)
@@ -278,7 +292,9 @@ beforeEach(() => {
         ? fakeSettle(args)
         : name === 'duel_stake_pay'
           ? fakeStakePay(args)
-          : { data: null, error: { message: 'unknown rpc' } },
+          : name === 'apply_learning_day'
+            ? fakeLearningDay(args)
+            : { data: null, error: { message: 'unknown rpc' } },
   }
   vi.mocked(createServiceClient).mockImplementation(
     () =>
@@ -920,7 +936,9 @@ describe('BUG-3: Deadlock bei gleichzeitiger Abrechnung wird wiederholt', () => 
     const { duel_id } = await (await create(A, { subject_id: STG, opponent_id: B })).json()
     await playAll(A, duel_id, [true, true, true, true, true])
     let calls = 0
-    db.rpc = () => (calls++, { data: null, error: { code: '55000', message: 'DUEL_NOT_OPEN' } })
+    const real = db.rpc
+    db.rpc = (name, args) =>
+      name === 'duel_settle' ? (calls++, { data: null, error: { code: '55000', message: 'DUEL_NOT_OPEN' } }) : real(name, args)
     const finishB = await playAll(B, duel_id, [false, false, false, false, false])
     expect(finishB.status).toBe(200)
     expect(calls).toBe(1)

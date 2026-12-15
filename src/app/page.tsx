@@ -1,4 +1,5 @@
 import { activeStreak } from '@/lib/streak'
+import { availableFreezes, berlinDay } from '@/lib/streak-rules'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
@@ -71,7 +72,7 @@ export default async function HomePage({
     await Promise.all([
       supabase
         .from('profiles')
-        .select('display_name, role, total_xp, current_streak, last_session_date, coin_balance')
+        .select('display_name, role, total_xp, current_streak, last_session_date, coin_balance, streak_freezes, freeze_credit_week')
         .eq('id', user.id)
         .single(),
 
@@ -121,7 +122,13 @@ export default async function HomePage({
   const coinBalance = (profile?.coin_balance as number | null) ?? 0
   const currencyName = department?.currencyName ?? 'Münzen'
   const hofName = department?.hofName ?? 'Hof'
-  const currentStreak = activeStreak(profile?.current_streak as number, profile?.last_session_date as string | null, now)
+  // PROJ-158: Freezes halten die Flamme an, solange sie die verpassten Tage abdecken
+  const streakFreezes = availableFreezes(
+    profile?.streak_freezes as number | null,
+    profile?.freeze_credit_week as string | null,
+    berlinDay(now),
+  )
+  const currentStreak = activeStreak(profile?.current_streak as number, profile?.last_session_date as string | null, now, streakFreezes)
   const displayName = profile?.display_name ?? user.email?.split('@')[0] ?? 'Lernender'
   const showTeacherArea = isTeacherRole(profile?.role)
   const hasSessions = answers.length > 0

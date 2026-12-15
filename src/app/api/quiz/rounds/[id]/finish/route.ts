@@ -5,14 +5,8 @@ import { bookRoundReward } from '@/lib/book-reward'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { checkAndAwardBadges, toBadgeDisplay } from '@/lib/badges'
 import type { BlitzRoundResult, QuizRoundResult } from '@/lib/quiz-round'
-import {
-  STREAK_BONUS_THRESHOLD,
-  calcNewStreak,
-  getBerlinDateStr,
-  presentationOf,
-  settleBlitz,
-  settleQuiz,
-} from '@/lib/quiz-round-rules'
+import { getBerlinDateStr, presentationOf, settleBlitz, settleQuiz } from '@/lib/quiz-round-rules'
+import { recordLearningDay, takeFreezeNotice } from '@/lib/streak-server'
 import {
   claimRoundForFinish,
   isLoadError,
@@ -24,9 +18,6 @@ import { RoundIdSchema, badRequest, errorResponse, requireUser } from '../../rou
 
 type Profile = {
   total_xp: number | null
-  current_streak: number | null
-  longest_streak: number | null
-  last_session_date: string | null
   coin_balance: number | null
 }
 
@@ -66,15 +57,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 async function loadProfile(service: SupabaseClient, userId: string) {
   const { data } = await service
     .from('profiles')
-    .select('total_xp, current_streak, longest_streak, last_session_date, coin_balance')
+    .select('total_xp, coin_balance')
     .eq('id', userId)
     .single()
   const p = (data ?? {}) as Partial<Profile>
   return {
     totalXp: p.total_xp ?? 0,
-    streak: p.current_streak ?? 0,
-    longest: p.longest_streak ?? 0,
-    lastSessionDate: p.last_session_date ?? null,
     coinBalance: p.coin_balance ?? 0,
   }
 }
@@ -93,11 +81,11 @@ async function finishQuiz(
   }
 
   const profile = await loadProfile(service, userId)
-  const today = getBerlinDateStr()
-  const newStreak = calcNewStreak(profile.lastSessionDate, profile.streak, today, getBerlinDateStr(-1))
-  const newLongest = Math.max(profile.longest, newStreak)
+  // PROJ-158: Serie, Gratis-Freeze und Rettung – nur hier, nur am Server
+  const day = await recordLearningDay(service, userId)
+  const newStreak = day.streak
 
-  const s = settleQuiz(slip, newStreak >= STREAK_BONUS_THRESHOLD)
+  const s = settleQuiz(slip, newStreak)
   const newTotalXp = profile.totalXp + s.xp
   const oldLevel = getLevelFromXp(profile.totalXp)
   const newLevel = getLevelFromXp(newTotalXp)
@@ -135,14 +123,8 @@ async function finishQuiz(
   if (answersError) console.error('[quiz-rounds finish] answers insert:', answersError)
 
   // Joker werden hier abgebucht; die Datenbank lässt den Stand nie negativ werden
-  const booked = await bookRoundReward(service, {
-    userId,
-    xp: s.xp,
-    coins: s.net_coins,
-    streak: newStreak,
-    longestStreak: newLongest,
-    day: today,
-  })
+  const booked = await bookRoundReward(service, { userId, xp: s.xp, coins: s.net_coins })
+  const freezeRescued = await takeFreezeNotice(service, userId)
 
   const newBadges = await checkAndAwardBadges(supabase, userId, {
     streak: newStreak,
@@ -158,6 +140,8 @@ async function finishQuiz(
     xp_earned: s.xp,
     new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak: newStreak,
+    streak_bonus_xp: s.streak_bonus_xp,
+    freeze_rescued: freezeRescued,
     leveled_up: newLevel > oldLevel,
     old_level: oldLevel,
     new_level: newLevel,
@@ -199,16 +183,11 @@ async function finishBlitz(
   }
 
   const profile = await loadProfile(service, userId)
-  const newStreak = calcNewStreak(profile.lastSessionDate, profile.streak, today, getBerlinDateStr(-1))
+  const day = await recordLearningDay(service, userId, today)
+  const newStreak = day.streak
   const newTotalXp = profile.totalXp + s.xp
-  const booked = await bookRoundReward(service, {
-    userId,
-    xp: s.xp,
-    coins: s.coins,
-    streak: newStreak,
-    longestStreak: Math.max(profile.longest, newStreak),
-    day: today,
-  })
+  const booked = await bookRoundReward(service, { userId, xp: s.xp, coins: s.coins })
+  const freezeRescued = await takeFreezeNotice(service, userId)
 
   return {
     form,
@@ -220,5 +199,6 @@ async function finishBlitz(
     new_coin_balance: booked?.coinBalance ?? profile.coinBalance + s.coins,
     new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak: newStreak,
+    freeze_rescued: freezeRescued,
   }
 }

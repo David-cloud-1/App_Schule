@@ -150,6 +150,10 @@ export interface QuizRoundResult {
   xp_earned: number
   new_total_xp: number
   new_streak: number
+  /** PROJ-158: Davon Serien-Bonus (ab 2 Tagen in Folge) */
+  streak_bonus_xp: number
+  /** PROJ-158: So viele Freezes haben die Serie gerettet – Hinweis einmal zeigen (0 = keiner) */
+  freeze_rescued: number
   leveled_up: boolean
   old_level: number
   new_level: number
@@ -177,6 +181,8 @@ export interface BlitzRoundResult {
   new_coin_balance: number
   new_total_xp: number
   new_streak: number
+  /** PROJ-158: So viele Freezes haben die Serie gerettet (0 = keiner) */
+  freeze_rescued: number
 }
 
 // ── Reine Regeln für die Oberfläche ─────────────────────────────────────────

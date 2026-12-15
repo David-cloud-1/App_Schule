@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { checkAndAwardBadges, toBadgeDisplay } from '@/lib/badges'
 import { getLevelFromXp } from '@/lib/xp-utils'
-import { calcNewStreak, getBerlinDateStr, isRuleError } from '@/lib/quiz-round-rules'
+import { isRuleError } from '@/lib/quiz-round-rules'
+import { recordLearningDay } from '@/lib/streak-server'
 import {
   DUEL_DEADLINE_MS,
   DuelIdSchema,
@@ -120,27 +121,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   return NextResponse.json(body)
 }
 
-/** Serie wie nach einer normalen Runde fortschreiben; gibt die neue Serie zurück */
+/**
+ * Serie wie nach einer normalen Runde fortschreiben (PROJ-158: mit Freeze).
+ * Der Rettungs-Hinweis bleibt liegen und erscheint am nächsten Rundenende.
+ */
 async function updateStreak(
   service: ReturnType<typeof createServiceClient>,
   userId: string,
 ): Promise<number | null> {
-  const { data, error } = await service
-    .from('profiles')
-    .select('current_streak, longest_streak, last_session_date')
-    .eq('id', userId)
-    .maybeSingle()
-  if (error || !data) {
-    console.error('[duell abschluss] profile:', error)
-    return null
-  }
-  const p = data as { current_streak: number | null; longest_streak: number | null; last_session_date: string | null }
-  const today = getBerlinDateStr()
-  const streak = calcNewStreak(p.last_session_date, p.current_streak ?? 0, today, getBerlinDateStr(-1))
-  const { error: updateError } = await service
-    .from('profiles')
-    .update({ current_streak: streak, longest_streak: Math.max(p.longest_streak ?? 0, streak), last_session_date: today })
-    .eq('id', userId)
-  if (updateError) console.error('[duell abschluss] streak:', updateError)
-  return streak
+  const day = await recordLearningDay(service, userId)
+  return day.saved ? day.streak : null
 }

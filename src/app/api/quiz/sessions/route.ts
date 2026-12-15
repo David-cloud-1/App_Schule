@@ -5,6 +5,8 @@ import { verifyAnswers } from '@/lib/answer-key'
 import { bookRoundReward } from '@/lib/book-reward'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { checkAndAwardBadges, toBadgeDisplay } from '@/lib/badges'
+import { recordLearningDay, takeFreezeNotice } from '@/lib/streak-server'
+import { streakBonusXp } from '@/lib/streak-rules'
 
 const AnswerSchema = z.object({
   question_id:        z.string().uuid(),
@@ -18,41 +20,15 @@ const BodySchema = z.object({
   answers:    z.array(AnswerSchema).min(1).max(20),
 })
 
-// XP rules (PROJ-4)
-const XP_PER_CORRECT      = 10
-const XP_STREAK_BONUS     = 5   // added per correct answer when streak ≥ threshold
-const STREAK_BONUS_THRESHOLD = 7
+// XP rules (PROJ-4). Serien-Bonus je richtiger Antwort seit PROJ-158 in
+// streak-rules.ts (ab 2 Tagen klein, ab 7 groß).
+const XP_PER_CORRECT = 10
 
 // Coin rules (PROJ-19) — a normal round pays out far less than the daily
 // Blitzrunde bonus, so the once-a-day round stays clearly more valuable.
 const COIN_PER_CORRECT       = 1
 const COIN_SESSION_BONUS     = 3
 const COIN_SESSION_MIN_TOTAL = 5
-
-/** Returns a date string in YYYY-MM-DD format using Europe/Berlin timezone.
- *  offsetDays = 0 → today, -1 → yesterday, etc. (each step = 24 h of UTC ms) */
-function getBerlinDateStr(offsetDays = 0): string {
-  const date = new Date(Date.now() + offsetDays * 86_400_000)
-  return new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Berlin' }).format(date)
-}
-
-/**
- * Calculates the new streak given the previous last_session_date and current streak.
- * - Same day  → no change (already played today)
- * - Yesterday → increment
- * - Older / null → reset to 1
- */
-function calcNewStreak(
-  lastSessionDate: string | null,
-  currentStreak: number,
-  today: string,
-): number {
-  if (!lastSessionDate) return 1
-  if (lastSessionDate === today) return currentStreak
-  const yesterday = getBerlinDateStr(-1)
-  if (lastSessionDate === yesterday) return currentStreak + 1
-  return 1 // streak broken
-}
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -91,25 +67,21 @@ export async function POST(request: NextRequest) {
   // ── Fetch current profile stats ────────────────────────────────────────────
   const { data: profile } = await supabase
     .from('profiles')
-    .select('total_xp, current_streak, longest_streak, last_session_date')
+    .select('total_xp')
     .eq('id', user.id)
     .single()
 
-  const prevTotalXp      = (profile?.total_xp       as number | null) ?? 0
-  const prevStreak       = (profile?.current_streak  as number | null) ?? 0
-  const prevLongest      = (profile?.longest_streak  as number | null) ?? 0
-  const lastSessionDate  = (profile?.last_session_date as string | null) ?? null
+  const prevTotalXp = (profile?.total_xp as number | null) ?? 0
 
-  // ── Streak calculation (PROJ-5) ────────────────────────────────────────────
-  const today      = getBerlinDateStr()
-  const newStreak  = calcNewStreak(lastSessionDate, prevStreak, today)
-  const newLongest = Math.max(prevLongest, newStreak)
+  // ── Streak (PROJ-5, Freeze seit PROJ-158) – nur am Server ──────────────────
+  const day       = await recordLearningDay(service, user.id)
+  const newStreak = day.streak
 
   // ── XP calculation (PROJ-4) ───────────────────────────────────────────────
-  // Bonus applies when the NEW streak is ≥ threshold (completing today earns the milestone)
-  const hasStreakBonus = newStreak >= STREAK_BONUS_THRESHOLD
-  const xpPerCorrect   = XP_PER_CORRECT + (hasStreakBonus ? XP_STREAK_BONUS : 0)
-  const xpEarned       = score * xpPerCorrect
+  // Bonus nach der NEUEN Serie (heute gelernt zählt schon mit)
+  const bonusPerCorrect = streakBonusXp(newStreak, 'full')
+  const streakBonusXpEarned = score * bonusPerCorrect
+  const xpEarned       = score * (XP_PER_CORRECT + bonusPerCorrect)
   const newTotalXp     = prevTotalXp + xpEarned
 
   const oldLevel   = getLevelFromXp(prevTotalXp)
@@ -153,17 +125,11 @@ export async function POST(request: NextRequest) {
     // Non-fatal — session was saved successfully
   }
 
-  // ── Update profile (XP + streak) ──────────────────────────────────────────
+  // ── Update profile (XP + coins) ──────────────────────────────────────────
   // Gebucht wird der Zuwachs, nicht der Stand (PROJ-161). Fehlschlag ist nicht
   // fatal: Die Runde ist gespeichert, die Antwort zeigt den gerechneten Stand.
-  const booked = await bookRoundReward(service, {
-    userId: user.id,
-    xp: xpEarned,
-    coins: coinsEarned,
-    streak: newStreak,
-    longestStreak: newLongest,
-    day: today,
-  })
+  const booked = await bookRoundReward(service, { userId: user.id, xp: xpEarned, coins: coinsEarned })
+  const freezeRescued = await takeFreezeNotice(service, user.id)
 
   // ── Badge check (PROJ-7) ──────────────────────────────────────────────────
   const newBadges = await checkAndAwardBadges(supabase, user.id, {
@@ -181,6 +147,8 @@ export async function POST(request: NextRequest) {
     xp_earned:    xpEarned,
     new_total_xp: booked?.totalXp ?? newTotalXp,
     new_streak:   newStreak,
+    streak_bonus_xp: streakBonusXpEarned,
+    freeze_rescued:  freezeRescued,
     leveled_up:   leveledUp,
     old_level:    oldLevel,
     new_level:    newLevel,

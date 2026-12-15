@@ -18,10 +18,12 @@ vi.mock('@/lib/answer-key', () => ({
 
 import { createClient, createServiceClient } from '@/lib/supabase-server'
 import { verifyAnswers } from '@/lib/answer-key'
+import { addDays, berlinDay, weekStart } from '@/lib/streak-rules'
 
 // The profile write now goes through the service client; tests route it to
-// the same mock so the existing SELECT-then-UPDATE call order still holds.
+// the same mock. Serie: apply_learning_day (PROJ-158), XP/Münzen: book_reward.
 let currentMock: unknown = null
+let lastApplied: Record<string, unknown> | null = null
 
 // Proper v4 UUIDs
 const Q1 = '550e8400-e29b-41d4-a716-446655440001'
@@ -30,11 +32,12 @@ const A1 = '660e8400-e29b-41d4-a716-446655440001'
 const A2 = '660e8400-e29b-41d4-a716-446655440002'
 const SUBJECT_ID = '770e8400-e29b-41d4-a716-446655440001'
 
-/** Same logic as the route — offset days by UTC ms, format in Berlin tz. */
+/** Berliner Kalendertag ± n Tage (wie die Route, PROJ-158) */
 function getBerlinDate(offsetDays = 0): string {
-  const date = new Date(Date.now() + offsetDays * 86_400_000)
-  return new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Berlin' }).format(date)
+  return addDays(berlinDay(), offsetDays)
 }
+/** Gratis-Freeze dieser Woche ist schon abgerechnet – Tests steuern den Vorrat selbst */
+const THIS_WEEK = weekStart(berlinDay())
 
 const VALID_ANSWERS = [
   { question_id: Q1, selected_option_id: A1, is_correct: true },
@@ -61,6 +64,8 @@ interface MockOptions {
     longest_streak?: number
     last_session_date?: string | null
     coin_balance?: number
+    streak_freezes?: number
+    freeze_credit_week?: string | null
   } | null
   sessionData?: unknown
   sessionError?: unknown
@@ -70,24 +75,21 @@ interface MockOptions {
 
 function makeSupabaseMock(user: unknown, opts: MockOptions = {}) {
   const {
-    profile = { total_xp: 0, current_streak: 0, longest_streak: 0, last_session_date: null, coin_balance: 0 },
+    profile: profileOpt = { total_xp: 0, current_streak: 0, longest_streak: 0, last_session_date: null, coin_balance: 0 },
     sessionData = { id: 'sess-uuid-1' },
     sessionError = null,
     answersError = null,
     profileUpdateError = null,
   } = opts
+  const profile = profileOpt === null ? null : { streak_freezes: 0, freeze_credit_week: THIS_WEEK, ...profileOpt }
+  void profileUpdateError
 
-  // profiles SELECT builder
+  // profiles SELECT builder (Profil + Serie lesen)
   const profileSelectBuilder = {
-    select: vi.fn().mockReturnThis(),
-    eq:     vi.fn().mockReturnThis(),
-    single: vi.fn().mockResolvedValue({ data: profile, error: null }),
-  }
-
-  // profiles UPDATE builder
-  const profileUpdateBuilder = {
-    update: vi.fn().mockReturnThis(),
-    eq:     vi.fn().mockResolvedValue({ error: profileUpdateError }),
+    select:      vi.fn().mockReturnThis(),
+    eq:          vi.fn().mockReturnThis(),
+    single:      vi.fn().mockResolvedValue({ data: profile, error: null }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: profile, error: null }),
   }
 
   // quiz_sessions INSERT builder
@@ -102,23 +104,26 @@ function makeSupabaseMock(user: unknown, opts: MockOptions = {}) {
     insert: vi.fn().mockResolvedValue({ error: answersError }),
   }
 
-  let profileCallCount = 0
-
   currentMock = {
-    rpc: vi.fn(async (_name: string, p: { p_xp: number; p_coins: number }) => ({
-      data: {
-        total_xp: (profile?.total_xp ?? 0) + p.p_xp,
-        coin_balance: Math.max(0, (profile?.coin_balance ?? 0) + p.p_coins),
-      },
-      error: null,
-    })),
+    rpc: vi.fn(async (name: string, p: { p_xp: number; p_coins: number; p_used?: number }) => {
+      if (name === 'apply_learning_day') {
+        lastApplied = p as unknown as Record<string, unknown>
+        return { data: true, error: null }
+      }
+      if (name === 'take_freeze_notice') {
+        return { data: lastApplied && (lastApplied.p_used as number) > 0 ? lastApplied.p_used : null, error: null }
+      }
+      return {
+        data: {
+          total_xp: (profile?.total_xp ?? 0) + p.p_xp,
+          coin_balance: Math.max(0, (profile?.coin_balance ?? 0) + p.p_coins),
+        },
+        error: null,
+      }
+    }),
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user } }) },
     from: vi.fn().mockImplementation((table: string) => {
-      if (table === 'profiles') {
-        profileCallCount++
-        // First call is SELECT, second call is UPDATE
-        return profileCallCount === 1 ? profileSelectBuilder : profileUpdateBuilder
-      }
+      if (table === 'profiles') return profileSelectBuilder
       if (table === 'quiz_sessions') return sessionBuilder
       return answersBuilder // quiz_answers
     }),
@@ -129,6 +134,7 @@ function makeSupabaseMock(user: unknown, opts: MockOptions = {}) {
 describe('POST /api/quiz/sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    lastApplied = null
     vi.mocked(createServiceClient).mockImplementation(() => currentMock as never)
   })
 
@@ -238,6 +244,43 @@ describe('POST /api/quiz/sessions', () => {
     const res = await POST(makeRequest({ answers: VALID_ANSWERS }))
     const body = await res.json()
     expect(body.new_streak).toBe(1) // reset
+  })
+
+  it('PROJ-158: Frühbonus +2 XP je richtiger Antwort ab Serie 2', async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabaseMock({ id: 'user-1' }, {
+        profile: { total_xp: 0, current_streak: 1, longest_streak: 1, last_session_date: getBerlinDate(-1) },
+      }) as never,
+    )
+    const res = await POST(makeRequest({ answers: ALL_CORRECT }))
+    const body = await res.json()
+    expect(body.new_streak).toBe(2)
+    expect(body.xp_earned).toBe(24)
+    expect(body.streak_bonus_xp).toBe(4)
+    expect(body.freeze_rescued).toBe(0)
+  })
+
+  it('PROJ-158: ein Freeze rettet einen verpassten Tag', async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabaseMock({ id: 'user-1' }, {
+        profile: { total_xp: 0, current_streak: 4, longest_streak: 4, last_session_date: getBerlinDate(-2), streak_freezes: 1 },
+      }) as never,
+    )
+    const res = await POST(makeRequest({ answers: VALID_ANSWERS }))
+    const body = await res.json()
+    expect(body.new_streak).toBe(5)
+    expect(body.freeze_rescued).toBe(1)
+    expect(lastApplied).toMatchObject({ p_streak: 5, p_used: 1, p_freezes: 0, p_expect_freezes: 1 })
+  })
+
+  it('PROJ-158: zweite Runde am selben Tag schreibt die Serie nicht', async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabaseMock({ id: 'user-1' }, {
+        profile: { total_xp: 0, current_streak: 3, longest_streak: 3, last_session_date: getBerlinDate(0) },
+      }) as never,
+    )
+    await POST(makeRequest({ answers: VALID_ANSWERS }))
+    expect(lastApplied).toBeNull()
   })
 
   it('sets streak to 1 on very first session (null last_session_date)', async () => {

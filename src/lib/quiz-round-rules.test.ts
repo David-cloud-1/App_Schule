@@ -305,7 +305,7 @@ describe('Wette', () => {
       let { slip } = playToPenultimate(true)
       slip = ok(applyWager(slip, true)).slip
       slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 9, option_id: opt(9, lastRight ? 0 : 1) })).slip
-      const s = settleQuiz(slip, false)
+      const s = settleQuiz(slip, 0)
       expect(s.wager).toEqual({ stake: 10, won: lastRight, delta: lastRight ? 10 : -10 })
       expect(s.net_coins).toBe(lastRight ? 10 + 3 + 10 : 9 + 3 - 10)
       expect(s.net_coins).toBeGreaterThanOrEqual(0)
@@ -327,7 +327,7 @@ describe('Wette', () => {
   it('angenommen, letzte Frage nicht beantwortet → verloren (QA BUG-2)', () => {
     let { slip } = playToPenultimate(true)
     slip = ok(applyWager(slip, true)).slip
-    const s = settleQuiz(slip, false)
+    const s = settleQuiz(slip, 0)
     expect(s.wager).toEqual({ stake: 10, won: false, delta: -10 })
     expect(s.net_coins).toBe(9 + 3 - 10)
   })
@@ -340,7 +340,7 @@ describe('Wette', () => {
     expect(slip.wager?.stake).toBe(4)
     slip = ok(applyWager(slip, true)).slip
     slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 9, option_id: opt(9, 1) })).slip
-    const s = settleQuiz(slip, false)
+    const s = settleQuiz(slip, 0)
     expect(s.wager).toEqual({ stake: 4, won: false, delta: -1 })
     expect(s.net_coins).toBe(0)
   })
@@ -361,7 +361,7 @@ describe('Abrechnung', () => {
     for (const o of [1, 2, 3, 4]) slip = ok(applyAnswer(slip, { kind: 'eliminate', question_index: 3, option_id: opt(3, o) })).slip
     slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 4, option_id: opt(4, 0) })).slip
 
-    const s = settleQuiz(slip, false)
+    const s = settleQuiz(slip, 0)
     expect(s.score).toBe(4)
     expect(s.total).toBe(5)
     expect(s.xp).toBe(10 + 5 + 0 + 10 + 10)
@@ -376,13 +376,29 @@ describe('Abrechnung', () => {
     let slip = slipOf(['classic', 'true_false'], true, seq(0.1))
     slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 0, option_id: opt(0, 0) })).slip
     slip = ok(applyAnswer(slip, { kind: 'true_false', question_index: 1, says_true: true })).slip
-    expect(settleQuiz(slip, true).xp).toBe(15 + 7)
+    expect(settleQuiz(slip, 7)).toMatchObject({ xp: 15 + 7, streak_bonus_xp: 7 })
+  })
+
+  it('PROJ-158: Frühbonus ab 2 Tagen, Stufen addieren sich nicht', () => {
+    let slip = slipOf(['classic', 'true_false'], true, seq(0.1))
+    slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 0, option_id: opt(0, 0) })).slip
+    slip = ok(applyAnswer(slip, { kind: 'true_false', question_index: 1, says_true: true })).slip
+    expect(settleQuiz(slip, 1)).toMatchObject({ xp: 15, streak_bonus_xp: 0 })
+    expect(settleQuiz(slip, 2)).toMatchObject({ xp: 15 + 3, streak_bonus_xp: 3 })
+    expect(settleQuiz(slip, 6)).toMatchObject({ xp: 15 + 3, streak_bonus_xp: 3 })
+    expect(settleQuiz(slip, 30)).toMatchObject({ xp: 15 + 7, streak_bonus_xp: 7 })
+  })
+
+  it('PROJ-158: falsche Antworten bekommen keinen Bonus', () => {
+    let slip = slipOf(['classic'], true, seq(0.1))
+    slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 0, option_id: opt(0, 1) })).slip
+    expect(settleQuiz(slip, 9)).toMatchObject({ xp: 0, streak_bonus_xp: 0 })
   })
 
   it('nur beantwortete Fragen zählen (kein Rundenbonus bei Abbruch unter 5)', () => {
     let slip = slipOf(Array.from({ length: 10 }, () => 'classic' as const))
     slip = ok(applyAnswer(slip, { kind: 'choice', question_index: 0, option_id: opt(0, 0) })).slip
-    expect(settleQuiz(slip, false)).toMatchObject({ total: 1, round_bonus: 0, net_coins: 1 })
+    expect(settleQuiz(slip, 0)).toMatchObject({ total: 1, round_bonus: 0, net_coins: 1 })
   })
 })
 

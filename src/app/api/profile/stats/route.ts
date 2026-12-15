@@ -1,4 +1,5 @@
 import { activeStreak } from '@/lib/streak'
+import { availableFreezes, berlinDay } from '@/lib/streak-rules'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { getLevelFromXp } from '@/lib/xp-utils'
@@ -13,7 +14,7 @@ export async function GET() {
 
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('total_xp, current_streak, last_session_date, longest_streak, coin_balance, starter_coins, starter_coins_seen')
+    .select('total_xp, current_streak, last_session_date, longest_streak, coin_balance, starter_coins, starter_coins_seen, streak_freezes, freeze_credit_week')
     .eq('id', user.id)
     .single()
 
@@ -23,7 +24,10 @@ export async function GET() {
   }
 
   const totalXp       = (profile.total_xp       as number) ?? 0
-  const currentStreak = activeStreak(profile.current_streak as number, profile.last_session_date as string | null)
+  const now           = new Date()
+  // PROJ-158: Vorrat beim nächsten Lernen (inkl. Gratis-Freeze dieser Woche)
+  const streakFreezes = availableFreezes(profile.streak_freezes as number | null, profile.freeze_credit_week as string | null, berlinDay(now))
+  const currentStreak = activeStreak(profile.current_streak as number, profile.last_session_date as string | null, now, streakFreezes)
   const longestStreak = (profile.longest_streak  as number) ?? 0
   const coinBalance   = (profile.coin_balance    as number) ?? 0
   const starterCoins  = profile.starter_coins as number | null
@@ -34,6 +38,7 @@ export async function GET() {
     total_xp: totalXp,
     current_streak: currentStreak,
     longest_streak: longestStreak,
+    streak_freezes: streakFreezes,
     level,
     coin_balance: coinBalance,
     // Non-null exactly once, until the client acks it via

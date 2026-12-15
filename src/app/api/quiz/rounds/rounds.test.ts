@@ -70,8 +70,15 @@ function service(profile: Record<string, unknown>) {
   const inserts: Record<string, unknown[]> = {}
   const updates: Record<string, unknown[]> = {}
   const booked: unknown[] = []
+  const learningDays: Record<string, unknown>[] = []
   const client = {
-    rpc: vi.fn(async (_name: string, params: { p_xp: number; p_coins: number }) => {
+    rpc: vi.fn(async (name: string, params: { p_xp: number; p_coins: number }) => {
+      // PROJ-158: Serie über apply_learning_day, Hinweis über take_freeze_notice
+      if (name === 'apply_learning_day') {
+        learningDays.push(params as unknown as Record<string, unknown>)
+        return { data: true, error: null }
+      }
+      if (name === 'take_freeze_notice') return { data: null, error: null }
       booked.push(params)
       return {
         data: {
@@ -98,13 +105,14 @@ function service(profile: Record<string, unknown>) {
         single: vi.fn(async () =>
           table === 'profiles' ? { data: profile, error: null } : { data: { id: 'session-1' }, error: null },
         ),
+        maybeSingle: vi.fn(async () => (table === 'profiles' ? { data: profile, error: null } : { data: null, error: null })),
         then: (resolve: (v: unknown) => void) => resolve({ data: null, error: null }),
       })
       return chain
     }),
   }
   vi.mocked(createServiceClient).mockReturnValue(client as never)
-  return { inserts, updates, booked }
+  return { inserts, updates, booked, learningDays }
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -261,6 +269,9 @@ describe('POST /api/quiz/rounds/[id]/finish', () => {
     expect(db.booked).toEqual([expect.objectContaining({ p_coins: 3, p_xp: 50 })])
     expect(db.updates.profiles).toBeUndefined()
     expect(storeRoundResult).toHaveBeenCalled()
+    // PROJ-158: erster Lerntag → Serie 1, kein Bonus
+    expect(db.learningDays).toEqual([expect.objectContaining({ p_streak: 1, p_used: 0 })])
+    expect(body).toMatchObject({ new_streak: 1, streak_bonus_xp: 0, freeze_rescued: 0 })
   })
 
   it('zweiter Aufruf liefert das gespeicherte Ergebnis ohne neue Buchung', async () => {

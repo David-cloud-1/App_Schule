@@ -187,7 +187,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-155: Teilen auf einen Blick | Deployed |
 | P1 | PROJ-156: Baukasten aufgeräumt | Deployed |
 | P1 | PROJ-157: Spürbares Feedback – Ton, Vibration und Konfetti | Deployed |
-| P1 | PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze | Architected |
+| P1 | PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze | In Progress |
 | P1 | PROJ-159: Duell – Grundablauf (asynchron) | Deployed |
 | P2 | PROJ-160: Duell – Gegner finden | Deployed |
 | P2 | PROJ-161: Duell – Einsatz | Deployed |

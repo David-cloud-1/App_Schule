@@ -1,6 +1,6 @@
 # PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -157,6 +157,51 @@ Keine. Alles mit vorhandenen Mitteln (Supabase-Funktionen, bestehende Komponente
 3. **QA:** Randfälle, besonders Zeitumstellung, zwei Tabs, Lange Pause.
 
 Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mit Sonnet.
+
+## Backend-Umsetzung (2026-12-15)
+
+**Stand:** Code und Tests fertig. Die Migration ist **noch nicht eingespielt**, das macht der Nutzer selbst im SQL-Editor. Erst danach darf der Code live gehen.
+
+### Dateien
+- `src/lib/streak-rules.ts` (neu, rein, auch im Browser nutzbar): Kalendertage in Berlin, Gratis-Woche (`applyWeeklyCredit`), Lerntag (`planLearningDay`), Bonus-Stufen (`streakBonusXp`), Anzeige (`availableFreezes`, `streakStatus`), Antwort-Typen für `/api/streak/freeze`.
+- `src/lib/streak-server.ts` (neu): `recordLearningDay` ist die **einzige** Stelle, die die Serie schreibt. Sie liest, rechnet und speichert per Vergleichen-und-Setzen und versucht es höchstens viermal. Dazu `takeFreezeNotice`.
+- Umgestellt sind alle vier Stellen: `quiz/rounds/[id]/finish` (Quiz und Blitz), `quiz/sessions`, `quiz/blitz/finish` und `duell/[id]/abschluss`. Die zwei Kopien von `calcNewStreak` und die lokalen `getBerlinDateStr` dort sind entfernt.
+- `getBerlinDateStr(offset)` in `quiz-round-rules.ts` rechnet jetzt nach Kalendertagen. Damit ist der Fehler mit der Zeitumstellung behoben.
+- `settleQuiz(slip, streak)` nimmt jetzt die Serie statt eines Wahrheitswerts. Das Ergebnis enthält `streak_bonus_xp`.
+- `bookRoundReward` ruft die neue Funktion `book_reward` auf: nur XP und Münzen, die Serie wird dort nicht mehr angefasst.
+- Anzeige: Startseite, Profil und `/api/profile/stats` rechnen die Serie mit dem Freeze-Vorrat (`activeStreak(…, freezes)`). `/api/profile/stats` liefert zusätzlich `streak_freezes`.
+- Neue Schnittstelle `GET/POST /api/streak/freeze`: GET liefert Vorrat, Preis, Münzen und Währungsname, außerdem `can_buy`, `blocked_reason` (`full`/`too_poor`), `streak` und `freezes_needed`. POST kauft und nimmt keine Eingaben an.
+- Antworten: `QuizRoundResult` hat neu `streak_bonus_xp` und `freeze_rescued`, `BlitzRoundResult` und `/api/quiz/sessions` haben `freeze_rescued`. Das Duell gibt den Hinweis nicht aus, er erscheint am nächsten Rundenende in Quiz oder Blitzrunde.
+
+### Datenbank (`20261220_proj158_serie_verzeiht.sql`)
+- `profiles`: `streak_freezes` (0–2, Vorgabe 1), `freeze_credit_week` (Vorgabe: laufende Woche, Berlin) und `freeze_rescue_notice`. Nutzer können sie nicht selbst schreiben (spaltenweise Rechte seit 20260924).
+- `departments.freeze_price` (Vorgabe 30), änderbar ohne neue Version.
+- `streak_freeze_ledger`: RLS an, Nutzer lesen nur die eigenen Zeilen, schreiben dürfen nur die Funktionen. Die Zeilen hängen an `auth.users` mit Cascade, Konto löschen nimmt sie also mit.
+- Funktionen: `apply_learning_day` (nur Service), `take_freeze_notice` (nur Service), `book_reward` (nur Service) und `buy_streak_freeze` (Azubi, SECURITY DEFINER, sperrt die Zeile, holt die Gratis-Woche nach, prüft Vorrat und Münzen, bucht beides auf einmal).
+- Badge `second_day` „Zweiter Tag“ 🌱 auf Platz 4, die übrigen rücken auf. Es wird rückwirkend und still an alle mit `longest_streak ≥ 2` vergeben.
+- `book_round_reward` bleibt für den alten Code bis zum Deploy bestehen. Eine spätere Aufräum-Migration entfernt es.
+- Probe: `supabase/tests/proj158_serie_verzeiht_probe.sql`. Down: `…_down.sql`.
+
+### Entscheidungen und Abweichungen
+- **Eine Regel statt zwei:** Die Regel liegt in TypeScript (getestet). Die Datenbank prüft nur, ob sich der Stand seit dem Lesen geändert hat. Ausnahme ist der Kauf: Er holt die Gratis-Woche in SQL nach, mit derselben Regel wie `applyWeeklyCredit`, ein Dreizeiler.
+- **Reihenfolge bei einer Rückkehr:** Erst wird die Gratis-Woche nachgeholt, dann werden Freezes verbraucht. Wer am Sonntag fehlt und am Montag zurückkommt, wird also auch mit 0 Freezes gerettet.
+- **Woche abgerechnet, auch wenn der Vorrat voll war:** Bei 2 Freezes verfällt die Gratis-Gutschrift dieser Woche und wird nicht nachgeholt, sobald einer verbraucht ist. Das hält die Regel einfach und vorhersagbar.
+- **Gerissene Serie wird nicht gerettet:** Ist die gespeicherte Serie 0 (z. B. nach „Fortschritt zurücksetzen“), wird kein Freeze verbraucht.
+- **Lerntag vor dem Speichern der Runde:** Im Quiz wird der Lerntag vor dem Eintrag der Runde gebucht, weil der Bonus von der neuen Serie abhängt. Scheitert danach das Speichern der Runde, bleibt der Lerntag gezählt. Ein erneuter Versuch am selben Tag ändert nichts mehr.
+- **Datenbankfehler beim Lerntag:** Die Runde zählt trotzdem. Angezeigt wird der alte Stand ohne Bonus und ohne Rettung, versprochen wird nichts.
+- **Duell und Blitzrunde** zählen weiter als Lerntag, den Frühbonus gibt es nur in Quiz und „Lücken schließen“ (Entscheidung vom 2026-12-15).
+- **Nicht umgestellt:** In der Verwaltung (Nutzerliste, Detailseite, CSV) wird die Serie ohne Freeze angezeigt. Wer gerade von einem Freeze gehalten wird, steht dort mit 0, bis er wieder lernt.
+
+### Tests
+- `streak-rules.test.ts` (31): Freeze reicht oder reicht nicht, mehrere Tage, Zeitumstellung (März/Oktober), Wochengrenze, Obergrenze 2, lange Pause, Bonus-Stufen, Anzeige.
+- `streak-server.test.ts` (7): gleichzeitiger Kauf, zwei Runden gleichzeitig (Freeze nur einmal verbraucht), Abbruch nach Konflikten, Datenbankfehler.
+- `api/streak/freeze/route.test.ts` (11): 401, Vorrat und Preis, Sperrgründe, Kauf, Vorrat voll, zu wenig Münzen, Fehler ohne Technik-Text.
+- Angepasst: `quiz/sessions` (+3 Fälle: Frühbonus, Rettung, zweite Runde), `quiz/blitz/finish`, `quiz/rounds`, `duell`, `quiz-round-rules` (+2).
+- Gesamtlauf: 457 Testdateien, 6491 Tests grün. `tsc` und `eslint` sauber.
+
+### Offen für Frontend und Messung
+- Freeze-Anzeige neben der Flamme (Startseite: Wert `streakFreezes` liegt in `page.tsx` schon vor), Freeze-Karte im Shop (`/api/streak/freeze`), Rettungs-Hinweis und Bonus-Zeile am Rundenende, Badge in der Galerie.
+- Fun-Audit (`npm run fun:audit`): Kennzahl „verbrauchte Freezes und gerettete Serien“ aus `streak_freeze_ledger` (`reason = 'rescue'`) ergänzen.
 
 ## QA Test Results
 _To be added by /qa_
