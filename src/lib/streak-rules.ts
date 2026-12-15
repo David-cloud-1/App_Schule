@@ -222,6 +222,13 @@ export function streakStatus(
 
 export type FreezeBlockReason = 'full' | 'too_poor' | null
 
+/** Warum der Kauf gesperrt ist (null = kaufbar). Gleiche Regel für Server und Shop. */
+export function freezeBlockReason(freezes: number, coins: number, price: number): FreezeBlockReason {
+  if (freezes >= FREEZE_MAX) return 'full'
+  if (coins < price) return 'too_poor'
+  return null
+}
+
 export interface FreezeStatusResponse {
   /** Vorrat, der beim nächsten Lernen bereitsteht (inkl. Gratis-Freeze dieser Woche) */
   freezes: number

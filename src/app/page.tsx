@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { OnboardingCard } from '@/components/onboarding-card'
 import { InfoHint, StatPill } from '@/components/stat-pill'
 import { gapsLabel } from '@/lib/gaps'
-import { daysInRow, daysWord, freezeHoldsText, freezeStock, streakNudge } from '@/lib/streak-text'
+import { daysInRow, daysWord, freezeHoldsText, freezeStock, freezeWord, streakNudge } from '@/lib/streak-text'
 import { compactNumber, currencyWord } from '@/lib/stat-format'
 import { BlitzRoundTile } from '@/components/blitz-round-card'
 import { StarterCoinsBanner } from '@/components/starter-coins-banner'
@@ -247,7 +247,7 @@ export default async function HomePage({
             <StatPill
               icon={<Snowflake size={14} className={streakFreezes > 0 ? 'text-[#1CB0F6]' : 'text-[#6B7280]'} />}
               value={String(streakFreezes)}
-              word="Freeze"
+              word={freezeWord(streakFreezes)}
               ariaLabel={freezeStock(streakFreezes, FREEZE_MAX)}
               title="Freeze – schützt deine Serie"
               text={

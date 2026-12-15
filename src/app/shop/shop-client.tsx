@@ -14,7 +14,7 @@ import { HofRarityFrame, HofRarityLabel } from '@/components/hof-rarity-frame'
 import { hofCategoryLabel, type HofCategory } from '@/lib/hof-icons'
 import { betriebSpriteSchluessel } from '@/lib/betrieb-sprites'
 import type { HofRarity } from '@/lib/hof-rarity'
-import type { FreezePurchaseResponse, FreezeStatusResponse } from '@/lib/streak-rules'
+import { freezeBlockReason, type FreezePurchaseResponse, type FreezeStatusResponse } from '@/lib/streak-rules'
 import { freezeStock } from '@/lib/streak-text'
 
 interface ShopItem {
@@ -122,17 +122,18 @@ export function ShopClient() {
       }
       const bought = data as FreezePurchaseResponse
       setCoinBalance(bought.new_coin_balance)
-      setFreeze((prev) =>
-        prev
-          ? {
-              ...prev,
-              freezes: bought.freezes,
-              coin_balance: bought.new_coin_balance,
-              can_buy: false,
-              blocked_reason: bought.freezes >= prev.max ? 'full' : bought.new_coin_balance < prev.price ? 'too_poor' : null,
-            }
-          : prev,
-      )
+      setFreeze((prev) => {
+        if (!prev) return prev
+        // Nach dem Kauf: Knopf bleibt aktiv, solange Platz und Münzen reichen (QA BUG-1)
+        const blocked = freezeBlockReason(bought.freezes, bought.new_coin_balance, prev.price)
+        return {
+          ...prev,
+          freezes: bought.freezes,
+          coin_balance: bought.new_coin_balance,
+          can_buy: blocked === null,
+          blocked_reason: blocked,
+        }
+      })
       toast.success('Freeze gekauft ❄️')
     } catch (err) {
       console.error('[ShopClient] freeze purchase failed:', err)

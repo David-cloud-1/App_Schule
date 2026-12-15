@@ -5,6 +5,7 @@ import {
   availableFreezes,
   berlinDay,
   daysBetween,
+  freezeBlockReason,
   planLearningDay,
   streakBonusXp,
   streakStatus,
@@ -216,5 +217,17 @@ describe('QA: Anzeige und Abrechnung stimmen überein', () => {
       TUE,
     )
     expect(plan).toMatchObject({ streak: 4, freezesUsed: 2, freezes: 0, credited: true })
+  })
+})
+
+describe('freezeBlockReason (QA BUG-1: Knopf nach dem Kauf)', () => {
+  it('nach Kauf 0 → 1 mit genug Münzen bleibt der Kauf möglich', () => {
+    expect(freezeBlockReason(1, 40, 30)).toBeNull()
+  })
+  it('voll geht vor zu wenig Münzen', () => {
+    expect(freezeBlockReason(2, 0, 30)).toBe('full')
+  })
+  it('zu wenig Münzen', () => {
+    expect(freezeBlockReason(1, 29, 30)).toBe('too_poor')
   })
 })

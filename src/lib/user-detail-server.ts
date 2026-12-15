@@ -1,4 +1,5 @@
 import { activeStreak } from '@/lib/streak'
+import { availableFreezes, berlinDay } from '@/lib/streak-rules'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { DELETED_ACCOUNT_LABEL } from '@/lib/konto-loeschen'
@@ -41,6 +42,9 @@ type Target = {
   coin_balance: number
   linked_main_user_id: string | null
   ist_vertretungsplaner?: boolean | null
+  /** PROJ-158 */
+  streak_freezes?: number | null
+  freeze_credit_week?: string | null
 }
 
 const SESSION_LIMIT = 5000
@@ -88,7 +92,12 @@ export async function loadOverview(service: SupabaseClient, target: Target) {
     lastSessionDate: target.last_session_date,
     totalXp: target.total_xp,
     level: getLevelFromXp(target.total_xp),
-    currentStreak: activeStreak(target.current_streak, target.last_session_date),
+    currentStreak: activeStreak(
+      target.current_streak,
+      target.last_session_date,
+      new Date(),
+      availableFreezes(target.streak_freezes, target.freeze_credit_week, berlinDay()),
+    ),
     longestStreak: target.longest_streak,
     coins: target.coin_balance,
     linkedMain,

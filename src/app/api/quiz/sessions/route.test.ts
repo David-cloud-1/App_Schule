@@ -273,6 +273,25 @@ describe('POST /api/quiz/sessions', () => {
     expect(lastApplied).toMatchObject({ p_streak: 5, p_used: 1, p_freezes: 0, p_expect_freezes: 1 })
   })
 
+  it('PROJ-158 QA BUG-3: kein Serien-Bonus, wenn der Lerntag nicht gespeichert wurde', async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabaseMock({ id: 'user-1' }, {
+        profile: { total_xp: 0, current_streak: 2, longest_streak: 2, last_session_date: getBerlinDate(-1) },
+      }) as never,
+    )
+    const mock = currentMock as { rpc: (name: string, p: unknown) => Promise<unknown> }
+    const original = mock.rpc
+    mock.rpc = vi.fn(async (name: string, p: unknown) =>
+      name === 'apply_learning_day' ? { data: null, error: { message: 'db down' } } : original(name, p),
+    )
+    const res = await POST(makeRequest({ answers: ALL_CORRECT }))
+    const body = await res.json()
+    expect(res.status).toBe(200)
+    expect(body.new_streak).toBe(2) // alter Stand, gestern gelernt
+    expect(body.streak_bonus_xp).toBe(0)
+    expect(body.xp_earned).toBe(20)
+  })
+
   it('PROJ-158: zweite Runde am selben Tag schreibt die Serie nicht', async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabaseMock({ id: 'user-1' }, {

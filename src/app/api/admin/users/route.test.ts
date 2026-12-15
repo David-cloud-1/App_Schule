@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { GET } from './route'
 import { NextRequest } from 'next/server'
+import { addDays, berlinDay, weekStart } from '@/lib/streak-rules'
 
 vi.mock('@/lib/supabase-server', () => ({
   createClient: vi.fn(),
@@ -111,6 +112,21 @@ describe('GET /api/admin/users', () => {
     expect(body.users).toHaveLength(2)
     expect(body.users[0].email).toBe('alice@test.com')
     expect(body.users[0].banned).toBe(false)
+  })
+
+  it('PROJ-158 QA BUG-5: hält ein Freeze die Serie, zeigt die Liste sie weiter', async () => {
+    const today = berlinDay()
+    const twoDaysAgo = addDays(today, -2)
+    const profiles = [
+      { ...mockProfiles[0], current_streak: 5, last_session_date: twoDaysAgo, streak_freezes: 1, freeze_credit_week: weekStart(today) },
+      { ...mockProfiles[1], current_streak: 3, last_session_date: twoDaysAgo, streak_freezes: 0, freeze_credit_week: weekStart(today) },
+    ]
+    vi.mocked(createClient).mockResolvedValue(makeAdminClient() as never)
+    vi.mocked(createServiceClient).mockReturnValue(makeServiceClient(profiles as never) as never)
+
+    const body = await (await GET(makeRequest())).json()
+    expect(body.users[0].current_streak).toBe(5) // 1 Freeze deckt gestern ab
+    expect(body.users[1].current_streak).toBe(0) // kein Freeze → gerissen
   })
 
   it('filters by the chosen department even for a super-admin (PROJ-24 Bereichs-Umschalter)', async () => {

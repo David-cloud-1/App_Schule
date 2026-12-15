@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysInRow, daysWord, streakNudge } from './streak-text'
+import { daysInRow, daysWord, freezeCount, freezeWord, streakNudge } from './streak-text'
 
 describe('Streak in Worten (PROJ-147, B98)', () => {
   it('beugt Tag/Tage richtig', () => {
@@ -22,5 +22,14 @@ describe('Streak in Worten (PROJ-147, B98)', () => {
 
   it('schweigt, wenn heute schon gelernt wurde', () => {
     expect(streakNudge(5, true)).toBeNull()
+  })
+})
+
+describe('Freeze in Worten (PROJ-158 QA BUG-4)', () => {
+  it('Einzahl nur bei 1', () => {
+    expect(freezeWord(0)).toBe('Freezes')
+    expect(freezeWord(1)).toBe('Freeze')
+    expect(freezeWord(2)).toBe('Freezes')
+    expect(freezeCount(2)).toBe('2 Freezes')
   })
 })

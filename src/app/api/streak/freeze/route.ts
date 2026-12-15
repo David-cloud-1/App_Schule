@@ -6,8 +6,8 @@ import {
   FREEZE_MAX,
   availableFreezes,
   berlinDay,
+  freezeBlockReason,
   streakStatus,
-  type FreezeBlockReason,
   type FreezePurchaseResponse,
   type FreezeStatusResponse,
 } from '@/lib/streak-rules'
@@ -25,12 +25,6 @@ type ProfileRow = {
   coin_balance: number | null
   current_streak: number | null
   last_session_date: string | null
-}
-
-function blockedReason(freezes: number, coins: number, price: number): FreezeBlockReason {
-  if (freezes >= FREEZE_MAX) return 'full'
-  if (coins < price) return 'too_poor'
-  return null
 }
 
 export async function GET() {
@@ -63,7 +57,7 @@ export async function GET() {
   const freezes = availableFreezes(p.streak_freezes, p.freeze_credit_week, today)
   const coins = p.coin_balance ?? 0
   const status = streakStatus(p.current_streak, p.last_session_date, freezes, today)
-  const reason = blockedReason(freezes, coins, price)
+  const reason = freezeBlockReason(freezes, coins, price)
 
   const body: FreezeStatusResponse = {
     freezes,

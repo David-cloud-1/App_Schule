@@ -23,9 +23,14 @@ export function streakNudge(days: number, learnedToday: boolean): string | null 
 
 // ── PROJ-158: Freeze und Serien-Bonus in Worten ─────────────────────────────
 
+/** Wort unter der Zahl: „Freeze“ bei 1, sonst „Freezes“ */
+export function freezeWord(n: number): string {
+  return n === 1 ? 'Freeze' : 'Freezes'
+}
+
 /** „1 Freeze“, „2 Freezes“ */
 export function freezeCount(n: number): string {
-  return `${n} ${n === 1 ? 'Freeze' : 'Freezes'}`
+  return `${n} ${freezeWord(n)}`
 }
 
 /** Vorlesetext für die Freeze-Pille: „1 von 2 Freezes“ */

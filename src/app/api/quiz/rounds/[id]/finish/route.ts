@@ -85,7 +85,8 @@ async function finishQuiz(
   const day = await recordLearningDay(service, userId)
   const newStreak = day.streak
 
-  const s = settleQuiz(slip, newStreak)
+  // Bonus nur, wenn der Lerntag gespeichert ist – sonst wird nichts versprochen (QA BUG-3)
+  const s = settleQuiz(slip, day.saved ? newStreak : 0)
   const newTotalXp = profile.totalXp + s.xp
   const oldLevel = getLevelFromXp(profile.totalXp)
   const newLevel = getLevelFromXp(newTotalXp)

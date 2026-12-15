@@ -1,4 +1,5 @@
 import { activeStreak } from '@/lib/streak'
+import { availableFreezes, berlinDay } from '@/lib/streak-rules'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireManager } from '../_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
@@ -12,6 +13,9 @@ type ProfileRow = {
   last_session_date: string | null
   department_id: string | null
   created_at: string | null
+  // PROJ-158: Freeze hält die Serie auch in der Verwaltung
+  streak_freezes?: number | null
+  freeze_credit_week?: string | null
 }
 
 export async function GET(request: NextRequest) {
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest) {
 
   let profilesQuery = service
     .from('profiles')
-    .select('id, display_name, role, total_xp, current_streak, last_session_date, department_id, created_at')
+    .select('id, display_name, role, total_xp, current_streak, last_session_date, department_id, created_at, streak_freezes, freeze_credit_week')
   if (!isSuperAdmin) {
     // Lehrkraft (PROJ-127): nur Azubis, keine Lehrkräfte und kein Super-Admin.
     // Bei „Alle Bereiche“ in der Bereichsleiste alle Azubis mit Bereich.
@@ -107,7 +111,12 @@ export async function GET(request: NextRequest) {
       department_name: p.department_id ? (departmentNames.get(p.department_id) ?? null) : null,
       created_at: p.created_at,
       total_xp: p.total_xp,
-      current_streak: activeStreak(p.current_streak, p.last_session_date),
+      current_streak: activeStreak(
+        p.current_streak,
+        p.last_session_date,
+        new Date(now),
+        availableFreezes(p.streak_freezes, p.freeze_credit_week, berlinDay(new Date(now))),
+      ),
       last_session_date: p.last_session_date,
       last_sign_in_at: au?.last_sign_in_at ?? null,
       banned,

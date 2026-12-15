@@ -1,6 +1,6 @@
 # PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -69,7 +69,7 @@ Quelle der Idee: `docs/engagement-ideas.md`, Idee 3.
 - [ ] Die Rückkehr-Erinnerung (PROJ-18) erwähnt den Freeze nicht als Druckmittel. Ton bleibt freundlich.
 
 ## Edge Cases
-- **Zwei Runden am selben Tag:** Freeze-Prüfung und Bonus nur einmal je Tag; die zweite Runde ändert die Serie nicht.
+- **Zwei Runden am selben Tag:** Freeze-Prüfung nur einmal je Tag; die zweite Runde ändert die Serie nicht. Der Serien-Bonus gilt in **jeder** Runde des Tages, wie bisher der 7-Tage-Bonus (entschieden 2026-12-15 nach QA BUG-2).
 - **Zeitumstellung:** „Gestern“ und verpasste Tage werden nach Kalendertagen in Europe/Berlin gezählt, nicht als 24 Stunden. Der bekannte Fehler in `getBerlinDateStr(-1)` (siehe `docs/engagement-ideas.md`, „Beobachtungen“) wird dabei mit behoben.
 - **Lange Pause (z. B. Ferien, 10 Tage):** 2 Freezes reichen nicht → keiner wird verbraucht, Serie beginnt bei 1, Freezes bleiben erhalten.
 - **Wöchentliche Gutschrift, obwohl der Azubi in der Woche nicht spielt:** Die Gutschrift wird beim nächsten Besuch nachgeholt, aber nie über 2.
@@ -190,7 +190,7 @@ Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mi
 - **Lerntag vor dem Speichern der Runde:** Im Quiz wird der Lerntag vor dem Eintrag der Runde gebucht, weil der Bonus von der neuen Serie abhängt. Scheitert danach das Speichern der Runde, bleibt der Lerntag gezählt. Ein erneuter Versuch am selben Tag ändert nichts mehr.
 - **Datenbankfehler beim Lerntag:** Die Runde zählt trotzdem. Angezeigt wird der alte Stand ohne Bonus und ohne Rettung, versprochen wird nichts.
 - **Duell und Blitzrunde** zählen weiter als Lerntag, den Frühbonus gibt es nur in Quiz und „Lücken schließen“ (Entscheidung vom 2026-12-15).
-- **Nicht umgestellt:** In der Verwaltung (Nutzerliste, Detailseite, CSV) wird die Serie ohne Freeze angezeigt. Wer gerade von einem Freeze gehalten wird, steht dort mit 0, bis er wieder lernt.
+- ~~**Nicht umgestellt:** In der Verwaltung wird die Serie ohne Freeze angezeigt.~~ Behoben nach QA (BUG-5): Nutzerliste, Detailseite und CSV rechnen jetzt mit dem Freeze-Vorrat.
 
 ### Tests
 - `streak-rules.test.ts` (31): Freeze reicht oder reicht nicht, mehrere Tage, Zeitumstellung (März/Oktober), Wochengrenze, Obergrenze 2, lange Pause, Bonus-Stufen, Anzeige.
@@ -290,6 +290,15 @@ Nutzerliste, Detailseite und CSV zeigen 0 für Azubis, die gerade ein Freeze hä
 
 ### Empfehlung
 **Nicht freigabefertig, aber knapp:** Es gibt keine kritischen und keine hohen Fehler. BUG-1 ist schnell behoben, und für BUG-2 braucht es eine Entscheidung. Danach kann der Deploy folgen.
+
+### Fehlerbehebung (2026-12-15)
+Der Nutzer hat entschieden, alle Fehler zu beheben. Beim Serien-Bonus bleibt es bei „jede Runde“.
+- **BUG-1 behoben:** Der Shop leitet `can_buy` nach dem Kauf aus dem Sperrgrund ab. Die Regel `freezeBlockReason` steht jetzt einmal in `streak-rules.ts` und gilt für Server und Shop. Dazu gibt es 3 Tests.
+- **BUG-2 erledigt durch Entscheidung:** Der Bonus kommt in jeder Runde. Der Randfall ist in der Spec angepasst.
+- **BUG-3 behoben:** Den Bonus gibt es nur, wenn der Lerntag gespeichert ist (`day.saved`). Das gilt im Rundenzettel und in `/api/quiz/sessions`. Dazu gibt es einen Regressionstest.
+- **BUG-4 behoben:** `freezeWord(n)` schreibt „Freeze“ nur bei 1, sonst „Freezes“. Dazu gibt es einen Test.
+- **BUG-5 behoben:** `/api/admin/users` (Liste und CSV) und die Detailseite rechnen die Serie mit `availableFreezes`. Dazu gibt es einen Regressionstest.
+- **Nachprüfung:** 458 Testdateien, 6504 Tests grün (9 neu). `tsc` und `eslint` der geänderten Dateien sind sauber. Es ist kein Fehler mehr offen → **Approved**. Die Prüfung am Handy von Hand (Liste oben) steht noch aus.
 
 ## Deployment
 _To be added by /deploy_

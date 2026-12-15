@@ -79,7 +79,8 @@ export async function POST(request: NextRequest) {
 
   // ── XP calculation (PROJ-4) ───────────────────────────────────────────────
   // Bonus nach der NEUEN Serie (heute gelernt zählt schon mit)
-  const bonusPerCorrect = streakBonusXp(newStreak, 'full')
+  // Bonus nur, wenn der Lerntag gespeichert ist – sonst wird nichts versprochen (QA BUG-3)
+  const bonusPerCorrect = day.saved ? streakBonusXp(newStreak, 'full') : 0
   const streakBonusXpEarned = score * bonusPerCorrect
   const xpEarned       = score * (XP_PER_CORRECT + bonusPerCorrect)
   const newTotalXp     = prevTotalXp + xpEarned
