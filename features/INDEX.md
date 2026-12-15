@@ -177,7 +177,7 @@
 | PROJ-155 | Teilen auf einen Blick – Teilen-Fenster, Liste „Meine Materialien“ und Teilen aus dem Baukasten | Deployed | [PROJ-155-teilen-auf-einen-blick.md](PROJ-155-teilen-auf-einen-blick.md) | 2026-12-14 |
 | PROJ-156 | Baukasten aufgeräumt – Menü, Status, Verbesserungsvorschläge und Gliederung | Deployed | [PROJ-156-baukasten-aufgeraeumt.md](PROJ-156-baukasten-aufgeraeumt.md) | 2026-12-14 |
 | PROJ-157 | Spürbares Feedback – Ton, Vibration und Konfetti | Deployed | [PROJ-157-feedback-ton-vibration-konfetti.md](PROJ-157-feedback-ton-vibration-konfetti.md) | 2026-12-14 |
-| PROJ-158 | Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze | Planned | [PROJ-158-serie-verzeiht.md](PROJ-158-serie-verzeiht.md) | 2026-12-14 |
+| PROJ-158 | Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze | Architected | [PROJ-158-serie-verzeiht.md](PROJ-158-serie-verzeiht.md) | 2026-12-14 |
 | PROJ-159 | Duell – Grundablauf (asynchron, Einladungslink, Revanche, Zuletzt gespielt) | Deployed | [PROJ-159-duell-grundablauf.md](PROJ-159-duell-grundablauf.md) | 2026-12-14 |
 | PROJ-160 | Duell – Gegner finden (Zufallsgegner, offene Herausforderung, aus der Rangliste) | Deployed | [PROJ-160-duell-gegner-finden.md](PROJ-160-duell-gegner-finden.md) | 2026-12-14 |
 | PROJ-161 | Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles) | Deployed | [PROJ-161-duell-einsatz.md](PROJ-161-duell-einsatz.md) | 2026-12-14 |

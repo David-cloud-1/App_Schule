@@ -1,8 +1,8 @@
 # PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-14
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 
 ## Dependencies
 - Requires: PROJ-5 (Streak System) – Tagesserie (`current_streak`, `longest_streak`, `last_session_date`)
@@ -97,7 +97,66 @@ Im Fun-Audit (`npm run fun:audit`) vorher und 4 Wochen nachher vergleichen:
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Was schon da ist (Befund aus dem Code)
+- **Die Serie wird an vier Stellen berechnet:** normales Quiz, Blitzrunde, Rundenzettel (Quiz und „Lücken schließen“) und Duell-Abschluss. Zwei davon haben eine eigene Kopie der Regel, zwei nutzen die gemeinsame in `quiz-round-rules.ts`. Würde man nur eine Stelle ändern, hätte der Azubi je nach Spielart eine andere Serie.
+- **Der Shop kennt nur Einmalkäufe** („Du besitzt dieses Item bereits“). Ein Freeze wird verbraucht und ist wieder kaufbar. Er passt deshalb nicht in den bestehenden Shop-Katalog.
+- Der Münzkauf läuft schon atomar in der Datenbank. Dieses Muster übernehmen wir.
+- Die Anzeige „Serie gilt heute noch?“ (`activeStreak`) liest nur und muss die Freezes mitdenken, sonst zeigt die Flamme 0, obwohl ein Freeze die Serie retten würde.
+
+### A) Bausteine (Oberfläche)
+```
+Heute-Screen
++-- Flamme mit Serie (besteht)
++-- NEU: Freeze-Anzeige  ❄️ 1 (neben der Flamme, Screenreader-Text „1 von 2 Freezes“)
+
+Shop
++-- Gegenstände (besteht, Einmalkäufe)
++-- NEU: eigene Karte „Freeze“ oben, getrennt vom Katalog
+    +-- Preis, Vorrat „1 von 2“
+    +-- Knopf „Kaufen“ (gesperrt bei 2 von 2, mit Begründung)
+
+Rundenende-Bildschirm (besteht)
++-- NEU: Hinweis „❄️ Dein Freeze hat deine Serie gerettet“ (einmalig)
++-- NEU: Zeile „+2 XP Serien-Bonus · 3 Tage in Folge“
+
+Badge-Galerie / Freischalt-Fenster (bestehen)
++-- NEU: Badge „Zweiter Tag“ vor „Feuerstarter“
+```
+
+### B) Daten (in Worten)
+Pro Konto wird zusätzlich gespeichert:
+- **Freeze-Vorrat** (0 bis 2)
+- **Woche der letzten Gratis-Gutschrift** (Montag der Kalenderwoche, Berlin)
+- **Offener Rettungs-Hinweis:** wie viele Freezes zuletzt eine Serie gerettet haben und der Hinweis noch nicht gezeigt wurde (wird nach dem Zeigen geleert)
+
+Dazu kommt ein **Freeze-Buch** (wie das Münzbuch): jede Gutschrift, jeder Kauf, jeder Verbrauch als Zeile mit Datum und Grund. So lässt sich später nachvollziehen, warum eine Serie gerettet wurde, und die Messung („verbrauchte Freezes, Anteil geretteter Serien“) braucht keine Schätzung. Bei Konto-Löschung wird es wie das Münzbuch mitbehandelt (DSGVO, PROJ-60).
+
+Bestandskonten starten mit 1 Freeze. Das Badge „Zweiter Tag“ wird für alle mit `longest_streak ≥ 2` einmalig und still nachvergeben.
+
+### C) Entscheidungen und Begründung
+1. **Eine gemeinsame Serien-Regel für alle vier Stellen.** Die Kopien werden abgeschafft, alle rufen dieselbe Funktion auf. Sie bekommt zusätzlich den Freeze-Vorrat und liefert zurück: neue Serie, verbrauchte Freezes, ob gerettet. *Warum:* sonst gäbe es vier Wahrheiten, und der Fehler mit der Zeitumstellung müsste viermal behoben werden.
+2. **Alles am Server, in einem Schritt mit dem Speichern der Runde.** Serie, Freeze-Abzug und Bonus werden gemeinsam gespeichert, ganz oder gar nicht. *Warum:* kein halber Zustand (Freeze weg, Serie trotzdem gerissen), und der Browser kann nichts schummeln.
+3. **Gutschrift „nachholend“ beim ersten Besuch der Woche**, nicht per Zeitplan. Kein Cron nötig. *Warum:* die Rückkehr-Erinnerung (PROJ-18) hat schon Zeitfenster-Probleme, noch ein Zeitplan wäre eine neue Fehlerquelle. Die Regel „höchstens 2“ gilt beim Nachholen, es wird pro verpasster Woche nichts angespart.
+4. **Freeze-Kauf als eigene Datenbank-Funktion, nicht über den Shop-Katalog.** Prüft Münzen und Vorrat (unter 2) und bucht beides in einem Schritt. Zwei Tabs gleichzeitig können den Vorrat nicht über 2 treiben. *Warum:* Der Katalog kennt nur Einmalbesitz, und die Prüfung „Münzen genug“ muss in derselben Sekunde wie die Abbuchung stattfinden.
+5. **Tage zählen als Kalendertage in Berlin**, nicht als 24 Stunden. Der bekannte Fehler in `getBerlinDateStr(-1)` wird dabei behoben.
+6. **Frühbonus als Stufen, nicht addiert:** Serie 2–6 gibt +2 XP, ab 7 gibt +5 XP (halb: +1 / +2). Die Zahlen stehen an einer einzigen Stelle, damit man sie nach der Messung leicht anpassen kann.
+7. **Anzeige der Serie** (`activeStreak`) rechnet verpasste Tage gegen den Vorrat. Reichen die Freezes, bleibt die Flamme an (mit Hinweis, dass morgen ein Freeze verbraucht wird); reichen sie nicht, zeigt sie wie bisher 0. Verbraucht wird erst beim nächsten Lernen, nie beim bloßen Anschauen.
+8. **Rückkehr-Erinnerung** bleibt unverändert, der Freeze kommt dort nicht vor.
+
+### D) Entscheidungen vom 2026-12-15
+- **Zählen Blitzrunde und Duell als Lerntag?** Heute ja (beide berechnen die Serie). Entschieden 2026-12-15: so lassen und den Bonus nur dort geben, wo er heute schon gilt (Quiz, Lücken schließen).
+- **Freeze-Preis 30 Frachtmünzen** (vom Nutzer am 2026-12-15 bestätigt). Er steht als Einstellung, nicht fest im Code, und lässt sich ohne neue Version ändern. Im Tourismus-Bereich heißt die Währung anders; der Text nimmt den Namen aus dem Bereich.
+
+### E) Neue Pakete
+Keine. Alles mit vorhandenen Mitteln (Supabase-Funktionen, bestehende Komponenten, Konfetti aus PROJ-157 beim neuen Badge).
+
+### F) Reihenfolge
+1. **Backend:** Datenbank (Vorrat, Freeze-Buch, Gutschrift, Kauf-Funktion, Badge + Rückwirkung), gemeinsame Serien-Regel mit Tests (reicht / reicht nicht / mehrere Tage / Zeitumstellung / Wochengrenze / Obergrenze 2), Umstellung der vier Stellen.
+2. **Frontend:** Freeze-Anzeige, Shop-Karte, Rettungs-Hinweis, Bonus-Zeile, Badge.
+3. **QA:** Randfälle, besonders Zeitumstellung, zwei Tabs, Lange Pause.
+
+Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mit Sonnet.
 
 ## QA Test Results
 _To be added by /qa_
