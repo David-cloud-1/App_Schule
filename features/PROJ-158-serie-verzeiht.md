@@ -1,6 +1,6 @@
 # PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -214,7 +214,82 @@ Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mi
 - **Nicht im Browser geprüft** (kein Dev-Server auf diesem Rechner).
 
 ## QA Test Results
-_To be added by /qa_
+
+**Geprüft:** 2026-12-15 · **Wie:** Code-Durchsicht aller vier Abrechnungsstellen, der Anzeige und der Migration, Unit-Tests, Datenbank-Prüfung in Produktion (nur lesend). **Nicht** im Browser und ohne Playwright (kein Dev-Server auf diesem Rechner); Handy-, Tablet- und Browserprüfung muss der Nutzer von Hand machen (Liste unten).
+
+### Akzeptanzkriterien
+
+| # | Kriterium | Ergebnis |
+|---|---|---|
+| F1 | Bonus ab Serie 2 (+2, halb +1) | ✅ `streakBonusXp`, Quiz und Lücken schließen |
+| F2 | Ab 7 Tagen +5/+2, nicht addiert | ✅ |
+| F3 | Ergebnisbildschirm zeigt Bonus mit Grund | ✅ `StreakResultCard`; zeigt die Summe der Runde („+16 XP Serien-Bonus · 3 Tage in Folge“), nicht den Betrag je Antwort |
+| F4 | Nur Quiz und Lücken schließen, nicht Übungsprüfung/Nachweis/Blitz/Duell | ✅ |
+| B1 | Badge „Zweiter Tag“ vor „Feuerstarter“ | ✅ Produktion: Platz 4, Feuerstarter 5 |
+| B2 | Vergabe beim ersten Erreichen von 2 | ✅ Regel `streak` ≥ 2 über `checkAndAwardBadges` (Quiz, Lücken schließen, Duell) |
+| B3 | Rückwirkend still an `longest_streak ≥ 2` | ✅ Produktion: 43 Badges = 43 Konten |
+| Z1 | 1 Gratis-Freeze je Woche (Mo–So, Berlin), nur unter 2 | ✅ nachholend beim Lernen/Kauf |
+| Z2 | Shop-Kauf, gesperrt bei 2 mit Grund | ⚠️ Kauf ✅, Sperre ✅ – aber nach einem Kauf bleibt der Knopf ohne Grund gesperrt (BUG-1) |
+| Z3 | Vorrat immer 0–2 | ✅ CHECK in der DB + Begrenzung im Code |
+| Z4 | Verpasste Tage automatisch abdecken, wenn genug da | ✅ |
+| Z5 | Reicht es nicht, wird keiner verbraucht, Serie 1 | ✅ |
+| Z6 | Geretteter Tag erhöht die Serie nicht | ✅ Mo 4 → Di verpasst → Mi 5 |
+| Z7 | Rettungs-Hinweis einmalig mit Anzahl | ✅ `take_freeze_notice`, nach Duell am nächsten Rundenende |
+| Z8 | Freeze-Anzeige auf „Heute“ mit Screenreader-Text | ✅ „1 von 2 Freezes – Erklärung öffnen“ |
+| Z9 | Bestandskonten starten mit 1 | ✅ Produktion: alle 286 Konten mit 1 |
+| E1 | Erinnerung erwähnt den Freeze nicht | ✅ `push-reminder.ts` unverändert |
+
+**15 von 16 bestanden, 1 mit Fehler (Z2).**
+
+### Randfälle
+- Zwei Runden am selben Tag: Serie und Freeze nur einmal ✅. Der **Bonus** kommt aber in jeder Runde des Tages (siehe BUG-2).
+- Zeitumstellung März/Oktober ✅ (Tests), `getBerlinDateStr(-1)` behoben ✅.
+- Lange Pause 10 Tage ✅, Gutschrift nachgeholt und nie über 2 ✅, Jahreswechsel ✅ (neuer QA-Test).
+- Kauf in zwei Tabs ✅: `buy_streak_freeze` sperrt die Zeile (`FOR UPDATE`); ein gleichzeitiger Lerntag scheitert am Vergleichen-und-Setzen und rechnet neu.
+- Konto ohne Lerntag ✅, Lehrkräfte wie bisher ✅.
+
+### Sicherheit (Red Team)
+- `apply_learning_day`, `take_freeze_notice`, `book_reward`: in Produktion nur `service_role` ✅. `buy_streak_freeze`: nur `authenticated`, nicht `anon` ✅.
+- `profiles.streak_freezes`, `freeze_credit_week`, `freeze_rescue_notice`: kein UPDATE-Recht für Nutzer ✅. Es gibt INSERT-Rechte auf Spaltenebene, aber keine INSERT-Regel auf `profiles` → kein Weg, einen Vorrat anzulegen ✅.
+- `streak_freeze_ledger`: RLS an, nur eigene Zeilen lesbar, kein Schreibrecht ✅. Konto löschen nimmt die Zeilen mit (Cascade an `auth.users`) ✅.
+- `POST /api/streak/freeze` nimmt keine Eingaben; Preis, Vorrat und Münzen bestimmt die DB. Fehlertexte ohne Technik ✅. Mehrfaches Klicken kann höchstens bis zur Obergrenze kaufen, Münzen nie negativ ✅.
+- Der Browser schickt keine Serien- oder Freeze-Werte ✅.
+
+### Gefundene Fehler
+
+**BUG-1 (Medium) – Shop: Nach dem Kauf bleibt der Knopf grundlos gesperrt**
+`shop-client.tsx` setzt nach erfolgreichem Kauf `can_buy: false` fest, auch wenn danach noch Platz und genug Münzen da sind.
+1. Vorrat 0 von 2 (z. B. nach einer Rettung mit 2 Freezes), mindestens 60 Münzen.
+2. Freeze kaufen → „1 von 2 Freezes“.
+3. Erwartet: Knopf bleibt aktiv. Tatsächlich: Knopf grau, kein Grundtext, erst nach Neuladen wieder kaufbar.
+Lösung: `can_buy` aus `blocked_reason === null` ableiten.
+
+**BUG-2 (Medium, Klärung nötig) – Bonus in jeder Runde statt „einmal je Tag“**
+Der Randfall in der Spec sagt „Freeze-Prüfung und Bonus nur einmal je Tag“. Gebaut ist der Bonus je richtiger Antwort in **jeder** Runde, wie bisher beim 7-Tage-Bonus (F4: „genau wo heute der 7-Tage-Bonus gilt“). Die Spec widerspricht sich; der Nutzer entscheidet: (a) wie gebaut lassen und den Randfall-Satz anpassen, oder (b) Bonus nur in der ersten Runde des Tages.
+
+**BUG-3 (Low) – Bonus trotz Datenbankfehler beim Lerntag**
+Laut Backend-Notiz zeigt ein gescheiterter Lerntag „den alten Stand ohne Bonus“. `recordLearningDay` liefert dann aber die alte Serie (z. B. 3, wenn gestern gelernt), und `settleQuiz`/`streakBonusXp` geben darauf den Bonus. Nur bei Datenbankfehlern, Schaden höchstens ein paar XP. Lösung: Bonus nur, wenn `day.saved`.
+
+**BUG-4 (Low) – „2 Freeze“ unter der Zahl**
+Die Pille auf „Heute“ zeigt immer das Wort „Freeze“, auch bei 0 und 2. Die Flamme nutzt `daysWord`. Vorlesetext stimmt („2 von 2 Freezes“).
+
+**BUG-5 (Low, bekannt) – Verwaltung zeigt Serie ohne Freeze**
+Nutzerliste, Detailseite und CSV zeigen 0 für Azubis, die gerade ein Freeze hält. Als Abweichung dokumentiert.
+
+**Hinweis (kein Fehler):** Die Kennzahl „verbrauchte Freezes / gerettete Serien“ fehlt noch im Fun-Audit (`engagement-metrics.ts`). Braucht es erst für die Messung in 4 Wochen.
+
+### Automatische Tests
+- Neu (QA): 3 Tests in `src/lib/streak-rules.test.ts`. Anzeige und Abrechnung stimmen in allen 189 Kombinationen aus Lücke, Vorrat, Gutschrift-Woche und Serie überein, dazu der Jahreswechsel und eine Rettung über zwei Wochen.
+- E2E (Playwright): nicht geschrieben und nicht ausgeführt (kein Dev-Server auf diesem Rechner).
+- Gesamtlauf: 458 Testdateien, 6495 Tests grün. `tsc` ist sauber. `eslint` meldet 1 Fehler in `quiz-round-client.tsx` (React-Compiler-Memoisierung); er bestand nachweislich schon vor PROJ-158 (gegen Commit 4ae9877 geprüft). Dazu kommt 1 alte Warnung in `blitz-client.tsx`.
+
+### Von Hand zu prüfen (Handy, 375 px)
+1. „Heute“: vier Pillen plus Menü passen in eine Zeile (gerechnet ≈ 245 von 343 px), Freeze-Fenster öffnet sich.
+2. Shop: Freeze-Karte oben, Kaufen, Sperrtext bei 2 von 2.
+3. Rundenende im Quiz: Bonus-Zeile ab Serie 2.
+
+### Empfehlung
+**Nicht freigabefertig, aber knapp:** Es gibt keine kritischen und keine hohen Fehler. BUG-1 ist schnell behoben, und für BUG-2 braucht es eine Entscheidung. Danach kann der Deploy folgen.
 
 ## Deployment
 _To be added by /deploy_

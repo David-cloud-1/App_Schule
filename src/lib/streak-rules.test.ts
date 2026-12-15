@@ -181,3 +181,40 @@ describe('Anzeige', () => {
     expect(streakStatus(3, '2026-12-14T23:30:00Z', 0, TUE).streak).toBe(3)
   })
 })
+
+// ── QA (PROJ-158) ───────────────────────────────────────────────────────────
+describe('QA: Anzeige und Abrechnung stimmen überein', () => {
+  it('Flamme an ⇔ die nächste Runde setzt die Serie fort (alle Kombinationen)', () => {
+    const today = THU
+    for (let gap = 0; gap <= 6; gap++) {
+      for (let freezes = 0; freezes <= 2; freezes++) {
+        for (const creditWeek of [MON, '2026-12-07', null]) {
+          for (const streak of [0, 1, 5]) {
+            const lastDay = addDays(today, -gap)
+            const shown = streakStatus(streak, lastDay, availableFreezes(freezes, creditWeek, today), today)
+            const plan = planLearningDay({ streak, longest: streak, lastDay, freezes, creditWeek }, today)
+            const continues = gap === 0 ? plan.streak === streak : plan.streak === streak + 1
+            expect(shown.streak > 0, `gap=${gap} f=${freezes} w=${creditWeek} s=${streak}`).toBe(streak > 0 && continues)
+            expect(shown.freezesNeeded).toBe(shown.streak > 0 ? plan.freezesUsed : 0)
+            expect(plan.freezes).toBeGreaterThanOrEqual(0)
+            expect(plan.freezes).toBeLessThanOrEqual(2)
+          }
+        }
+      }
+    }
+  })
+
+  it('Jahreswechsel: Woche ab Mo 28.12.2026, Gutschrift am 1.1. nicht doppelt', () => {
+    expect(weekStart('2027-01-01')).toBe('2026-12-28')
+    expect(applyWeeklyCredit(0, '2026-12-28', '2027-01-01').credited).toBe(false)
+    expect(applyWeeklyCredit(0, '2026-12-21', '2027-01-01')).toEqual({ freezes: 1, creditWeek: '2026-12-28', credited: true })
+  })
+
+  it('Rettung über zwei Wochen: Sa gelernt, So + Mo verpasst, Di zurück mit 1 Freeze', () => {
+    const plan = planLearningDay(
+      { streak: 3, longest: 3, lastDay: '2026-12-12', freezes: 1, creditWeek: '2026-12-07' },
+      TUE,
+    )
+    expect(plan).toMatchObject({ streak: 4, freezesUsed: 2, freezes: 0, credited: true })
+  })
+})
