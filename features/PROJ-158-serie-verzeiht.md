@@ -160,7 +160,7 @@ Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mi
 
 ## Backend-Umsetzung (2026-12-15)
 
-**Stand:** Code und Tests fertig. Die Migration ist **noch nicht eingespielt**, das macht der Nutzer selbst im SQL-Editor. Erst danach darf der Code live gehen.
+**Stand:** Code und Tests fertig. Die Migration hat der Nutzer am 2026-12-15 in der Produktion eingespielt. Die Probe war in allen Punkten grün, und eine Nachprüfung ergab: alle 286 Konten mit 1 Freeze, das Badge „Zweiter Tag“ an 43 Konten (= alle mit `longest_streak ≥ 2`), alle Funktionen vorhanden. Der Code ist noch nicht gepusht. Der alte Code läuft weiter, weil `book_round_reward` bestehen bleibt.
 
 ### Dateien
 - `src/lib/streak-rules.ts` (neu, rein, auch im Browser nutzbar): Kalendertage in Berlin, Gratis-Woche (`applyWeeklyCredit`), Lerntag (`planLearningDay`), Bonus-Stufen (`streakBonusXp`), Anzeige (`availableFreezes`, `streakStatus`), Antwort-Typen für `/api/streak/freeze`.
