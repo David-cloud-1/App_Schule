@@ -1,6 +1,6 @@
 # PROJ-161: Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -364,4 +364,18 @@ Alle 5 Fehler sind behoben. tsc ist fehlerfrei, ESLint sauber, und alle 6437 Vit
   - Er steht im Einsatz-Kasten („Dein Stand: 75 Münzen“), beim Warten und im Ergebnis.
 
 ## Deployment
-_To be added by /deploy_
+- **Live seit 2026-12-15:** https://spedilern.vercel.app (Commit `ebcdb2e`, Tag `v1.161.0-PROJ-161`)
+- **Datenbank vorher eingespielt** (Produktion):
+  - `proj161_muenzbuchung` (Schritt 1)
+  - `proj161_duell_einsatz` (Schritt 2)
+  - `proj161_muenzbuch_kontoloeschung` (QA-Fehler 1)
+- Alle drei Proben liefen in Produktion grün, danach war die Datenbank sauber.
+- **Vor dem Push:**
+  - Vitest: 454 Dateien und 6437 Tests grün
+  - `tsc` ohne Fehler, `npm run build` erfolgreich
+  - ESLint ohne neue Fehler. Die 2 Fehler in `shop-items/[id]/route.test.ts` und `quiz-round-client.tsx` bestehen schon auf `main`.
+  - Playwright: 28 von 28 Duell-Tests grün
+- **Offen:** Durchlauf mit zwei Azubi-Konten am Handy, siehe „Abnahme vor dem Deploy (manuell)“:
+  - Einsatz setzen, annehmen, gewinnen
+  - ablehnen
+  - Tourismus mit „Taler“
