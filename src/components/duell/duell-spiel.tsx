@@ -471,7 +471,7 @@ function Bereit({ view, loading, onStart, onDeclined, currencyName }: BereitProp
           )}
         </ul>
 
-        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} />}
+        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} balance={view.stake?.balance ?? null} />}
         {sperrgrund && (
           <p role="status" className="rounded-2xl border border-[#FF9600]/50 bg-[#FF9600]/10 p-3 text-sm text-[#F9FAFB]">
             {sperrgrund}.{kannAblehnen ? ' Du kannst nur ablehnen.' : ''}

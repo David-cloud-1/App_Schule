@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
+import { getDepartmentOfUser } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 import { DuelIdSchema, canPlay, needsAccept } from '@/lib/duell'
 import { isDuelLoadError, loadParticipation, payStake, settleDuel, stakePayError } from '@/lib/duell-server'
 import { errorResponse, requirePlayer, studentsOnly, viewFor } from '../../helpers'
@@ -11,7 +13,7 @@ import { errorResponse, requirePlayer, studentsOnly, viewFor } from '../../helpe
  * Link und offene Herausforderung nehmen über ihre eigenen Wege an.
  */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { user, isStudent, denied } = await requirePlayer()
+  const { supabase, user, isStudent, denied } = await requirePlayer()
   if (denied) return denied
   if (!isStudent) return studentsOnly()
   const { id } = await params
@@ -38,8 +40,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (!canPlay(duel, 'opponent', mine, nowMs)) {
       return NextResponse.json({ error: 'Dieses Duell kann nicht mehr angenommen werden' }, { status: 410 })
     }
-    const problem = stakePayError(await payStake(service, duel.id, user.id))
-    if (problem) return errorResponse(problem)
+    const paid = await payStake(service, duel.id, user.id)
+    if (paid !== 'paid' && paid !== 'already') {
+      // Währung des Bereichs nur für die Meldung nachladen (Münzen / Taler)
+      const department = await getDepartmentOfUser(supabase, user.id)
+      const problem = stakePayError(paid, currencyWord(department?.currencyName))
+      if (problem) return errorResponse(problem)
+    }
   }
 
   const reloaded = await loadParticipation(service, id, user.id)

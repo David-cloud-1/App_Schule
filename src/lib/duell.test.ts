@@ -510,6 +510,21 @@ describe('PROJ-161: Einsatz-Regeln', () => {
     expect(stakeChoice(10, 0).options.map((o) => o.available)).toEqual([true, true, false, false])
   })
 
+  it('QA BUG-2/4: Währung des Bereichs und Paar-Grenze im Sperrgrund', () => {
+    expect(stakeBlockedReason(25, 5, 0, 'Taler')).toBe('Dafür fehlen dir Taler')
+    expect(stakeBlockedReason(50, 500, 75, 'Taler')).toContain('75 Taler gesetzt')
+    expect(stakeChoice(10, 0, 'Taler').options[2].reason).toBe('Dafür fehlen dir Taler')
+    expect(stakeBlockedReason(10, 500, 0, 'Münzen', 1)).toBeNull()
+    expect(stakeBlockedReason(10, 500, 0, 'Münzen', 2)).toContain('heute schon 2 Duelle mit Einsatz')
+    // zu wenig Münzen geht vor
+    expect(stakeBlockedReason(10, 5, 0, 'Münzen', 2)).toBe('Dafür fehlen dir Münzen')
+  })
+
+  it('QA BUG-5: Münzstand steht in der Einsatz-Ansicht', () => {
+    expect(buildStakeView(base, 'opponent', null, now, null, 75)?.balance).toBe(75)
+    expect(buildStakeView(base, 'opponent', null, now)?.balance).toBeNull()
+  })
+
   it('nur der Gegner muss annehmen, und nur solange er nicht gezahlt hat', () => {
     expect(needsAccept(base, 'opponent')).toBe(true)
     expect(needsAccept(base, 'challenger')).toBe(false)
@@ -531,6 +546,7 @@ describe('PROJ-161: Einsatz-Regeln', () => {
       can_decline: true,
       accept_blocked_reason: 'Dafür fehlen dir Münzen',
       result: null,
+      balance: null,
     })
     // Frist vorbei → nichts mehr anzunehmen
     const late = { ...base, deadline_at: new Date(now - 1000).toISOString() }

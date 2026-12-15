@@ -60,7 +60,7 @@ export function DuelWartet({ view, currencyName }: { view: DuelView; currencyNam
           </div>
         </section>
 
-        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} />}
+        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} balance={view.stake?.balance ?? null} />}
 
         {offen ? (
           <section className="space-y-2">
@@ -201,6 +201,11 @@ export function DuelErgebnis({ view, geradeGespielt = false, currencyName, darfH
           >
             <Coins className="size-4" aria-hidden="true" />
             {einsatz}
+            {view.stake?.balance != null && (
+              <span className="font-normal text-[#9CA3AF]" data-testid="duell-muenzstand">
+                · Dein Stand: {view.stake.balance}
+              </span>
+            )}
           </section>
         )}
 

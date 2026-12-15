@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 import { getDepartmentById } from '@/lib/departments'
 import { DuelInviteCodeSchema, stakeBlockedReason, type DuelInvite, type DuelRow } from '@/lib/duell'
 import {
@@ -10,8 +11,10 @@ import {
   loadNames,
   loadPlays,
   loadStakeFunds,
+  loadStakePairsToday,
   loadSubjects,
   payStake,
+  stakePairCount,
   settleDuel,
   stakePayError,
 } from '@/lib/duell-server'
@@ -79,8 +82,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const stake = state === 'other_department' ? 0 : duel.stake ?? 0
   let acceptBlocked: string | null = null
   if (state === 'available' && stake > 0) {
-    const funds = await loadStakeFunds(service, user.id)
-    if (funds) acceptBlocked = stakeBlockedReason(stake, funds.balance, funds.held)
+    const [funds, pairs] = await Promise.all([
+      loadStakeFunds(service, user.id),
+      loadStakePairsToday(service, user.id, Date.now()),
+    ])
+    if (funds) {
+      acceptBlocked = stakeBlockedReason(
+        stake,
+        funds.balance,
+        funds.held,
+        currencyWord(myDepartment?.currencyName),
+        stakePairCount(pairs, duel.challenger_id, duel.id),
+      )
+    }
   }
 
   const body: DuelInvite = {
@@ -128,7 +142,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ co
 
   // PROJ-161: Mit Einsatz annehmen und zahlen in einem Schritt
   if ((duel.stake ?? 0) > 0) {
-    const problem = stakePayError(await payStake(service, duel.id, user.id))
+    const problem = stakePayError(await payStake(service, duel.id, user.id), currencyWord(myDepartment?.currencyName))
     if (problem) return NextResponse.json({ error: problem.message }, { status: problem.status })
     return NextResponse.json({ duel_id: duel.id })
   }

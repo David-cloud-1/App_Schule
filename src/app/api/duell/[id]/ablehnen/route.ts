@@ -45,6 +45,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'Dieses Duell ist schon beendet' }, { status: 410 })
     }
     if (!(await declineDuel(service, duel.id))) {
+      // Gleichzeitig in einem anderen Tab angenommen (Datenbank: CANNOT_DECLINE)? Dann klar sagen
+      const now = await loadParticipation(service, id, user.id)
+      if (!isDuelLoadError(now) && now.duel.opponent_paid) {
+        return NextResponse.json({ error: 'Du hast dieses Duell schon angenommen' }, { status: 409 })
+      }
       return NextResponse.json({ error: 'Duell konnte nicht abgelehnt werden' }, { status: 500 })
     }
     runLater(async () => {

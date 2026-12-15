@@ -7,7 +7,17 @@ import { createClient } from '@/lib/supabase-server'
 import { duelName } from '@/lib/display-name'
 import type { RuleError } from '@/lib/quiz-round-rules'
 import { buildDuelView, needsAccept, stakeBlockedReason, type DuelPlayRow, type DuelRow, type DuelView } from '@/lib/duell'
-import { acceptsChallenges, loadProfiles, loadStakeFunds, loadSubjects, type DuelLoadError } from '@/lib/duell-server'
+import {
+  acceptsChallenges,
+  loadProfiles,
+  loadStakeFunds,
+  loadStakePairsToday,
+  loadSubjects,
+  stakePairCount,
+  type DuelLoadError,
+} from '@/lib/duell-server'
+import { getDepartmentOfUser } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = SupabaseClient<any>
@@ -75,10 +85,23 @@ export async function viewFor(
   // PROJ-161: Kann ich den Einsatz zahlen? Nur nachsehen, wenn ich annehmen muss
   let acceptBlockedReason: string | null = null
   if (duel.status === 'open' && duel.opponent_id === viewerId && needsAccept(duel, 'opponent')) {
-    const funds = await loadStakeFunds(service, viewerId)
-    if (funds) acceptBlockedReason = stakeBlockedReason(duel.stake ?? 0, funds.balance, funds.held)
+    const [funds, pairs, department] = await Promise.all([
+      loadStakeFunds(service, viewerId),
+      loadStakePairsToday(service, viewerId, nowMs),
+      getDepartmentOfUser(service, viewerId),
+    ])
+    if (funds) {
+      acceptBlockedReason = stakeBlockedReason(
+        duel.stake ?? 0,
+        funds.balance,
+        funds.held,
+        currencyWord(department?.currencyName),
+        stakePairCount(pairs, duel.challenger_id, duel.id),
+      )
+    }
   }
-  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs, otherAccepts, acceptBlockedReason })
+  const myBalance = (duel.stake ?? 0) > 0 ? profiles.get(viewerId)?.coin_balance ?? null : null
+  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs, otherAccepts, acceptBlockedReason, myBalance })
 }
 
 /** Nach der Antwort erledigen (Push); außerhalb einer Anfrage (Tests) sofort im Hintergrund */

@@ -540,7 +540,13 @@ export async function findRandomOpponent(
     activeSince: getBerlinDateStr(-DUEL_RANDOM_ACTIVE_DAYS, nowMs),
   })
   if (!all) return undefined
-  const people = minCoins > 0 ? all.filter((p) => (p.coin_balance ?? 0) >= minCoins) : all
+  let people = minCoins > 0 ? all.filter((p) => (p.coin_balance ?? 0) >= minCoins) : all
+  if (minCoins > 0 && people.length > 0) {
+    // … und deren festgehaltene Einsätze die Grenze nicht sprengen (sonst nur „Ablehnen“)
+    const held = await loadHeldByUser(service, departmentId)
+    if (!held) return undefined
+    people = people.filter((p) => (held.get(p.id) ?? 0) + minCoins <= DUEL_STAKE_HOLD_MAX)
+  }
   if (people.length === 0) return null
 
   const running = await runningAgainst(service, userId)
@@ -753,11 +759,91 @@ export async function payStake(
   return 'error'
 }
 
-/** Fehler zum Zahl-Ergebnis (`null` bei paid/already) */
-export function stakePayError(result: StakePayResult): DuelLoadError | null {
+/** Fehler zum Zahl-Ergebnis (`null` bei paid/already); `word` = Währung des Bereichs */
+export function stakePayError(result: StakePayResult, word = 'Münzen'): DuelLoadError | null {
   if (result === 'paid' || result === 'already') return null
   if (result === 'error') return { status: 500, message: 'Einsatz konnte nicht gebucht werden' }
-  return STAKE_PAY_ERRORS[result]
+  const e = STAKE_PAY_ERRORS[result]
+  return { status: e.status, message: e.message.replaceAll('Münzen', word) }
+}
+
+/** Ein heutiges Einsatz-Duell von mir: mit wem (für die Paar-Grenze) */
+export interface StakePairRow {
+  id: string
+  other: string | null
+}
+
+/**
+ * Meine heutigen Einsatz-Duelle (Berliner Tag), gezählt wie `duel_stake_pay`:
+ * Herausforderer hat gezahlt, nicht abgelehnt oder unangenommen verfallen.
+ * `null` bei Fehler (dann prüft nur die Datenbank beim Zahlen).
+ */
+export async function loadStakePairsToday(
+  service: AnyClient,
+  userId: string,
+  nowMs: number,
+): Promise<StakePairRow[] | null> {
+  const { data, error } = await service
+    .from('duels')
+    .select('id, challenger_id, opponent_id, created_at, end_kind')
+    .or(`challenger_id.eq.${userId},opponent_id.eq.${userId}`)
+    .gt('stake', 0)
+    .eq('challenger_paid', true)
+    .gte('created_at', new Date(nowMs - 2 * 86_400_000).toISOString())
+    .limit(200)
+  if (error) {
+    console.error('[duell] stake pairs:', error)
+    return null
+  }
+  const today = getBerlinDateStr(0, nowMs)
+  return (
+    (data ?? []) as {
+      id: string
+      challenger_id: string
+      opponent_id: string | null
+      created_at: string
+      end_kind: string | null
+    }[]
+  )
+    .filter((d) => getBerlinDateStr(0, Date.parse(d.created_at)) === today)
+    .filter((d) => d.end_kind !== 'declined' && d.end_kind !== 'unclaimed')
+    .map((d) => ({ id: d.id, other: d.challenger_id === userId ? d.opponent_id : d.challenger_id }))
+}
+
+/** Wie viele Einsatz-Duelle heute schon mit `otherId` – ohne das Duell `duelId` selbst */
+export function stakePairCount(rows: StakePairRow[] | null, otherId: string | null, duelId: string): number {
+  if (!rows || !otherId) return 0
+  return rows.filter((r) => r.id !== duelId && r.other === otherId).length
+}
+
+/**
+ * Festgehaltene Einsätze je Person im Bereich (für den Zufallsgegner, BUG-4).
+ * `null` bei Fehler.
+ */
+async function loadHeldByUser(service: AnyClient, departmentId: string): Promise<Map<string, number> | null> {
+  const { data, error } = await service
+    .from('duels')
+    .select('stake, challenger_id, opponent_id, challenger_paid, opponent_paid')
+    .eq('department_id', departmentId)
+    .eq('stake_settled', false)
+    .gt('stake', 0)
+    .limit(1000)
+  if (error) {
+    console.error('[duell] held by user:', error)
+    return null
+  }
+  const held = new Map<string, number>()
+  for (const d of (data ?? []) as {
+    stake: number
+    challenger_id: string
+    opponent_id: string | null
+    challenger_paid: boolean
+    opponent_paid: boolean
+  }[]) {
+    if (d.challenger_paid) held.set(d.challenger_id, (held.get(d.challenger_id) ?? 0) + d.stake)
+    if (d.opponent_paid && d.opponent_id) held.set(d.opponent_id, (held.get(d.opponent_id) ?? 0) + d.stake)
+  }
+  return held
 }
 
 /**

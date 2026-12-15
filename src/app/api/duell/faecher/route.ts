@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser, getDepartmentSubjectIds } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 import { getLockedQuestionIds } from '@/lib/answer-key'
 import { DUEL_QUESTION_COUNT, stakeChoice, type DuelSubjectsResponse } from '@/lib/duell'
 import { loadStakeFunds, loadSubjects, subjectQuestionIds } from '@/lib/duell-server'
@@ -40,7 +41,7 @@ export async function GET() {
       .map(({ s, n }) => ({ id: s.id, code: s.code, name: s.name, available: n >= DUEL_QUESTION_COUNT }))
       .sort((a, b) => a.code.localeCompare(b.code, 'de')),
     // PROJ-161: Einsatz-Auswahl; bei einem Fehler nur „ohne Einsatz“
-    stake: stakeChoice(funds?.balance ?? 0, funds?.held ?? 0),
+    stake: stakeChoice(funds?.balance ?? 0, funds?.held ?? 0, currencyWord(department?.currencyName)),
   }
   return NextResponse.json(body)
 }

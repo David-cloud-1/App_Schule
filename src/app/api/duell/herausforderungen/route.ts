@@ -4,7 +4,8 @@ import { getDepartmentOfUser } from '@/lib/departments-server'
 import { duelName } from '@/lib/display-name'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { stakeBlockedReason, type DuelOpenChallengesResponse } from '@/lib/duell'
-import { loadOpenChallenges, loadStakeFunds, loadSubjects } from '@/lib/duell-server'
+import { loadOpenChallenges, loadStakeFunds, loadStakePairsToday, loadSubjects, stakePairCount } from '@/lib/duell-server'
+import { currencyWord } from '@/lib/stat-format'
 import { requirePlayer } from '../helpers'
 
 /**
@@ -20,15 +21,19 @@ export async function GET() {
   if (!department) return NextResponse.json({ challenges: [] } satisfies DuelOpenChallengesResponse)
 
   const service = createServiceClient()
-  const rows = await loadOpenChallenges(service, department.id, user.id, Date.now())
+  const nowMs = Date.now()
+  const rows = await loadOpenChallenges(service, department.id, user.id, nowMs)
   if (!rows) {
     return NextResponse.json({ error: 'Offene Herausforderungen konnten nicht geladen werden' }, { status: 500 })
   }
-  const [subjects, funds] = await Promise.all([
+  const withStake = rows.some((r) => (r.stake ?? 0) > 0)
+  const [subjects, funds, pairs] = await Promise.all([
     loadSubjects(service, rows.map((r) => r.subject_id)),
-    // Münzstand nur, wenn eine Herausforderung einen Einsatz hat (PROJ-161)
-    rows.some((r) => (r.stake ?? 0) > 0) ? loadStakeFunds(service, user.id) : Promise.resolve(null),
+    // Münzstand und Paar-Grenze nur, wenn eine Herausforderung einen Einsatz hat (PROJ-161)
+    withStake ? loadStakeFunds(service, user.id) : Promise.resolve(null),
+    withStake ? loadStakePairsToday(service, user.id, nowMs) : Promise.resolve(null),
   ])
+  const word = currencyWord(department.currencyName)
 
   const body: DuelOpenChallengesResponse = {
     challenges: rows.map((r) => {
@@ -42,7 +47,15 @@ export async function GET() {
         deadline_at: r.deadline_at,
         stake: r.stake,
         // Ohne Münzstand (Fehler) nichts sperren: der Server prüft beim Annehmen ohnehin
-        accept_blocked_reason: funds ? stakeBlockedReason(r.stake ?? 0, funds.balance, funds.held) : null,
+        accept_blocked_reason: funds
+          ? stakeBlockedReason(
+              r.stake ?? 0,
+              funds.balance,
+              funds.held,
+              word,
+              stakePairCount(pairs, r.challenger.id, r.id),
+            )
+          : null,
       }
     }),
   }

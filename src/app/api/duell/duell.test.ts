@@ -1242,6 +1242,91 @@ describe('PROJ-161: Duell mit Einsatz', () => {
     })
   })
 
+  /** Heutiges, schon beendetes Einsatz-Duell zwischen zwei Personen (Paar-Grenze, Haltegrenze) */
+  function todayStakeDuel(challenger: string, opponent: string | null, stake: number, settled = true) {
+    const id = pastDuel(challenger, opponent ?? B, 0)
+    Object.assign(db.tables.duels.find((d) => d.id === id)!, {
+      opponent_id: opponent,
+      stake,
+      challenger_paid: true,
+      opponent_paid: !!opponent,
+      stake_settled: settled,
+      created_at: new Date().toISOString(),
+    })
+    return id
+  }
+
+  it('QA BUG-4: offene Liste nennt die Paar-Grenze schon vor dem Annehmen', async () => {
+    todayStakeDuel(A, B, 10)
+    todayStakeDuel(B, A, 10)
+    const res = await create(A, { subject_id: STG, mode: 'open', stake: 10 })
+    const { duel_id } = await res.json()
+    await playAll(A, duel_id, [true, true, true, true, true])
+    signIn(B)
+    const list = await (await challengesGET()).json()
+    expect(list.challenges[0].accept_blocked_reason).toContain('heute schon 2 Duelle mit Einsatz')
+    // C ist nicht betroffen
+    setCoins(C, 50)
+    signIn(C)
+    expect((await (await challengesGET()).json()).challenges[0].accept_blocked_reason).toBeNull()
+  })
+
+  it('QA BUG-4: Zufallsgegner mit Einsatz nicht, wenn er schon 100 festhält', async () => {
+    active(B)
+    active(C)
+    setCoins(B, 5)
+    setCoins(C, 500)
+    todayStakeDuel(C, null, 50, false)
+    todayStakeDuel(C, null, 50, false)
+    const res = await create(A, { subject_id: STG, mode: 'random', stake: 10 })
+    expect(res.status).toBe(201)
+    expect((await res.json()).fell_back_to_open).toBe(true)
+  })
+
+  it('QA BUG-2: Tourismus liest „Taler“ im Sperrgrund', async () => {
+    // signIn setzt den Bereich neu; danach mit Währung überschreiben
+    const withCurrency = () =>
+      vi.mocked(getDepartmentOfUser).mockImplementation(async (_c, uid: string) => {
+        const p = db.tables.profiles.find((x) => x.id === uid)
+        if (!p) return null
+        return { id: p.department_id, currencyName: p.department_id === TOUR ? 'Reisetaler' : 'Frachtmünzen' } as never
+      })
+    setCoins(T, 30)
+    signIn(T)
+    withCurrency()
+    const body = await (await subjectsGET()).json()
+    expect(body.stake.options[3].reason).toBe('Dafür fehlen dir Taler')
+    setCoins(A, 30)
+    signIn(A)
+    withCurrency()
+    expect((await (await subjectsGET()).json()).stake.options[3].reason).toBe('Dafür fehlen dir Münzen')
+  })
+
+  it('QA BUG-3: gleichzeitig angenommen, dann Ablehnen → klare Meldung statt 500', async () => {
+    const duelId = await stakeDuel(25)
+    const real = db.rpc
+    db.rpc = (name, args) => {
+      if (name === 'duel_settle' && (args as { p_end_kind?: string }).p_end_kind === 'declined') {
+        // der andere Tab hat eben gezahlt
+        db.tables.duels.find((d) => d.id === duelId)!.opponent_paid = true
+        return { data: null, error: { code: 'P0001', message: 'CANNOT_DECLINE' } }
+      }
+      return real(name, args)
+    }
+    signIn(B)
+    const res = await declinePOST(post(), idParams(duelId))
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Du hast dieses Duell schon angenommen')
+  })
+
+  it('QA BUG-5: Ansicht mit Einsatz zeigt meinen Münzstand nach dem Annehmen', async () => {
+    const duelId = await stakeDuel(25)
+    expect((await viewAs(B, duelId)).body.stake?.balance).toBe(100)
+    signIn(B)
+    const accepted = (await (await acceptPOST(post(), idParams(duelId))).json()) as DuelView
+    expect(accepted.stake?.balance).toBe(75)
+  })
+
   it('ohne Anmeldung 401, Lehrkräfte 403, Fremde 404', async () => {
     const duelId = await stakeDuel(10)
     signIn(null)

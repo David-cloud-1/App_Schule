@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 import { DuelIdSchema } from '@/lib/duell'
 import { acceptDuel, isDuelLoadError, loadDuel, payStake, stakePayError } from '@/lib/duell-server'
 import { requirePlayer, studentsOnly } from '../../helpers'
@@ -43,7 +44,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const paid = await payStake(service, duel.id, user.id, { onlyOpenChallenge: true })
     if (paid === 'taken') return NextResponse.json({ error: TAKEN }, { status: 409 })
     if (paid === 'expired') return NextResponse.json({ error: 'Diese Herausforderung ist abgelaufen' }, { status: 410 })
-    const problem = stakePayError(paid)
+    const problem = stakePayError(paid, currencyWord(department.currencyName))
     if (problem) return NextResponse.json({ error: problem.message }, { status: problem.status })
     return NextResponse.json({ duel_id: duel.id })
   }

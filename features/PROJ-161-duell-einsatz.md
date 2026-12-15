@@ -1,6 +1,6 @@
 # PROJ-161: Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles)
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -342,8 +342,26 @@ Mit zwei Testkonten in Chrome am Handy (375 px) und in Safari:
 - **Acceptance Criteria:** 18/18 bestanden (eins mit Einschränkung, siehe BUG-5)
 - **Bugs Found:** 5 insgesamt (0 critical, 0 high, 1 medium, 4 low)
 - **Security:** Bestanden, ein Datenschutz-Punkt offen (BUG-1)
-- **Production Ready:** YES (keine Critical- oder High-Fehler)
+- **Production Ready:** YES (keine Critical- oder High-Fehler; alle 5 Fehler danach behoben, siehe unten)
 - **Recommendation:** BUG-1 vor dem Deploy beheben (klein, Datenschutz), die übrigen danach. Vor dem Deploy die manuelle Abnahme mit zwei Konten durchführen.
+
+### Fehlerbehebung nach QA (2026-12-15)
+Alle 5 Fehler sind behoben. tsc ist fehlerfrei, ESLint sauber, und alle 6437 Vitest-Tests sind grün. Neu sind 10 Tests: 4 Unit-Tests, 5 Schnittstellen-Tests und 1 Oberflächen-Test.
+- **BUG-1 behoben:**
+  - Neue Migration `20261219_proj161_muenzbuch_kontoloeschung.sql`: `duel_coin_ledger.user_id` hat jetzt einen Fremdschlüssel auf `auth.users` mit ON DELETE CASCADE. Beim Löschen eines Kontos verschwinden seine Zeilen.
+  - Die Migration ist in Produktion eingespielt.
+  - Die Probe `supabase/tests/proj161_muenzbuch_kontoloeschung_probe.sql` lief in Produktion. Ergebnis: Fremdschlüssel mit CASCADE ja, 1 Zeile vorher, 0 Zeilen nachher. Danach blieb nichts zurück.
+- **BUG-2 behoben:**
+  - Sperrgründe und Zahl-Fehler nennen die Währung des Bereichs: `stakeBlockedReason(…, word)`, `stakeChoice(…, word)` und `stakePayError(result, word)`.
+  - Alle Duell-Schnittstellen übergeben `currencyWord(department.currencyName)`.
+- **BUG-3 behoben:** Schlägt das Ablehnen fehl, weil gleichzeitig gezahlt wurde, antwortet `/ablehnen` mit 409 „Du hast dieses Duell schon angenommen“ statt mit 500.
+- **BUG-4 behoben:**
+  - Der Sperrgrund vorab kennt die Paar-Grenze. Dafür zählt `loadStakePairsToday` mit `stakePairCount` die Duelle wie `duel_stake_pay`.
+  - Das gilt in der Duell-Ansicht, in der Einladung und in der offenen Liste.
+  - Der Zufallsgegner mit Einsatz schließt Personen aus, deren festgehaltene Einsätze plus der neue Einsatz über 100 lägen.
+- **BUG-5 behoben:**
+  - `DuelStakeView.balance` liefert den eigenen Münzstand mit. Er kommt aus dem schon geladenen Profil, also ohne zusätzliche Abfrage.
+  - Er steht im Einsatz-Kasten („Dein Stand: 75 Münzen“), beim Warten und im Ergebnis.
 
 ## Deployment
 _To be added by /deploy_

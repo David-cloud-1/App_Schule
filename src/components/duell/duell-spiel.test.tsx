@@ -270,6 +270,7 @@ const mitEinsatz = (over: Partial<NonNullable<DuelView['stake']>> = {}): Partial
     can_decline: true,
     accept_blocked_reason: null,
     result: null,
+    balance: 80,
     ...over,
   },
 })
@@ -280,6 +281,11 @@ describe('DuelSpiel mit Einsatz (PROJ-161)', () => {
     expect(screen.getByTestId('duell-einsatz-banner')).toHaveTextContent('Einsatz: 25 Münzen – wer gewinnt, bekommt 50')
     expect(screen.getByRole('button', { name: 'Annehmen und spielen' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Ablehnen' })).toBeEnabled()
+  })
+
+  it('QA BUG-5: zeigt den eigenen Münzstand unter dem Einsatz', () => {
+    render(<DuelSpiel view={view(mitEinsatz())} onFinished={vi.fn()} />)
+    expect(screen.getByTestId('duell-muenzstand')).toHaveTextContent('Dein Stand: 80 Münzen')
   })
 
   it('„Annehmen und spielen“ zahlt erst und holt dann die erste Frage', async () => {

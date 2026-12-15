@@ -337,6 +337,8 @@ export interface DuelStakeView {
   /** Grund, warum „Annehmen“ gesperrt ist (z. B. zu wenige Münzen) */
   accept_blocked_reason: string | null
   result: DuelStakeResult | null
+  /** Mein Münzstand jetzt (nach Abzug bzw. Auszahlung), null = unbekannt (BUG-5) */
+  balance: number | null
 }
 
 export interface DuelView {
@@ -719,8 +721,20 @@ export function buildDuelView(input: {
   otherAccepts?: boolean
   /** Grund, warum ich nicht annehmen kann (nur nötig, wenn ich annehmen muss) */
   acceptBlockedReason?: string | null
+  /** Mein Münzstand (nur für Duelle mit Einsatz angezeigt) */
+  myBalance?: number | null
 }): DuelView | null {
-  const { duel, plays, viewerId, names, subject, nowMs, otherAccepts = true, acceptBlockedReason = null } = input
+  const {
+    duel,
+    plays,
+    viewerId,
+    names,
+    subject,
+    nowMs,
+    otherAccepts = true,
+    acceptBlockedReason = null,
+    myBalance = null,
+  } = input
   const role: DuelRole | null =
     duel.challenger_id === viewerId ? 'challenger' : duel.opponent_id === viewerId ? 'opponent' : null
   if (!role) return null
@@ -781,7 +795,7 @@ export function buildDuelView(input: {
       mine && mine.reward_status !== 'pending'
         ? { status: mine.reward_status, xp: mine.xp_awarded, coins: mine.coins_awarded }
         : null,
-    stake: buildStakeView(duel, role, mine, nowMs, acceptBlockedReason),
+    stake: buildStakeView(duel, role, mine, nowMs, acceptBlockedReason, myBalance),
     comparison,
   }
 }
@@ -796,24 +810,33 @@ export function needsAccept(duel: StakeFields, role: DuelRole): boolean {
 
 /**
  * Warum kann jemand diesen Einsatz nicht setzen? `null` = geht.
- * Die Paar-Grenze prüft erst die Datenbank beim Zahlen.
+ * `word` = Währung des Bereichs („Münzen“ / „Taler“, PROJ-161 BUG-2).
+ * `pairToday` = heutige Einsatz-Duelle mit derselben Person ohne dieses (BUG-4);
+ * die Datenbank prüft beim Zahlen trotzdem noch einmal.
  */
-export function stakeBlockedReason(stake: number, balance: number, held: number): string | null {
+export function stakeBlockedReason(
+  stake: number,
+  balance: number,
+  held: number,
+  word = 'Münzen',
+  pairToday = 0,
+): string | null {
   if (stake <= 0) return null
-  if (balance < stake) return 'Dafür fehlen dir Münzen'
+  if (balance < stake) return `Dafür fehlen dir ${word}`
   if (held + stake > DUEL_STAKE_HOLD_MAX) {
-    return `In offenen Duellen sind schon ${held} Münzen gesetzt – zusammen höchstens ${DUEL_STAKE_HOLD_MAX}`
+    return `In offenen Duellen sind schon ${held} ${word} gesetzt – zusammen höchstens ${DUEL_STAKE_HOLD_MAX}`
   }
+  if (pairToday >= DUEL_STAKE_PAIR_PER_DAY) return STAKE_PAY_ERRORS.pair_limit.message
   return null
 }
 
 /** Auswahl „Einsatz: 0 · 10 · 25 · 50“ bei „Neues Duell“ */
-export function stakeChoice(balance: number, held: number): DuelStakeChoice {
+export function stakeChoice(balance: number, held: number, word = 'Münzen'): DuelStakeChoice {
   return {
     balance,
     held,
     options: DUEL_STAKE_OPTIONS.map((amount) => {
-      const reason = stakeBlockedReason(amount, balance, held)
+      const reason = stakeBlockedReason(amount, balance, held, word)
       return { amount, available: reason === null, reason }
     }),
   }
@@ -848,6 +871,7 @@ export function buildStakeView(
   mine: Pick<DuelPlayRow, 'started_at' | 'finished_at'> | null,
   nowMs: number,
   acceptBlockedReason: string | null = null,
+  balance: number | null = null,
 ): DuelStakeView | null {
   const amount = duel.stake ?? 0
   if (amount <= 0) return null
@@ -874,6 +898,7 @@ export function buildStakeView(
     can_decline: mustAccept,
     accept_blocked_reason: mustAccept ? acceptBlockedReason : null,
     result,
+    balance,
   }
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser, getDepartmentSubjectIds } from '@/lib/departments-server'
+import { currencyWord } from '@/lib/stat-format'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import { duelName } from '@/lib/display-name'
 import {
@@ -197,7 +198,7 @@ export async function POST(request: Request) {
   if (stake > 0) {
     const funds = await loadStakeFunds(service, user.id)
     if (!funds) return NextResponse.json({ error: CREATE_FAILED }, { status: 500 })
-    const blocked = stakeBlockedReason(stake, funds.balance, funds.held)
+    const blocked = stakeBlockedReason(stake, funds.balance, funds.held, currencyWord(department.currencyName))
     if (blocked) return NextResponse.json({ error: blocked }, { status: funds.balance < stake ? 402 : 409 })
   }
 
@@ -311,7 +312,7 @@ export async function POST(request: Request) {
   // Einsatz abziehen und festhalten (Münzstand, Grenzen und Abzug in einem Schritt)
   if (stake > 0) {
     const paid = await payStake(service, created.id, user.id)
-    const problem = stakePayError(paid)
+    const problem = stakePayError(paid, currencyWord(department.currencyName))
     if (problem) {
       await service.from('duels').delete().eq('id', created.id)
       return NextResponse.json({ error: problem.message }, { status: problem.status })

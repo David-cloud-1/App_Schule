@@ -28,6 +28,7 @@ const stakeView = (result: DuelStakeView['result'], amount = 25): DuelStakeView 
   needs_accept: false,
   can_decline: false,
   accept_blocked_reason: null,
+  balance: null,
   result,
 })
 

@@ -76,10 +76,12 @@ export function EinsatzWahl({ value, onChange, choice, currencyWord, disabled = 
 interface EinsatzBannerProps {
   stake: number
   currencyWord: string
+  /** Eigener Münzstand jetzt; ohne Angabe keine zweite Zeile */
+  balance?: number | null
 }
 
 /** Große Zeile vor dem Annehmen (PROJ-161) */
-export function EinsatzBanner({ stake, currencyWord }: EinsatzBannerProps) {
+export function EinsatzBanner({ stake, currencyWord, balance = null }: EinsatzBannerProps) {
   return (
     <section
       aria-label="Einsatz"
@@ -87,9 +89,16 @@ export function EinsatzBanner({ stake, currencyWord }: EinsatzBannerProps) {
       data-testid="duell-einsatz-banner"
     >
       <Coins className="size-7 shrink-0 text-[#FFD700]" aria-hidden="true" />
-      <p className="text-base font-bold leading-snug text-[#F9FAFB]">
-        Einsatz: {stake} {currencyWord} – wer gewinnt, bekommt {stake * 2}
-      </p>
+      <div className="space-y-0.5">
+        <p className="text-base font-bold leading-snug text-[#F9FAFB]">
+          Einsatz: {stake} {currencyWord} – wer gewinnt, bekommt {stake * 2}
+        </p>
+        {balance !== null && (
+          <p className="text-sm text-[#9CA3AF]" data-testid="duell-muenzstand">
+            Dein Stand: {balance} {currencyWord}
+          </p>
+        )}
+      </div>
     </section>
   )
 }
