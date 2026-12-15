@@ -23,6 +23,9 @@ import {
   DUEL_RANDOM_ACTIVE_DAYS,
   DUEL_RANDOM_PAIR_PER_DAY,
   DUEL_REWARD_RULES,
+  DUEL_STAKE_HOLD_MAX,
+  DUEL_STAKE_PAIR_PER_DAY,
+  STAKE_PAY_ERRORS,
   type DuelEndKind,
   DUEL_SEEN_DAYS,
   completePlay,
@@ -38,11 +41,11 @@ import {
 type AnyClient = SupabaseClient<any>
 
 export const DUEL_COLS =
-  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at, match_kind'
+  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at, match_kind, stake, challenger_paid, opponent_paid, stake_settled'
 export const PLAY_COLS =
   'duel_id, user_id, role, answers, current_index, served_at, started_at, finished_at, points, version, outcome, reward_status, reward_day, xp_awarded, coins_awarded, result_seen_at'
 
-export type DuelLoadError = { status: 400 | 403 | 404 | 409 | 410 | 500; message: string }
+export type DuelLoadError = { status: 400 | 402 | 403 | 404 | 409 | 410 | 429 | 500; message: string }
 
 export function isDuelLoadError(x: unknown): x is DuelLoadError {
   return typeof x === 'object' && x !== null && 'status' in x && 'message' in x
@@ -93,10 +96,12 @@ export interface PlayerProfile extends NameFields {
   last_session_date?: string | null
   /** PROJ-160: „Andere dürfen mich herausfordern“ (fehlt = an) */
   duel_challenges_allowed?: boolean | null
+  /** PROJ-161: nur für Prüfungen auf dem Server, nie an den Browser */
+  coin_balance?: number | null
 }
 
 export const PLAYER_COLS =
-  'id, department_id, display_name, pseudonym, show_real_name, role, leaderboard_opt_out, total_xp, last_session_date, duel_challenges_allowed'
+  'id, department_id, display_name, pseudonym, show_real_name, role, leaderboard_opt_out, total_xp, last_session_date, duel_challenges_allowed, coin_balance'
 
 /** Darf man diese Person herausfordern? (Standard an) */
 export function acceptsChallenges(p: Pick<PlayerProfile, 'duel_challenges_allowed'> | undefined | null): boolean {
@@ -528,11 +533,14 @@ export async function findRandomOpponent(
   myLevel: number,
   nowMs: number,
   random: () => number = Math.random,
+  /** PROJ-161: nur Personen, die den Einsatz zahlen können */
+  minCoins = 0,
 ): Promise<PlayerProfile | null | undefined> {
-  const people = await loadChallengeablePeople(service, userId, departmentId, {
+  const all = await loadChallengeablePeople(service, userId, departmentId, {
     activeSince: getBerlinDateStr(-DUEL_RANDOM_ACTIVE_DAYS, nowMs),
   })
-  if (!people) return undefined
+  if (!all) return undefined
+  const people = minCoins > 0 ? all.filter((p) => (p.coin_balance ?? 0) >= minCoins) : all
   if (people.length === 0) return null
 
   const running = await runningAgainst(service, userId)
@@ -624,6 +632,7 @@ export interface OpenChallenge {
   id: string
   subject_id: string | null
   deadline_at: string | null
+  stake: number
   challenger: PlayerProfile
 }
 
@@ -643,7 +652,7 @@ export async function loadOpenChallenges(
   const [open, against] = await Promise.all([
     service
       .from('duels')
-      .select('id, challenger_id, subject_id, deadline_at')
+      .select('id, challenger_id, subject_id, deadline_at, stake')
       .eq('department_id', departmentId)
       .eq('match_kind', 'open')
       .eq('status', 'open')
@@ -667,10 +676,96 @@ export async function loadOpenChallenges(
   return rows.flatMap((r) => {
     const p = profiles.get(r.challenger_id)
     if (!p || p.role !== 'student' || p.department_id !== departmentId || banned.has(p.id)) return []
-    return [{ id: r.id, subject_id: r.subject_id, deadline_at: r.deadline_at, challenger: p }]
+    return [{ id: r.id, subject_id: r.subject_id, deadline_at: r.deadline_at, stake: r.stake ?? 0, challenger: p }]
   })
 }
 
 export function newInviteCode(): string {
   return randomBytes(12).toString('base64url')
+}
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+
+/** Münzstand und schon festgehaltene Einsätze einer Person. `null` = Fehler. */
+export async function loadStakeFunds(
+  service: AnyClient,
+  userId: string,
+): Promise<{ balance: number; held: number } | null> {
+  const [profile, asChallenger, asOpponent] = await Promise.all([
+    service.from('profiles').select('coin_balance').eq('id', userId).maybeSingle(),
+    service
+      .from('duels')
+      .select('stake')
+      .eq('challenger_id', userId)
+      .eq('challenger_paid', true)
+      .eq('stake_settled', false)
+      .gt('stake', 0)
+      .limit(100),
+    service
+      .from('duels')
+      .select('stake')
+      .eq('opponent_id', userId)
+      .eq('opponent_paid', true)
+      .eq('stake_settled', false)
+      .gt('stake', 0)
+      .limit(100),
+  ])
+  const error = profile.error ?? asChallenger.error ?? asOpponent.error
+  if (error) {
+    console.error('[duell] stake funds:', error)
+    return null
+  }
+  const sum = (rows: unknown) => ((rows ?? []) as { stake: number }[]).reduce((s, r) => s + (r.stake ?? 0), 0)
+  return {
+    balance: ((profile.data as { coin_balance?: number } | null)?.coin_balance ?? 0) as number,
+    held: sum(asChallenger.data) + sum(asOpponent.data),
+  }
+}
+
+export type StakePayResult = 'paid' | 'already' | keyof typeof STAKE_PAY_ERRORS | 'error'
+
+/**
+ * Einsatz zahlen (Datenbank-Funktion `duel_stake_pay`, ein Schritt): Münzstand,
+ * höchstens 100 festgehalten, höchstens 2 Einsatz-Duelle je Paar und Tag. Hat
+ * das Duell noch keinen Gegner (Link, offene Herausforderung), nimmt die Person
+ * es damit zugleich an.
+ */
+export async function payStake(
+  service: AnyClient,
+  duelId: string,
+  userId: string,
+  { onlyOpenChallenge = false }: { onlyOpenChallenge?: boolean } = {},
+): Promise<StakePayResult> {
+  const { data, error } = await service.rpc('duel_stake_pay', {
+    p_duel_id: duelId,
+    p_user_id: userId,
+    p_hold_max: DUEL_STAKE_HOLD_MAX,
+    p_pair_per_day: DUEL_STAKE_PAIR_PER_DAY,
+    p_only_open: onlyOpenChallenge,
+  })
+  if (error) {
+    console.error('[duell] stake pay:', error)
+    return 'error'
+  }
+  const result = String(data)
+  if (result === 'paid' || result === 'already' || result in STAKE_PAY_ERRORS) return result as StakePayResult
+  console.error('[duell] stake pay: unbekanntes Ergebnis', result)
+  return 'error'
+}
+
+/** Fehler zum Zahl-Ergebnis (`null` bei paid/already) */
+export function stakePayError(result: StakePayResult): DuelLoadError | null {
+  if (result === 'paid' || result === 'already') return null
+  if (result === 'error') return { status: 500, message: 'Einsatz konnte nicht gebucht werden' }
+  return STAKE_PAY_ERRORS[result]
+}
+
+/**
+ * Duell mit Einsatz ablehnen (nur Gegner, bevor er gezahlt hat): Abrechnung
+ * „declined“ – kein Sieger, Herausforderer bekommt Einsatz und Rundenlohn.
+ */
+export async function declineDuel(service: AnyClient, duelId: string): Promise<boolean> {
+  if (!(await callSettle(service, duelId, 'declined', DUEL_REWARD_RULES))) return false
+  await backdateSessions(service, duelId)
+  return true
 }

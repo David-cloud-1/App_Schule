@@ -14,6 +14,8 @@
  *   POST /api/duell/[id]/frage           → DuelServeResponse
  *   POST /api/duell/[id]/antwort         DuelAnswerRequest → DuelAnswerResponse
  *   POST /api/duell/[id]/abschluss       → DuelFinishResponse
+ *   POST /api/duell/[id]/annehmen        → DuelView  (Einsatz zahlen, PROJ-161)
+ *   POST /api/duell/[id]/ablehnen        → DuelView  (Duell mit Einsatz ablehnen, PROJ-161)
  *   GET  /api/duell/einladung/[code]     → DuelInvite
  *   POST /api/duell/einladung/[code]     → { duel_id }
  *   GET  /api/duell/herausforderungen    → DuelOpenChallengesResponse (PROJ-160)
@@ -62,6 +64,15 @@ export const DUEL_RANDOM_PAIR_PER_DAY = 2
 /** „Gegner suchen“: so viele Personen auf einmal */
 export const DUEL_SEARCH_PAGE = 30
 export const DUEL_SEARCH_MAX_QUERY = 50
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+/** Wählbare Einsätze in Frachtmünzen (0 = ohne Einsatz, wie PROJ-159) */
+export const DUEL_STAKE_OPTIONS = [0, 10, 25, 50] as const
+export type DuelStakeAmount = (typeof DUEL_STAKE_OPTIONS)[number]
+/** Höchstens so viele Münzen aus allen offenen Duellen zusammen festgehalten */
+export const DUEL_STAKE_HOLD_MAX = 100
+/** Gegen dieselbe Person höchstens so viele Duelle mit Einsatz am Tag */
+export const DUEL_STAKE_PAIR_PER_DAY = 2
 
 /**
  * Belohnung. Wird so an die Datenbank-Funktion `duel_settle` übergeben – eine
@@ -125,8 +136,9 @@ export interface DuelAnswer {
 
 export type DuelRole = 'challenger' | 'opponent'
 export type DuelStatus = 'preparing' | 'open' | 'finished'
-export type DuelEndKind = 'played' | 'walkover' | 'unclaimed'
-export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed'
+/** declined = Gegner hat ein Duell mit Einsatz abgelehnt (PROJ-161) */
+export type DuelEndKind = 'played' | 'walkover' | 'unclaimed' | 'declined'
+export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed' | 'declined'
 export type DuelRewardStatus = 'pending' | 'granted' | 'limited'
 /** Wie der Gegner gefunden wurde (PROJ-160) */
 export type DuelMatchKind = 'link' | 'direct' | 'random' | 'open'
@@ -148,6 +160,12 @@ export interface DuelRow {
   accepted_at: string | null
   finished_at: string | null
   match_kind: DuelMatchKind
+  /** PROJ-161: Einsatz je Spieler (0 = ohne); fehlt bei alten Zeilen */
+  stake?: number
+  challenger_paid?: boolean
+  opponent_paid?: boolean
+  /** alle Einsätze ausgezahlt oder erstattet */
+  stake_settled?: boolean
 }
 
 export interface DuelPlayRow {
@@ -186,9 +204,16 @@ export const DuelCreateRequestSchema = z
     opponent_id: z.string().uuid().optional(),
     /** Ohne Gegner: Link (Standard), offene Herausforderung oder Zufallsgegner (PROJ-160) */
     mode: z.enum(['link', 'open', 'random']).optional(),
+    /** Einsatz in Frachtmünzen (PROJ-161), Standard 0 */
+    stake: z
+      .number()
+      .int()
+      .refine((n) => (DUEL_STAKE_OPTIONS as readonly number[]).includes(n), { message: 'Ungültiger Einsatz' })
+      .default(0),
   })
   .refine((r) => !(r.opponent_id && r.mode), { message: 'Gegner und Weg schließen sich aus', path: ['mode'] })
-export type DuelCreateRequest = z.infer<typeof DuelCreateRequestSchema>
+/** Was der Browser schickt (`stake` darf fehlen = 0) */
+export type DuelCreateRequest = z.input<typeof DuelCreateRequestSchema>
 
 export interface DuelCreateResponse {
   duel_id: string
@@ -255,8 +280,24 @@ export interface DuelSubjectOption {
   available: boolean
 }
 
+export interface DuelStakeOption {
+  amount: DuelStakeAmount
+  available: boolean
+  /** Grund, wenn gesperrt („Dafür fehlen dir Münzen“) */
+  reason: string | null
+}
+
+/** Einsatz-Auswahl bei „Neues Duell“ (PROJ-161) */
+export interface DuelStakeChoice {
+  balance: number
+  /** schon in offenen Duellen festgehalten */
+  held: number
+  options: DuelStakeOption[]
+}
+
 export interface DuelSubjectsResponse {
   subjects: DuelSubjectOption[]
+  stake: DuelStakeChoice
 }
 
 export interface DuelPerson {
@@ -277,6 +318,27 @@ export interface DuelCompareRow {
 
 export type DuelPlayPhase = 'not_started' | 'playing' | 'finished'
 
+/** Ausgang des Einsatzes aus meiner Sicht; coins = Betrag für die Zeile im Ergebnis */
+export interface DuelStakeResult {
+  kind: 'won' | 'lost' | 'refunded'
+  coins: number
+}
+
+/** Einsatz eines Duells aus meiner Sicht (PROJ-161); null = ohne Einsatz */
+export interface DuelStakeView {
+  amount: number
+  /** wer gewinnt, bekommt so viel */
+  pot: number
+  i_paid: boolean
+  /** Gegner muss erst annehmen (und zahlen), bevor er spielt */
+  needs_accept: boolean
+  /** „Ablehnen“ möglich */
+  can_decline: boolean
+  /** Grund, warum „Annehmen“ gesperrt ist (z. B. zu wenige Münzen) */
+  accept_blocked_reason: string | null
+  result: DuelStakeResult | null
+}
+
 export interface DuelView {
   id: string
   match_kind: DuelMatchKind
@@ -294,6 +356,7 @@ export interface DuelView {
   can_play: boolean
   outcome: DuelOutcome | null
   reward: { status: DuelRewardStatus; xp: number; coins: number } | null
+  stake: DuelStakeView | null
   /** Frage für Frage, erst nach dem Ende und nur, wenn ich selbst gespielt habe */
   comparison: DuelCompareRow[] | null
 }
@@ -317,6 +380,10 @@ export interface DuelCard {
   /** nur bei „wartet auf Gegner“ ohne Gegner: Link zum Teilen */
   invite_code: string | null
   outcome: DuelOutcome | null
+  /** Einsatz je Spieler (0 = ohne, PROJ-161) */
+  stake: number
+  /** Ich muss erst annehmen (Duell mit Einsatz, noch nicht gezahlt) */
+  needs_accept: boolean
 }
 
 export interface DuelRecentOpponent {
@@ -357,6 +424,8 @@ export interface DuelOpenChallenge {
   subject_code: string | null
   subject_name: string | null
   deadline_at: string | null
+  /** Einsatz je Spieler (0 = ohne, PROJ-161) */
+  stake: number
 }
 
 export interface DuelOpenChallengesResponse {
@@ -390,6 +459,10 @@ export interface DuelInvite {
   duel_id: string | null
   /** Name des Bereichs, für den das Duell gilt (bei 'other_department') */
   department_name: string | null
+  /** Einsatz je Spieler (0 = ohne, PROJ-161) */
+  stake: number
+  /** Grund, warum „Annehmen“ gesperrt ist (bei 'available' mit Einsatz) */
+  accept_blocked_reason: string | null
 }
 
 // ── Punkte ──────────────────────────────────────────────────────────────────
@@ -642,8 +715,10 @@ export function buildDuelView(input: {
   subject: { id: string; code: string; name: string } | null
   nowMs: number
   otherAccepts?: boolean
+  /** Grund, warum ich nicht annehmen kann (nur nötig, wenn ich annehmen muss) */
+  acceptBlockedReason?: string | null
 }): DuelView | null {
-  const { duel, plays, viewerId, names, subject, nowMs, otherAccepts = true } = input
+  const { duel, plays, viewerId, names, subject, nowMs, otherAccepts = true, acceptBlockedReason = null } = input
   const role: DuelRole | null =
     duel.challenger_id === viewerId ? 'challenger' : duel.opponent_id === viewerId ? 'opponent' : null
   if (!role) return null
@@ -698,13 +773,105 @@ export function buildDuelView(input: {
       points: showOther ? theirs?.points ?? null : null,
       accepts_challenges: otherAccepts,
     },
-    can_play: canPlay(duel, role, mine, nowMs),
+    can_play: canPlay(duel, role, mine, nowMs) && !needsAccept(duel, role),
     outcome,
     reward:
       mine && mine.reward_status !== 'pending'
         ? { status: mine.reward_status, xp: mine.xp_awarded, coins: mine.coins_awarded }
         : null,
+    stake: buildStakeView(duel, role, mine, nowMs, acceptBlockedReason),
     comparison,
+  }
+}
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+type StakeFields = Pick<DuelRow, 'stake' | 'challenger_paid' | 'opponent_paid'>
+
+/** Muss diese Person erst annehmen und ihren Einsatz zahlen? */
+export function needsAccept(duel: StakeFields, role: DuelRole): boolean {
+  return role === 'opponent' && (duel.stake ?? 0) > 0 && !duel.opponent_paid
+}
+
+/**
+ * Warum kann jemand diesen Einsatz nicht setzen? `null` = geht.
+ * Die Paar-Grenze prüft erst die Datenbank beim Zahlen.
+ */
+export function stakeBlockedReason(stake: number, balance: number, held: number): string | null {
+  if (stake <= 0) return null
+  if (balance < stake) return 'Dafür fehlen dir Münzen'
+  if (held + stake > DUEL_STAKE_HOLD_MAX) {
+    return `In offenen Duellen sind schon ${held} Münzen gesetzt – zusammen höchstens ${DUEL_STAKE_HOLD_MAX}`
+  }
+  return null
+}
+
+/** Auswahl „Einsatz: 0 · 10 · 25 · 50“ bei „Neues Duell“ */
+export function stakeChoice(balance: number, held: number): DuelStakeChoice {
+  return {
+    balance,
+    held,
+    options: DUEL_STAKE_OPTIONS.map((amount) => {
+      const reason = stakeBlockedReason(amount, balance, held)
+      return { amount, available: reason === null, reason }
+    }),
+  }
+}
+
+/** Fehlertext zum Ergebnis der Datenbank-Funktion `duel_stake_pay` */
+export const STAKE_PAY_ERRORS: Record<string, { status: 402 | 404 | 409 | 410 | 429; message: string }> = {
+  too_poor: { status: 402, message: 'Dafür fehlen dir Münzen' },
+  hold_limit: {
+    status: 409,
+    message: `In offenen Duellen sind schon zu viele Münzen gesetzt – zusammen höchstens ${DUEL_STAKE_HOLD_MAX}`,
+  },
+  pair_limit: {
+    status: 429,
+    message: `Gegen diese Person hattest du heute schon ${DUEL_STAKE_PAIR_PER_DAY} Duelle mit Einsatz`,
+  },
+  taken: { status: 409, message: 'Dieses Duell hat schon einen Gegner' },
+  expired: { status: 410, message: 'Dieses Duell kann nicht mehr angenommen werden' },
+  pair_conflict: { status: 409, message: 'Zwischen euch läuft schon ein Duell – spielt erst das' },
+  not_allowed: { status: 409, message: 'Dieses Duell hat keinen Einsatz' },
+  missing: { status: 404, message: 'Duell nicht gefunden' },
+}
+
+/**
+ * Einsatz aus meiner Sicht. Ausgang: Sieger bekommt alles Eingezahlte, sonst
+ * bekommt jeder seins zurück (wie `duel_stake_resolve` in der Datenbank).
+ */
+export function buildStakeView(
+  duel: Pick<DuelRow, 'status' | 'deadline_at' | 'winner_id' | 'challenger_id' | 'opponent_id'> & StakeFields &
+    Pick<DuelRow, 'stake_settled'>,
+  role: DuelRole,
+  mine: Pick<DuelPlayRow, 'started_at' | 'finished_at'> | null,
+  nowMs: number,
+  acceptBlockedReason: string | null = null,
+): DuelStakeView | null {
+  const amount = duel.stake ?? 0
+  if (amount <= 0) return null
+  const iPaid = role === 'challenger' ? !!duel.challenger_paid : !!duel.opponent_paid
+  const mustAccept = needsAccept(duel, role) && canPlay(duel, role, mine, nowMs)
+  const paidCount = Number(!!duel.challenger_paid) + Number(!!duel.opponent_paid)
+
+  let result: DuelStakeResult | null = null
+  if (duel.status === 'finished' && duel.stake_settled && iPaid) {
+    const me = role === 'challenger' ? duel.challenger_id : duel.opponent_id
+    // Hat nur der Sieger gezahlt (kampflos, Gegner hat nie gesetzt), ist es eine Erstattung
+    if (duel.winner_id && duel.winner_id === me) {
+      result = paidCount > 1 ? { kind: 'won', coins: amount * paidCount } : { kind: 'refunded', coins: amount }
+    }
+    else if (duel.winner_id) result = { kind: 'lost', coins: amount }
+    else result = { kind: 'refunded', coins: amount }
+  }
+
+  return {
+    amount,
+    pot: amount * 2,
+    i_paid: iPaid,
+    needs_accept: mustAccept,
+    can_decline: mustAccept,
+    accept_blocked_reason: mustAccept ? acceptBlockedReason : null,
+    result,
   }
 }
 
@@ -807,6 +974,11 @@ export function challengePushText(name: string, subjectCode: string | null): str
 
 export function resultPushText(name: string): string {
   return `${name} hat gespielt – sieh dir das Ergebnis an`
+}
+
+/** PROJ-161: Gegner hat ein Duell mit Einsatz abgelehnt */
+export function declinePushText(name: string): string {
+  return `${name} hat abgelehnt – dein Einsatz ist zurück`
 }
 
 /** Push nur zwischen 7 und 21 Uhr (Berlin) */

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
-import { DuelIdSchema, canPlay, serveNext, type DuelServeResponse } from '@/lib/duell'
+import { DuelIdSchema, canPlay, needsAccept, serveNext, type DuelServeResponse } from '@/lib/duell'
 import { isDuelLoadError, loadParticipation, mutatePlay } from '@/lib/duell-server'
 import { errorResponse, requirePlayer, studentsOnly } from '../../helpers'
 
@@ -28,6 +28,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (mine?.finished_at) return NextResponse.json({ done: true, points: mine.points ?? 0 } satisfies DuelServeResponse)
   if (!canPlay(duel, role, mine, nowMs)) {
     return NextResponse.json({ error: 'Dieses Duell kann nicht mehr gespielt werden' }, { status: 410 })
+  }
+  // PROJ-161: Mit Einsatz erst annehmen (und zahlen), dann spielen
+  if (needsAccept(duel, role)) {
+    return NextResponse.json({ error: 'Nimm das Duell zuerst an' }, { status: 409 })
   }
 
   const out = await mutatePlay(service, duel.id, user.id, (play) => serveNext(play, duel.questions, nowMs))

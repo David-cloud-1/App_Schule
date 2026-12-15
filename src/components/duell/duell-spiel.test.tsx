@@ -29,6 +29,7 @@ const view = (over: Partial<DuelView> = {}): DuelView => ({
   outcome: null,
   reward: null,
   comparison: null,
+  stake: null,
   ...over,
 })
 

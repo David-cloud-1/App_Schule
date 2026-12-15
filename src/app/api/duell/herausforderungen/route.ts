@@ -36,6 +36,7 @@ export async function GET() {
         subject_code: s?.code ?? null,
         subject_name: s?.name ?? null,
         deadline_at: r.deadline_at,
+        stake: r.stake,
       }
     }),
   }

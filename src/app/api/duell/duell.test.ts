@@ -60,6 +60,7 @@ const QUESTIONS: DuelFrozenQuestion[] = Array.from({ length: 5 }, (_, q) => ({
 let db: FakeDb
 let settleCalls: { p_duel_id: string; p_end_kind: string }[]
 let settleRules: unknown[]
+let stakePayCalls: Record<string, unknown>[]
 /** Gesperrte Konten (Supabase-Auth `banned_until`) */
 let banned: Set<string>
 
@@ -96,7 +97,18 @@ function fakeSettle(args: Record<string, unknown>) {
     const op = o!.points as number
     winner = cp > op ? (d.challenger_id as string) : op > cp ? (d.opponent_id as string) : null
   } else if (end === 'walkover') winner = d.challenger_id as string
+  else if (end === 'declined' && (!d.opponent_id || !d.stake || d.opponent_paid)) {
+    return { data: null, error: { message: 'CANNOT_DECLINE' } }
+  }
   Object.assign(d, { status: 'finished', end_kind: end, winner_id: winner, finished_at: new Date().toISOString() })
+  // Einsätze wie duel_stake_resolve: Sieger nimmt alles, sonst jeder seins zurück
+  const stake = (d.stake as number) ?? 0
+  if (stake > 0 && !d.stake_settled) {
+    const paid = [d.challenger_paid && d.challenger_id, d.opponent_paid && d.opponent_id].filter(Boolean) as string[]
+    if (winner) coins(winner, stake * paid.length)
+    else for (const u of paid) coins(u, stake)
+    d.stake_settled = true
+  }
   for (const p of plays.filter((x) => x.finished_at)) {
     const outcome = end !== 'played' ? end : winner === null ? 'draw' : winner === p.user_id ? 'win' : 'loss'
     // Lernsitzung entsteht bei der Abrechnung (Zeitpunkt „jetzt“), wie in duel_settle
@@ -105,6 +117,56 @@ function fakeSettle(args: Record<string, unknown>) {
     Object.assign(p, { outcome, reward_status: 'granted', xp_awarded: 42, coins_awarded: 7, session_id: session.id })
   }
   return { data: 'settled', error: null }
+}
+
+function coins(userId: string, delta: number) {
+  const p = db.tables.profiles.find((x) => x.id === userId)
+  if (p) p.coin_balance = ((p.coin_balance as number) ?? 0) + delta
+}
+function balance(userId: string): number {
+  return (db.tables.profiles.find((x) => x.id === userId)?.coin_balance as number) ?? 0
+}
+
+/** Einzahlen wie duel_stake_pay, vereinfacht (Münzstand, Haltegrenze, Annehmen ohne Gegner) */
+function fakeStakePay(args: Record<string, unknown>) {
+  stakePayCalls.push(args)
+  const d = db.tables.duels.find((x) => x.id === args.p_duel_id)
+  const user = args.p_user_id as string
+  if (!d) return { data: 'missing', error: null }
+  const stake = (d.stake as number) ?? 0
+  if (!stake) return { data: 'not_allowed', error: null }
+  let role: 'challenger' | 'opponent'
+  if (d.challenger_id === user) {
+    if (d.challenger_paid) return { data: 'already', error: null }
+    role = 'challenger'
+  } else if (d.opponent_id === user) {
+    if (d.opponent_paid) return { data: 'already', error: null }
+    if (d.status !== 'open') return { data: 'expired', error: null }
+    role = 'opponent'
+  } else if (!d.opponent_id) {
+    if (args.p_only_open && d.match_kind !== 'open') return { data: 'missing', error: null }
+    if (d.status !== 'open') return { data: 'expired', error: null }
+    role = 'opponent'
+  } else return { data: 'taken', error: null }
+  const held = db.tables.duels
+    .filter((x) => !x.stake_settled && ((x.challenger_id === user && x.challenger_paid) || (x.opponent_id === user && x.opponent_paid)))
+    .reduce((s, x) => s + ((x.stake as number) ?? 0), 0)
+  if (held + stake > (args.p_hold_max as number)) return { data: 'hold_limit', error: null }
+  if (balance(user) < stake) return { data: 'too_poor', error: null }
+  coins(user, -stake)
+  if (role === 'challenger') d.challenger_paid = true
+  else {
+    if (!d.opponent_id) {
+      Object.assign(d, { opponent_id: user, accepted_at: new Date().toISOString() })
+      db.tables.duel_plays.push({
+        duel_id: d.id, user_id: user, role: 'opponent', answers: [], current_index: 0, served_at: null, started_at: null,
+        finished_at: null, points: null, version: 0, outcome: null, reward_status: 'pending', reward_day: null,
+        xp_awarded: 0, coins_awarded: 0, result_seen_at: null,
+      })
+    }
+    d.opponent_paid = true
+  }
+  return { data: 'paid', error: null }
 }
 
 function signIn(userId: string | null) {
@@ -186,6 +248,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   settleCalls = []
   settleRules = []
+  stakePayCalls = []
   banned = new Set()
   db = {
     tables: {
@@ -210,7 +273,12 @@ beforeEach(() => {
       ],
       duel_plays: [(r) => `${r.duel_id}/${r.user_id}`, (r) => `${r.duel_id}:${r.role}`],
     },
-    rpc: (name, args) => (name === 'duel_settle' ? fakeSettle(args) : { data: null, error: { message: 'unknown rpc' } }),
+    rpc: (name, args) =>
+      name === 'duel_settle'
+        ? fakeSettle(args)
+        : name === 'duel_stake_pay'
+          ? fakeStakePay(args)
+          : { data: null, error: { message: 'unknown rpc' } },
   }
   vi.mocked(createServiceClient).mockImplementation(
     () =>
@@ -918,5 +986,263 @@ describe('BUG-7: Lernsitzung zählt zum Zeitpunkt des Spielens', () => {
       expect(session.completed_at).toBe(p.finished_at)
     }
     expect(db.tables.quiz_sessions.find((s) => s.id === plays.find((p) => p.user_id === A)!.session_id)!.completed_at).toBe(twoDaysAgo)
+  })
+})
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+import { POST as acceptPOST } from './[id]/annehmen/route'
+import { POST as declinePOST } from './[id]/ablehnen/route'
+
+describe('PROJ-161: Duell mit Einsatz', () => {
+  const post = () => new Request('http://x', { method: 'POST' })
+  const setCoins = (userId: string, n: number) => {
+    db.tables.profiles.find((x) => x.id === userId)!.coin_balance = n
+  }
+  /** A fordert B direkt mit Einsatz heraus und spielt seine Runde */
+  async function stakeDuel(stake: number, right = [true, true, true, false, false]) {
+    pastDuel(A, B)
+    const res = await create(A, { subject_id: STG, opponent_id: B, stake })
+    expect(res.status).toBe(201)
+    const { duel_id } = await res.json()
+    expect((await playAll(A, duel_id, right)).status).toBe(200)
+    return duel_id as string
+  }
+
+  beforeEach(() => {
+    setCoins(A, 100)
+    setCoins(B, 100)
+    setCoins(C, 5)
+  })
+
+  it('nur 0, 10, 25 oder 50 Münzen; ohne Angabe 0 wie bisher', async () => {
+    expect((await create(A, { subject_id: STG, stake: 30 })).status).toBe(400)
+    expect((await create(A, { subject_id: STG, stake: -10 })).status).toBe(400)
+    const res = await create(A, { subject_id: STG })
+    expect(res.status).toBe(201)
+    const { duel_id } = await res.json()
+    expect(db.tables.duels.find((d) => d.id === duel_id)!.stake).toBe(0)
+    expect(stakePayCalls).toHaveLength(0)
+    expect(balance(A)).toBe(100)
+  })
+
+  it('beim Anlegen wird der Einsatz sofort abgezogen und festgehalten', async () => {
+    const res = await create(A, { subject_id: STG, opponent_id: B, stake: 25 })
+    expect(res.status).toBe(201)
+    const { duel_id } = await res.json()
+    expect(balance(A)).toBe(75)
+    expect(db.tables.duels.find((d) => d.id === duel_id)).toMatchObject({ stake: 25, challenger_paid: true })
+  })
+
+  it('zu wenige Münzen → 402 mit Grund, kein Duell bleibt zurück', async () => {
+    const res = await create(C, { subject_id: STG, stake: 10 })
+    expect(res.status).toBe(402)
+    expect((await res.json()).error).toBe('Dafür fehlen dir Münzen')
+    expect(db.tables.duels).toHaveLength(0)
+    expect(balance(C)).toBe(5)
+  })
+
+  it('höchstens 100 Münzen in offenen Duellen zusammen', async () => {
+    setCoins(A, 500)
+    expect((await create(A, { subject_id: STG, stake: 50 })).status).toBe(201)
+    expect((await create(A, { subject_id: STG, opponent_id: B, stake: 50 })).status).toBe(201)
+    const res = await create(A, { subject_id: STG, opponent_id: C, stake: 10 })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('höchstens 100')
+    expect(balance(A)).toBe(400)
+  })
+
+  it('lehnt die Datenbank beim Zahlen ab (z. B. Paar-Grenze), wird das Duell zurückgenommen', async () => {
+    const real = db.rpc
+    db.rpc = (name, args) => (name === 'duel_stake_pay' ? { data: 'pair_limit', error: null } : real(name, args))
+    const res = await create(A, { subject_id: STG, opponent_id: B, stake: 10 })
+    expect(res.status).toBe(429)
+    expect((await res.json()).error).toContain('heute schon 2 Duelle mit Einsatz')
+    expect(db.tables.duels).toHaveLength(0)
+  })
+
+  it('Gegner sieht den Einsatz, muss erst annehmen; vorher keine Frage', async () => {
+    const duelId = await stakeDuel(25)
+    const { body } = await viewAs(B, duelId)
+    expect(body.stake).toMatchObject({ amount: 25, pot: 50, i_paid: false, needs_accept: true, can_decline: true, accept_blocked_reason: null })
+    expect(body.can_play).toBe(false)
+    signIn(B)
+    expect((await servePOST(post(), idParams(duelId))).status).toBe(409)
+    // Übersicht: wartet auf mich, mit Einsatz und „erst annehmen“
+    const overview = await (await overviewGET()).json()
+    expect(overview.waiting_for_me[0]).toMatchObject({ id: duelId, stake: 25, needs_accept: true })
+  })
+
+  it('zu wenige Münzen: Annehmen gesperrt mit Grund, nur Ablehnen', async () => {
+    const duelId = await stakeDuel(25)
+    setCoins(B, 10)
+    const { body } = await viewAs(B, duelId)
+    expect(body.stake).toMatchObject({ needs_accept: true, can_decline: true, accept_blocked_reason: 'Dafür fehlen dir Münzen' })
+    signIn(B)
+    const res = await acceptPOST(post(), idParams(duelId))
+    expect(res.status).toBe(402)
+    expect(balance(B)).toBe(10)
+  })
+
+  it('Annehmen und spielen: Sieger nimmt beide Einsätze; Annehmen ist wiederholbar', async () => {
+    const duelId = await stakeDuel(25, [false, false, false, false, false])
+    signIn(B)
+    const accepted = await acceptPOST(post(), idParams(duelId))
+    expect(accepted.status).toBe(200)
+    expect(((await accepted.json()) as DuelView).can_play).toBe(true)
+    expect(balance(B)).toBe(75)
+    expect((await acceptPOST(post(), idParams(duelId))).status).toBe(200)
+    expect(balance(B)).toBe(75)
+
+    expect((await playAll(B, duelId, [true, true, true, true, true])).status).toBe(200)
+    expect(balance(B)).toBe(125)
+    expect(balance(A)).toBe(75)
+    expect((await viewAs(B, duelId)).body.stake).toMatchObject({ result: { kind: 'won', coins: 50 } })
+    expect((await viewAs(A, duelId)).body.stake).toMatchObject({ result: { kind: 'lost', coins: 25 } })
+  })
+
+  it('Unentschieden: jeder bekommt seinen Einsatz zurück', async () => {
+    const right = [true, false, true, false, true]
+    const duelId = await stakeDuel(10, right)
+    signIn(B)
+    await acceptPOST(post(), idParams(duelId))
+    // Gleiche Antworten im gleichen Tempo (Uhr steht) → gleiche Punkte
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      expect((await playAll(B, duelId, right)).status).toBe(200)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(db.tables.duels.find((x) => x.id === duelId)!.winner_id).toBeNull()
+    expect(balance(A)).toBe(100)
+    expect(balance(B)).toBe(100)
+    expect((await viewAs(A, duelId)).body.stake).toMatchObject({ result: { kind: 'refunded', coins: 10 } })
+  })
+
+  it('Ablehnen: kein Sieger, Herausforderer bekommt seinen Einsatz zurück und wird benachrichtigt', async () => {
+    const duelId = await stakeDuel(25)
+    expect(balance(A)).toBe(75)
+    signIn(B)
+    const res = await declinePOST(post(), idParams(duelId))
+    expect(res.status).toBe(200)
+    expect(settleCalls.at(-1)).toEqual({ p_duel_id: duelId, p_end_kind: 'declined' })
+    expect(balance(A)).toBe(100)
+    expect(balance(B)).toBe(100)
+    const a = await viewAs(A, duelId)
+    expect(a.body).toMatchObject({ status: 'finished', end_kind: 'declined', outcome: 'declined' })
+    expect(a.body.stake).toMatchObject({ result: { kind: 'refunded', coins: 25 } })
+    await vi.waitFor(() => expect(pushDuelEvent).toHaveBeenCalledWith(expect.anything(), A, expect.stringContaining('hat abgelehnt – dein Einsatz ist zurück'), `/duell/${duelId}`))
+    // zählt nicht in der Bilanz
+    signIn(A)
+    expect((await (await overviewGET()).json()).record).toEqual({ wins: 0, losses: 0, draws: 1 })
+    // wiederholbar
+    signIn(B)
+    expect((await declinePOST(post(), idParams(duelId))).status).toBe(200)
+  })
+
+  it('Ablehnen geht nicht ohne Einsatz, nicht nach dem Annehmen, nicht für den Herausforderer', async () => {
+    pastDuel(A, B)
+    const free = await (await create(A, { subject_id: STG, opponent_id: B })).json()
+    await playAll(A, free.duel_id, [true, true, true, true, true])
+    signIn(B)
+    expect((await declinePOST(post(), idParams(free.duel_id))).status).toBe(409)
+    expect((await viewAs(B, free.duel_id)).body.stake).toBeNull()
+
+    const duelId = await (async () => {
+      const r = await create(A, { subject_id: LOP, opponent_id: C, stake: 10 })
+      const { duel_id } = await r.json()
+      await playAll(A, duel_id, [true, true, true, true, true])
+      return duel_id as string
+    })()
+    signIn(A)
+    expect((await declinePOST(post(), idParams(duelId))).status).toBe(409)
+    setCoins(C, 50)
+    signIn(C)
+    await acceptPOST(post(), idParams(duelId))
+    expect((await declinePOST(post(), idParams(duelId))).status).toBe(409)
+  })
+
+  it('Frist abgelaufen ohne Annahme: Herausforderer bekommt nur seinen Einsatz zurück, vom Gegner wird nichts abgezogen', async () => {
+    const duelId = await stakeDuel(50)
+    expect(balance(A)).toBe(50)
+    db.tables.duels.find((d) => d.id === duelId)!.deadline_at = new Date(Date.now() - 1000).toISOString()
+    const { body } = await viewAs(A, duelId)
+    expect(body).toMatchObject({ end_kind: 'walkover' })
+    expect(body.stake).toMatchObject({ result: { kind: 'refunded', coins: 50 } })
+    expect(balance(A)).toBe(100)
+    expect(balance(B)).toBe(100)
+  })
+
+  it('Einladungslink mit Einsatz: Ansicht zeigt ihn, Annehmen zahlt zugleich', async () => {
+    const res = await create(A, { subject_id: STG, stake: 10 })
+    const { duel_id } = await res.json()
+    await playAll(A, duel_id, [true, true, true, true, true])
+    const code = db.tables.duels.find((d) => d.id === duel_id)!.invite_code as string
+
+    signIn(C)
+    const poor = await (await inviteGET(new Request('http://x'), codeParams(code))).json()
+    expect(poor).toMatchObject({ state: 'available', stake: 10, accept_blocked_reason: 'Dafür fehlen dir Münzen' })
+    expect((await invitePOST(post(), codeParams(code))).status).toBe(402)
+
+    signIn(B)
+    expect(await (await inviteGET(new Request('http://x'), codeParams(code))).json()).toMatchObject({ stake: 10, accept_blocked_reason: null })
+    const accepted = await invitePOST(post(), codeParams(code))
+    expect(accepted.status).toBe(200)
+    expect(balance(B)).toBe(90)
+    expect(db.tables.duels.find((d) => d.id === duel_id)).toMatchObject({ opponent_id: B, opponent_paid: true })
+    expect((await viewAs(B, duel_id)).body.can_play).toBe(true)
+  })
+
+  it('offene Herausforderung mit Einsatz: Liste zeigt ihn, Annehmen zahlt zugleich', async () => {
+    const res = await create(A, { subject_id: STG, mode: 'open', stake: 25 })
+    const { duel_id } = await res.json()
+    await playAll(A, duel_id, [true, true, true, true, true])
+    signIn(B)
+    const list = await (await challengesGET()).json()
+    expect(list.challenges[0]).toMatchObject({ id: duel_id, stake: 25 })
+    expect((await challengeAcceptPOST(post(), idParams(duel_id))).status).toBe(200)
+    expect(balance(B)).toBe(75)
+    expect(stakePayCalls.at(-1)).toMatchObject({ p_only_open: true, p_user_id: B })
+  })
+
+  it('Zufallsgegner mit Einsatz nur unter Personen, die ihn zahlen können', async () => {
+    active(B)
+    active(C)
+    setCoins(B, 5)
+    setCoins(C, 60)
+    const res = await create(A, { subject_id: STG, mode: 'random', stake: 50 })
+    expect(res.status).toBe(201)
+    expect((await res.json()).opponent_name).toBe('Nutzer-3')
+
+    setCoins(C, 5)
+    const again = await create(A, { subject_id: LOP, mode: 'random', stake: 10 })
+    expect((await again.json()).fell_back_to_open).toBe(true)
+  })
+
+  it('Fächerauswahl liefert die Einsatz-Auswahl mit Sperrgrund', async () => {
+    setCoins(A, 30)
+    signIn(A)
+    const body = await (await subjectsGET()).json()
+    expect(body.stake).toEqual({
+      balance: 30,
+      held: 0,
+      options: [
+        { amount: 0, available: true, reason: null },
+        { amount: 10, available: true, reason: null },
+        { amount: 25, available: true, reason: null },
+        { amount: 50, available: false, reason: 'Dafür fehlen dir Münzen' },
+      ],
+    })
+  })
+
+  it('ohne Anmeldung 401, Lehrkräfte 403, Fremde 404', async () => {
+    const duelId = await stakeDuel(10)
+    signIn(null)
+    expect((await acceptPOST(post(), idParams(duelId))).status).toBe(401)
+    expect((await declinePOST(post(), idParams(duelId))).status).toBe(401)
+    signIn(TEACHER)
+    expect((await acceptPOST(post(), idParams(duelId))).status).toBe(403)
+    signIn(C)
+    expect((await acceptPOST(post(), idParams(duelId))).status).toBe(404)
+    expect((await declinePOST(post(), idParams(duelId))).status).toBe(404)
   })
 })

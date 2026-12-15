@@ -17,6 +17,8 @@ const card = (id: string, over: Partial<DuelCard> = {}): DuelCard => ({
   my_points: null,
   invite_code: null,
   outcome: null,
+  stake: 0,
+  needs_accept: false,
   ...over,
 })
 const overview = (over: Partial<DuelOverview> = {}): DuelOverview => ({

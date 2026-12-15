@@ -484,3 +484,68 @@ describe('Grenzfälle Gegner finden (PROJ-160, QA)', () => {
     expect(DuelAllowRequestSchema.safeParse({}).success).toBe(false)
   })
 })
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+import { buildStakeView, needsAccept, stakeBlockedReason, stakeChoice } from './duell'
+
+describe('PROJ-161: Einsatz-Regeln', () => {
+  const base = {
+    status: 'open' as const,
+    deadline_at: new Date(Date.now() + 3_600_000).toISOString(),
+    winner_id: null as string | null,
+    challenger_id: 'c',
+    opponent_id: 'o',
+    stake: 25,
+    challenger_paid: true,
+    opponent_paid: false,
+    stake_settled: false,
+  }
+  const now = Date.now()
+
+  it('gesperrt mit Grund: zu wenige Münzen, dann Haltegrenze 100', () => {
+    expect(stakeBlockedReason(0, 0, 0)).toBeNull()
+    expect(stakeBlockedReason(25, 24, 0)).toBe('Dafür fehlen dir Münzen')
+    expect(stakeBlockedReason(25, 500, 75)).toBeNull()
+    expect(stakeBlockedReason(50, 500, 75)).toContain('höchstens 100')
+    expect(stakeChoice(10, 0).options.map((o) => o.available)).toEqual([true, true, false, false])
+  })
+
+  it('nur der Gegner muss annehmen, und nur solange er nicht gezahlt hat', () => {
+    expect(needsAccept(base, 'opponent')).toBe(true)
+    expect(needsAccept(base, 'challenger')).toBe(false)
+    expect(needsAccept({ ...base, opponent_paid: true }, 'opponent')).toBe(false)
+    expect(needsAccept({ ...base, stake: 0 }, 'opponent')).toBe(false)
+  })
+
+  it('ohne Einsatz keine Einsatz-Ansicht', () => {
+    expect(buildStakeView({ ...base, stake: 0 }, 'opponent', null, now)).toBeNull()
+  })
+
+  it('Gegner vor dem Annehmen: Annehmen/Ablehnen, Grund nur dann', () => {
+    const play = { started_at: null, finished_at: null }
+    expect(buildStakeView(base, 'opponent', play, now, 'Dafür fehlen dir Münzen')).toEqual({
+      amount: 25,
+      pot: 50,
+      i_paid: false,
+      needs_accept: true,
+      can_decline: true,
+      accept_blocked_reason: 'Dafür fehlen dir Münzen',
+      result: null,
+    })
+    // Frist vorbei → nichts mehr anzunehmen
+    const late = { ...base, deadline_at: new Date(now - 1000).toISOString() }
+    expect(buildStakeView(late, 'opponent', play, now, 'x')).toMatchObject({ needs_accept: false, accept_blocked_reason: null })
+  })
+
+  it('Ausgang: Sieger bekommt alles Eingezahlte, Verlierer verliert seins, sonst zurück', () => {
+    const done = { ...base, status: 'finished' as const, stake_settled: true, opponent_paid: true }
+    expect(buildStakeView({ ...done, winner_id: 'o' }, 'opponent', null, now)?.result).toEqual({ kind: 'won', coins: 50 })
+    expect(buildStakeView({ ...done, winner_id: 'o' }, 'challenger', null, now)?.result).toEqual({ kind: 'lost', coins: 25 })
+    expect(buildStakeView(done, 'challenger', null, now)?.result).toEqual({ kind: 'refunded', coins: 25 })
+    // kampflos: nur der eigene Einsatz kommt zurück
+    const walk = { ...base, status: 'finished' as const, stake_settled: true, winner_id: 'c' }
+    expect(buildStakeView(walk, 'challenger', null, now)?.result).toEqual({ kind: 'refunded', coins: 25 })
+    // nie gezahlt → kein Ausgang
+    expect(buildStakeView(walk, 'opponent', null, now)?.result).toBeNull()
+  })
+})

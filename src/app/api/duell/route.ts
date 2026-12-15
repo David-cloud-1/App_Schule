@@ -13,6 +13,8 @@ import {
   buildRecent,
   buildRecord,
   canPlay,
+  needsAccept,
+  stakeBlockedReason,
   type DuelCard,
   type DuelOverview,
   type DuelPlayRow,
@@ -29,9 +31,12 @@ import {
   loadProfiles,
   loadSubjects,
   loadOpenChallenges,
+  loadStakeFunds,
   newInviteCode,
+  payStake,
   pickDuelQuestions,
   settleDueForUser,
+  stakePayError,
 } from '@/lib/duell-server'
 import { badRequest, readJson, requirePlayer, studentsOnly } from './helpers'
 
@@ -83,10 +88,11 @@ export async function GET() {
     const other = otherOf(d)
     const mine = playOf(d.id, user.id)
     const subject = d.subject_id ? subjects.get(d.subject_id) : undefined
+    const role = d.challenger_id === user.id ? 'challenger' : 'opponent'
     return {
       id: d.id,
       match_kind: d.match_kind ?? 'link',
-      role: d.challenger_id === user.id ? 'challenger' : 'opponent',
+      role,
       other: { id: other, name: other ? names.get(other) ?? null : null },
       subject_code: subject?.code ?? null,
       subject_name: subject?.name ?? null,
@@ -94,6 +100,8 @@ export async function GET() {
       my_points: mine?.finished_at ? mine.points : null,
       invite_code: d.challenger_id === user.id && !d.opponent_id && d.status === 'open' ? d.invite_code : null,
       outcome: mine?.outcome ?? null,
+      stake: d.stake ?? 0,
+      needs_accept: d.status === 'open' && needsAccept(d, role),
     }
   }
 
@@ -172,7 +180,7 @@ export async function POST(request: Request) {
   if (!json.ok) return json.res
   const parsed = DuelCreateRequestSchema.safeParse(json.body)
   if (!parsed.success) return badRequest(parsed.error.flatten())
-  const { subject_id, mode } = parsed.data
+  const { subject_id, mode, stake } = parsed.data
   let opponentId: string | null = parsed.data.opponent_id ?? null
 
   const department = await getDepartmentOfUser(supabase, user.id)
@@ -184,6 +192,14 @@ export async function POST(request: Request) {
 
   const service = createServiceClient()
   const nowMs = Date.now()
+
+  // Einsatz vorab prüfen (klare Meldung); verbindlich prüft die Datenbank beim Zahlen
+  if (stake > 0) {
+    const funds = await loadStakeFunds(service, user.id)
+    if (!funds) return NextResponse.json({ error: CREATE_FAILED }, { status: 500 })
+    const blocked = stakeBlockedReason(stake, funds.balance, funds.held)
+    if (blocked) return NextResponse.json({ error: blocked }, { status: funds.balance < stake ? 402 : 409 })
+  }
 
   const running = await countRunning(service, user.id)
   if (running === null) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
@@ -207,7 +223,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: RANDOM_LIMIT_MESSAGE }, { status: 429 })
     }
     const me = (await loadProfiles(service, [user.id])).get(user.id)
-    const found = await findRandomOpponent(service, user.id, department.id, getLevelFromXp(me?.total_xp ?? 0), nowMs)
+    // Mit Einsatz nur Gegner, die ihn auch zahlen können (sonst offene Herausforderung)
+    const found = await findRandomOpponent(
+      service,
+      user.id,
+      department.id,
+      getLevelFromXp(me?.total_xp ?? 0),
+      nowMs,
+      Math.random,
+      stake,
+    )
     if (found === undefined) return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
     if (found) {
       opponentId = found.id
@@ -242,6 +267,7 @@ export async function POST(request: Request) {
       invite_code: newInviteCode(),
       questions,
       match_kind: kind,
+      stake,
     })
     .select('id')
     .single()
@@ -280,6 +306,16 @@ export async function POST(request: Request) {
     console.error('[POST /api/duell] plays:', playError)
     await service.from('duels').delete().eq('id', created.id)
     return NextResponse.json({ error: 'Duell konnte nicht angelegt werden' }, { status: 500 })
+  }
+
+  // Einsatz abziehen und festhalten (Münzstand, Grenzen und Abzug in einem Schritt)
+  if (stake > 0) {
+    const paid = await payStake(service, created.id, user.id)
+    const problem = stakePayError(paid)
+    if (problem) {
+      await service.from('duels').delete().eq('id', created.id)
+      return NextResponse.json({ error: problem.message }, { status: problem.status })
+    }
   }
 
   const body: DuelCreateResponse = {

@@ -2,8 +2,19 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser } from '@/lib/departments-server'
 import { getDepartmentById } from '@/lib/departments'
-import { DuelInviteCodeSchema, type DuelInvite, type DuelRow } from '@/lib/duell'
-import { DUEL_COLS, acceptDuel, isDuelLoadError, loadNames, loadPlays, loadSubjects, settleDuel } from '@/lib/duell-server'
+import { DuelInviteCodeSchema, stakeBlockedReason, type DuelInvite, type DuelRow } from '@/lib/duell'
+import {
+  DUEL_COLS,
+  acceptDuel,
+  isDuelLoadError,
+  loadNames,
+  loadPlays,
+  loadStakeFunds,
+  loadSubjects,
+  payStake,
+  settleDuel,
+  stakePayError,
+} from '@/lib/duell-server'
 import { requirePlayer, studentsOnly } from '../../helpers'
 
 const NOT_FOUND: DuelInvite = {
@@ -13,6 +24,8 @@ const NOT_FOUND: DuelInvite = {
   deadline_at: null,
   duel_id: null,
   department_name: null,
+  stake: 0,
+  accept_blocked_reason: null,
 }
 
 async function loadByCode(service: ReturnType<typeof createServiceClient>, code: string): Promise<DuelRow | null> {
@@ -63,6 +76,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   ])
   const subject = duel.subject_id ? subjects.get(duel.subject_id) : undefined
   const department = state === 'other_department' ? await getDepartmentById(service, duel.department_id) : null
+  const stake = state === 'other_department' ? 0 : duel.stake ?? 0
+  let acceptBlocked: string | null = null
+  if (state === 'available' && stake > 0) {
+    const funds = await loadStakeFunds(service, user.id)
+    if (funds) acceptBlocked = stakeBlockedReason(stake, funds.balance, funds.held)
+  }
 
   const body: DuelInvite = {
     state,
@@ -72,6 +91,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
     deadline_at: state === 'available' ? duel.deadline_at : null,
     duel_id: state === 'own' || state === 'mine' ? duel.id : null,
     department_name: department?.name ?? null,
+    stake,
+    accept_blocked_reason: acceptBlocked,
   }
   return NextResponse.json(body)
 }
@@ -104,6 +125,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ co
   }
   if (state === 'taken') return NextResponse.json({ error: 'Dieses Duell hat schon einen Gegner' }, { status: 409 })
   if (state === 'expired') return NextResponse.json({ error: 'Diese Einladung ist abgelaufen' }, { status: 410 })
+
+  // PROJ-161: Mit Einsatz annehmen und zahlen in einem Schritt
+  if ((duel.stake ?? 0) > 0) {
+    const problem = stakePayError(await payStake(service, duel.id, user.id))
+    if (problem) return NextResponse.json({ error: problem.message }, { status: problem.status })
+    return NextResponse.json({ duel_id: duel.id })
+  }
 
   const result = await acceptDuel(service, duel.id, user.id, nowMs)
   if (result === 'pair_conflict') {

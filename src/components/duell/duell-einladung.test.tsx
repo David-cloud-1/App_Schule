@@ -15,6 +15,8 @@ const invite = (over: Partial<DuelInvite> = {}): DuelInvite => ({
   deadline_at: new Date(Date.now() + 3_600_000 * 20).toISOString(),
   duel_id: null,
   department_name: null,
+  stake: 0,
+  accept_blocked_reason: null,
   ...over,
 })
 const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data })

@@ -6,8 +6,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase-server'
 import { duelName } from '@/lib/display-name'
 import type { RuleError } from '@/lib/quiz-round-rules'
-import { buildDuelView, type DuelPlayRow, type DuelRow, type DuelView } from '@/lib/duell'
-import { acceptsChallenges, loadProfiles, loadSubjects, type DuelLoadError } from '@/lib/duell-server'
+import { buildDuelView, needsAccept, stakeBlockedReason, type DuelPlayRow, type DuelRow, type DuelView } from '@/lib/duell'
+import { acceptsChallenges, loadProfiles, loadStakeFunds, loadSubjects, type DuelLoadError } from '@/lib/duell-server'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = SupabaseClient<any>
@@ -72,7 +72,13 @@ export async function viewFor(
   const names = new Map([...profiles].map(([id, p]) => [id, duelName(p)]))
   const other = profiles.get((duel.challenger_id === viewerId ? duel.opponent_id : duel.challenger_id) ?? '')
   const otherAccepts = !other || acceptsChallenges(other)
-  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs, otherAccepts })
+  // PROJ-161: Kann ich den Einsatz zahlen? Nur nachsehen, wenn ich annehmen muss
+  let acceptBlockedReason: string | null = null
+  if (duel.status === 'open' && duel.opponent_id === viewerId && needsAccept(duel, 'opponent')) {
+    const funds = await loadStakeFunds(service, viewerId)
+    if (funds) acceptBlockedReason = stakeBlockedReason(duel.stake ?? 0, funds.balance, funds.held)
+  }
+  return buildDuelView({ duel, plays, viewerId, names, subject: s, nowMs, otherAccepts, acceptBlockedReason })
 }
 
 /** Nach der Antwort erledigen (Push); außerhalb einer Anfrage (Tests) sofort im Hintergrund */

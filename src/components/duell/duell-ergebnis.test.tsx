@@ -34,6 +34,7 @@ const base = (over: Partial<DuelView> = {}): DuelView => ({
       other: { correct: false, ms: null, points: 0, timed_out: true },
     },
   ],
+  stake: null,
   ...over,
 })
 

@@ -61,6 +61,9 @@ export function createFakeClient(db: FakeDb) {
             row.winner_id ??= null
             row.created_at ??= new Date().toISOString()
             for (const c of ['open_at', 'deadline_at', 'accepted_at', 'finished_at']) row[c] ??= null
+            // PROJ-161: Einsatz
+            row.stake ??= 0
+            for (const c of ['challenger_paid', 'opponent_paid', 'stake_settled']) row[c] ??= false
           }
           if (table === 'duel_plays') {
             Object.assign(row, {

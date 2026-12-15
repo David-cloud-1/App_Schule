@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getDepartmentOfUser } from '@/lib/departments-server'
 import { DuelIdSchema } from '@/lib/duell'
-import { acceptDuel, isDuelLoadError, loadDuel } from '@/lib/duell-server'
+import { acceptDuel, isDuelLoadError, loadDuel, payStake, stakePayError } from '@/lib/duell-server'
 import { requirePlayer, studentsOnly } from '../../helpers'
 
 const TAKEN = 'Schon vergeben – jemand anderes war schneller'
@@ -36,6 +36,16 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (duel.opponent_id) return NextResponse.json({ error: TAKEN }, { status: 409 })
   if (duel.status !== 'open' || !duel.deadline_at || Date.parse(duel.deadline_at) <= Date.now()) {
     return NextResponse.json({ error: 'Diese Herausforderung ist abgelaufen' }, { status: 410 })
+  }
+
+  // PROJ-161: Mit Einsatz annehmen und zahlen in einem Schritt
+  if ((duel.stake ?? 0) > 0) {
+    const paid = await payStake(service, duel.id, user.id, { onlyOpenChallenge: true })
+    if (paid === 'taken') return NextResponse.json({ error: TAKEN }, { status: 409 })
+    if (paid === 'expired') return NextResponse.json({ error: 'Diese Herausforderung ist abgelaufen' }, { status: 410 })
+    const problem = stakePayError(paid)
+    if (problem) return NextResponse.json({ error: problem.message }, { status: problem.status })
+    return NextResponse.json({ duel_id: duel.id })
   }
 
   const result = await acceptDuel(service, duel.id, user.id, Date.now(), { onlyOpenChallenge: true })

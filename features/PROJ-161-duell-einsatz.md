@@ -2,7 +2,7 @@
 
 ## Status: In Progress
 **Created:** 2026-12-14
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 
 ## Dependencies
 - Requires: PROJ-159 (Duell – Grundablauf) – Duell, Ergebnis, Frist, kampfloser Sieg
@@ -140,7 +140,49 @@ Keine.
 - Reihenfolge beim Ausliefern: **erst Migration, dann Code**. Ohne die Funktion würde kein
   Rundenlohn gebucht.
 - Migration am 2026-12-14 in Produktion eingespielt, Probe vollständig bestanden.
-- Offen: Schritt 2 (Datenbank für den Einsatz).
+
+### Schritt 2: Datenbank und Schnittstellen für den Einsatz (2026-12-15)
+**Datenbank** (Migration `20261218_proj161_duell_einsatz.sql`, Rückweg `…_down.sql`,
+Probe `supabase/tests/proj161_duell_einsatz_probe.sql`):
+- `duels` bekommt `stake` (0/10/25/50), `challenger_paid`, `opponent_paid`, `stake_settled`
+  und das neue Ende `declined`; `duel_plays.outcome` kennt ebenfalls `declined`.
+- Neues Münzprotokoll `duel_coin_ledger` (eingezahlt/gewonnen/erstattet, mit Grund). Ohne
+  Fremdschlüssel, damit es Löschungen überlebt. RLS an, keine Richtlinie, nur der Server liest.
+- `duel_stake_pay`: zahlt in einem Schritt. Prüft Münzstand (nie negativ), höchstens 100
+  festgehalten und höchstens 2 Einsatz-Duelle je Paar und Tag (abgelehnte und nicht
+  angenommene zählen nicht). Bei Link und offener Herausforderung trägt sie zugleich den
+  Gegner ein (erste Annahme gilt).
+- `duel_settle` kennt `declined` und zahlt danach über `duel_stake_resolve` aus: Der Sieger
+  nimmt alles Eingezahlte, sonst bekommt jeder seins zurück. Das gilt unabhängig von der
+  Tagesgrenze.
+- Auslöser beim Löschen eines Duells: Ist der Gegner gelöscht, bekommt der Herausforderer
+  alles Eingezahlte. Ist der Herausforderer gelöscht, bekommt der Gegner seinen Einsatz.
+  Sonst (Runde nie fertig gespielt) bekommt jeder seins zurück.
+- Vorab an einer echten Postgres-16-Datenbank getestet: Sieg, Unentschieden, Ablehnen,
+  Frist, Tagesgrenze, Haltegrenze, Paar-Grenze, gelöschte Konten, nie fertig gespielte Runde,
+  Rechte und Rückweg.
+
+**Schnittstellen:**
+- `POST /api/duell` nimmt `stake` an (Standard 0) und zieht den Einsatz nach dem Anlegen ab.
+  Schlägt das fehl, wird das Duell zurückgenommen. Zufallsgegner werden nur unter Personen
+  gewählt, die den Einsatz zahlen können; sonst wird eine offene Herausforderung daraus.
+- Neu: `POST /api/duell/[id]/annehmen` („Annehmen und spielen“, zahlt) und
+  `POST /api/duell/[id]/ablehnen` (nur mit Einsatz und vor dem Zahlen, mit Push an den
+  Herausforderer: „… hat abgelehnt – dein Einsatz ist zurück“).
+- `POST /api/duell/[id]/frage` liefert dem Gegner erst nach dem Annehmen Fragen (409).
+- Einladungslink und offene Herausforderung: Annehmen zahlt zugleich. Die Ansichten zeigen
+  `stake` und `accept_blocked_reason`.
+- `DuelView.stake`: Betrag, Topf, „muss annehmen“, „kann ablehnen“, Sperrgrund und Ausgang
+  (`won` / `lost` / `refunded`). Kampflos ohne Gegner-Einsatz gilt als „zurück“.
+- `DuelCard` hat `stake` und `needs_accept`. Die Liste der offenen Herausforderungen hat
+  `stake`. `GET /api/duell/faecher` liefert die Auswahl 0 · 10 · 25 · 50 mit Sperrgrund.
+- Abgelehnte Duelle zählen nicht in der Bilanz.
+- Tests: 17 neue Integrationstests (`duell.test.ts`), 5 Regel-Tests (`duell.test.ts` in lib).
+
+**Reihenfolge beim Ausliefern:** erst Migration, dann Code. Ohne die Migration schlägt jedes
+Anlegen mit Einsatz fehl. Duelle ohne Einsatz laufen mit und ohne Migration.
+
+- Offen: Oberfläche (`/frontend`) und Prüfung (`/qa`).
 
 ## QA Test Results
 _To be added by /qa_
