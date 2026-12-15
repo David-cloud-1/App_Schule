@@ -1,6 +1,6 @@
 # PROJ-158: Die Serie verzeiht – Frühbonus, Badge „Zweiter Tag“ und Freeze
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -302,3 +302,8 @@ Der Nutzer hat entschieden, alle Fehler zu beheben. Beim Serien-Bonus bleibt es 
 
 ## Deployment
 _To be added by /deploy_
+
+## Deployment
+
+- **Live:** 2026-12-15, https://spedilern.vercel.app (Migration vorher eingespielt, Build Ready, Routen geben ohne Login 401).
+- **Offen:** Prüfung am Handy von Hand (Liste im QA-Bericht).
