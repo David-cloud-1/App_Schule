@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, XCircle } from 'lucide-react'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
@@ -25,6 +26,7 @@ interface DuelSeiteProps {
  * der Server; diese Seite zeigt nur, was er liefert.
  */
 export function DuelSeite({ id, istAzubi, currencyName }: DuelSeiteProps) {
+  const router = useRouter()
   const [view, setView] = useState<DuelView | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   const [badges, setBadges] = useState<BadgeDisplay[]>([])
@@ -44,7 +46,7 @@ export function DuelSeite({ id, istAzubi, currencyName }: DuelSeiteProps) {
 
   // Beim Zurückkehren in die App nachsehen, ob der Gegner inzwischen gespielt hat
   useEffect(() => {
-    if (!view || view.status !== 'open' || view.can_play) return
+    if (!view || view.status !== 'open' || view.can_play || view.stake?.needs_accept) return
     const onVisible = () => {
       if (document.visibilityState === 'visible') void laden()
     }
@@ -97,17 +99,18 @@ export function DuelSeite({ id, istAzubi, currencyName }: DuelSeiteProps) {
     )
   }
 
-  const spielen = view.can_play && view.me.phase !== 'finished' && istAzubi
+  // PROJ-161: Wer erst annehmen muss, sieht den Startbildschirm mit „Annehmen und spielen“
+  const spielen = (view.can_play || !!view.stake?.needs_accept) && view.me.phase !== 'finished' && istAzubi
   const beendet = view.status === 'finished'
 
   return (
     <>
       {spielen ? (
-        <DuelSpiel view={view} onFinished={onFinished} />
+        <DuelSpiel view={view} onFinished={onFinished} onDeclined={() => router.push('/duell')} currencyName={currencyName} />
       ) : beendet ? (
         <DuelErgebnis view={view} geradeGespielt={geradeGespielt} currencyName={currencyName} darfHerausfordern={istAzubi} />
       ) : view.me.phase === 'finished' ? (
-        <DuelWartet view={view} />
+        <DuelWartet view={view} currencyName={currencyName} />
       ) : (
         <Verpasst view={view} istAzubi={istAzubi} />
       )}

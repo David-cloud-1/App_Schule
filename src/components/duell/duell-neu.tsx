@@ -14,11 +14,14 @@ import {
   DUEL_POINTS_SPEED_MAX,
   DUEL_QUESTION_COUNT,
   type DuelCreateRequest,
+  type DuelStakeChoice,
   type DuelSubjectOption,
 } from '@/lib/duell'
 import { NIEMAND_FREI_TEXT } from '@/lib/duell-text'
+import { currencyWord } from '@/lib/stat-format'
 import { cn } from '@/lib/utils'
 import { DuellKopf } from './duell-kopf'
+import { EinsatzWahl } from './einsatz-wahl'
 
 interface Gegner {
   id: string
@@ -30,6 +33,8 @@ interface DuellNeuProps {
   gegnerId?: string
   /** Revanche: Duell, aus dem Gegner und Fach übernommen werden */
   revancheId?: string
+  /** Name der Währung (Standard „Frachtmünzen“) */
+  currencyName?: string
 }
 
 type Weg = NonNullable<DuelCreateRequest['mode']>
@@ -39,7 +44,8 @@ type Weg = NonNullable<DuelCreateRequest['mode']>
  * (Zufall, offene Herausforderung, Link). Bei Revanche und „Herausfordern“
  * steht der Gegner schon fest, dann startet das Fach sofort das Duell.
  */
-export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
+export function DuellNeu({ gegnerId, revancheId, currencyName }: DuellNeuProps) {
+  const muenzen = currencyWord(currencyName)
   const router = useRouter()
   const [subjects, setSubjects] = useState<DuelSubjectOption[] | null>(null)
   const [gegner, setGegner] = useState<Gegner | null>(null)
@@ -48,6 +54,9 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
   const [startError, setStartError] = useState<string | null>(null)
   const [startingId, setStartingId] = useState<string | null>(null)
   const [fach, setFach] = useState<DuelSubjectOption | null>(null)
+  /** PROJ-161: Einsatz in Münzen, 0 = ohne */
+  const [stake, setStake] = useState(0)
+  const [stakeChoice, setStakeChoice] = useState<DuelStakeChoice | undefined>(undefined)
   /** gesetzt, wenn aus dem Zufallsgegner eine offene Herausforderung wurde */
   const [ersatzDuell, setErsatzDuell] = useState<string | null>(null)
   const startingRef = useRef(false)
@@ -64,6 +73,7 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
       return
     }
     setSubjects(faecher.data.subjects)
+    setStakeChoice(faecher.data.stake)
 
     if (revanche) {
       if (!revanche.ok) {
@@ -95,7 +105,7 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
     startingRef.current = true
     setStartingId(startId)
     setStartError(null)
-    const res = await createDuel(req)
+    const res = await createDuel(stake > 0 ? { ...req, stake } : req)
     if (!res.ok) {
       startingRef.current = false
       setStartingId(null)
@@ -164,6 +174,12 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
               </button>
             </p>
           </section>
+
+          {stake > 0 && (
+            <p className="rounded-2xl border border-[#FFD700]/40 bg-[#FFD700]/10 p-3 text-sm font-semibold text-[#F9FAFB]" data-testid="duell-einsatz-gewaehlt">
+              Einsatz: {stake} {muenzen} – wer gewinnt, bekommt {stake * 2}
+            </p>
+          )}
 
           {startError && <StartFehler text={startError} />}
 
@@ -251,6 +267,10 @@ export function DuellNeu({ gegnerId, revancheId }: DuellNeuProps) {
           <p className="rounded-2xl border border-dashed border-[#4B5563] p-4 text-center text-sm text-[#9CA3AF]">
             In deinem Bereich gibt es noch kein Fach für Duelle.
           </p>
+        )}
+
+        {bereit && subjects.length > 0 && (
+          <EinsatzWahl value={stake} onChange={setStake} choice={stakeChoice} currencyWord={muenzen} disabled={startingId !== null} />
         )}
 
         {bereit && subjects.length > 0 && (

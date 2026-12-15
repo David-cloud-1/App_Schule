@@ -8,7 +8,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { acceptDuelInvite, loadDuelInvite } from '@/lib/duell-api'
 import type { DuelInvite } from '@/lib/duell'
+import { currencyWord } from '@/lib/stat-format'
 import { DuellKopf, FachPille } from './duell-kopf'
+import { EinsatzBanner } from './einsatz-wahl'
 import { Restzeit } from './restzeit'
 
 const primaryBtn =
@@ -42,6 +44,7 @@ interface DuellEinladungProps {
   code: string
   /** false = Lehrkraft in der Schüleransicht: ansehen, aber nicht annehmen */
   istAzubi: boolean
+  currencyName?: string
 }
 
 /**
@@ -49,7 +52,8 @@ interface DuellEinladungProps {
  * oder eine freundliche Meldung (verbraucht, anderer Bereich, eigenes Duell).
  * Ohne Konto leitet der Rahmen zur Anmeldung und danach hierher zurück.
  */
-export function DuellEinladung({ code, istAzubi }: DuellEinladungProps) {
+export function DuellEinladung({ code, istAzubi, currencyName }: DuellEinladungProps) {
+  const muenzen = currencyWord(currencyName)
   const router = useRouter()
   const [invite, setInvite] = useState<DuelInvite | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -86,6 +90,10 @@ export function DuellEinladung({ code, istAzubi }: DuellEinladungProps) {
     }
     router.push(`/duell/${encodeURIComponent(res.data.duel_id)}`)
   }
+
+  const stake = invite?.stake ?? 0
+  // Grund vom Server (zu wenige Münzen, Grenze festgehaltener Münzen)
+  const sperrgrund = stake > 0 ? invite?.accept_blocked_reason ?? null : null
 
   return (
     <div className="min-h-screen bg-[#111827]">
@@ -125,6 +133,15 @@ export function DuellEinladung({ code, istAzubi }: DuellEinladungProps) {
               <Restzeit deadlineAt={invite.deadline_at} />
             </div>
 
+            {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} />}
+            {sperrgrund && (
+              <Alert role="status" className="rounded-2xl border-[#FF9600]/50 bg-[#FF9600]/10 text-[#F9FAFB]">
+                <AlertDescription className="text-[#F9FAFB]">
+                  {sperrgrund}
+                </AlertDescription>
+              </Alert>
+            )}
+
             {acceptError && (
               <Alert role="alert" className="rounded-2xl border-[#FF4B4B]/50 bg-[#FF4B4B]/10 text-[#F9FAFB]">
                 <AlertDescription className="text-[#F9FAFB]">{acceptError.message}</AlertDescription>
@@ -132,9 +149,9 @@ export function DuellEinladung({ code, istAzubi }: DuellEinladungProps) {
             )}
 
             {istAzubi ? (
-              <Button type="button" onClick={() => void annehmen()} disabled={accepting} className={primaryBtn}>
+              <Button type="button" onClick={() => void annehmen()} disabled={accepting || !!sperrgrund} className={primaryBtn}>
                 {accepting && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
-                Duell annehmen
+                {stake > 0 ? 'Annehmen und spielen' : 'Duell annehmen'}
               </Button>
             ) : (
               <Alert className="rounded-2xl border-[#1CB0F6]/40 bg-[#1CB0F6]/10 text-[#F9FAFB]">

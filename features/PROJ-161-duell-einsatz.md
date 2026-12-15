@@ -188,6 +188,37 @@ Anlegen mit Einsatz fehl. Duelle ohne Einsatz laufen mit und ohne Migration.
 - Offen: Oberfläche (`/frontend`) und Prüfung (`/qa`). Der Code liegt auf dem Arbeits-Branch,
   noch nicht auf `main`.
 
+### Schritt 3: Oberfläche (2026-12-15, `/frontend`)
+Zwei Sitzungen haben parallel gebaut: Datenbank und Schnittstellen (`claude/hopeful-goldberg-iklk3k`,
+in Produktion eingespielt) und die Oberfläche (`claude/sweet-feynman-4s953b`) gegen einen eigenen,
+abweichenden Vertrag. Zusammengeführt: **Maßgeblich ist der Vertrag des Servers**, die Oberfläche
+wurde daran angepasst.
+
+**Oberfläche:** `einsatz-wahl.tsx` (Segmente 0 · 10 · 25 · 50 und Banner), Einsatz in `duell-neu`
+(vor der Fachwahl), „Annehmen und spielen“ / „Ablehnen“ im Vorspann von `duell-spiel`, Einsatz in
+`duell-einladung` und `offene-herausforderungen`, Einsatz auf Karten, Zeile „+50 Münzen Einsatz gewonnen“
+im Ergebnis, „Lena hat abgelehnt – dein Einsatz ist zurück“ auf „Heute“. Texte in `duell-text.ts`.
+
+**Angepasst beim Zusammenführen:**
+- Einsatz-Auswahl kommt fertig vom Server (`DuelSubjectsResponse.stake`: `balance`, `held`, `options[]`
+  mit Sperrgrund); die Oberfläche rechnet nichts nach.
+- „Annehmen und spielen“ ruft erst `POST /api/duell/[id]/annehmen` (zahlt) und holt danach die erste Frage.
+  Schlägt das Zahlen fehl, startet keine Uhr, der Grund steht da.
+- Die Duell-Seite zeigt den Startbildschirm auch, wenn `stake.needs_accept` gesetzt ist (der Server meldet
+  dann `can_play: false`; vorher hätte der Gegner „Annehmen“ nie gesehen).
+- „Ablehnen“ nur, wenn der Server `stake.can_decline` meldet (direkte Duelle vor dem Zahlen). Link und
+  offene Herausforderung: kein Ablehnen.
+- Sperrgründe überall vom Server: `stake.accept_blocked_reason` (Duell), `DuelInvite.accept_blocked_reason`
+  (Einladung) und neu `DuelOpenChallenge.accept_blocked_reason` (Liste der offenen Herausforderungen,
+  `GET /api/duell/herausforderungen` lädt dafür den Münzstand nur, wenn ein Einsatz dabei ist).
+- Ergebnis-Zeile nutzt `stake.result.kind` und `stake.result.coins`; „abgelehnt“ auf Karten über `outcome`.
+- Tests: `einsatz-wahl.test.tsx` (nutzt die Server-Funktion `stakeChoice`), 6 neue Tests in
+  `duell-spiel.test.tsx` (Annehmen zahlt vor der ersten Frage, Fehler, Sperrgrund, Ablehnen),
+  1 neuer Test in `duell.test.ts` (Sperrgrund in der offenen Liste). Alle 236 Duell-Tests grün.
+- Nicht umgesetzt: Hinweis auf dem Heute-Einstieg zu laufenden Einsätzen (nicht gefordert).
+- Offen für `/qa`: Beim Löschen eines Kontos bleibt dessen Kennung in `duel_coin_ledger` stehen
+  (Kontolöschung soll keinen Personenbezug hinterlassen) – prüfen und ggf. beim Löschen leeren.
+
 ## QA Test Results
 _To be added by /qa_
 

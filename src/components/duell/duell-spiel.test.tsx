@@ -7,6 +7,8 @@ const api = vi.hoisted(() => ({
   fetchDuelQuestion: vi.fn(),
   sendDuelAnswer: vi.fn(),
   finishDuelPlay: vi.fn(),
+  acceptStakeDuel: vi.fn(),
+  declineDuel: vi.fn(),
 }))
 vi.mock('@/lib/duell-api', () => api)
 
@@ -253,5 +255,75 @@ describe('DuelSpiel (PROJ-159)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Weiterspielen' }))
     await advance(0)
     expect(onFinished).toHaveBeenCalledWith(finished)
+  })
+})
+
+// ── PROJ-161: Annehmen und Ablehnen bei Einsatz ─────────────────────────────
+const mitEinsatz = (over: Partial<NonNullable<DuelView['stake']>> = {}): Partial<DuelView> => ({
+  match_kind: 'direct',
+  can_play: false, // der Server lässt erst nach dem Annehmen spielen
+  stake: {
+    amount: 25,
+    pot: 50,
+    i_paid: false,
+    needs_accept: true,
+    can_decline: true,
+    accept_blocked_reason: null,
+    result: null,
+    ...over,
+  },
+})
+
+describe('DuelSpiel mit Einsatz (PROJ-161)', () => {
+  it('zeigt den Einsatz groß und beide Knöpfe', () => {
+    render(<DuelSpiel view={view(mitEinsatz())} onFinished={vi.fn()} />)
+    expect(screen.getByTestId('duell-einsatz-banner')).toHaveTextContent('Einsatz: 25 Münzen – wer gewinnt, bekommt 50')
+    expect(screen.getByRole('button', { name: 'Annehmen und spielen' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Ablehnen' })).toBeEnabled()
+  })
+
+  it('„Annehmen und spielen“ zahlt erst und holt dann die erste Frage', async () => {
+    api.acceptStakeDuel.mockReturnValue(ok(view({ stake: { ...mitEinsatz().stake!, needs_accept: false, i_paid: true } })))
+    api.fetchDuelQuestion.mockReturnValue(ok(served(0)))
+    render(<DuelSpiel view={view(mitEinsatz())} onFinished={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Annehmen und spielen' }))
+    await advance(0)
+    expect(api.acceptStakeDuel).toHaveBeenCalledWith('d1')
+    expect(api.fetchDuelQuestion).toHaveBeenCalledWith('d1')
+    expect(api.acceptStakeDuel.mock.invocationCallOrder[0]).toBeLessThan(api.fetchDuelQuestion.mock.invocationCallOrder[0])
+    expect(screen.getByText('Frage 1 von 5')).toBeInTheDocument()
+  })
+
+  it('schlägt das Zahlen fehl, bleibt die Uhr aus und der Grund steht da', async () => {
+    api.acceptStakeDuel.mockReturnValue(fail(402, 'Dafür fehlen dir Münzen'))
+    render(<DuelSpiel view={view(mitEinsatz())} onFinished={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Annehmen und spielen' }))
+    await advance(0)
+    expect(api.fetchDuelQuestion).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Dafür fehlen dir Münzen')
+  })
+
+  it('mit Sperrgrund vom Server geht nur Ablehnen', () => {
+    render(<DuelSpiel view={view(mitEinsatz({ accept_blocked_reason: 'Dafür fehlen dir Münzen' }))} onFinished={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Annehmen und spielen' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Dafür fehlen dir Münzen. Du kannst nur ablehnen.')
+    expect(screen.getByRole('button', { name: 'Ablehnen' })).toBeEnabled()
+  })
+
+  it('„Ablehnen“ meldet sich zurück, ohne zu spielen', async () => {
+    api.declineDuel.mockReturnValue(ok(view({ status: 'finished', end_kind: 'declined' })))
+    const onDeclined = vi.fn()
+    render(<DuelSpiel view={view(mitEinsatz())} onFinished={vi.fn()} onDeclined={onDeclined} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ablehnen' }))
+    await advance(0)
+    expect(api.declineDuel).toHaveBeenCalledWith('d1')
+    expect(onDeclined).toHaveBeenCalled()
+    expect(api.fetchDuelQuestion).not.toHaveBeenCalled()
+  })
+
+  it('ohne Ablehnen-Recht (z. B. nach dem Zahlen) kein Ablehnen-Knopf', () => {
+    render(<DuelSpiel view={view({ ...mitEinsatz({ needs_accept: false, can_decline: false, i_paid: true }), can_play: true })} onFinished={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Los geht’s' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ablehnen' })).not.toBeInTheDocument()
   })
 })

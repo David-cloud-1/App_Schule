@@ -426,6 +426,8 @@ export interface DuelOpenChallenge {
   deadline_at: string | null
   /** Einsatz je Spieler (0 = ohne, PROJ-161) */
   stake: number
+  /** Grund, warum ich nicht annehmen kann (z. B. zu wenige Münzen), sonst leer (PROJ-161) */
+  accept_blocked_reason: string | null
 }
 
 export interface DuelOpenChallengesResponse {

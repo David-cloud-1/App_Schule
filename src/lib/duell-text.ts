@@ -5,7 +5,7 @@
  * Stellen (Übersicht, „Heute“, Navigation, Profil, Ergebnis) dieselben Wörter
  * benutzen. Die Spielregeln selbst stehen in `duell.ts`.
  */
-import type { DuelCard, DuelOutcome, DuelOverview, DuelRecord, DuelView } from '@/lib/duell'
+import type { DuelCard, DuelOutcome, DuelOverview, DuelRecord, DuelStakeChoice, DuelView } from '@/lib/duell'
 
 const MIN_MS = 60_000
 const HOUR_MS = 60 * MIN_MS
@@ -91,6 +91,16 @@ export interface ErgebnisKopf {
 export function ergebnisKopf(view: Pick<DuelView, 'outcome' | 'end_kind' | 'role' | 'me' | 'other'> & Partial<Pick<DuelView, 'match_kind'>>): ErgebnisKopf {
   const other = view.other.name ?? 'Dein Gegner'
   const o: DuelOutcome | null = view.outcome
+  if (view.end_kind === 'declined' || o === 'declined') {
+    return {
+      tone: 'neutral',
+      title: view.role === 'challenger' ? `${other} hat abgelehnt` : 'Du hast abgelehnt',
+      text:
+        view.role === 'challenger'
+          ? 'Dein Einsatz ist zurück. Du bekommst die normalen Punkte für deine richtigen Antworten.'
+          : 'Es wurde nichts abgebucht.',
+    }
+  }
   if (view.end_kind === 'unclaimed' || o === 'unclaimed') {
     return {
       tone: 'neutral',
@@ -182,8 +192,13 @@ export function vieleErgebnisseText(count: number): string {
 }
 
 /** Satz auf der Ergebnis-Karte: aus Sicht des Herausforderers „hat gespielt“ */
-export function ergebnisKartenText(card: Pick<DuelCard, 'role' | 'other'>): string {
+export function ergebnisKartenText(card: Pick<DuelCard, 'role' | 'other'> & Partial<Pick<DuelCard, 'outcome'>>): string {
   const name = card.other.name
+  if (card.outcome === 'declined') {
+    return card.role === 'challenger'
+      ? `${name ?? 'Dein Gegner'} hat abgelehnt – dein Einsatz ist zurück`
+      : 'Du hast das Duell abgelehnt'
+  }
   if (card.role === 'challenger') return name ? `${name} hat gespielt – sieh dir das Ergebnis an` : 'Dein Duell ist ausgewertet – sieh dir das Ergebnis an'
   return name ? `Dein Duell gegen ${name} ist ausgewertet` : 'Dein Duell ist ausgewertet'
 }
@@ -192,4 +207,44 @@ export function herausforderungsText(card: Pick<DuelCard, 'role' | 'other'>): st
   const name = card.other.name
   if (card.role === 'opponent') return `${name ?? 'Jemand'} fordert dich heraus`
   return name ? `Deine Runde gegen ${name} läuft noch` : 'Dein Duell wartet auf dich'
+}
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+export function muenzenText(n: number, currencyWord: string): string {
+  return `${n} ${currencyWord}`
+}
+
+/** Große Zeile vor dem Spielen: „Einsatz: 25 Münzen – wer gewinnt, bekommt 50“ */
+export function einsatzZeile(stake: number, currencyWord: string): string {
+  return `Einsatz: ${stake} ${currencyWord} – wer gewinnt, bekommt ${stake * 2}`
+}
+
+/** Kurzform für Karten und Listen */
+export function einsatzKurz(stake: number, currencyWord: string): string {
+  return `Einsatz ${stake} ${currencyWord}`
+}
+
+export type EinsatzOption = { value: number; gesperrt: boolean; grund: string | null }
+
+/**
+ * Welche Einsätze wählbar sind – so, wie der Server sie meldet (zu teuer oder
+ * über der Grenze festgehaltener Münzen → gesperrt mit Grund). Ohne Angaben vom
+ * Server bleibt nur „0“ frei.
+ */
+export function einsatzOptionen(options: readonly number[], choice: DuelStakeChoice | undefined): EinsatzOption[] {
+  return options.map((value) => {
+    if (value === 0) return { value, gesperrt: false, grund: null }
+    const o = choice?.options.find((x) => x.amount === value)
+    if (!o) return { value, gesperrt: true, grund: null }
+    return { value, gesperrt: !o.available, grund: o.available ? null : o.reason }
+  })
+}
+
+/** Zeile im Ergebnis: „+50 Münzen Einsatz gewonnen“ / „−25 Münzen Einsatz verloren“ / „25 Münzen Einsatz zurück“ */
+export function einsatzErgebnisText(stake: DuelView['stake'], currencyWord: string): string | null {
+  if (!stake || stake.amount <= 0 || !stake.result) return null
+  const { kind, coins } = stake.result
+  if (kind === 'won') return `+${coins} ${currencyWord} Einsatz gewonnen`
+  if (kind === 'lost') return `−${coins} ${currencyWord} Einsatz verloren`
+  return `${coins} ${currencyWord} Einsatz zurück`
 }

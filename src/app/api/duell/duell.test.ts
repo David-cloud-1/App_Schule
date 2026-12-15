@@ -1198,7 +1198,15 @@ describe('PROJ-161: Duell mit Einsatz', () => {
     await playAll(A, duel_id, [true, true, true, true, true])
     signIn(B)
     const list = await (await challengesGET()).json()
-    expect(list.challenges[0]).toMatchObject({ id: duel_id, stake: 25 })
+    expect(list.challenges[0]).toMatchObject({ id: duel_id, stake: 25, accept_blocked_reason: null })
+
+    // Zu wenige Münzen: die Liste nennt den Grund (die Oberfläche sperrt „Annehmen“)
+    const before = balance(B)
+    setCoins(B, 10)
+    const poor = await (await challengesGET()).json()
+    expect(poor.challenges[0].accept_blocked_reason).toBe('Dafür fehlen dir Münzen')
+    setCoins(B, before)
+
     expect((await challengeAcceptPOST(post(), idParams(duel_id))).status).toBe(200)
     expect(balance(B)).toBe(75)
     expect(stakePayCalls.at(-1)).toMatchObject({ p_only_open: true, p_user_id: B })

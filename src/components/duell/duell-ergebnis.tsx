@@ -6,12 +6,13 @@ import { Check, Clock, Coins, Frown, Handshake, Swords, Trophy, X, Zap } from 'l
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import type { DuelCompareRow, DuelView } from '@/lib/duell'
-import { antwortZeitText, belohnungText, ergebnisKopf, feiertSieg } from '@/lib/duell-text'
+import { antwortZeitText, belohnungText, einsatzErgebnisText, ergebnisKopf, feiertSieg } from '@/lib/duell-text'
 import { rundenendeFeedback } from '@/lib/feedback'
 import { currencyWord } from '@/lib/stat-format'
 import { cn } from '@/lib/utils'
 import { DuellKopf, FachPille } from './duell-kopf'
 import { Restzeit } from './restzeit'
+import { EinsatzBanner } from './einsatz-wahl'
 import { TeilenKnopf } from './teilen-knopf'
 
 const primaryBtn =
@@ -37,7 +38,9 @@ function feierEinmal(duelId: string, sieg: boolean, geradeGespielt: boolean) {
 }
 
 // ── Nach der eigenen Runde, Duell läuft noch ────────────────────────────────
-export function DuelWartet({ view }: { view: DuelView }) {
+export function DuelWartet({ view, currencyName }: { view: DuelView; currencyName?: string }) {
+  const muenzen = currencyWord(currencyName)
+  const stake = view.stake?.amount ?? 0
   const name = view.other.name
   const offen = view.match_kind === 'open' && !view.other.id
   const mitLink = !offen && !!view.invite_code
@@ -56,6 +59,8 @@ export function DuelWartet({ view }: { view: DuelView }) {
             <Restzeit deadlineAt={view.deadline_at} />
           </div>
         </section>
+
+        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} />}
 
         {offen ? (
           <section className="space-y-2">
@@ -114,6 +119,7 @@ export function DuelErgebnis({ view, geradeGespielt = false, currencyName, darfH
   const Icon = stil.icon
   const sieg = feiertSieg(view.outcome)
   const belohnung = belohnungText(view.reward, currencyWord(currencyName ?? 'Münzen'))
+  const einsatz = einsatzErgebnisText(view.stake, currencyWord(currencyName ?? 'Münzen'))
   const gefeiert = useRef(false)
 
   useEffect(() => {
@@ -177,6 +183,24 @@ export function DuelErgebnis({ view, geradeGespielt = false, currencyName, darfH
           >
             {view.reward?.status === 'granted' && (view.reward.coins > 0 ? <Coins className="size-4" aria-hidden="true" /> : <Zap className="size-4" aria-hidden="true" />)}
             {belohnung}
+          </section>
+        )}
+
+        {einsatz && (
+          <section
+            aria-label="Einsatz"
+            className={cn(
+              'flex items-center justify-center gap-2 rounded-2xl border p-3 text-sm font-bold',
+              view.stake?.result?.kind === 'won'
+                ? 'border-[#FFD700]/40 bg-[#FFD700]/10 text-[#FFD700]'
+                : view.stake?.result?.kind === 'lost'
+                  ? 'border-[#FF4B4B]/40 bg-[#FF4B4B]/10 text-[#FF4B4B]'
+                  : 'border-[#4B5563] bg-[#1F2937] text-[#9CA3AF]',
+            )}
+            data-testid="duell-einsatz-ergebnis"
+          >
+            <Coins className="size-4" aria-hidden="true" />
+            {einsatz}
           </section>
         )}
 
