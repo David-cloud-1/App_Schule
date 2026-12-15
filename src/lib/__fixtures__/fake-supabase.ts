@@ -59,6 +59,7 @@ export function createFakeClient(db: FakeDb) {
             row.status ??= 'preparing'
             row.end_kind ??= null
             row.winner_id ??= null
+            row.stake ??= 0
             row.created_at ??= new Date().toISOString()
             for (const c of ['open_at', 'deadline_at', 'accepted_at', 'finished_at']) row[c] ??= null
           }
@@ -77,6 +78,9 @@ export function createFakeClient(db: FakeDb) {
               xp_awarded: 0,
               coins_awarded: 0,
               result_seen_at: null,
+              stake_paid_at: null,
+              stake_result: null,
+              stake_payout: 0,
               ...row,
             })
           }

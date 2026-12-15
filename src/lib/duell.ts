@@ -63,6 +63,15 @@ export const DUEL_RANDOM_PAIR_PER_DAY = 2
 export const DUEL_SEARCH_PAGE = 30
 export const DUEL_SEARCH_MAX_QUERY = 50
 
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+/** Wählbare Einsätze in Frachtmünzen (die Datenbank lässt nur diese zu) */
+export const DUEL_STAKES = [0, 10, 25, 50] as const
+export type DuelStake = (typeof DUEL_STAKES)[number]
+/** Höchstens so viele Münzen je Azubi gleichzeitig in offenen Duellen festgehalten */
+export const DUEL_STAKE_MAX_HELD = 100
+/** Gegen dieselbe Person höchstens so viele Duelle mit Einsatz am Tag (beide Richtungen) */
+export const DUEL_STAKE_PAIR_PER_DAY = 2
+
 /**
  * Belohnung. Wird so an die Datenbank-Funktion `duel_settle` übergeben – eine
  * Quelle für alle Zahlen. Je richtige Antwort wie in der normalen Runde.
@@ -78,6 +87,8 @@ export const DUEL_REWARD_RULES = {
     loss: { xp: 5, coins: 3 },
     walkover: { xp: 10, coins: 8 },
     unclaimed: { xp: 0, coins: 0 },
+    /** abgelehnt (PROJ-161): nur die Münzen und XP je richtige Antwort */
+    declined: { xp: 0, coins: 0 },
   },
 } as const
 
@@ -97,6 +108,7 @@ export const DUEL_NO_REWARD_RULES = {
     loss: { xp: 0, coins: 0 },
     walkover: { xp: 0, coins: 0 },
     unclaimed: { xp: 0, coins: 0 },
+    declined: { xp: 0, coins: 0 },
   },
 } as const
 
@@ -125,8 +137,11 @@ export interface DuelAnswer {
 
 export type DuelRole = 'challenger' | 'opponent'
 export type DuelStatus = 'preparing' | 'open' | 'finished'
-export type DuelEndKind = 'played' | 'walkover' | 'unclaimed'
-export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed'
+/** declined = Gegner hat ein Duell mit Einsatz abgelehnt (PROJ-161) */
+export type DuelEndKind = 'played' | 'walkover' | 'unclaimed' | 'declined'
+export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed' | 'declined'
+/** Ausgang des Einsatzes (PROJ-161): beide bekommen · verloren · zurück */
+export type DuelStakeResult = 'won' | 'lost' | 'refunded'
 export type DuelRewardStatus = 'pending' | 'granted' | 'limited'
 /** Wie der Gegner gefunden wurde (PROJ-160) */
 export type DuelMatchKind = 'link' | 'direct' | 'random' | 'open'
@@ -148,6 +163,8 @@ export interface DuelRow {
   accepted_at: string | null
   finished_at: string | null
   match_kind: DuelMatchKind
+  /** Einsatz je Spieler in Frachtmünzen, 0 = ohne Einsatz (PROJ-161) */
+  stake: number
 }
 
 export interface DuelPlayRow {
@@ -167,6 +184,11 @@ export interface DuelPlayRow {
   xp_awarded: number
   coins_awarded: number
   result_seen_at: string | null
+  /** PROJ-161: wann der Einsatz abgezogen wurde (leer = nicht eingezahlt) */
+  stake_paid_at: string | null
+  stake_result: DuelStakeResult | null
+  /** bei der Abrechnung gutgeschrieben: Sieg = beide Einsätze, Erstattung = der eigene */
+  stake_payout: number
 }
 
 /** Der Teil einer Runde, den die Regeln ändern */

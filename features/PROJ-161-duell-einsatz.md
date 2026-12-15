@@ -2,7 +2,7 @@
 
 ## Status: In Progress
 **Created:** 2026-12-14
-**Last Updated:** 2026-12-14
+**Last Updated:** 2026-12-15
 
 ## Dependencies
 - Requires: PROJ-159 (Duell – Grundablauf) – Duell, Ergebnis, Frist, kampfloser Sieg
@@ -140,7 +140,44 @@ Keine.
 - Reihenfolge beim Ausliefern: **erst Migration, dann Code**. Ohne die Funktion würde kein
   Rundenlohn gebucht.
 - Migration am 2026-12-14 in Produktion eingespielt, Probe vollständig bestanden.
-- Offen: Schritt 2 (Datenbank für den Einsatz).
+### Schritt 2: Datenbank für Einsatz, Protokoll und Abrechnung (2026-12-15)
+Migration `20261218_proj161_duell_einsatz.sql` (Rückweg `…_down.sql`, Probe
+`supabase/tests/proj161_duell_einsatz_probe.sql`). Rein ergänzend: Einsatz 0 = alles wie in PROJ-159/160.
+- **Daten:** `duels.stake` (nur 0 · 10 · 25 · 50), neues Ende `declined`; `duel_plays.stake_paid_at`,
+  `stake_result` (won · lost · refunded), `stake_payout`; Ausgang `declined`.
+- **Münzprotokoll `coin_ledger`:** wer, wann, welches Duell, Betrag, Art (stake_paid · stake_won ·
+  stake_refunded). RLS an, keine Richtlinie, nur der Server. `duel_id` ohne Fremdschlüssel, damit es das
+  Duell überlebt. Beim Löschen eines Kontos wird `user_id` geleert (kein Personenbezug), die Zeile bleibt.
+  Das Protokoll ist die Quelle für festgehaltene Münzen.
+- **`duel_stake_pay(duel, user, max_held, pair_per_day)`:** zieht den Einsatz in einem Schritt ab und
+  prüft dabei Münzstand (nie negativ, wie der Shop), höchstens 100 festgehalten und höchstens
+  2 Einsatz-Duelle je Paar und Berliner Tag (beide Richtungen; abgelehnte und nicht angenommene zählen
+  nicht). Herausforderer: während seiner Runde. Gegner: solange die Frist läuft. Bei Link oder offener
+  Herausforderung ohne Gegner nimmt das Einzahlen das Duell zugleich an. Doppelte Aufrufe sind harmlos.
+- **`duel_settle`:** zahlt zusätzlich aus, ohne Tagesgrenze. Sieger (gespielt oder kampflos) bekommt
+  alles Eingezahlte. Unentschieden, nicht angenommen oder abgelehnt: jeder bekommt seins zurück.
+- **`duel_decline(duel, user, rules)`:** nur Gegner, nur mit Einsatz, nur vor dem Einzahlen bzw. Start
+  und vor Fristende. Rechnet sofort ab: Herausforderer bekommt Einsatz und Rundenlohn, kein Sieger.
+- **Lösch-Trigger an `duels`:** erstattet bei laufenden Einsatz-Duellen (Verwerfen, Konto gelöscht).
+  Gegner gelöscht → Herausforderer bekommt alles. Herausforderer gelöscht → Gegner bekommt seinen Einsatz.
+- **TypeScript:** Typen und Zahlen in `src/lib/duell.ts` (`DUEL_STAKES`, `DUEL_STAKE_MAX_HELD`,
+  `DUEL_STAKE_PAIR_PER_DAY`), Aufrufe `payStake` / `declineDuel` mit verständlichen Meldungen in
+  `src/lib/duell-server.ts` (Tests: `duell-server.test.ts`). Die Duell-Karte kennt „Abgelehnt“.
+- **Entscheidungen beim Bau:**
+  - Ablehnen geht bei direkten Duellen, Zufallsgegnern und Einladungslinks (die ablehnende Person wird
+    dann als Gegner eingetragen, damit der Name erscheint). Offene Herausforderungen lehnt man nicht ab,
+    man nimmt sie einfach nicht an. Sonst könnte eine Person sie für alle beenden.
+  - Hat der Gegner eingezahlt, aber nie begonnen (kampflos): Der Herausforderer bekommt beide Einsätze.
+    Schritt 3 soll Einzahlen und Start der ersten Frage direkt hintereinander ausführen.
+  - Der Einsatz eines gelöschten Herausforderers verfällt mit seinem Konto (laut Spec geht nur der Einsatz
+    des Gegners zurück). Das ist der einzige Fall, in dem die Summe eines Duells nicht null ist.
+- **Geprüft:** Probe und Rückweg lokal gegen Postgres 16 mit nachgebautem Schema. Alle 28 Prüfungen
+  wahr. Echtes Löschen von Konten per Cascade ausprobiert: Erstattung korrekt, Protokoll ohne Personenbezug.
+- **Reihenfolge beim Ausliefern:** erst Migration, dann Code (die Spaltenlisten lesen `stake` usw.).
+- Bekannte Kleinigkeit: Joker (PROJ-129) prüft den Münzstand beim Einsatz und bucht erst am Rundenende.
+  Fällt ein Einsatz dazwischen, kappt `book_round_reward` bei 0. Es entstehen keine negativen Stände,
+  aber höchstens die Joker-Kosten gehen verloren.
+- Offen: Schritt 3 (Schnittstellen und Oberfläche).
 
 ## QA Test Results
 _To be added by /qa_

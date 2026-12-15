@@ -213,6 +213,7 @@ describe('Runde beenden', () => {
 const openDuel = (over: Partial<DuelRow> = {}): DuelRow => ({
   id: 'd1',
   match_kind: 'direct',
+  stake: 0,
   department_id: 'dep',
   subject_id: 's1',
   challenger_id: A,
@@ -296,6 +297,9 @@ function playRow(user: string, role: 'challenger' | 'opponent', state: DuelPlayS
     xp_awarded: 0,
     coins_awarded: 0,
     result_seen_at: null,
+    stake_paid_at: null,
+    stake_result: null,
+    stake_payout: 0,
     ...over,
   }
 }

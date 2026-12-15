@@ -17,6 +17,7 @@ const OUTCOME_LABEL: Record<DuelOutcome, { text: string; cls: string }> = {
   draw: { text: 'Unentschieden', cls: 'border-[#1CB0F6]/40 bg-[#1CB0F6]/10 text-[#1CB0F6]' },
   loss: { text: 'Niederlage', cls: 'border-[#FF4B4B]/40 bg-[#FF4B4B]/10 text-[#FF4B4B]' },
   unclaimed: { text: 'Nicht angenommen', cls: 'border-[#4B5563] bg-[#374151]/40 text-[#9CA3AF]' },
+  declined: { text: 'Abgelehnt', cls: 'border-[#4B5563] bg-[#374151]/40 text-[#9CA3AF]' },
 }
 
 const primaryBtn =

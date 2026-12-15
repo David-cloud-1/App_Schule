@@ -25,6 +25,8 @@ import {
   DUEL_REWARD_RULES,
   type DuelEndKind,
   DUEL_SEEN_DAYS,
+  DUEL_STAKE_MAX_HELD,
+  DUEL_STAKE_PAIR_PER_DAY,
   completePlay,
   dueAction,
   rankRandomCandidates,
@@ -38,11 +40,11 @@ import {
 type AnyClient = SupabaseClient<any>
 
 export const DUEL_COLS =
-  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at, match_kind'
+  'id, department_id, subject_id, challenger_id, opponent_id, invite_code, questions, status, end_kind, winner_id, created_at, open_at, deadline_at, accepted_at, finished_at, match_kind, stake'
 export const PLAY_COLS =
-  'duel_id, user_id, role, answers, current_index, served_at, started_at, finished_at, points, version, outcome, reward_status, reward_day, xp_awarded, coins_awarded, result_seen_at'
+  'duel_id, user_id, role, answers, current_index, served_at, started_at, finished_at, points, version, outcome, reward_status, reward_day, xp_awarded, coins_awarded, result_seen_at, stake_paid_at, stake_result, stake_payout'
 
-export type DuelLoadError = { status: 400 | 403 | 404 | 409 | 410 | 500; message: string }
+export type DuelLoadError = { status: 400 | 403 | 404 | 409 | 410 | 429 | 500; message: string }
 
 export function isDuelLoadError(x: unknown): x is DuelLoadError {
   return typeof x === 'object' && x !== null && 'status' in x && 'message' in x
@@ -669,6 +671,105 @@ export async function loadOpenChallenges(
     if (!p || p.role !== 'student' || p.department_id !== departmentId || banned.has(p.id)) return []
     return [{ id: r.id, subject_id: r.subject_id, deadline_at: r.deadline_at, challenger: p }]
   })
+}
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+
+/** Antworten der Datenbank-Funktion `duel_stake_pay` */
+export type StakePayResult =
+  | 'paid'
+  | 'already'
+  | 'missing'
+  | 'no_stake'
+  | 'not_allowed'
+  | 'expired'
+  | 'taken'
+  | 'pair_conflict'
+  | 'held_limit'
+  | 'pair_limit'
+  | 'not_enough_coins'
+
+/** Antworten der Datenbank-Funktion `duel_decline` */
+export type DeclineResult =
+  | 'declined'
+  | 'already'
+  | 'missing'
+  | 'no_stake'
+  | 'not_allowed'
+  | 'expired'
+  | 'already_paid'
+  | 'pair_conflict'
+
+/** Verständliche Sätze für die Fälle, in denen Einzahlen nicht geht (für die Schnittstellen) */
+export const STAKE_PAY_ERRORS: Record<Exclude<StakePayResult, 'paid' | 'already'>, DuelLoadError> = {
+  missing: { status: 404, message: 'Duell nicht gefunden' },
+  no_stake: { status: 400, message: 'Bei diesem Duell gibt es keinen Einsatz' },
+  not_allowed: { status: 403, message: 'Du kannst bei diesem Duell nichts einsetzen' },
+  expired: { status: 410, message: 'Dieses Duell kann nicht mehr angenommen werden' },
+  taken: { status: 409, message: 'Diese Herausforderung hat schon jemand anderes angenommen' },
+  pair_conflict: { status: 409, message: 'Gegen diese Person läuft schon ein Duell' },
+  held_limit: { status: 409, message: `In offenen Duellen sind schon ${DUEL_STAKE_MAX_HELD} Münzen von dir im Spiel` },
+  pair_limit: {
+    status: 429,
+    message: `Gegen diese Person sind heute nur ${DUEL_STAKE_PAIR_PER_DAY} Duelle mit Einsatz möglich`,
+  },
+  not_enough_coins: { status: 409, message: 'Dafür fehlen dir Münzen' },
+}
+
+export const DECLINE_ERRORS: Record<Exclude<DeclineResult, 'declined' | 'already'>, DuelLoadError> = {
+  missing: { status: 404, message: 'Duell nicht gefunden' },
+  no_stake: { status: 400, message: 'Duelle ohne Einsatz kann man nicht ablehnen' },
+  not_allowed: { status: 403, message: 'Du kannst dieses Duell nicht ablehnen' },
+  expired: { status: 410, message: 'Dieses Duell ist schon vorbei' },
+  already_paid: { status: 409, message: 'Du hast schon angenommen' },
+  pair_conflict: { status: 409, message: 'Gegen diese Person läuft schon ein Duell' },
+}
+
+/**
+ * Einsatz abziehen und festhalten – nur in der Datenbank, in einem Schritt
+ * (Münzstand, höchstens 100 festgehalten, höchstens 2 Einsatz-Duelle je Paar und
+ * Tag). Herausforderer: während seiner Runde. Gegner: beim Annehmen; bei Link und
+ * offener Herausforderung ohne Gegner nimmt er das Duell damit zugleich an.
+ */
+export async function payStake(
+  service: AnyClient,
+  duelId: string,
+  userId: string,
+): Promise<{ result: StakePayResult; coin_balance: number | null } | DuelLoadError> {
+  const { data, error } = await service.rpc('duel_stake_pay', {
+    p_duel_id: duelId,
+    p_user_id: userId,
+    p_max_held: DUEL_STAKE_MAX_HELD,
+    p_pair_per_day: DUEL_STAKE_PAIR_PER_DAY,
+  })
+  if (error || !data) {
+    console.error('[duell] stake pay:', error)
+    return { status: 500, message: 'Einsatz konnte nicht gebucht werden' }
+  }
+  const out = data as { result: StakePayResult; coin_balance?: number | null }
+  return { result: out.result, coin_balance: out.coin_balance ?? null }
+}
+
+/**
+ * Ein Duell mit Einsatz ablehnen (nur der Gegner, vor dem Einzahlen). Die
+ * Datenbank rechnet sofort ab: der Herausforderer bekommt seinen Einsatz und die
+ * normale Belohnung für seine Antworten, niemand gewinnt.
+ */
+export async function declineDuel(
+  service: AnyClient,
+  duelId: string,
+  userId: string,
+): Promise<DeclineResult | DuelLoadError> {
+  const { data, error } = await service.rpc('duel_decline', {
+    p_duel_id: duelId,
+    p_user_id: userId,
+    p_rules: DUEL_REWARD_RULES,
+  })
+  if (error || typeof data !== 'string') {
+    console.error('[duell] decline:', error)
+    return { status: 500, message: 'Ablehnen hat nicht geklappt' }
+  }
+  return data as DeclineResult
 }
 
 export function newInviteCode(): string {
