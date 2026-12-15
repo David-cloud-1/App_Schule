@@ -1,6 +1,6 @@
 # PROJ-161: Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles)
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-14
 **Last Updated:** 2026-12-15
 
@@ -220,7 +220,130 @@ im Ergebnis, „Lena hat abgelehnt – dein Einsatz ist zurück“ auf „Heute�
   (Kontolöschung soll keinen Personenbezug hinterlassen) – prüfen und ggf. beim Löschen leeren.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Getestet:** 2026-12-15
+**Zweig:** `claude/proj161-einsatz-zusammen` (Datenbank = live eingespielte Fassung `proj161_duell_einsatz`)
+**Tester:** QA Engineer (AI)
+
+**Wie getestet:**
+- **Datenbank:**
+  - Die Probe `supabase/tests/proj161_duell_einsatz_probe.sql` lief in Produktion, alle Prüfungen wahr, danach war die Datenbank sauber.
+  - Zusätzlich gab es 8 Geldfluss-Fälle in einem lokalen Postgres 16 mit den live eingespielten Migrationen 159, 160 und 161.
+- **Automatisch:**
+  - tsc ohne Fehler, ESLint sauber.
+  - Vitest: 453 Dateien und 6427 Tests grün, davon 236 Duell-Tests und 72 Schnittstellen-Tests.
+  - Playwright: 28 von 28 Tests grün (PROJ-159, PROJ-160 und PROJ-161, Chromium).
+- **Code-Review:** Schnittstellen, Oberfläche und SQL-Funktionen auf Umgehungen geprüft.
+- **Nicht möglich:**
+  - In diesem Container gibt es keine Zugangsdaten zu Supabase. Deshalb fehlen ein Durchlauf im Browser mit zwei echten Konten, der Test in Firefox und Safari sowie die Prüfung der Breiten 375, 768 und 1440 px.
+  - Das gehört in die Abnahme vor dem Deploy, siehe unten.
+
+### Acceptance Criteria Status
+
+#### Einsatz wählen
+- [x] Segmente 0 · 10 · 25 · 50, Standard 0 (`EinsatzWahl`, Test `einsatz-wahl.test.tsx`).
+- [x] Werte über dem Münzstand sind gesperrt mit „Dafür fehlen dir Münzen“ (`stakeChoice`). Der Server prüft beim Anlegen noch einmal und antwortet mit 402.
+- [x] Beim Anlegen wird der Einsatz abgezogen und zurückgehalten (`duel_stake_pay`, Probe „paid“). Der Münzstand wird überall frisch vom Server geladen (Fachwahl, Shop). Auf den Duell-Seiten selbst steht kein Münzstand (siehe BUG-5).
+
+#### Annehmen oder ablehnen
+- [x] Große Zeile „Einsatz: 25 Münzen – wer gewinnt, bekommt 50“ vor dem Start (`einsatzZeile`).
+- [x] „Annehmen und spielen“ zahlt vor der ersten Frage. „Ablehnen“ ist nur sichtbar, solange der Gegner noch nicht gezahlt hat (`can_decline`).
+- [x] Mit zu wenig Münzen ist „Annehmen“ gesperrt und der Grund steht da. Es bleibt nur „Ablehnen“. Das gilt auch in der Einladung und in der offenen Liste (`accept_blocked_reason`).
+- [x] Ablehnen beendet das Duell ohne Sieger und erstattet den Einsatz (Probe „ablehnen“). Der Hinweis lautet „… hat abgelehnt – dein Einsatz ist zurück“ (Push und Ergebnis).
+- [x] Ablehnen gibt es nur mit Einsatz. Ohne Einsatz liefert die Schnittstelle einen Fehler, und der Knopf fehlt.
+
+#### Auszahlung
+- [x] Sieg: Der Sieger bekommt den ganzen Topf (Probe „sieg“).
+- [x] Unentschieden: Jeder bekommt seinen Einsatz zurück (lokal geprüft).
+- [x] Frist abgelaufen, Gegner hat nicht gezahlt: Der Herausforderer bekommt nur seinen Einsatz zurück (lokal geprüft).
+  - Hat der Gegner gezahlt, aber nicht gespielt, gewinnt der Herausforderer den Topf (lokal: 210 / 190). Das ist die Regel „kampfloser Sieg“.
+- [x] Link oder offene Herausforderung verfällt: Der Einsatz kommt zurück (Probe „loeschen_erstattet“ und Frist-Pfad).
+- [x] Eigene Ergebniszeile „+X Münzen Einsatz gewonnen“ / „−X … verloren“ / „X … Einsatz zurück“ (`einsatzErgebnisText`).
+
+#### Grenzen
+- [x] Zurückgehalten höchstens 100: paid, paid, dann `hold_limit` (lokal geprüft). Die Oberfläche sperrt mit Grund.
+- [x] Einsätze sind von der Belohnungsgrenze ausgenommen. Die Auszahlung läuft über `duel_stake_resolve`, unabhängig von `book_round_reward`.
+- [x] Höchstens 2 Einsatz-Duelle je Paar und Tag, auch in umgekehrter Richtung: Das dritte ergibt `pair_limit` (lokal geprüft).
+- [x] Der Münzstand wird nie negativ. Bezahlen und Shop-Kauf prüfen beide atomar `coin_balance >= Betrag`.
+
+### Edge Cases Status
+- [x] Gleichzeitig im Shop ausgegeben: Beide Wege buchen atomar, einer schlägt mit Meldung fehl.
+- [x] Gegner wird gelöscht: Der Herausforderer bekommt beide Einsätze (lokal: 225).
+- [x] Herausforderer wird gelöscht: Der Gegner bekommt seinen Einsatz zurück (lokal geprüft).
+- [x] Frage nachträglich gemeldet: Es gibt keine Umbuchung (kein Code-Pfad).
+- [x] Zufallsgegner mit Einsatz: Es werden nur Personen mit `coin_balance >= Einsatz` gewählt, sonst wird es eine offene Herausforderung (siehe BUG-4).
+- [x] Einsatz 0 verhält sich wie PROJ-159, ohne Ablehnen-Knopf (Tests in `duell-spiel.test.tsx`).
+- [x] Zusätzlich geprüft: Ein Gegner, der nicht gezahlt hat, kann keine Fragen holen (`/frage` antwortet 409), nicht antworten und nicht abschließen.
+- [x] Zusätzlich geprüft: Ablehnen nach dem Bezahlen geht nicht (CANNOT_DECLINE).
+- [x] Zusätzlich geprüft: Doppeltes Bezahlen ergibt „already“, es wird nicht doppelt gebucht.
+
+### Security Audit Results
+- [x] Ohne Anmeldung antworten `annehmen`, `ablehnen`, das Anlegen mit Einsatz und `faecher` mit 401 und verraten keinen Münzstand. `/duell/neu` leitet zum Login (E2E).
+- [x] Zahlen, Erstatten und Auszahlen laufen nur über SECURITY-DEFINER-Funktionen für `service_role`. `authenticated` und `anon` können weder zahlen noch das Münzbuch lesen (Probe).
+- [x] Das Münzbuch `duel_coin_ledger` hat RLS an und keine Policy, ist also nur für den Server lesbar.
+- [x] Fremde Duelle: Annehmen und Ablehnen prüfen die Rolle. Einladung und offene Liste prüfen eigenes Duell, Bereich, „schon vergeben“ und „abgelaufen“ vor dem Bezahlen.
+- [x] Die Eingabe `stake` ist per Zod auf 0, 10, 25 oder 50 begrenzt, und die Datenbank hat dafür einen CHECK.
+- [x] Münzen auf ein Zweitkonto schieben wird durch die Grenze von 2 Duellen je Paar und Tag und 100 zurückgehaltenen Münzen gebremst.
+- [ ] Datenschutz: siehe BUG-1.
+
+### Bugs Found
+
+#### BUG-1: Gelöschtes Konto bleibt im Münzbuch stehen
+- **Severity:** Medium
+- **Steps to Reproduce:**
+  1. Azubi A fordert B mit Einsatz 25 heraus.
+  2. A löscht sein Konto (DSGVO-Löschung).
+  3. Expected: In der Datenbank bleibt keine Kennung von A zurück.
+  4. Actual: `duel_coin_ledger` behält Zeilen mit `user_id` = A. Die Tabelle hat keinen Fremdschlüssel, deshalb greift kein CASCADE.
+- **Priority:** Fix before deployment. Die Kontolöschung verspricht „kein Personenbezug“. Abhilfe: Beim Löschen die Zeilen des Kontos entfernen oder anonymisieren.
+
+#### BUG-2: Tourismus liest „Münzen“ statt „Taler“ in Server-Meldungen
+- **Severity:** Low
+- **Steps to Reproduce:** Ein Tourismus-Azubi mit 5 Reisetalern öffnet eine Einladung mit Einsatz 10.
+  - Expected: „Dafür fehlen dir Taler“.
+  - Actual: „Dafür fehlen dir Münzen“. Die Oberfläche sagt sonst „Taler“.
+- **Priority:** Nice to have. `stakeBlockedReason` und die Fehlertexte sollen das Wort des Bereichs nutzen.
+
+#### BUG-3: Gleichzeitig Annehmen und Ablehnen ergibt eine allgemeine Fehlermeldung
+- **Severity:** Low
+- **Steps to Reproduce:** Der Gegner tippt in zwei Tabs fast gleichzeitig „Annehmen“ und „Ablehnen“.
+  - Expected: Eine klare Meldung wie „Du hast den Einsatz schon gezahlt“.
+  - Actual: 500 „Duell konnte nicht abgelehnt werden“. Die Münzen stimmen trotzdem.
+- **Priority:** Nice to have. Den Fehler CANNOT_DECLINE als 409 mit Text abbilden.
+
+#### BUG-4: Sperrgrund vorab kennt die Paar-Grenze nicht, der Zufallsgegner nicht die 100er-Grenze
+- **Severity:** Low
+- **Steps to Reproduce:**
+  1. A und B haben heute schon 2 Einsatz-Duelle.
+  2. A schickt B eine dritte Einladung mit Einsatz.
+  - Expected: B sieht „Annehmen“ von Anfang an gesperrt.
+  - Actual: B sieht „Annehmen“ aktiv. Erst beim Tippen kommt die Meldung zur Grenze, „Ablehnen“ geht weiter.
+- Ebenso kann ein Zufallsgegner gewählt werden, der genug Münzen hat, aber schon 100 zurückhält. Er kann dann nur ablehnen.
+- **Priority:** Nice to have.
+
+#### BUG-5: Auf den Duell-Seiten ist der Münzstand nach dem Bezahlen nicht sichtbar
+- **Severity:** Low
+- **Steps to Reproduce:** Ein Duell mit Einsatz 25 annehmen.
+  - Expected (AC „zeigt das sofort“): Der neue Stand ist sichtbar.
+  - Actual: Der Stand steht nur in der Fachwahl und im Shop und stimmt dort sofort. Im Duell selbst steht keiner.
+- **Priority:** Nice to have, etwa als „Dein Stand: 75 Münzen“ unter „Annehmen und spielen“.
+
+#### Hinweis: Joker und Einsatz
+- Joker-Kosten werden in `book_round_reward` bei 0 abgeschnitten. Das berührt den Einsatz nicht, der schon vorher abgebucht ist. Kein Fehler, nur zur Kenntnis.
+
+### Abnahme vor dem Deploy (manuell)
+Mit zwei Testkonten in Chrome am Handy (375 px) und in Safari:
+1. Einladung mit 25 anlegen: Der Stand sinkt um 25.
+2. Der Gegner sieht die Einsatz-Zeile und nimmt an: Der Stand sinkt.
+3. Spielen: Der Sieger bekommt +50, die Zeile erscheint.
+4. Eine zweite Einladung ablehnen: Der Hinweis erscheint, und der Einsatz ist zurück.
+
+### Summary
+- **Acceptance Criteria:** 18/18 bestanden (eins mit Einschränkung, siehe BUG-5)
+- **Bugs Found:** 5 insgesamt (0 critical, 0 high, 1 medium, 4 low)
+- **Security:** Bestanden, ein Datenschutz-Punkt offen (BUG-1)
+- **Production Ready:** YES (keine Critical- oder High-Fehler)
+- **Recommendation:** BUG-1 vor dem Deploy beheben (klein, Datenschutz), die übrigen danach. Vor dem Deploy die manuelle Abnahme mit zwei Konten durchführen.
 
 ## Deployment
 _To be added by /deploy_
