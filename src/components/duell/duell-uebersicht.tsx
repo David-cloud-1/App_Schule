@@ -23,7 +23,7 @@ const primaryBtn =
  * Lehrkräfte in der Schüleransicht (`darfHerausfordern` = false) sehen alles,
  * können aber nicht herausfordern.
  */
-export function DuellUebersicht({ darfHerausfordern }: { darfHerausfordern: boolean }) {
+export function DuellUebersicht({ darfHerausfordern, currencyName }: { darfHerausfordern: boolean; currencyName?: string }) {
   const [data, setData] = useState<DuelOverview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -110,7 +110,7 @@ export function DuellUebersicht({ darfHerausfordern }: { darfHerausfordern: bool
             {data.waiting_for_me.length > 0 && (
               <Abschnitt titel="Wartet auf dich" id="duell-wartet-auf-dich">
                 {data.waiting_for_me.map((c) => (
-                  <DuellKarte key={c.id} card={c} art="wartet-auf-dich" darfSpielen={darfHerausfordern} />
+                  <DuellKarte key={c.id} card={c} art="wartet-auf-dich" darfSpielen={darfHerausfordern} currencyName={currencyName} />
                 ))}
               </Abschnitt>
             )}
@@ -118,17 +118,17 @@ export function DuellUebersicht({ darfHerausfordern }: { darfHerausfordern: bool
             {data.new_results.length > 0 && (
               <Abschnitt titel="Neue Ergebnisse" id="duell-neue-ergebnisse">
                 {data.new_results.map((c) => (
-                  <DuellKarte key={c.id} card={c} art="ergebnis" darfSpielen={darfHerausfordern} />
+                  <DuellKarte key={c.id} card={c} art="ergebnis" darfSpielen={darfHerausfordern} currencyName={currencyName} />
                 ))}
               </Abschnitt>
             )}
 
-            <OffeneHerausforderungen darfAnnehmen={darfHerausfordern} />
+            <OffeneHerausforderungen darfAnnehmen={darfHerausfordern} currencyName={currencyName} />
 
             {data.waiting_for_other.length > 0 && (
               <Abschnitt titel="Wartet auf Gegner" id="duell-wartet-auf-gegner">
                 {data.waiting_for_other.map((c) => (
-                  <DuellKarte key={c.id} card={c} art="wartet-auf-gegner" darfSpielen={darfHerausfordern} />
+                  <DuellKarte key={c.id} card={c} art="wartet-auf-gegner" darfSpielen={darfHerausfordern} currencyName={currencyName} />
                 ))}
               </Abschnitt>
             )}

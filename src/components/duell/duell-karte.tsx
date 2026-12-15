@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { Swords, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { DuelCard, DuelOutcome } from '@/lib/duell'
+import { einsatzKurz } from '@/lib/duell-text'
+import { currencyWord } from '@/lib/stat-format'
 import { FachPille } from './duell-kopf'
 import { Restzeit } from './restzeit'
 import { TeilenKnopf } from './teilen-knopf'
@@ -17,6 +19,7 @@ const OUTCOME_LABEL: Record<DuelOutcome, { text: string; cls: string }> = {
   draw: { text: 'Unentschieden', cls: 'border-[#1CB0F6]/40 bg-[#1CB0F6]/10 text-[#1CB0F6]' },
   loss: { text: 'Niederlage', cls: 'border-[#FF4B4B]/40 bg-[#FF4B4B]/10 text-[#FF4B4B]' },
   unclaimed: { text: 'Nicht angenommen', cls: 'border-[#4B5563] bg-[#374151]/40 text-[#9CA3AF]' },
+  declined: { text: 'Abgelehnt', cls: 'border-[#4B5563] bg-[#374151]/40 text-[#9CA3AF]' },
 }
 
 const primaryBtn =
@@ -29,10 +32,11 @@ interface DuellKarteProps {
   art: DuellKartenArt
   /** false = Lehrkraft in der Schüleransicht: nur ansehen */
   darfSpielen?: boolean
+  currencyName?: string
 }
 
 /** Eine Karte in der Duell-Übersicht (PROJ-159). */
-export function DuellKarte({ card, art, darfSpielen = true }: DuellKarteProps) {
+export function DuellKarte({ card, art, darfSpielen = true, currencyName }: DuellKarteProps) {
   const name = card.other.name
   const href = `/duell/${encodeURIComponent(card.id)}`
   const outcome = card.outcome ? OUTCOME_LABEL[card.outcome] : null
@@ -65,6 +69,9 @@ export function DuellKarte({ card, art, darfSpielen = true }: DuellKarteProps) {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <FachPille code={card.subject_code} name={card.subject_name} />
             {art !== 'ergebnis' && <Restzeit deadlineAt={card.deadline_at} />}
+            {(card.stake ?? 0) > 0 && (
+              <span className="text-xs font-semibold text-[#FFD700]">{einsatzKurz(card.stake ?? 0, currencyWord(currencyName))}</span>
+            )}
             {art === 'wartet-auf-gegner' && card.my_points !== null && (
               <span className="text-xs font-semibold text-[#9CA3AF]">Du: {card.my_points} Punkte</span>
             )}

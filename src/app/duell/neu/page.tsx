@@ -17,5 +17,5 @@ export default async function DuellNeuPage({
   const params = await searchParams
   const gegner = DuelIdSchema.safeParse(first(params.gegner))
   const revanche = DuelIdSchema.safeParse(first(params.revanche))
-  return <DuellNeu gegnerId={gegner.success ? gegner.data : undefined} revancheId={revanche.success ? revanche.data : undefined} />
+  return <DuellNeu gegnerId={gegner.success ? gegner.data : undefined} revancheId={revanche.success ? revanche.data : undefined} currencyName={viewer.currencyName} />
 }

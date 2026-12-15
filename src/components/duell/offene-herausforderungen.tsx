@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { acceptOpenChallenge, loadOpenChallenges } from '@/lib/duell-api'
 import type { DuelOpenChallenge } from '@/lib/duell'
+import { einsatzKurz } from '@/lib/duell-text'
+import { currencyWord } from '@/lib/stat-format'
 import { FachPille } from './duell-kopf'
 import { Restzeit } from './restzeit'
 
@@ -16,7 +18,9 @@ import { Restzeit } from './restzeit'
  * Restzeit – bewusst ohne Punkte. Lädt beim Öffnen, beim Zurückkehren in die
  * App und per „Aktualisieren“.
  */
-export function OffeneHerausforderungen({ darfAnnehmen }: { darfAnnehmen: boolean }) {
+export function OffeneHerausforderungen({ darfAnnehmen, currencyName }: { darfAnnehmen: boolean; currencyName?: string }) {
+  const muenzen = currencyWord(currencyName)
+  const [coins, setCoins] = useState<number | null>(null)
   const router = useRouter()
   const [list, setList] = useState<DuelOpenChallenge[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -30,6 +34,7 @@ export function OffeneHerausforderungen({ darfAnnehmen }: { darfAnnehmen: boolea
     const res = await loadOpenChallenges()
     if (res.ok) {
       setList(res.data.challenges)
+      setCoins(res.data.coins ?? null)
       setLoadError(null)
     } else setLoadError(res.message)
     setLoading(false)
@@ -111,17 +116,23 @@ export function OffeneHerausforderungen({ darfAnnehmen }: { darfAnnehmen: boolea
                   <FachPille code={c.subject_code} name={c.subject_name} />
                   <Restzeit deadlineAt={c.deadline_at} />
                 </div>
+                {(c.stake ?? 0) > 0 && (
+                  <p className="text-xs font-semibold text-[#FFD700]" data-testid="offen-einsatz">
+                    {einsatzKurz(c.stake ?? 0, muenzen)} – Gewinner bekommt {(c.stake ?? 0) * 2}
+                    {coins !== null && coins < (c.stake ?? 0) ? `. Dafür fehlen dir ${muenzen}` : ''}
+                  </p>
+                )}
               </div>
               {darfAnnehmen && (
                 <Button
                   type="button"
                   onClick={() => void annehmen(c.id)}
-                  disabled={acceptingId !== null}
+                  disabled={acceptingId !== null || (coins !== null && coins < (c.stake ?? 0))}
                   aria-label={`Herausforderung von ${c.challenger_name} annehmen`}
                   className="min-h-11 shrink-0 rounded-2xl bg-[#58CC02] font-bold text-white hover:bg-[#4CAD02] active:scale-95"
                 >
                   {acceptingId === c.id && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                  Annehmen
+                  {(c.stake ?? 0) > 0 ? 'Annehmen und spielen' : 'Annehmen'}
                 </Button>
               )}
             </li>

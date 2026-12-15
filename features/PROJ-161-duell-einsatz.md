@@ -142,6 +142,20 @@ Keine.
 - Migration am 2026-12-14 in Produktion eingespielt, Probe vollständig bestanden.
 - Offen: Schritt 2 (Datenbank für den Einsatz).
 
+### Schritt 3: Oberfläche (2026-12-15, `/frontend`)
+Gebaut gegen einen **vereinbarten Vertrag**, den `/backend` noch liefern muss (alle neuen Felder sind
+optional, ohne sie verhält sich alles wie PROJ-159/160):
+- `POST /api/duell` nimmt `stake` (0/10/25/50). `GET /api/duell/faecher` liefert `stake: { coins, hold_free }`.
+- `DuelView.stake: { amount, paid, my_coins?, result? }` (`result`: won/lost/refunded), `end_kind`/`outcome` kennen `declined`.
+- `DuelCard.stake`/`end_kind`, `DuelOpenChallenge.stake` + `coins` in der Liste, `DuelInvite.stake`/`my_coins`.
+- Neu: `POST /api/duell/[id]/ablehnen` (nur Duell mit Einsatz, nur vor dem Einzahlen).
+- Link und offene Herausforderung haben bewusst **kein** Ablehnen (jeder andere darf noch annehmen).
+Oberfläche: `einsatz-wahl.tsx` (Segmente + Banner), Einsatz in `duell-neu` (vor der Fachwahl), Annehmen/Ablehnen in
+`duell-spiel` (Vorspann), `duell-einladung`, `offene-herausforderungen`; Einsatz auf Karten, Zeile „+50 Münzen Einsatz gewonnen“
+im Ergebnis, „Lena hat abgelehnt – dein Einsatz ist zurück“ auf „Heute“/Karten. Texte in `duell-text.ts`. Test: `einsatz-wahl.test.tsx`.
+- Nicht umgesetzt: Hinweis auf dem Heute-Einstieg zu laufenden Einsätzen (nicht gefordert).
+- Offen: `/backend` (Schritt 2 + Schnittstellen), dann `/qa`.
+
 ## QA Test Results
 _To be added by /qa_
 

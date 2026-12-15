@@ -97,3 +97,7 @@ export const fetchDuelQuestion = (id: string) => post<DuelServeResponse>(`${base
 export const sendDuelAnswer = (id: string, index: number, optionId: string) =>
   post<DuelAnswerResponse>(`${base(id)}/antwort`, { index, option_id: optionId })
 export const finishDuelPlay = (id: string) => post<DuelFinishResponse>(`${base(id)}/abschluss`)
+
+// ── PROJ-161: Einsatz ───────────────────────────────────────────────────────
+/** Ablehnen gibt es nur bei Duellen mit Einsatz und nur vor dem Annehmen */
+export const declineDuel = (id: string) => post<{ ok: true }>(`${base(id)}/ablehnen`, undefined, 0)

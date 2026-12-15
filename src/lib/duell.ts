@@ -47,6 +47,12 @@ export const DUEL_RECENT_DAYS = 30
 export const DUEL_RECENT_MAX = 10
 /** Ergebnis-Karten auf „Heute“ höchstens so lange nach dem Ende */
 export const DUEL_RESULT_CARD_DAYS = 7
+/** PROJ-161: wählbare Einsätze in Frachtmünzen (0 = ohne Einsatz) */
+export const DUEL_STAKE_OPTIONS = [0, 10, 25, 50] as const
+/** PROJ-161: zurückgehaltene Münzen aus allen offenen Duellen höchstens */
+export const DUEL_STAKE_HOLD_MAX = 100
+/** PROJ-161: Duelle mit Einsatz gegen dieselbe Person je Tag höchstens */
+export const DUEL_STAKE_PAIR_PER_DAY = 2
 /** So viele laufende Duelle darf eine Person gleichzeitig gestartet haben */
 export const DUEL_MAX_RUNNING_AS_CHALLENGER = 10
 
@@ -125,8 +131,8 @@ export interface DuelAnswer {
 
 export type DuelRole = 'challenger' | 'opponent'
 export type DuelStatus = 'preparing' | 'open' | 'finished'
-export type DuelEndKind = 'played' | 'walkover' | 'unclaimed'
-export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed'
+export type DuelEndKind = 'played' | 'walkover' | 'unclaimed' | 'declined'
+export type DuelOutcome = 'win' | 'draw' | 'loss' | 'walkover' | 'unclaimed' | 'declined'
 export type DuelRewardStatus = 'pending' | 'granted' | 'limited'
 /** Wie der Gegner gefunden wurde (PROJ-160) */
 export type DuelMatchKind = 'link' | 'direct' | 'random' | 'open'
@@ -186,6 +192,8 @@ export const DuelCreateRequestSchema = z
     opponent_id: z.string().uuid().optional(),
     /** Ohne Gegner: Link (Standard), offene Herausforderung oder Zufallsgegner (PROJ-160) */
     mode: z.enum(['link', 'open', 'random']).optional(),
+    /** PROJ-161: Einsatz in Frachtmünzen, ohne Angabe 0 */
+    stake: z.union([z.literal(0), z.literal(10), z.literal(25), z.literal(50)]).optional(),
   })
   .refine((r) => !(r.opponent_id && r.mode), { message: 'Gegner und Weg schließen sich aus', path: ['mode'] })
 export type DuelCreateRequest = z.infer<typeof DuelCreateRequestSchema>
@@ -257,6 +265,30 @@ export interface DuelSubjectOption {
 
 export interface DuelSubjectsResponse {
   subjects: DuelSubjectOption[]
+  /** PROJ-161: eigener Münzstand und wie viele Münzen noch zurückgehalten werden dürfen */
+  stake?: DuelStakeBudget
+}
+
+/** PROJ-161: Was ich einsetzen kann (der Server rechnet, die Oberfläche zeigt) */
+export interface DuelStakeBudget {
+  coins: number
+  /** höchstens 100 zurückgehalten – so viel ist noch frei */
+  hold_free: number
+}
+
+/** Einsatz-Ausgang für mich, nach dem Ende (PROJ-161) */
+export type DuelStakeResult = 'won' | 'lost' | 'refunded'
+
+/** Einsatz eines Duells aus meiner Sicht (PROJ-161) */
+export interface DuelStakeInfo {
+  /** Höhe des Einsatzes je Person; 0 = ohne Einsatz */
+  amount: number
+  /** Habe ich meinen Einsatz schon gezahlt? */
+  paid: boolean
+  /** Nur vor dem Annehmen: reicht mein Münzstand? */
+  my_coins?: number
+  /** Nur nach dem Ende: Ausgang des Einsatzes für mich */
+  result?: DuelStakeResult | null
 }
 
 export interface DuelPerson {
@@ -292,6 +324,8 @@ export interface DuelView {
   other: DuelPerson & { points: number | null; accepts_challenges?: boolean }
   /** Darf ich jetzt (weiter)spielen? */
   can_play: boolean
+  /** PROJ-161: fehlt bei Duellen ohne Einsatz */
+  stake?: DuelStakeInfo
   outcome: DuelOutcome | null
   reward: { status: DuelRewardStatus; xp: number; coins: number } | null
   /** Frage für Frage, erst nach dem Ende und nur, wenn ich selbst gespielt habe */
@@ -317,6 +351,9 @@ export interface DuelCard {
   /** nur bei „wartet auf Gegner“ ohne Gegner: Link zum Teilen */
   invite_code: string | null
   outcome: DuelOutcome | null
+  /** PROJ-161: Einsatz in Münzen, fehlt/0 = ohne */
+  stake?: number
+  end_kind?: DuelEndKind | null
 }
 
 export interface DuelRecentOpponent {
@@ -357,10 +394,14 @@ export interface DuelOpenChallenge {
   subject_code: string | null
   subject_name: string | null
   deadline_at: string | null
+  /** PROJ-161 */
+  stake?: number
 }
 
 export interface DuelOpenChallengesResponse {
   challenges: DuelOpenChallenge[]
+  /** PROJ-161: eigener Münzstand für „Annehmen“ */
+  coins?: number
 }
 
 /** Eintrag in „Gegner suchen“ (PROJ-160) */
@@ -390,6 +431,9 @@ export interface DuelInvite {
   duel_id: string | null
   /** Name des Bereichs, für den das Duell gilt (bei 'other_department') */
   department_name: string | null
+  /** PROJ-161: Einsatz je Person und mein Münzstand (nur bei 'available') */
+  stake?: number
+  my_coins?: number
 }
 
 // ── Punkte ──────────────────────────────────────────────────────────────────

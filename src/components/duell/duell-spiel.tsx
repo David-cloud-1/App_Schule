@@ -8,7 +8,8 @@ import { ChoiceOptions } from '@/components/quiz-round/choice-options'
 import { FeedbackFlash } from '@/components/quiz-round/feedback-flash'
 import { TonKnopf } from '@/components/quiz-round/ton-knopf'
 import { useVerlassenFrage, type VerlassenFrage } from '@/hooks/use-verlassen-frage'
-import { fetchDuelQuestion, finishDuelPlay, sendDuelAnswer } from '@/lib/duell-api'
+import { declineDuel, fetchDuelQuestion, finishDuelPlay, sendDuelAnswer } from '@/lib/duell-api'
+import { currencyWord } from '@/lib/stat-format'
 import { antwortFeedback } from '@/lib/feedback'
 import {
   DUEL_ANSWER_MS,
@@ -23,6 +24,7 @@ import {
 } from '@/lib/duell'
 import { cn } from '@/lib/utils'
 import { DuellKopf, FachPille } from './duell-kopf'
+import { EinsatzBanner } from './einsatz-wahl'
 import { Restzeit } from './restzeit'
 
 /** Hinweis beim Verlassen: die Uhr läuft weiter (Spec: „läuft die Uhr weiter“) */
@@ -45,6 +47,9 @@ interface DuelSpielProps {
   view: DuelView
   /** Wird mit der Ansicht nach dem Abschluss der eigenen Runde gerufen */
   onFinished: (result: DuelFinishResponse) => void
+  /** PROJ-161: nach „Ablehnen“ (Duell mit Einsatz) */
+  onDeclined?: () => void
+  currencyName?: string
 }
 
 /**
@@ -52,7 +57,7 @@ interface DuelSpielProps {
  * Frage, Punkte-Zähler. Die Zeit misst der Server – die Uhr hier zeigt nur
  * die Restzeit, die er meldet. Ein Neuladen setzt sie nicht zurück.
  */
-export function DuelSpiel({ view, onFinished }: DuelSpielProps) {
+export function DuelSpiel({ view, onFinished, onDeclined, currencyName }: DuelSpielProps) {
   const [phase, setPhase] = useState<Phase>('ready')
   const [question, setQuestion] = useState<DuelClientQuestion | null>(null)
   const [total, setTotal] = useState(DUEL_QUESTION_COUNT)
@@ -248,7 +253,7 @@ export function DuelSpiel({ view, onFinished }: DuelSpielProps) {
 
   // ── Bereit ────────────────────────────────────────────────────────────────
   if (phase === 'ready' || phase === 'loading') {
-    return <Bereit view={view} loading={phase === 'loading'} onStart={() => void loadNext()} />
+    return <Bereit view={view} loading={phase === 'loading'} onStart={() => void loadNext()} onDeclined={onDeclined} currencyName={currencyName} />
   }
 
   // ── Fehler ────────────────────────────────────────────────────────────────
@@ -376,7 +381,36 @@ export function DuelSpiel({ view, onFinished }: DuelSpielProps) {
 }
 
 // ── Vor dem Spielen ─────────────────────────────────────────────────────────
-function Bereit({ view, loading, onStart }: { view: DuelView; loading: boolean; onStart: () => void }) {
+interface BereitProps {
+  view: DuelView
+  loading: boolean
+  onStart: () => void
+  onDeclined?: () => void
+  currencyName?: string
+}
+
+function Bereit({ view, loading, onStart, onDeclined, currencyName }: BereitProps) {
+  const muenzen = currencyWord(currencyName)
+  const [declining, setDeclining] = useState(false)
+  const [declineError, setDeclineError] = useState<string | null>(null)
+  const stake = view.stake?.amount ?? 0
+  // Vor dem Einzahlen: Annehmen zieht meinen Einsatz ab, Ablehnen kostet nichts
+  const mussZahlen = stake > 0 && view.role === 'opponent' && !view.stake?.paid
+  const zuWenig = mussZahlen && (view.stake?.my_coins ?? 0) < stake
+
+  async function ablehnen() {
+    if (declining) return
+    setDeclining(true)
+    setDeclineError(null)
+    const res = await declineDuel(view.id)
+    if (!res.ok) {
+      setDeclining(false)
+      setDeclineError(res.message)
+      return
+    }
+    onDeclined?.()
+  }
+
   const continuing = view.me.phase === 'playing'
   const asOpponent = view.role === 'opponent'
   const otherName = view.other.name
@@ -416,15 +450,39 @@ function Bereit({ view, loading, onStart }: { view: DuelView; loading: boolean; 
           )}
         </ul>
 
+        {stake > 0 && <EinsatzBanner stake={stake} currencyWord={muenzen} />}
+        {zuWenig && (
+          <p role="status" className="rounded-2xl border border-[#FF9600]/50 bg-[#FF9600]/10 p-3 text-sm text-[#F9FAFB]">
+            Dafür fehlen dir {muenzen}: Du hast {view.stake?.my_coins ?? 0}, gesetzt sind {stake}. Du kannst nur ablehnen.
+          </p>
+        )}
+        {declineError && (
+          <p role="alert" className="rounded-2xl border border-[#FF4B4B]/50 bg-[#FF4B4B]/10 p-3 text-sm text-[#F9FAFB]">
+            {declineError}
+          </p>
+        )}
+
         <Button
           type="button"
           onClick={onStart}
-          disabled={loading}
+          disabled={loading || declining || zuWenig}
           className="min-h-14 w-full rounded-2xl bg-[#58CC02] text-base font-bold text-white shadow-lg transition-all duration-200 hover:bg-[#4CAD02] active:scale-95"
         >
           {loading && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
-          {continuing ? 'Weiterspielen' : 'Los geht’s'}
+          {continuing ? 'Weiterspielen' : mussZahlen ? 'Annehmen und spielen' : 'Los geht’s'}
         </Button>
+        {mussZahlen && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void ablehnen()}
+            disabled={loading || declining}
+            className="min-h-11 w-full rounded-2xl border-[#4B5563] bg-transparent font-semibold text-[#F9FAFB] transition-all duration-200 hover:bg-[#374151] hover:text-[#F9FAFB] active:scale-95"
+          >
+            {declining && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            Ablehnen
+          </Button>
+        )}
       </main>
     </div>
   )

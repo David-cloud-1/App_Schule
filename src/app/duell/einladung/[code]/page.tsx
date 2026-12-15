@@ -8,5 +8,5 @@ export default async function DuellEinladungPage({ params }: { params: Promise<{
   if (!DuelInviteCodeSchema.safeParse(code).success) notFound()
   // Ohne Konto geht es zur Anmeldung und danach genau hierher zurück
   const viewer = await getDuellViewer(`/duell/einladung/${code}`)
-  return <DuellEinladung code={code} istAzubi={viewer.istAzubi} />
+  return <DuellEinladung code={code} istAzubi={viewer.istAzubi} currencyName={viewer.currencyName} />
 }

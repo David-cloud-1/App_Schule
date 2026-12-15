@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, XCircle } from 'lucide-react'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
@@ -25,6 +26,7 @@ interface DuelSeiteProps {
  * der Server; diese Seite zeigt nur, was er liefert.
  */
 export function DuelSeite({ id, istAzubi, currencyName }: DuelSeiteProps) {
+  const router = useRouter()
   const [view, setView] = useState<DuelView | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   const [badges, setBadges] = useState<BadgeDisplay[]>([])
@@ -103,11 +105,11 @@ export function DuelSeite({ id, istAzubi, currencyName }: DuelSeiteProps) {
   return (
     <>
       {spielen ? (
-        <DuelSpiel view={view} onFinished={onFinished} />
+        <DuelSpiel view={view} onFinished={onFinished} onDeclined={() => router.push('/duell')} currencyName={currencyName} />
       ) : beendet ? (
         <DuelErgebnis view={view} geradeGespielt={geradeGespielt} currencyName={currencyName} darfHerausfordern={istAzubi} />
       ) : view.me.phase === 'finished' ? (
-        <DuelWartet view={view} />
+        <DuelWartet view={view} currencyName={currencyName} />
       ) : (
         <Verpasst view={view} istAzubi={istAzubi} />
       )}
