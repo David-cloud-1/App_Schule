@@ -182,7 +182,11 @@ Probe `supabase/tests/proj161_duell_einsatz_probe.sql`):
 **Reihenfolge beim Ausliefern:** erst Migration, dann Code. Ohne die Migration schlägt jedes
 Anlegen mit Einsatz fehl. Duelle ohne Einsatz laufen mit und ohne Migration.
 
-- Offen: Oberfläche (`/frontend`) und Prüfung (`/qa`).
+- Migration am 2026-12-15 in Produktion eingespielt (Projekt „Spedilern App“). Die Probe ist
+  vollständig bestanden: Zahlen, Sieg, Ablehnen, Erstattung beim Löschen, zu wenige Münzen,
+  Protokoll ausgeglichen, Rechte. Danach ist kein Rest geblieben (0 Duelle, 0 Protokollzeilen).
+- Offen: Oberfläche (`/frontend`) und Prüfung (`/qa`). Der Code liegt auf dem Arbeits-Branch,
+  noch nicht auf `main`.
 
 ## QA Test Results
 _To be added by /qa_
