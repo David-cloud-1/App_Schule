@@ -20,3 +20,34 @@ export function streakNudge(days: number, learnedToday: boolean): string | null 
   if (days <= 0) return 'Starte heute deine Serie: Eine Runde reicht.'
   return `Du lernst seit ${daysInRow(days)}. Lern heute, damit es weitergeht.`
 }
+
+// ── PROJ-158: Freeze und Serien-Bonus in Worten ─────────────────────────────
+
+/** „1 Freeze“, „2 Freezes“ */
+export function freezeCount(n: number): string {
+  return `${n} ${n === 1 ? 'Freeze' : 'Freezes'}`
+}
+
+/** Vorlesetext für die Freeze-Pille: „1 von 2 Freezes“ */
+export function freezeStock(n: number, max: number): string {
+  return `${n} von ${max} Freezes`
+}
+
+/** Hinweis nach einer Rettung: „❄️ Dein Freeze hat deine Serie gerettet“ */
+export function freezeRescueText(used: number): string {
+  return used === 1
+    ? 'Dein Freeze hat deine Serie gerettet.'
+    : `${used} Freezes haben deine Serie gerettet.`
+}
+
+/** Zeile am Rundenende: „+2 XP Serien-Bonus · 3 Tage in Folge“ */
+export function streakBonusLine(bonusXp: number, streak: number): string {
+  return `+${bonusXp} XP Serien-Bonus · ${daysInRow(streak)}`
+}
+
+/** Erklärsatz zur Flamme, wenn ein Freeze die Serie gerade hält */
+export function freezeHoldsText(needed: number): string {
+  return needed === 1
+    ? 'Du hast gestern gefehlt. Lernst du heute, rettet dein Freeze die Serie.'
+    : `Du hast ${needed} Tage gefehlt. Lernst du heute, retten ${needed} Freezes die Serie.`
+}

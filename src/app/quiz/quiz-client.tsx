@@ -4,7 +4,7 @@ import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useState } from 'react'
 import { LeaveRoundLink } from '@/components/quiz-round/leave-round-link'
 import Link from 'next/link'
-import { ArrowLeft, CheckCircle2, XCircle, Zap, Coins, Trophy, RotateCcw, Flame, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, XCircle, Zap, Coins, Trophy, RotateCcw, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { LevelUpDialog } from '@/components/level-up-dialog'
@@ -18,6 +18,7 @@ import { AnswerFeedbackBar } from '@/components/quiz-round/answer-feedback-bar'
 import { ReminderOptInCard } from '@/components/reminder-opt-in-card'
 import { getLevelFromXp } from '@/lib/xp-utils'
 import type { BadgeDisplay } from '@/lib/badges'
+import { StreakResultCard } from '@/components/streak-result-card'
 import { cn } from '@/lib/utils'
 
 export interface QuizQuestion {
@@ -50,6 +51,9 @@ interface SessionResult {
   xp_earned: number
   new_total_xp: number
   new_streak: number
+  // PROJ-158
+  streak_bonus_xp?: number
+  freeze_rescued?: number
   leveled_up: boolean
   old_level: number
   new_level: number
@@ -377,22 +381,12 @@ export function QuizClient({ questions, subject, subjectId, totalAvailable }: Qu
             )}
 
             {/* Streak */}
-            <div className={cn(
-              'rounded-2xl p-4 w-full mb-6 flex items-center justify-between',
-              newStreak > 0
-                ? 'bg-[#1F2937] border border-[#FF9600]/30'
-                : 'bg-[#1F2937] border border-[#4B5563]',
-            )}>
-              <div>
-                <p className="text-[#9CA3AF] text-sm">Tagesserie</p>
-                {newStreak > 0 ? (
-                  <p className="text-xl font-bold text-[#FF9600]">{newStreak} {newStreak === 1 ? 'Tag' : 'Tage'} 🔥</p>
-                ) : (
-                  <p className="text-sm font-semibold text-[#6B7280]">Morgen wieder einloggen!</p>
-                )}
-              </div>
-              <Flame size={28} className={newStreak > 0 ? 'text-[#FF9600]' : 'text-[#4B5563]'} />
-            </div>
+            <StreakResultCard
+              streak={newStreak}
+              bonusXp={sessionResult?.streak_bonus_xp}
+              freezeRescued={sessionResult?.freeze_rescued}
+              className="mb-6"
+            />
 
             {/* Erinnerung (PROJ-18) — erscheint nach einer guten Runde, bis der Azubi entschieden hat */}
             <ReminderOptInCard correct={correctCount} total={totalQuestions} className="mb-6" />

@@ -3,7 +3,7 @@
 import { RUNDE_FRAGE, useVerlassenFrage } from '@/hooks/use-verlassen-frage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Check, Coins, Flame, Loader2, Timer, Trophy, X, XCircle, Zap } from 'lucide-react'
+import { ArrowLeft, Check, Coins, Loader2, Timer, Trophy, X, XCircle, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChoiceOptions } from '@/components/quiz-round/choice-options'
 import { TrueFalseCard } from '@/components/quiz-round/true-false-card'
@@ -16,6 +16,7 @@ import { finishBlitzRound, sendRoundAnswer, startBlitzRound } from '@/lib/quiz-r
 import { BLITZ_SECONDS, blitzPoints, type BlitzRoundResult, type BlitzRoundStart, type RoundAnswerRequest } from '@/lib/quiz-round'
 import { BLITZ_DAILY_BONUS } from '@/lib/quiz-round-rules'
 import { currencyWord } from '@/lib/stat-format'
+import { StreakResultCard } from '@/components/streak-result-card'
 import { cn } from '@/lib/utils'
 
 type Phase = 'ready' | 'loading' | 'unavailable' | 'error' | 'active' | 'finishing' | 'finish_error' | 'summary'
@@ -248,15 +249,7 @@ export function BlitzRoundClient({ playedToday = false, currencyName = 'FrachtmÃ
             </div>
           </div>
 
-          <div className="w-full bg-[#1F2937] border border-[#FF9600]/30 rounded-2xl p-4 mb-8 flex items-center justify-between">
-            <div>
-              <p className="text-[#9CA3AF] text-sm">Tagesserie</p>
-              <p className="text-xl font-bold text-[#FF9600]">
-                {result.new_streak} {result.new_streak === 1 ? 'Tag' : 'Tage'} ðŸ”¥
-              </p>
-            </div>
-            <Flame size={28} className="text-[#FF9600]" />
-          </div>
+          <StreakResultCard streak={result.new_streak} freezeRescued={result.freeze_rescued} className="mb-8" />
 
           <Link href="/" className="w-full">
             <Button className="w-full rounded-2xl bg-[#58CC02] hover:bg-[#4CAD02] text-white font-bold text-base py-6 transition-all duration-200 active:scale-95">

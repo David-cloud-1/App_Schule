@@ -1,5 +1,5 @@
 import { activeStreak } from '@/lib/streak'
-import { availableFreezes, berlinDay } from '@/lib/streak-rules'
+import { FREEZE_MAX, availableFreezes, berlinDay, streakStatus } from '@/lib/streak-rules'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { OnboardingCard } from '@/components/onboarding-card'
 import { InfoHint, StatPill } from '@/components/stat-pill'
 import { gapsLabel } from '@/lib/gaps'
-import { daysInRow, daysWord, streakNudge } from '@/lib/streak-text'
+import { daysInRow, daysWord, freezeHoldsText, freezeStock, streakNudge } from '@/lib/streak-text'
 import { compactNumber, currencyWord } from '@/lib/stat-format'
 import { BlitzRoundTile } from '@/components/blitz-round-card'
 import { StarterCoinsBanner } from '@/components/starter-coins-banner'
@@ -44,7 +44,7 @@ import {
 } from '@/lib/home-today'
 import { cn } from '@/lib/utils'
 import { ReportFeedbackCard } from '@/components/my-question-reports'
-import { Zap, Flame, Target, ShieldAlert, Coins } from 'lucide-react'
+import { Zap, Flame, Target, ShieldAlert, Coins, Snowflake } from 'lucide-react'
 
 export default async function HomePage({
   searchParams,
@@ -129,6 +129,12 @@ export default async function HomePage({
     berlinDay(now),
   )
   const currentStreak = activeStreak(profile?.current_streak as number, profile?.last_session_date as string | null, now, streakFreezes)
+  const freezesNeeded = streakStatus(
+    profile?.current_streak as number | null,
+    profile?.last_session_date as string | null,
+    streakFreezes,
+    berlinDay(now),
+  ).freezesNeeded
   const displayName = profile?.display_name ?? user.email?.split('@')[0] ?? 'Lernender'
   const showTeacherArea = isTeacherRole(profile?.role)
   const hasSessions = answers.length > 0
@@ -236,6 +242,20 @@ export default async function HomePage({
                   : 'Lern heute eine Runde, dann startet deine Serie mit 1 Tag.'
               }
               goal={currentStreak > 0 && !learnedToday ? `Lern heute, dann sind es ${daysInRow(currentStreak + 1)}.` : undefined}
+            />
+            {/* PROJ-158: Freeze-Vorrat neben der Flamme */}
+            <StatPill
+              icon={<Snowflake size={14} className={streakFreezes > 0 ? 'text-[#1CB0F6]' : 'text-[#6B7280]'} />}
+              value={String(streakFreezes)}
+              word="Freeze"
+              ariaLabel={freezeStock(streakFreezes, FREEZE_MAX)}
+              title="Freeze – schützt deine Serie"
+              text={
+                freezesNeeded > 0
+                  ? freezeHoldsText(freezesNeeded)
+                  : 'Verpasst du einen Tag, springt ein Freeze ein und deine Serie bleibt. Jede Woche bekommst du einen gratis, höchstens 2 auf Vorrat.'
+              }
+              goal={streakFreezes < FREEZE_MAX ? 'Im Shop kannst du einen Freeze kaufen.' : 'Dein Vorrat ist voll.'}
             />
             <StatPill
               icon={<Zap size={14} className="text-[#58CC02]" />}

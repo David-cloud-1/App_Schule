@@ -6,7 +6,6 @@ import Link from 'next/link'
 import {
   ArrowLeft,
   Coins,
-  Flame,
   Loader2,
   RotateCcw,
   Trophy,
@@ -18,6 +17,7 @@ import { Progress } from '@/components/ui/progress'
 import { LevelUpDialog } from '@/components/level-up-dialog'
 import { BadgeUnlockModal } from '@/components/badge-unlock-modal'
 import { XpLevelBadge } from '@/components/xp-level-badge'
+import { StreakResultCard } from '@/components/streak-result-card'
 import { ReportQuestionButton } from '@/components/report-question-button'
 import { AnswerFeedbackBar } from '@/components/quiz-round/answer-feedback-bar'
 import { ReminderOptInCard } from '@/components/reminder-opt-in-card'
@@ -428,24 +428,12 @@ export function QuizRoundClient({ start, subject, totalAvailable }: QuizRoundCli
               )}
             </div>
 
-            <div
-              className={cn(
-                'rounded-2xl p-4 w-full mb-6 flex items-center justify-between bg-[#1F2937] border',
-                result.new_streak > 0 ? 'border-[#FF9600]/30' : 'border-[#4B5563]',
-              )}
-            >
-              <div>
-                <p className="text-[#9CA3AF] text-sm">Tagesserie</p>
-                {result.new_streak > 0 ? (
-                  <p className="text-xl font-bold text-[#FF9600]">
-                    {result.new_streak} {result.new_streak === 1 ? 'Tag' : 'Tage'} 🔥
-                  </p>
-                ) : (
-                  <p className="text-sm font-semibold text-[#6B7280]">Morgen wieder einloggen!</p>
-                )}
-              </div>
-              <Flame size={28} className={result.new_streak > 0 ? 'text-[#FF9600]' : 'text-[#4B5563]'} />
-            </div>
+            <StreakResultCard
+              streak={result.new_streak}
+              bonusXp={result.streak_bonus_xp}
+              freezeRescued={result.freeze_rescued}
+              className="mb-6"
+            />
 
             <ReminderOptInCard correct={result.score} total={total} className="mb-6" />
             <RoundReview questions={questions} outcomes={outcomes} />

@@ -203,6 +203,16 @@ Empfohlene Modelle: Backend und QA mit Opus (Datums- und Geldlogik), Frontend mi
 - Freeze-Anzeige neben der Flamme (Startseite: Wert `streakFreezes` liegt in `page.tsx` schon vor), Freeze-Karte im Shop (`/api/streak/freeze`), Rettungs-Hinweis und Bonus-Zeile am Rundenende, Badge in der Galerie.
 - Fun-Audit (`npm run fun:audit`): Kennzahl „verbrauchte Freezes und gerettete Serien“ aus `streak_freeze_ledger` (`reason = 'rescue'`) ergänzen.
 
+## Frontend-Umsetzung (2026-12-15)
+
+- **Rundenende:** neue gemeinsame Karte `src/components/streak-result-card.tsx` (Tagesserie, Zeile „+2 XP Serien-Bonus · 3 Tage in Folge“, einmaliger Hinweis „❄️ Dein Freeze hat deine Serie gerettet“ mit `role="status"`). Eingebaut in Quiz (`quiz-round-client.tsx`), Lücken schließen (`quiz-client.tsx`) und Blitzrunde (`blitz-round-client.tsx`). Bonus-Zeile nur, wo der Server `streak_bonus_xp` liefert (Quiz, Lücken schließen).
+- **Heute-Screen:** vierte Pille „Freeze“ (Schneeflocke + Zahl, Vorlesetext „1 von 2 Freezes“) neben der Flamme, mit Erklärfenster. Hält ein Freeze die Serie, sagt das Fenster, wie viele morgen verbraucht werden.
+- **Shop:** eigene Karte „Freeze“ oben (`shop-client.tsx`) mit Vorrat, Preis aus `/api/streak/freeze`, Kaufen-Knopf. Gesperrt mit Begründung bei „voll“ oder zu wenig Münzen (Währungsname aus dem Bereich). Fällt die Schnittstelle aus, bleibt der Katalog nutzbar.
+- **Badge „Zweiter Tag“:** kommt aus der Datenbank (Migration), die Galerie braucht keine Änderung.
+- **Texte:** `streak-text.ts` (Freeze-Zähler, Rettung, Bonus-Zeile).
+- **Tests:** `streak-result-card.test.tsx` (4). Gesamtlauf 6495 Tests grün, `tsc` sauber. Der Lint-Fehler in `quiz-round-client.tsx` (React-Compiler-Memoisierung) bestand schon vorher.
+- **Nicht im Browser geprüft** (kein Dev-Server auf diesem Rechner).
+
 ## QA Test Results
 _To be added by /qa_
 
