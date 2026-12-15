@@ -281,7 +281,7 @@ Nutzerliste, Detailseite und CSV zeigen 0 für Azubis, die gerade ein Freeze hä
 ### Automatische Tests
 - Neu (QA): 3 Tests in `src/lib/streak-rules.test.ts`. Anzeige und Abrechnung stimmen in allen 189 Kombinationen aus Lücke, Vorrat, Gutschrift-Woche und Serie überein, dazu der Jahreswechsel und eine Rettung über zwei Wochen.
 - E2E (Playwright): nicht geschrieben und nicht ausgeführt (kein Dev-Server auf diesem Rechner).
-- Gesamtlauf: 458 Testdateien, 6495 Tests grün. `tsc` ist sauber. `eslint` meldet 1 Fehler in `quiz-round-client.tsx` (React-Compiler-Memoisierung); er bestand nachweislich schon vor PROJ-158 (gegen Commit 4ae9877 geprüft). Dazu kommt 1 alte Warnung in `blitz-client.tsx`.
+- Gesamtlauf (vor den QA-Tests): 458 Testdateien, 6495 Tests grün. Die 3 neuen QA-Tests laufen einzeln grün (34 von 34 in der Datei). `tsc` ist sauber. `eslint` meldet 1 Fehler in `quiz-round-client.tsx` (React-Compiler-Memoisierung); er bestand nachweislich schon vor PROJ-158 (gegen Commit 4ae9877 geprüft). Dazu kommt 1 alte Warnung in `blitz-client.tsx`.
 
 ### Von Hand zu prüfen (Handy, 375 px)
 1. „Heute“: vier Pillen plus Menü passen in eine Zeile (gerechnet ≈ 245 von 343 px), Freeze-Fenster öffnet sich.
