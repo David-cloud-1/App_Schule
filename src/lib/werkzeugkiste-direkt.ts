@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { timingSafeEqual } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AblaufAuswahl, AblaufEinstellungen, DirektSperre, LaufInfo, TeilAuswahl } from '@/lib/werkzeugkiste'
+import { kleineTeileAnhaengen } from '@/lib/werkzeugkiste-teile-klein'
 import { GUTHABEN_TEXT } from '@/lib/werkzeugkiste-texte'
 import { aktualisiereSpeicher, titelNachBauen } from '@/lib/werkzeugkiste-materialien-server'
 import { addiere, kostenUsd, TAGESLIMIT, type ModellPreis, type Verbrauch } from '@/lib/werkzeugkiste-kosten'
@@ -732,7 +733,8 @@ export async function teileFuer(service: SupabaseClient, zeile: AblaufZeile, aus
     auswahl,
   })
   if (!Array.isArray(r.teile) || r.teile.length === 0 || r.teile.length > 100) throw new KernFehler('Das Skript ließ sich nicht aufteilen.', 502)
-  return r.teile.map((t) => ({
+  // Zu kleine Teile (nur Überschriften) an den Nachbarn hängen, auch wenn ein älterer Kern sie liefert
+  return kleineTeileAnhaengen(r.teile.map((t) => ({
     auswahl: {
       seiten: String(t.auswahl?.seiten ?? ''),
       abschnitte: (t.auswahl?.abschnitte ?? []).map(Number),
@@ -740,6 +742,6 @@ export async function teileFuer(service: SupabaseClient, zeile: AblaufZeile, aus
       ...(t.auswahl?.vorspann ? { vorspann: true } : {}),
     },
     zeichen: Number(t.zeichen) || 0,
-  }))
+  })))
 }
 

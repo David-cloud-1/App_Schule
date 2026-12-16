@@ -2,7 +2,7 @@
 
 ## Status: Deployed
 **Created:** 2026-11-03
-**Last Updated:** 2026-11-03
+**Last Updated:** 2026-12-16
 
 ## Kontext
 Im kostenlosen Weg (Prompt kopieren → eigene KI → Antwort zurückkopieren) bekommt die Lehrkraft heute **einen** Prompt für das ganze Skript. Bei langen Skripten scheitert das zweifach:
@@ -380,3 +380,11 @@ Alle vier Funde behoben, +5 Tests (Gesamtsuite 2.451 grün): (1) Hinweis „Dein
 ## Deployment
 - **2026-11-03:** Migration `20261106_proj69_teile.sql` war in der Produktion bereits eingespielt (Spalte `werkzeug_ablaeufe.teile` vorhanden). Kern `vercel-kern` gepusht (89537a4) und per `vercel deploy --prod` ausgerollt (`/api/gesund` ok, `/api/teil-pruefen` ohne Kopf 401). App `main` gepusht (0418d40), Vercel-Build Ready, neue Routen ohne Login 401.
 - **Offen:** Browser- und Handytest durch den Nutzer; E4 (8.000 Zeichen) an Heft 2 in ChatGPT Free messen und `TEIL_ZEICHEN_KOSTENLOS` bei Bedarf anpassen.
+
+## Fehlerbehebung: Teil aus reinen Überschriften (2026-12-16)
+**Fund:** Eine Lehrkraft bekam bei „Teil 1 von 3“ die Meldung „Zu wenig Text in der gewählten Auswahl.“ Teil 1 bestand nur aus zwei Überschriften ohne Text („Speditionelle und transportrelevante Geschäftsprozesse“, „Nationale Rechtgrundlagen im Straßengüterverkehr“). Der folgende Abschnitt füllte allein schon einen Teil, deshalb machte `teilen` im Kern aus den Überschriften einen eigenen Teil mit etwa 100 Zeichen. Für den baut `prompt` keinen Auftrag (Grenze 200 Zeichen).
+
+**Behebung:**
+- **Kern** (Commit `4024fe9`, Zweig `vercel-kern` bzw. `claude/epic-pasteur-nvttqz`): `_kleine_anhaengen` hängt Teile unter `TEIL_ZEICHEN_KLEIN` = 400 Zeichen an den nächsten Teil, den letzten an den vorigen. Das gilt auch vor einem Abschnitt, der zerlegt wird: `_abschnitt_zerlegen` nimmt jetzt mehrere Nummern, und die Überschriften stehen am Anfang des ersten Ausschnitts. +3 Tests. **Nicht ausgerollt:** Der laufende Kern (CLI-Deploy vom 30.11., u. a. PROJ-99/136) liegt auf keinem GitHub-Zweig. Ein Deploy von `vercel-kern` hätte ihn zurückgedreht und wurde abgebrochen. Den Patch spielt der Nutzer in seinen lokalen Stand ein.
+- **App** (Absicherung, wirkt auch mit dem alten Kern): `src/lib/werkzeugkiste-teile-klein.ts` (`kleineTeileAnhaengen`, dieselbe Regel und Grenze) läuft in `legeTeileAn` (kostenloser Weg) und `teileFuer` (bezahlter Weg). Verbunden werden nur Teile derselben Art (Abschnitte oder Seiten), nie mit einem Ausschnitt. Diesen Fall deckt nur der Kern ab. Tests in `werkzeugkiste-teile-klein.test.ts`. Im Test „begrenzt die Zahl der Teile“ sind die Platzhalter-Teile jetzt 1.000 statt 100 Zeichen groß.
+- **Bestehende Abläufe:** Schon gespeicherte Teile ändern sich nicht. Sind Teile eingefügt, teilt die App nicht neu: Auswahl in Schritt 1 ändern (mit Rückfrage) oder Ablauf neu anlegen.

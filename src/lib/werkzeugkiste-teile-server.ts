@@ -12,6 +12,7 @@ import {
   TEILE_MAX,
 } from '@/lib/werkzeugkiste'
 import { ablaufOrdner, teilAntwortPfad, WK_BUCKET } from '@/lib/werkzeugkiste-server'
+import { kleineTeileAnhaengen } from '@/lib/werkzeugkiste-teile-klein'
 
 /**
  * Server-Seite des kostenlosen Wegs in Teilen (PROJ-69): Teil-Liste anlegen, Teil-Antworten
@@ -156,12 +157,16 @@ export function legeTeileAn(
   gliederung: { nr: number; titel: string }[],
   groesse: number,
 ): AblaufTeile {
+  // Zu kleine Teile (nur Überschriften) an den Nachbarn hängen, auch wenn ein älterer Kern sie liefert
+  const vorbereitet = kleineTeileAnhaengen(
+    kernTeile.map((t) => ({ ...t, auswahl: auswahlAusKern(t.auswahl), zeichen: Number(t.zeichen) || 0 })),
+  )
   return {
     groesse,
     zusammengefuegt: false,
     hinweise: [],
-    teile: kernTeile.slice(0, TEILE_MAX).map((t, i) => {
-      const auswahl = auswahlAusKern(t.auswahl)
+    teile: vorbereitet.slice(0, TEILE_MAX).map((t, i) => {
+      const auswahl = t.auswahl
       // Die Angaben zum Unterteil gelten nur mit gültigem Ausschnitt; sonst wäre die Beschriftung falsch
       const zerlegt = !!auswahl.ausschnitt && Number.isInteger(t.unterteil?.nr) && Number.isInteger(t.unterteil?.von)
       const unterteil = zerlegt ? { nr: Number(t.unterteil?.nr), von: Number(t.unterteil?.von) } : undefined

@@ -780,7 +780,7 @@ describe('Hilfen', () => {
   })
 
   it('hält die Teil-Liste klein und begrenzt die Zahl der Teile', () => {
-    const lang = Array.from({ length: 60 }, (_, i) => ({ auswahl: { seiten: String(i + 1), abschnitte: [] }, zeichen: 100 }))
+    const lang = Array.from({ length: 60 }, (_, i) => ({ auswahl: { seiten: String(i + 1), abschnitte: [] }, zeichen: 1000 }))
     expect(legeTeileAn(lang, [], 8000).teile).toHaveLength(40)
     const titel = Array.from({ length: 20 }, (_, i) => ({ nr: i + 1, titel: 'T'.repeat(300) }))
     const t = beschreibeTeil({ seiten: '', abschnitte: titel.map((x) => x.nr) }, titel)
