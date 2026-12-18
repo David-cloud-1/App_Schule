@@ -1,6 +1,6 @@
 # PROJ-164: Belege-Werkstatt – Lernsituation mit echt aussehenden Belegen (Spedition)
 
-## Status: Planned
+## Status: Architected
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -135,7 +135,82 @@ Der Unterricht an der Berufsschule ist lernfeldorientiert: Azubis sollen an eine
 <!-- Sections below are added by subsequent skills -->
 
 ## Tech Design (Solution Architect)
-_To be added by /architecture_
+
+### Das Bild im Großen
+Die Belege-Werkstatt ist **ein weiteres Werkzeug** im vorhandenen Ablauf der Werkzeugkiste. Fast alles gibt es schon: Ablauf mit Auftrag für die KI, Speichern als Material, Baukasten, Für Azubis (Link), Lösungsblatt und Lösungen (Link). Neu sind nur drei Dinge:
+1. **Ein neuer Block „Beleg“** mit festen Vorlagen. Er wird im Python-Kern (seite.py) gezeichnet, an genau einer Stelle. Dadurch sehen Azubi-Seite, Druck, Baukasten-Vorschau und Lösungsblatt immer gleich aus.
+2. **Eine neue Eingabe „Fall“** statt Skript-Upload. Das funktioniert wie die Video-Eingabe bei „Video-Fragen“.
+3. **Belege-Regeln:** prüfen, ob alles zusammenpasst, und Fehler einbauen.
+
+```
+Werkzeugkiste
++-- Kachel „Belege-Werkstatt“ (Gruppe Unterricht & Prüfung)
++-- Ablauf (vorhandene Ablauf-Seite)
+|   +-- Schritt „Fall beschreiben“ (NEU, ersetzt Skript hochladen)
+|   |   +-- Fall (Textfeld) · Verkehrsträger · national/grenzüberschreitend
+|   |   +-- Belege zum Anhaken (vorgewählt nach Regeln, Hinweis bei Unpassendem)
+|   |   +-- Fehler zum Finden: Schalter + Zahl 1–5
+|   |   +-- Mehr Optionen: Stufe, Lernfeld, Dauer
+|   +-- Schritt „Auftrag für die KI“ (vorhanden)
+|   +-- Schritt „Antwort der KI“ (vorhanden) → Belege-Regeln laufen
++-- Baukasten (vorhanden) = Schritt „Prüfen und nachbessern“
+    +-- Block „Beleg“ (NEU): Formular in der Seite, Felder in der Schublade bearbeitbar
+    +-- Liste „Zu prüfen“ (vorhanden, PROJ-156): fehlende Felder, Widersprüche,
+    |   „Keine echten Firmen?“-Hinweis
+    +-- Kennzeichnung „Absichtlicher Fehler 2 von 3“ (nur im Modus Bearbeiten)
+```
+
+### Abweichung von der Spec (bewusst)
+**Schritt 3 „Prüfen und nachbessern“ ist der Baukasten** und keine eigene neue Seite. Nach dem Einfügen der Antwort entsteht das Material sofort und öffnet sich im Baukasten. Die Befunde erscheinen dort in der vorhandenen Liste „Zu prüfen“. Ein Klick springt zum Feld. Das spart eine ganze Seite, und Lehrkräfte bearbeiten wie gewohnt. Ändert sich ein Feld, wird neu geprüft. Alle Akzeptanzkriterien aus Schritt 3 gelten unverändert, sie werden nur im Baukasten erfüllt.
+
+### Datenmodell (in Worten)
+- **Ablauf:** Der Fall, der Verkehrsträger, die gewählten Belege und die Fehlerzahl stehen in den Einstellungen des Ablaufs. Dort ist Platz für beliebige Einstellungen. **Keine Datenbank-Änderung nötig.**
+- **Material:** Es ist eine normale Interaktive Seite, also das Baukasten-Format mit Kapiteln und Blöcken:
+  - Kapitel „Ausgangssituation“ mit Lehrtext
+  - Kapitel „Belege“ mit einem Block „Beleg“ je Beleg
+  - Kapitel „Arbeitsaufträge“ mit Freitext-Aufgaben
+- **Ein Block „Beleg“ enthält:** die Art (Speditionsauftrag, CMR, Lieferschein, Packliste, Rechnung, E-Mail), die Feldwerte der Vorlage (bei Rechnung und Packliste mit Positionen) und eine Liste der eingebauten Fehler. Jeder Fehler hält Feld, falschen Wert, richtigen Wert und eine Begründung fest.
+- **Fehler entfernen** setzt den richtigen Wert zurück. Weil er gespeichert ist, ist das ohne KI möglich.
+
+### Lösungen bleiben bei der Lehrkraft
+- Der Kern schreibt beim Bauen der Azubi-Seite **nur die falschen Werte** in die Belege. Fehlerliste und Kennzeichnung kommen nie in die Seite, auch nicht in versteckte Daten.
+- **Arbeitsaufträge** sind Freitext-Aufgaben mit einem neuen Schalter **„Musterlösung nur für Lehrkräfte“**. Ist er an, steht die Musterlösung nicht in der Seite, also gibt es auch keinen Aufdeck-Knopf. Sie erscheint nur im Lösungsblatt und in Lösungen (Link). Die Belege-Werkstatt setzt den Schalter immer. Derselbe Schalter ist ein erster Baustein für PROJ-138.
+- Erwartungshorizont und Fehlerliste stehen im **Lösungsblatt** (PROJ-136). Es bekommt dafür einen Abschnitt „Fehler in den Belegen“.
+
+### Technische Entscheidungen (mit Begründung)
+| Entscheidung | Warum |
+|---|---|
+| **Belege werden im Kern gezeichnet** (eigene Vorlagen-Datei neben seite.py) | Seite, Druck, Vorschau und Lösungsblatt kommen schon heute aus dem Kern. So gibt es eine Vorlage statt vier. Der Druck nutzt die vorhandenen Druckregeln: A4, jeder Beleg auf eigener Seite, schwarz auf weiß. |
+| **Die KI liefert eine fehlerfreie Fassung, Fehler baut die App ein** | Eine KI baut Fehler unzuverlässig ein (zu viele, zu wenige, mehrdeutig) und beschreibt sie in der Lösung manchmal falsch. Baut die App sie nach festen Regeln ein, ist jeder Fehler eindeutig und die Lösung stimmt immer. Die Zahl stimmt ebenfalls genau, und ein Fehler lässt sich entfernen. Die Fehler-Regeln sind fachlich: Gewicht im CMR weicht vom Lieferschein ab, Packstückzahl, Rechenfehler in der Rechnung, Incoterm passt nicht zum Fall, Datum vor dem Auftragsdatum, Pflichtfeld fehlt. Die App wählt passend zu den angehakten Belegen und verteilt die Fehler auf verschiedene Belege. |
+| **Belege-Regeln als reine Regeln an einer Stelle in der App**, mit Tests | Prüfung („passt alles zusammen?“) und Fehler-Einbau brauchen dieselben Feldnamen. Bei Tabelle und Diagramm hat sich das bewährt: Die Regeln stehen in der App, die Grenzen sind im Kern gespiegelt. |
+| **Auftrag für die KI im Kern**, wie bei den anderen Werkzeugen | Ein Ort für alle Aufträge. Die Prüfung „Auftrag zeichengleich“ bleibt möglich. Der Auftrag beschreibt die Felder jeder gewählten Vorlage und verlangt ausgedachte Namen sowie Werte, die zueinander passen. |
+| **Neue Eingabeart „Fall“** neben Skript und Video | Der Ablauf kann schon heute unterschiedliche Eingaben. Ein dritter Fall ist wenig Aufwand und braucht keinen Skript-Upload und keine Text-Extraktion. |
+| **Zahlen in deutscher Schreibweise**, Umrechnen nur, wenn es eindeutig ist | Steht so in der Spec. Unklare Werte werden zum Befund statt still umgerechnet. |
+| **Vorlagen vor dem Bau fachlich prüfen (Opus)** | CMR (Felder 1–24 nach Musterformular), Pflichtangaben einer Rechnung nach § 14 UStG, übliche Felder eines Speditionsauftrags (ADSp). Fehler in einer festen Vorlage stecken in jeder Lernsituation. |
+
+### Was angefasst wird
+- **Kern:** Vorlagen und Zeichnen des Blocks „Beleg“ mit Druck, der Schalter „Musterlösung nur für Lehrkräfte“ beim Freitext, der Lösungsblatt-Abschnitt „Fehler in den Belegen“ und der Auftrag für die KI. Dazu Kern-Tests nach dem Muster von kern_tabelle_test.
+- **App:**
+  - Werkzeug-Eintrag mit Einstellungen
+  - Schritt „Fall beschreiben“ in der Ablauf-Seite
+  - Belege-Regeln (Vorwahl, Prüfung, Fehler einbauen und entfernen)
+  - Formular des Beleg-Blocks in der Baukasten-Schublade
+  - Befunde in „Zu prüfen“
+  - Hilfetext und Wörter
+- **Nicht angefasst:** Datenbank, Regal, Teilen, Azubi-Link und Lösungen (Link). Das funktioniert alles schon für jedes Material.
+
+### Bau-Reihenfolge (drei Pakete, je einzeln testbar)
+1. **Vorlagen und Block im Kern:** zuerst fachliche Prüfung der Vorlagen, dann Zeichnen und Druck. Zur Kontrolle gibt es eine statische Vorschau-Datei mit allen sechs Belegen in docs/vorschau.
+2. **Werkzeug in der App:** Fall-Eingabe, Auftrag für die KI, Import, Belege-Regeln und Fehler-Einbau, Lösungsblatt-Abschnitt.
+3. **Baukasten:** Beleg-Formular in der Schublade, Befunde in „Zu prüfen“, Kennzeichnung der Fehler, Schalter beim Freitext.
+
+### Abhängigkeiten (Pakete)
+Keine neuen Pakete, weder in der App noch im Kern.
+
+### Risiken
+- **Kern-Deploy:** Der Kern-Zweig `vercel-kern` hat ungesicherte fremde Änderungen (siehe Notiz „Kern-Deploy aus Kopie“). Er wird wie gewohnt aus einer Kopie deployt.
+- **KI-Antwort im falschen Format:** Dafür gibt es die vorhandene Fehlerbehandlung beim Einfügen. Fehlende Belege werden als leere Vorlage mit Befund angelegt (Edge Case der Spec).
+- **Belege am Handy:** Ein CMR ist breit. In der Azubi-Ansicht scrollt der Beleg in sich, und ein Tippen vergrößert ihn. Die Seite scrollt nie seitlich.
 
 ## QA Test Results
 _To be added by /qa_
