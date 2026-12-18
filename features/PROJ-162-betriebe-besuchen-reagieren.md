@@ -1,0 +1,262 @@
+# PROJ-162: Betriebe besuchen & reagieren
+
+## Status: Architected
+**Created:** 2026-12-18
+**Last Updated:** 2026-12-18
+
+## Dependencies
+- Requires: PROJ-34 (Mein Betrieb – isometrische Ansicht, Spedition) – Welt, die angesehen wird
+- Requires: PROJ-35 (Mein Resort – Tourismus) – dasselbe für Tourismus
+- Requires: PROJ-8 (Leaderboard) – Einstieg über die Rangliste, Namensregeln, Opt-out
+- Requires: PROJ-42 („Heute“-Screen) – Karte mit Besuchen und Reaktionen
+- Verwandt: PROJ-160 (Duell – Gegner finden) – gleiche Regeln für „nur eigener Bereich“ und Schalter „Andere dürfen …“
+- Folgt später: PROJ-163 (Helfen gegen Fragen, „Lkw beladen“) – eigenes Feature, noch nicht angelegt
+
+## Hintergrund
+Das Rückkehrproblem ist größer als das Spaßproblem: Wer spielt, spielt gern, aber die meisten kommen nicht wieder. Der Betrieb ist der persönlichste Teil der App und bisher nur für den Besitzer sichtbar. Wenn andere ihn ansehen und mit einem Daumen oder einer Flamme reagieren können, gibt es einen **sozialen Anlass, wieder hereinzuschauen** – ohne Chat, ohne Klassen, ohne Wettbewerb ums Geld.
+
+## Entscheidungen (mit dem Nutzer am 2026-12-18 festgelegt)
+- **Aufteilung:** Nur „Besuchen & reagieren“ ist dieses Feature. „Helfen gegen Fragen“ (Frachtmünzen für beide) wird später ein eigenes Feature (PROJ-163), das „Lkw beladen“-Minispiel ein weiteres.
+- **Wer sieht wen:** Jede Azubi-Person im **eigenen Bereich**. Standard ist „sichtbar“, ein Schalter im Profil macht den eigenen Betrieb nur für sich sichtbar.
+- **Reaktionen:** feste Auswahl 👍 🔥 😮 🚛, **eine Reaktion je Besucher, Betrieb und Tag**, die man am selben Tag ändern darf. Der Besitzer sieht, wer reagiert hat (mit dem angezeigten Namen).
+- **Belohnung:** keine (weder Münzen noch XP) für Besuch oder Reaktion. Das verhindert Klick-Farming.
+- **Leer-Grenze:** Ein Betrieb mit **weniger als 5 platzierten Gegenständen** ist nicht besuchbar.
+- **Push:** keine eigene Meldung. Die Besuche erscheinen als Karte auf „Heute“. Push bleibt bei den zwei Erinnerungen pro Woche (PROJ-18).
+- **Einstieg:** nur über die **Rangliste** (Knopf je Zeile). Keine eigene Entdecken-Seite, kein Einstieg über Duell-Ergebnisse. Die Rangliste bekommt dafür „Mehr zeigen“ (je 20 Plätze), damit nicht nur die Top 10 erreichbar sind (Architektur, 2026-12-18).
+- **Keine Klassen, keine Freundesliste** – „Bereich“ ist die einzige Gruppe ([[keine-klassen-kein-unterricht]]).
+
+## User Stories
+- Als **Azubi** möchte ich in der Rangliste den Betrieb einer anderen Person ansehen, damit ich Ideen für meinen eigenen bekomme und sehe, wie weit andere sind.
+- Als **Azubi** möchte ich mit einer festen Reaktion (👍 🔥 😮 🚛) antworten, damit die Person sich freut, ohne dass ich etwas schreiben muss.
+- Als **Betriebsbesitzer** möchte ich auf „Heute“ sehen, wer meinen Betrieb besucht und wie reagiert hat, damit ich einen Grund habe, wieder hereinzuschauen.
+- Als **Azubi** möchte ich meinen Betrieb für andere **ausblenden** können, wenn ich das nicht will.
+- Als **Azubi mit leerem Betrieb** möchte ich verstehen, warum mich noch niemand besuchen kann, und was ich tun muss.
+- Als **Lehrkraft** möchte ich sicher sein, dass in diesem Bereich nichts Freies geschrieben werden kann, damit es kein Mobbing-Risiko gibt.
+
+## Acceptance Criteria
+
+### Einstieg & Ansicht
+- [ ] In der Rangliste hat jede andere Azubi-Person, die besuchbar ist, einen Knopf **„Betrieb ansehen“** (Umriss, Icon mit `aria-label` „Betrieb von Lena ansehen“; Tippfläche mindestens 44 px).
+- [ ] Der Knopf steht neben dem Duell-Knopf (PROJ-160), ohne dass die Zeile die Zwei-Knöpfe-Breite am Handy sprengt.
+- [ ] Der Besuch zeigt die Welt der Person **nur zum Ansehen**: kein Platzieren, kein Verschieben, kein Lager, keine Preise, keine Münzstände.
+- [ ] Oben stehen der **angezeigte** Name (nie der Klarname, wenn die Person ihn nicht zeigt, wie in PROJ-8), das Level und der Bereichsname des Betriebs („Betrieb“ bzw. „Resort“).
+- [ ] Ein Zurück-Pfeil führt zur Rangliste.
+- [ ] Der Besuch zeigt auch die **belebte Welt** (Tiere, Gäste, Arbeiter, PROJ-37), soweit sie auch beim Besitzer sichtbar ist.
+- [ ] Der eigene Betrieb wird über die Rangliste nicht als Besuch geöffnet; die eigene Zeile hat den Knopf nicht.
+
+### Besuchbar oder nicht
+- [ ] Besuchbar ist nur, wer: Azubi ist (keine Lehrkraft), im **gleichen Bereich** ist wie ich, nicht gesperrt ist, **Besuche erlaubt** und **mindestens 5 platzierte Gegenstände** hat.
+- [ ] Personen mit Ranglisten-Opt-out erscheinen dort nicht und sind darüber nicht besuchbar.
+- [ ] Bei Personen, die nicht besuchbar sind, fehlt der Knopf (kein ausgegrauter Knopf mit Erklärung).
+- [ ] Ein direkter Aufruf der Besuchsadresse für eine nicht besuchbare Person zeigt „Dieser Betrieb ist gerade nicht zu besuchen.“ und einen Link zurück, nie Daten der Welt.
+- [ ] Ein Bereichsfremder (z. B. Tourismus ruft Spedition-Betrieb auf) bekommt dieselbe Meldung.
+
+### Reaktionen
+- [ ] Unter der Welt stehen **vier Knöpfe**: 👍 🔥 😮 🚛, jeder mit Text für Screenreader („Daumen hoch“, „Feuer“, „Wow“, „Lkw“).
+- [ ] Ein Tipp setzt die Reaktion. Ein zweiter Tipp auf eine **andere** Reaktion am selben Tag **ersetzt** die erste. Ein zweiter Tipp auf **dieselbe** Reaktion nimmt sie zurück.
+- [ ] Je Besucher, besuchtem Betrieb und Kalendertag (Berlin) gibt es **höchstens eine** Reaktion.
+- [ ] Die eigene Reaktion ist sichtbar hervorgehoben (Fläche + Rand, nicht nur Farbe).
+- [ ] Ein Besuch ohne Reaktion zählt trotzdem als Besuch.
+- [ ] Es gibt **kein** Textfeld, keine Emoji-Tastatur, kein Freitext – weder beim Besuch noch bei der Reaktion.
+- [ ] Nach der Reaktion erscheint ein kurzer Toast „Reaktion geschickt“ (kein Münz- oder XP-Hinweis).
+
+### Besitzer sieht Besuche
+- [ ] Auf **„Heute“** erscheint eine Karte **„Besuch in deinem Betrieb“** (bzw. „Resort“) mit Zahl der Besuche der **letzten 7 Tage** und den Reaktionen („3 Besuche, 2× 🔥, 1× 👍“).
+- [ ] Ein Tipp auf die Karte öffnet eine Liste der Besucher der letzten 7 Tage mit angezeigtem Namen, Reaktion und „heute“/„gestern“/Wochentag.
+- [ ] Die Karte erscheint **nur, wenn es Besuche gab**. Ohne Besuche zeigt „Heute“ nichts (kein „0 Besuche“, siehe Heute-Regel).
+- [ ] Neue Besuche seit dem letzten Öffnen der Liste zeigen ein „Neu“ an der Karte. Das Öffnen setzt den Stand zurück.
+- [ ] Besuche und Reaktionen werden **nach 30 Tagen gelöscht** (Datenminimierung); die Liste zeigt ohnehin nur 7 Tage.
+- [ ] Wer **mehrmals am selben Tag** besucht, zählt als **ein** Besuch.
+
+### Datenschutz-Schalter
+- [ ] Im Profil gibt es einen Schalter **„Andere dürfen meinen Betrieb ansehen“** (an = Standard). Ist er aus, ist der Betrieb sofort nicht mehr besuchbar.
+- [ ] Der Schalter steht direkt neben dem bestehenden Duell-Schalter („Andere dürfen mich herausfordern“, PROJ-160) mit gleicher Optik und Erklärsatz.
+- [ ] Wer ausschaltet, **sieht weiterhin seine bisherigen Besucher** der letzten 7 Tage, bekommt aber keine neuen.
+- [ ] Ein Besucher, der gerade die Seite offen hat, wenn der Besitzer ausschaltet, bekommt beim nächsten Nachladen die Meldung „Dieser Betrieb ist gerade nicht zu besuchen.“.
+
+### Schutz & Missbrauch
+- [ ] Höchstens **20 Besuche je Person und Tag** (verhindert Durchklicken der ganzen Rangliste als Zählermaschine); danach „Für heute hast du genug besucht – morgen geht’s weiter.“
+- [ ] Gesperrte Konten erscheinen nicht und können nicht besuchen.
+- [ ] Wird ein Konto gelöscht (DSGVO, PROJ-60), verschwinden dessen Besuche und Reaktionen **in beide Richtungen** (als Besucher und als Besitzer).
+- [ ] Es gibt **keine** Rangliste nach Besuchen oder Reaktionen und keine Vergleichszahlen („du hast mehr als 80 %“).
+- [ ] Es gibt keinen Weg, eine Person über die Reaktionen zu „melden“ oder zu blockieren; wegen fehlendem Freitext besteht dafür kein Anlass. Auffälligkeiten gehen über die Lehrkraft.
+
+### Lehrkräfte
+- [ ] Lehrkräfte können Betriebe in der **Schüleransicht** (PROJ-144) nicht besuchen und lösen dort keine Besuche aus.
+- [ ] In der Verwaltung gibt es **keine** neue Oberfläche. Besuche und Reaktionen sind in der Nutzer-Detailseite (PROJ-59) für den Super-Admin als Zahl sichtbar („Besuche gesamt: 12, Reaktionen gesendet: 4“).
+
+## Edge Cases
+- **Besitzer baut gerade um, während jemand besucht:** Der Besucher sieht den Stand beim Laden. Kein Echtzeit-Abgleich nötig. „Aktualisieren“ ist ein Neuladen der Seite.
+- **Besuchter fällt unter 5 Gegenstände (Verkauf/Lager):** Er ist ab dem nächsten Laden nicht mehr besuchbar. Die Besuche und Reaktionen der letzten 7 Tage bleiben sichtbar.
+- **Bereichswechsel der besuchten Person (Spedition ↔ Tourismus):** Ab dem Wechsel ist sie für den alten Bereich nicht mehr besuchbar, alte Besuche bleiben in ihrer Liste.
+- **Besucher wechselt den Bereich nach einem Besuch:** Alte Besuche bleiben beim Besitzer sichtbar, neue sind nur im neuen Bereich möglich.
+- **Zwei Reaktionen kurz hintereinander (Doppeltipp, Netzfehler):** Es zählt der letzte gespeicherte Stand je Besucher, Betrieb und Tag; nie zwei Zeilen.
+- **Person ohne angezeigten Namen (Klarname versteckt):** Die Liste zeigt den Ersatznamen aus PROJ-8, nicht den Klarnamen.
+- **Offline:** Besuch und Reaktion brauchen Netz. Ohne Netz: „Gerade nicht möglich – prüf deine Verbindung.“ Keine Warteschlange.
+- **Langsames Laden der Welt:** Wie beim eigenen Betrieb ein Skelett (PROJ-34), kein Drehkreis über die ganze Seite.
+- **Tag wechselt um Mitternacht (Berlin) während der Besucher auf der Seite ist:** Die nächste Reaktion zählt für den neuen Tag.
+- **Sehr viele Besucher (z. B. 40 in einer Woche):** Karte zeigt die Zahl, die Liste die letzten 50 Einträge mit „Mehr zeigen“.
+- **Der Besitzer ist inaktiv/gesperrt:** nicht besuchbar wie jedes gesperrte Konto.
+- **Spedition und Tourismus unterschiedliche Welten:** Besuch lädt die Welt passend zum Bereich der besuchten Person; Texte sagen „Betrieb“ bzw. „Resort“.
+
+## Technical Requirements
+- Performance: Besuchsseite lädt in unter 1,5 s auf dem Handy (kein Mehrfachladen der Sprites; Cache wie beim eigenen Betrieb, PROJ-145).
+- Security: Anmeldung nötig; Bereichsprüfung und „besuchbar“-Prüfung **serverseitig** (nicht nur im Knopf); Besitzer-Karte nur für den Besitzer; RLS für Besuchs- und Reaktions-Tabelle; Rate-Limit über den bestehenden Mechanismus (`rate_limits`, siehe `docs/production/rate-limiting.md`).
+- Datenschutz: keine Klarnamen außerhalb des angezeigten Namens; automatische Löschung nach 30 Tagen; Löschung bei Kontolöschung.
+- Barrierefreiheit: Reaktionsknöpfe mit Text-Alternative, Zustand auch ohne Farbe erkennbar, mindestens 44 px, `prefers-reduced-motion` respektieren.
+- Design: Schülerseite bleibt dunkel und mobile-first; keine neuen Farben, Reaktionen als Pillen (`rounded-full`), wie in DESIGN.md.
+- Kein Dev-Server nötig; Prüfung über Tests und statische Vorschau.
+
+## Nicht Teil dieses Features
+- „Helfen gegen Fragen“ / Frachtmünzen für beide (PROJ-163, noch nicht angelegt).
+- Minispiel „Lkw beladen“.
+- Push-Meldung bei Besuch.
+- Freie Texte, Kommentare, Chat.
+- Eigene Seite „Betriebe entdecken“.
+- Belohnungen für Besuch oder Reaktion.
+- Reichtums- oder Beliebtheits-Rangliste.
+
+---
+<!-- Sections below are added by subsequent skills -->
+
+## Tech Design (Solution Architect)
+
+**Stand:** 2026-12-18 · **Status:** freigegeben am 2026-12-18
+
+### Kurz gesagt
+Der eigene Betrieb bleibt, wie er ist. Neu sind eine **Besuchsseite nur zum Ansehen**, eine
+**Besuchs-Tabelle** (ein Eintrag je Besucher, Betrieb und Tag, darin die Reaktion), ein
+**Schalter im Profil**, eine **Karte auf „Heute“** mit Besucherliste und ein Knopf je Zeile in
+der Rangliste. Die Rangliste bekommt dafür **„Mehr zeigen“** (Entscheidung 2026-12-18, siehe C 1).
+
+### A) Seiten und Bausteine
+```
+Rangliste (/leaderboard)
++-- je Zeile (nicht bei mir): Knopf „Betrieb ansehen“ (Laden-Icon, Umriss) neben „Duell“
++-- NEU unter den Top 10: „Mehr zeigen“ → lädt die nächsten 20 Plätze des Bereichs
+    (gleiche Zeilen, gleiche Knöpfe, gleicher Zeitraum Woche/Monat/Gesamt)
+
+Besuchsseite (/betrieb/besuch/[Person])
++-- Kopf: Zurück-Pfeil zur Rangliste · angezeigter Name · Level · „Betrieb“ bzw. „Resort“
++-- Welt (dieselbe Zeichnung wie beim eigenen Betrieb, mit Tieren/Gästen/Arbeitern)
+|   +-- nur ansehen: verschieben/zoomen ja; kein Lager, keine Auswahl, keine Preise, keine Münzen
+|   +-- Skelett beim Laden (wie beim eigenen Betrieb)
++-- Reaktionsleiste: 👍 🔥 😮 🚛 als runde Pillen mit Screenreader-Text, eigene Wahl
+|   hervorgehoben (Fläche + Rand); Tipp setzt/ersetzt, zweiter Tipp nimmt zurück; Toast „Reaktion geschickt“
++-- Ersatzzustände: „Dieser Betrieb ist gerade nicht zu besuchen.“ + Link zurück
+                    „Für heute hast du genug besucht – morgen geht’s weiter.“
+                    „Gerade nicht möglich – prüf deine Verbindung.“
+
+„Heute“ (/)
++-- Karte „Besuch in deinem Betrieb/Resort“ (nur wenn es in 7 Tagen Besuche gab)
+    +-- „3 Besuche, 2× 🔥, 1× 👍“ · Marke „Neu“ bei neuen Besuchen seit dem letzten Öffnen
+    +-- Tipp → Besucherliste
+
+Besucherliste (/betrieb/besucher)
++-- Zurück zu „Heute“
++-- je Eintrag: angezeigter Name · Reaktion (oder „ohne Reaktion“) · heute/gestern/Wochentag
++-- „Mehr zeigen“ ab 50 Einträgen
++-- Öffnen setzt „Neu“ zurück
+
+Profil (/profile)
++-- Schalter „Andere dürfen meinen Betrieb ansehen“ direkt unter „Andere dürfen mich
+    herausfordern“, gleiche Optik, ein Erklärsatz (Standard: an)
+
+Verwaltung – Nutzer-Detailseite (nur Super-Admin)
++-- eine Zeile „Besuche gesamt: 12, Reaktionen gesendet: 4“ (letzte 30 Tage, mehr wird nicht aufbewahrt)
+```
+
+### B) Daten (in Worten)
+- **Neue Tabelle „Betriebsbesuche“.** Ein Eintrag je **Besucher, besuchter Person und Berliner
+  Kalendertag**, das ist zugleich die Sperre gegen Doppelzählung. Darin:
+  - wer besucht hat, wessen Betrieb, welcher Tag, wann zuerst und zuletzt besucht
+  - die Reaktion (leer, 👍, 🔥, 😮 oder 🚛), nur diese vier Werte sind erlaubt
+  - kein Freitext-Feld, nirgends
+  
+  Weil Besuch und Reaktion **ein** Eintrag sind, gibt es nie zwei Reaktionen am Tag; ein
+  zweiter Tipp ändert nur das Feld. Beide Personen hängen am Profil, wird ein Konto gelöscht,
+  verschwinden alle Einträge **in beide Richtungen** von selbst.
+- **Profil** bekommt zwei Angaben:
+  - „Andere dürfen meinen Betrieb ansehen“ (Standard an)
+  - „Besucherliste zuletzt geöffnet“ (für die Marke „Neu“)
+  
+  Beide werden nur über den Server geschrieben, wie der Duell-Schalter.
+- **Zugriffsrechte:** Der Browser darf die Tabelle weder lesen noch schreiben. Alles läuft über
+  den Server, der jede Regel selbst prüft (wie bei Duellen).
+- **Aufräumen:** Einträge älter als 30 Tage löscht die **vorhandene nächtliche Aufgabe** mit
+  (kein neuer Zeitplan nötig).
+
+### C) Technische Entscheidungen
+1. **Rangliste mit „Mehr zeigen“** (Entscheidung 2026-12-18). Bisher sind nur die Top 10
+   sichtbar, also wären nur rund 12 Betriebe erreichbar, und die Besuche gingen fast nur an die
+   Fleißigsten. Mit „Mehr zeigen“ (je 20 Plätze) ist jede Person des Bereichs über die Rangliste
+   erreichbar. Die Spec-Regel „Einstieg nur über die Rangliste“ bleibt. Davon profitiert auch der
+   Duell-Knopf.
+2. **„Besuchbar“ ist eine Regel an einer Stelle, auf dem Server.** Sie gilt für den Knopf in der
+   Rangliste, das Laden der Besuchsseite und jede Reaktion: Besucher und Besitzer sind Azubis,
+   gleicher Bereich, Besitzer erlaubt Besuche, Besitzer hat mindestens 5 **platzierte**
+   Gegenstände, Besitzer erscheint in der Rangliste (kein Opt-out), nicht ich selbst.
+   Der Knopf ist nur ein Hinweis; wer die Adresse direkt aufruft, wird genauso geprüft und sieht
+   bei „nein“ immer denselben Satz, ohne zu erfahren, warum.
+3. **Gesperrte Konten werden beim Öffnen geprüft, nicht in der Rangliste.** Die Sperre steht in
+   der Anmeldung, nicht im Profil; sie für jede Ranglistenzeile nachzusehen kostet je Zeile eine
+   Abfrage. Deshalb: beim Öffnen eines Besuchs und bei jeder Reaktion wird nachgesehen (Besitzer
+   und Besucher). **Kleine Abweichung von der Spec:** Ein gesperrtes Konto kann in der Rangliste
+   noch einen Knopf haben, der Besuch zeigt dann „gerade nicht zu besuchen“. Gesperrte sind selten.
+4. **Der Besuch zählt beim Laden der Welt.** Dieselbe Anfrage, die dem Besucher die Welt liefert,
+   trägt den Besuch für heute ein (oder setzt nur „zuletzt besucht“). Die Tagesgrenze von 20
+   zählt die Einträge des Besuchers für heute; ein erneuter Besuch desselben Betriebs am selben
+   Tag zählt nicht neu. Gegen schnelles Dauertippen bei Reaktionen greift zusätzlich die
+   vorhandene Bremse (`rate_limits`).
+5. **Der Besucher bekommt nur, was er sehen soll.** Die Besuchs-Schnittstelle liefert nur die
+   platzierten Gegenstände mit Platz und Aussehen, dazu Name, Level und Bereich. Kein Lager,
+   keine Preise, keine Münzen, kein Klarname, keine Kontodaten. Der eigene Betrieb nutzt weiter
+   seine bisherige Schnittstelle.
+6. **Zeichnung wiederverwenden, Bedienung weglassen.** Die Welt-Zeichnung und die laufenden
+   Figuren gibt es schon als eigenständige Bausteine. Die Besuchsseite setzt sie mit Verschieben
+   und Zoomen zusammen, aber ohne Lager-Leiste, Auswahl und Platzieren. Damit die Kamera nicht
+   doppelt gebaut wird, wird sie aus dem eigenen Betrieb herausgelöst und von beiden benutzt;
+   die vorhandenen Tests des eigenen Betriebs sichern ab, dass sich dort nichts ändert.
+   Bilder kommen aus demselben Zwischenspeicher wie beim eigenen Betrieb (PROJ-145).
+7. **„Heute“ bleibt schnell.** Die Besuchskarte lädt nach dem Seitenaufbau für sich (wie die
+   Duell-Karten) und zeigt bis dahin und ohne Besuche nichts. So verzögert sie „Heute“ nicht.
+8. **Namen immer nach der Ranglisten-Regel.** Besuchsseite und Besucherliste zeigen den Namen so,
+   wie die Rangliste ihn zeigt (Pseudonym oder erlaubter Klarname), nie den Klarnamen dahinter.
+   Hat ein Besucher inzwischen Opt-out, bleibt er in der Liste, aber nur mit dem angezeigten Namen.
+9. **Lehrkräfte**, auch in der Azubi-Ansicht (PROJ-144): kein Knopf in der Rangliste, die
+   Besuchsseite antwortet mit „gerade nicht zu besuchen“, es wird nie ein Besuch eingetragen.
+   Lehrkräfte selbst haben keinen besuchbaren Betrieb.
+10. **Schalter aus, Besuche bleiben.** Wer ausschaltet, ist sofort nicht mehr besuchbar, sieht
+    seine Besucher der letzten 7 Tage aber weiter. Wer die Seite gerade offen hat, bekommt bei
+    der nächsten Reaktion oder beim Neuladen den Satz „gerade nicht zu besuchen“.
+11. **Kein Echtzeit-Abgleich, keine Push-Meldung.** Neu laden = aktueller Stand.
+
+### D) Schnittstellen
+| Zweck | Änderung |
+|---|---|
+| Rangliste | liefert je Zeile zusätzlich „besuchbar“; nimmt einen Versatz für „Mehr zeigen“ (je 20) |
+| Betrieb einer Person ansehen | neu: prüft „besuchbar“, trägt den Besuch ein, liefert nur die Welt + Name, Level, eigene Reaktion von heute |
+| Reaktion setzen / ändern / zurücknehmen | neu: nur die vier Werte, nur für einen heute eingetragenen Besuch |
+| Meine Besuche (Karte + Liste) | neu: Zahlen der letzten 7 Tage, „Neu“, Liste seitenweise; Öffnen der Liste setzt „Neu“ zurück |
+| Profil-Schalter | neu, wie beim Duell-Schalter |
+| Nutzer-Detail (Super-Admin) | zwei Zahlen mehr |
+| Nächtliche Aufgabe | löscht Besuche älter als 30 Tage |
+
+### E) Neue Pakete
+Keine.
+
+### F) Reihenfolge
+1. `/backend`: Tabelle, Profil-Angaben, Regel „besuchbar“, Schnittstellen, Rangliste mit Versatz,
+   Aufräumen, Tests (Bereich, Opt-out, < 5 Gegenstände, Schalter, Lehrkraft, Tagesgrenze,
+   Doppeltipp, Kontolöschung). Migration vor dem Push einspielen.
+2. `/frontend`: Knopf + „Mehr zeigen“ in der Rangliste, Besuchsseite mit herausgelöster Kamera,
+   Karte auf „Heute“, Besucherliste, Profil-Schalter, Zahl in der Nutzer-Detailseite.
+3. `/qa`
+
+**Empfohlenes Modell:** Opus für `/backend` (Rechte- und Datenschutzregeln), Sonnet reicht für `/frontend`.
+
+## QA Test Results
+_To be added by /qa_
+
+## Deployment
+_To be added by /deploy_
