@@ -1,6 +1,6 @@
 # PROJ-162: Betriebe besuchen & reagieren
 
-## Status: In Progress
+## Status: Approved
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -306,7 +306,52 @@ Keine.
 **Offen vor dem Livegang:** Migration einspielen ([Migration](../supabase/migrations/20261218_proj162_betriebsbesuche.sql), [Probe](../supabase/tests/proj162_betriebsbesuche_probe.sql)); Sicht- und Handyprüfung (Zeilenbreite mit zwei Knöpfen bei 360 px) in `/qa`.
 
 ## QA Test Results
-_To be added by /qa_
+
+**Datum:** 2026-12-18 · **Prüfweg:** Code-Durchsicht aller 44 geänderten Dateien, Testsuite, `tsc`, ESLint. **Kein Browser- und kein E2E-Lauf** (Projektregel: kein Dev-Server, kein Playwright auf diesem Rechner). Die Migration ist **noch nicht** eingespielt; die Probe muss nach dem Einspielen laufen.
+
+**Automatische Tests:** ganze Suite **464 Dateien, 6571 Tests grün** (keine Regression); Feature-Tests (Regel, API, Rangliste, Komponenten, Nutzer-Detail) 120/120. `tsc --noEmit` und ESLint sauber. Neue Unit-Tests waren nicht nötig: `istBesuchbar`, `fasseZusammen`, `tagWort`, `weltFuerBesucher` und alle API-Fälle sind schon abgedeckt.
+
+### Abnahmekriterien (per Code und Test geprüft)
+| Bereich | Ergebnis |
+|---|---|
+| Einstieg & Ansicht (7) | ✅ Knopf mit `aria-label` „Betrieb von … ansehen“, 44 px, Umriss, neben Duell, nicht in der eigenen Zeile; Welt nur zum Ansehen (kein Lager, keine Preise, keine Münzen, keine Beschreibung); angezeigter Name, Level, „Betrieb/Resort“; Zurück zur Rangliste; Tiere laufen wie beim Besitzer. ⚠️ Zeilenbreite bei 360 px mit zwei Knöpfen **nur am Handy prüfbar** (offen) |
+| Besuchbar oder nicht (5) | ✅ Regel an einer Stelle (`istBesuchbar`), serverseitig bei Seite und Reaktion; ein Satz ohne Grund (404); bereichsfremd = gleicher Satz. Abweichung „Gesperrte in der Rangliste mit Knopf“ ist im Tech Design (C 3) begründet |
+| Reaktionen (7) | ✅ vier Pillen mit Screenreader-Text, setzen/ersetzen/zurücknehmen, ein Eintrag je Besucher/Betrieb/Berliner Tag (Primärschlüssel), Fläche + Rand + `aria-pressed`, Besuch ohne Reaktion zählt, kein Freitext (DB-Check + Zod-Enum), Toast „Reaktion geschickt“ ohne Belohnung |
+| Besitzer sieht Besuche (6) | ✅ Karte nur bei Besuchen, Text „3 Besuche, 2× 🔥 …“, Liste mit heute/gestern/Wochentag, „Neu“ und Zurücksetzen, 30-Tage-Löschung in der nächtlichen Aufgabe, ein Besuch je Tag |
+| Datenschutz-Schalter (4) | ✅ Schalter unter dem Duell-Schalter, Standard an, sofort wirksam (jede Anfrage prüft neu), eigene Besucherliste bleibt lesbar, offene Seite bekommt bei der nächsten Reaktion den Satz |
+| Schutz & Missbrauch (5) | ✅ 20 Betriebe/Tag (429 mit Spec-Satz), Gesperrte können weder besuchen noch besucht werden, `ON DELETE CASCADE` in beide Richtungen, keine Besuchs-Rangliste, kein Melden |
+| Lehrkräfte (2) | ✅ kein Knopf, Seite antwortet „nicht zu besuchen“, kein Eintrag; Nutzer-Detail zeigt „Betriebsbesuche“ + „Reaktionen gesendet“ |
+
+**Ergebnis:** 36 von 36 Kriterien im Code erfüllt, 1 davon (Zeilenbreite am Handy) zusätzlich von Hand zu prüfen.
+
+### Sicherheit (Red Team)
+- ✅ Anmeldung in allen fünf neuen Schnittstellen; Besitzer-ID als UUID geprüft, ungültig = 404.
+- ✅ Tabelle `betrieb_besuche`: RLS an, keine Policy, `REVOKE ALL` für anon/authenticated; Zählfunktion nur für `service_role`.
+- ✅ Neue Profil-Spalten sind für angemeldete Nutzer **nicht** beschreibbar (Spaltenrechte seit `20260924_lock_profile_columns.sql`, neue Spalten bekommen kein `GRANT UPDATE`).
+- ✅ Kein Datenleck: Besuch liefert nur gesetzte Gegenstände/Tiere ohne Beschreibung, Name nach Ranglisten-Regel, Level. Keine Münzen, kein Lager, kein Klarname. Besucherliste nur fürs eigene Konto.
+- ✅ Fremde Bereiche: ID-Raten liefert immer denselben 404-Satz, kein Rückschluss auf den Grund.
+- ✅ Reaktionen: nur vier Werte (Zod + DB-Check), Dauertippen über die vorhandene Schreib-Bremse.
+- ℹ️ Siehe BUG-3 (Tagesgrenze ist nicht atomar).
+
+### Gefundene Fehler
+**BUG-1 (Low) – „Mehr zeigen“ zeigt die eigene Zeile doppelt.** Steht man z. B. auf Platz 15, erscheint die eigene Zeile nach „Mehr zeigen“ in der Liste **und** unten unter „Deine Position“ (dort auch die Person davor ein zweites Mal).
+Schritte: Rangliste → Person außerhalb der Top 10 → „Mehr zeigen“. Erwartet: eigene Zeile nur einmal (z. B. „Deine Position“ ausblenden, sobald sie in den nachgeladenen Plätzen steht).
+
+**BUG-2 (Low) – Zeitraum wechseln während „Mehr zeigen“ lädt.** `showMore` hängt die Antwort an, auch wenn inzwischen auf Woche/Monat/Gesamt gewechselt wurde. Dann stehen Plätze des alten Zeitraums in der neuen Liste. Selten (Antwort kommt schnell), aber möglich. Lösung: Antwort verwerfen, wenn sich `period` geändert hat.
+
+**BUG-3 (Low) – Tagesgrenze 20 nicht atomar.** `trageBesuchEin` zählt erst und schreibt dann. Gleichzeitige Aufrufe (Skript, viele Tabs) können ein paar Besuche über 20 eintragen. Folge gering, weil es keine Belohnung gibt. Annehmbar, sonst über eine Datenbank-Funktion lösen.
+
+**BUG-4 (Low) – Wörter für Tourismus.** Profil-Schalter („Andere dürfen meinen **Betrieb** ansehen“), Erklärsatz und `aria-label` des Ranglisten-Knopfs („**Betrieb** von … ansehen“) sagen auch im Tourismus „Betrieb“ statt „Resort“. Die Spec nennt den Schalter wörtlich so; Karte und Besuchsseite nutzen schon `hofShortName`. Vorschlag: auch hier `hofShortName`.
+
+**Hinweis (kein Fehler):** Die Besucherliste blättert nach `letzter_besuch_at` mit Versatz. Kommt zwischen zwei Seiten ein Besuch dazu, kann ein Eintrag doppelt erscheinen. Bei 50 je Seite praktisch bedeutungslos.
+
+### Offen (von Hand, nach dem Einspielen der Migration)
+1. Migration + [Probe](../supabase/tests/proj162_betriebsbesuche_probe.sql) im SQL-Editor.
+2. Am Handy (360–375 px): Ranglistenzeile mit Duell- und Besuchsknopf, Besuchsseite (Skelett, Welt, Reaktionen), Karte auf „Heute“, Besucherliste.
+3. Tourismus-Konto: Resort wird richtig gezeichnet.
+
+### Entscheidung
+**Produktionsreif: JA** (keine Critical/High-Fehler; 4 × Low). Bedingung: Migration vor dem Push einspielen, weil die Rangliste sonst ausfällt.
 
 ## Deployment
 _To be added by /deploy_
