@@ -350,8 +350,17 @@ Schritte: Rangliste → Person außerhalb der Top 10 → „Mehr zeigen“. Erwa
 2. Am Handy (360–375 px): Ranglistenzeile mit Duell- und Besuchsknopf, Besuchsseite (Skelett, Welt, Reaktionen), Karte auf „Heute“, Besucherliste.
 3. Tourismus-Konto: Resort wird richtig gezeichnet.
 
+### Behebungen (2026-12-18, nach der QA)
+Alle vier Fehler behoben:
+- **BUG-1 ✅** `leaderboard-client.tsx`: Stehe ich (oder die Person vor mir) in den nachgeladenen Plätzen, zeigt „Deine Position“ die Zeile nicht noch einmal.
+- **BUG-2 ✅** Jede Liste bekommt eine Nummer; Antworten für einen alten Zeitraum werden verworfen (gilt auch für den normalen Wechsel Woche/Monat/Gesamt).
+- **BUG-3 ✅** Neue Datenbank-Funktion `betrieb_besuch_eintragen` in **derselben** (noch nicht eingespielten) Migration: zählen und schreiben unter einer Sperre je Besucher und Tag (`pg_advisory_xact_lock`), nur für `service_role`. `trageBesuchEin` ruft nur noch sie auf. Rückweg und Probe ergänzt (`eintragen_funktion`, `angemeldet_traegt_ein`).
+- **BUG-4 ✅** Ranglistenknopf („Resort von … ansehen“) und Profil-Schalter („Andere dürfen mein Resort ansehen“) nutzen den Namen des Bereichs, richtig gebeugt über `hofAkkusativ`.
+
+Tests: neu `leaderboard-client.test.tsx` (doppelte Zeile, Zeitraumwechsel), `hofAkkusativ`, „Resort“ an Knopf und Schalter; der Test-Nachbau der Datenbank-Funktion steckt in `besuch.test.ts`. Ganze Suite **465 Dateien, 6576 Tests grün**, `tsc` und ESLint sauber.
+
 ### Entscheidung
-**Produktionsreif: JA** (keine Critical/High-Fehler; 4 × Low). Bedingung: Migration vor dem Push einspielen, weil die Rangliste sonst ausfällt.
+**Produktionsreif: JA** (keine Critical/High-Fehler; die 4 Low-Fehler sind behoben). Bedingung: Migration vor dem Push einspielen, weil die Rangliste sonst ausfällt.
 
 ## Deployment
 _To be added by /deploy_

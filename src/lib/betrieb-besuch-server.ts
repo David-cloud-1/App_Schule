@@ -111,7 +111,9 @@ export type EintragErgebnis = 'ok' | 'genug' | 'fehler'
  * Besuch für heute eintragen (oder nur „zuletzt besucht“ setzen). Mit
  * `reaktion` (auch `null` = zurücknehmen) wird zugleich die Reaktion gesetzt.
  * Ein Eintrag je Besucher, Betrieb und Berliner Tag; höchstens 20 verschiedene
- * Betriebe je Tag. Doppeltipps landen im selben Eintrag (Upsert auf den Schlüssel).
+ * Betriebe je Tag. Zählen und Schreiben laufen in der Datenbank-Funktion
+ * `betrieb_besuch_eintragen` unter einer Sperre je Besucher und Tag, damit
+ * gleichzeitige Aufrufe die Grenze nicht überholen.
  */
 export async function trageBesuchEin(
   service: SupabaseClient,
@@ -120,38 +122,21 @@ export async function trageBesuchEin(
   jetzt: Date = new Date(),
   reaktion?: Reaktion | null,
 ): Promise<EintragErgebnis> {
-  const tag = berlinDay(jetzt)
-  const heute = await service
-    .from('betrieb_besuche')
-    .select('besitzer_id')
-    .eq('besucher_id', besucherId)
-    .eq('tag', tag)
-    .limit(BESUCH_MAX_PRO_TAG + 1)
-  if (heute.error) {
-    console.error('[trageBesuchEin] zählen', heute.error)
-    return 'fehler'
-  }
-  const besucht = ((heute.data ?? []) as { besitzer_id: string }[]).map((r) => r.besitzer_id)
-  if (!besucht.includes(besitzerId) && besucht.length >= BESUCH_MAX_PRO_TAG) return 'genug'
-
-  const zeit = jetzt.toISOString()
-  const zeile: Record<string, unknown> = {
-    besucher_id: besucherId,
-    besitzer_id: besitzerId,
-    tag,
-    letzter_besuch_at: zeit,
-  }
-  if (reaktion !== undefined) {
-    zeile.reaktion = reaktion
-    zeile.reaktion_at = reaktion ? zeit : null
-  }
-  // Nicht genannte Spalten (erster Besuch, Reaktion beim reinen Besuch) bleiben erhalten
-  const { error } = await service.from('betrieb_besuche').upsert(zeile, { onConflict: 'besucher_id,besitzer_id,tag' })
+  const { data, error } = await service.rpc('betrieb_besuch_eintragen', {
+    p_besucher: besucherId,
+    p_besitzer: besitzerId,
+    p_tag: berlinDay(jetzt),
+    p_zeit: jetzt.toISOString(),
+    p_max: BESUCH_MAX_PRO_TAG,
+    p_reaktion_setzen: reaktion !== undefined,
+    p_reaktion: reaktion ?? null,
+  })
   if (error) {
-    console.error('[trageBesuchEin] speichern', error)
+    console.error('[trageBesuchEin]', error)
     return 'fehler'
   }
-  return 'ok'
+  if (data === 'genug') return 'genug'
+  return data === 'ok' ? 'ok' : 'fehler'
 }
 
 /** Meine Reaktion von heute auf diesen Betrieb */

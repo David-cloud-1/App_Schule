@@ -46,6 +46,11 @@ describe('LeaderboardEntry: Betrieb ansehen (PROJ-162)', () => {
     expect(screen.queryByRole('link', { name: /Betrieb von/ })).not.toBeInTheDocument()
   })
 
+  it('sagt im Tourismus „Resort von … ansehen“', () => {
+    render(<LeaderboardEntry entry={entry({ can_visit: true })} hofName="Resort" />)
+    expect(screen.getByRole('link', { name: 'Resort von Lena ansehen' })).toBeInTheDocument()
+  })
+
   it('Duell- und Besuchsknopf stehen nebeneinander', () => {
     render(<LeaderboardEntry entry={entry({ can_visit: true, can_challenge: true })} />)
     expect(screen.getAllByRole('link')).toHaveLength(2)

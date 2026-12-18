@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LeaderboardEntry, type LeaderboardEntryData } from '@/components/leaderboard-entry'
 import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
+import { useDepartment } from '@/components/department-provider'
 
 type Period = 'week' | 'month' | 'all'
 
@@ -30,6 +31,8 @@ const PERIOD_LABELS: Record<Period, string> = {
 }
 
 export function LeaderboardClient({ userId }: LeaderboardClientProps) {
+  const { hofShortName } = useDepartment()
+  const hofName = hofShortName || 'Betrieb'
   const [period, setPeriod] = useState<Period>('week')
   const [data, setData] = useState<LeaderboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,9 +42,14 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState(false)
+  // Jede neue Liste (Zeitraum gewechselt) bekommt eine Nummer. Antworten für eine
+  // ältere Nummer werden verworfen, damit nie Plätze zweier Zeiträume gemischt werden.
+  const listeNr = useRef(0)
 
   const fetchLeaderboard = useCallback(async (p: Period) => {
+    const nr = ++listeNr.current
     setLoading(true)
+    setLoadingMore(false)
     setError(null)
     setMore([])
     setMoreError(false)
@@ -49,12 +57,14 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
       const res = await fetch(`/api/leaderboard?period=${p}`)
       if (!res.ok) throw new Error('Fehler beim Laden der Rangliste')
       const json: LeaderboardResponse = await res.json()
+      if (nr !== listeNr.current) return
       setData(json)
       setHasMore(!!json.has_more)
     } catch (e) {
+      if (nr !== listeNr.current) return
       setError(e instanceof Error ? e.message : 'Unbekannter Fehler')
     } finally {
-      setLoading(false)
+      if (nr === listeNr.current) setLoading(false)
     }
   }, [])
 
@@ -64,20 +74,27 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
 
   const showMore = async () => {
     if (!data) return
+    const nr = listeNr.current
     setLoadingMore(true)
     setMoreError(false)
     try {
       const res = await fetch(`/api/leaderboard?period=${period}&offset=${10 + more.length}`)
       if (!res.ok) throw new Error('more failed')
       const json: { entries: LeaderboardEntryData[]; has_more?: boolean } = await res.json()
+      if (nr !== listeNr.current) return
       setMore((m) => [...m, ...json.entries])
       setHasMore(!!json.has_more)
     } catch {
-      setMoreError(true)
+      if (nr === listeNr.current) setMoreError(true)
     } finally {
-      setLoadingMore(false)
+      if (nr === listeNr.current) setLoadingMore(false)
     }
   }
+
+  // Stehe ich (oder die Person vor mir) schon in den nachgeladenen Plätzen,
+  // zeigt „Deine Position“ sie nicht noch einmal
+  const ichInMehr = more.some((e) => e.id === userId)
+  const aheadInMehr = !!data?.ahead && more.some((e) => e.id === data.ahead!.id)
 
   return (
     <div className="space-y-4">
@@ -125,10 +142,10 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
           ) : (
             <div className="space-y-2">
               {data.entries.map((entry) => (
-                <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} />
+                <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} hofName={hofName} />
               ))}
               {more.map((entry) => (
-                <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} />
+                <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} hofName={hofName} />
               ))}
             </div>
           )}
@@ -149,15 +166,15 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
           )}
 
           {/* Own position when outside top 10 */}
-          {data.current_user && (
+          {data.current_user && !ichInMehr && (
             <>
               <div className="flex items-center gap-2 my-2">
                 <Separator className="flex-1 bg-[#374151]" />
                 <span className="text-xs text-[#6B7280]">Deine Position</span>
                 <Separator className="flex-1 bg-[#374151]" />
               </div>
-              {data.ahead && <LeaderboardEntry entry={data.ahead} currentUserId={userId} />}
-              <LeaderboardEntry entry={data.current_user} currentUserId={userId} />
+              {data.ahead && !aheadInMehr && <LeaderboardEntry entry={data.ahead} currentUserId={userId} hofName={hofName} />}
+              <LeaderboardEntry entry={data.current_user} currentUserId={userId} hofName={hofName} />
             </>
           )}
 

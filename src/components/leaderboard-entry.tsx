@@ -26,6 +26,8 @@ export interface LeaderboardEntryData {
 interface LeaderboardEntryProps {
   entry: LeaderboardEntryData
   currentUserId?: string
+  /** PROJ-162: „Betrieb“ oder „Resort“ für den Besuchsknopf */
+  hofName?: string
 }
 
 const RANK_STYLES: Record<number, { bg: string; border: string; rankText: string; icon: string }> = {
@@ -54,7 +56,7 @@ function getInitials(displayName: string | null, id: string): string {
   return displayName.slice(0, 2).toUpperCase()
 }
 
-export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
+export function LeaderboardEntry({ entry, hofName = 'Betrieb' }: LeaderboardEntryProps) {
   const isTopThree = entry.rank <= 3
   const style = isTopThree ? RANK_STYLES[entry.rank] : null
   const isCurrentUser = entry.is_current_user
@@ -151,7 +153,7 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
           variant="outline"
           className="size-11 shrink-0 rounded-2xl border-[#4B5563] bg-transparent p-0 text-[#F9FAFB] hover:bg-[#374151] hover:text-[#F9FAFB]"
         >
-          <Link href={`/betrieb/besuch/${encodeURIComponent(entry.id)}`} aria-label={`Betrieb von ${displayName} ansehen`}>
+          <Link href={`/betrieb/besuch/${encodeURIComponent(entry.id)}`} aria-label={`${hofName} von ${displayName} ansehen`}>
             <Store className="size-5" aria-hidden="true" />
           </Link>
         </Button>

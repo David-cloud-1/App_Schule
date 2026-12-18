@@ -5,10 +5,14 @@ import { Store } from 'lucide-react'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useDepartment } from '@/components/department-provider'
 import { setzeBesucheErlaubt } from '@/lib/betrieb-besuch-api'
+import { hofAkkusativ } from '@/lib/betrieb-besuch'
 
-/** Schalter „Andere dürfen meinen Betrieb ansehen“ im Profil (PROJ-162, Standard: an). */
+/** Schalter „Andere dürfen meinen Betrieb/Resort ansehen“ im Profil (PROJ-162, Standard: an). */
 export function BesucheErlaubenToggle({ initialAllowed }: { initialAllowed: boolean }) {
+  const { hofShortName } = useDepartment()
+  const hof = hofShortName || 'Betrieb'
   const [allowed, setAllowed] = useState(initialAllowed)
   const [saving, setSaving] = useState(false)
 
@@ -26,12 +30,12 @@ export function BesucheErlaubenToggle({ initialAllowed }: { initialAllowed: bool
         <Store size={16} className="shrink-0 text-[#9CA3AF]" aria-hidden="true" />
         <div>
           <Label htmlFor="besuche-erlauben" className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#F9FAFB]">
-            Andere dürfen meinen Betrieb ansehen
+            Andere dürfen {hofAkkusativ(hof, 'mein')} ansehen
           </Label>
           <p className="text-xs text-[#9CA3AF]">
             {allowed
               ? 'An: Azubis deines Bereichs können dich in der Rangliste besuchen und mit einem Symbol reagieren.'
-              : 'Aus: Niemand kann deinen Betrieb ansehen. Deine bisherigen Besucher der letzten 7 Tage siehst du weiter.'}
+              : `Aus: Niemand kann ${hofAkkusativ(hof, 'dein')} ansehen. Deine bisherigen Besucher der letzten 7 Tage siehst du weiter.`}
           </p>
         </div>
       </div>

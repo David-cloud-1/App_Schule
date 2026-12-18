@@ -73,6 +73,44 @@ function service() {
   }
 }
 
+/** Nachbau der Datenbank-Funktion `betrieb_besuch_eintragen` (Migration PROJ-162) */
+function besuchEintragen(args: Record<string, unknown>) {
+  const tabelle = (db.tables.betrieb_besuche ??= [])
+  const { p_besucher, p_besitzer, p_tag, p_zeit, p_max, p_reaktion_setzen, p_reaktion } = args as {
+    p_besucher: string
+    p_besitzer: string
+    p_tag: string
+    p_zeit: string
+    p_max: number
+    p_reaktion_setzen: boolean
+    p_reaktion: string | null
+  }
+  if (p_reaktion != null && !['daumen', 'feuer', 'wow', 'lkw'].includes(p_reaktion)) {
+    return { data: null, error: { message: 'check_violation' } }
+  }
+  const vorhanden = tabelle.find((r) => r.besucher_id === p_besucher && r.besitzer_id === p_besitzer && r.tag === p_tag)
+  if (!vorhanden) {
+    const anzahl = tabelle.filter((r) => r.besucher_id === p_besucher && r.tag === p_tag).length
+    if (anzahl >= p_max) return { data: 'genug', error: null }
+    tabelle.push({
+      besucher_id: p_besucher,
+      besitzer_id: p_besitzer,
+      tag: p_tag,
+      erster_besuch_at: p_zeit,
+      letzter_besuch_at: p_zeit,
+      reaktion: p_reaktion_setzen ? p_reaktion : null,
+      reaktion_at: p_reaktion_setzen && p_reaktion ? p_zeit : null,
+    })
+    return { data: 'ok', error: null }
+  }
+  vorhanden.letzter_besuch_at = p_zeit
+  if (p_reaktion_setzen) {
+    vorhanden.reaktion = p_reaktion
+    vorhanden.reaktion_at = p_reaktion ? p_zeit : null
+  }
+  return { data: 'ok', error: null }
+}
+
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
 const besuch = (id: string) => besuchGET(new Request(`http://x/api/betrieb/besuch/${id}`), ctx(id))
 const reagiere = (id: string, reaktion: unknown) =>
@@ -99,6 +137,7 @@ beforeEach(() => {
     },
     unique: {},
     rpc: (name, args) => {
+      if (name === 'betrieb_besuch_eintragen') return besuchEintragen(args)
       if (name !== 'betrieb_platziert_anzahl') return { data: null, error: { message: `unbekannt: ${name}` } }
       const ids = args.p_ids as string[]
       return { data: ids.filter((id) => platziert[id] != null).map((id) => ({ user_id: id, anzahl: platziert[id] })), error: null }

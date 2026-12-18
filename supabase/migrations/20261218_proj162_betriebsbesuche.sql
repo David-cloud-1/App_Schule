@@ -67,3 +67,61 @@ $$;
 
 REVOKE ALL ON FUNCTION public.betrieb_platziert_anzahl(uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.betrieb_platziert_anzahl(uuid[]) TO service_role;
+
+-- ─── 4. Besuch eintragen, mit Tagesgrenze ohne Wettlauf ────────────────────
+-- Zählen und Schreiben passieren unter einer Sperre je Besucher und Tag. So
+-- können gleichzeitige Aufrufe (viele Tabs, Skript) die Grenze nicht überholen.
+-- Ein erneuter Besuch desselben Betriebs am selben Tag zählt nicht neu.
+-- p_reaktion_setzen = false: nur „zuletzt besucht“, die Reaktion bleibt.
+-- p_reaktion_setzen = true: Reaktion setzen, ersetzen oder (NULL) zurücknehmen.
+-- Antwort: 'ok' oder 'genug'.
+CREATE OR REPLACE FUNCTION public.betrieb_besuch_eintragen(
+  p_besucher uuid,
+  p_besitzer uuid,
+  p_tag date,
+  p_zeit timestamptz,
+  p_max integer,
+  p_reaktion_setzen boolean,
+  p_reaktion text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_anzahl integer;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('betrieb_besuch:' || p_besucher::text || ':' || p_tag::text, 0));
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.betrieb_besuche
+     WHERE besucher_id = p_besucher AND besitzer_id = p_besitzer AND tag = p_tag
+  ) THEN
+    SELECT count(*) INTO v_anzahl FROM public.betrieb_besuche
+     WHERE besucher_id = p_besucher AND tag = p_tag;
+    IF v_anzahl >= p_max THEN
+      RETURN 'genug';
+    END IF;
+  END IF;
+
+  INSERT INTO public.betrieb_besuche
+    (besucher_id, besitzer_id, tag, erster_besuch_at, letzter_besuch_at, reaktion, reaktion_at)
+  VALUES (
+    p_besucher, p_besitzer, p_tag, p_zeit, p_zeit,
+    CASE WHEN p_reaktion_setzen THEN p_reaktion END,
+    CASE WHEN p_reaktion_setzen AND p_reaktion IS NOT NULL THEN p_zeit END
+  )
+  ON CONFLICT (besucher_id, besitzer_id, tag) DO UPDATE SET
+    letzter_besuch_at = EXCLUDED.letzter_besuch_at,
+    reaktion    = CASE WHEN p_reaktion_setzen THEN EXCLUDED.reaktion    ELSE public.betrieb_besuche.reaktion    END,
+    reaktion_at = CASE WHEN p_reaktion_setzen THEN EXCLUDED.reaktion_at ELSE public.betrieb_besuche.reaktion_at END;
+
+  RETURN 'ok';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.betrieb_besuch_eintragen(uuid, uuid, date, timestamptz, integer, boolean, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.betrieb_besuch_eintragen(uuid, uuid, date, timestamptz, integer, boolean, text)
+  TO service_role;

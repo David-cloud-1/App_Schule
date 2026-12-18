@@ -35,6 +35,16 @@ export function istReaktion(x: unknown): x is Reaktion {
   return typeof x === 'string' && (REAKTIONEN as readonly string[]).includes(x)
 }
 
+// ── Wörter ─────────────────────────────────────────────────────────────────
+
+/** Sächliche Hof-Namen („das Resort“); alle anderen sind männlich („der Betrieb“, „der Hof“) */
+const HOF_SAECHLICH = new Set(['Resort'])
+
+/** „meinen Betrieb“ / „mein Resort“ (Akkusativ, für „… ansehen“) */
+export function hofAkkusativ(hof: string, wer: 'mein' | 'dein'): string {
+  return `${HOF_SAECHLICH.has(hof) ? wer : `${wer}en`} ${hof}`
+}
+
 // ── Sätze (Spec) ───────────────────────────────────────────────────────────
 export const NICHT_BESUCHBAR = 'Dieser Betrieb ist gerade nicht zu besuchen.'
 export const GENUG_BESUCHT = 'Für heute hast du genug besucht – morgen geht’s weiter.'

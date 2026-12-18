@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({ setzeBesucheErlaubt: vi.fn() }))
 vi.mock('@/lib/betrieb-besuch-api', () => api)
 const toastError = vi.hoisted(() => vi.fn())
 vi.mock('sonner', () => ({ toast: { error: toastError } }))
+const bereich = vi.hoisted(() => ({ hofShortName: 'Betrieb' }))
+vi.mock('@/components/department-provider', () => ({ useDepartment: () => bereich }))
 
 describe('BesucheErlaubenToggle (PROJ-162)', () => {
   it('speichert und schaltet erst nach der Antwort um; bei Fehler bleibt der alte Stand', async () => {
@@ -19,5 +21,13 @@ describe('BesucheErlaubenToggle (PROJ-162)', () => {
     fireEvent.click(schalter)
     await waitFor(() => expect(toastError).toHaveBeenCalled())
     expect(schalter).not.toBeChecked()
+  })
+
+  it('sagt im Tourismus „Resort“ statt „Betrieb“', () => {
+    bereich.hofShortName = 'Resort'
+    render(<BesucheErlaubenToggle initialAllowed={false} />)
+    expect(screen.getByRole('switch', { name: 'Andere dürfen mein Resort ansehen' })).toBeInTheDocument()
+    expect(screen.getByText(/Niemand kann dein Resort ansehen/)).toBeInTheDocument()
+    bereich.hofShortName = 'Betrieb'
   })
 })

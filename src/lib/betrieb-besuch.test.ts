@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  hofAkkusativ,
   BESUCH_MIN_GEGENSTAENDE,
   ReaktionRequestSchema,
   anzeigeAb,
@@ -108,5 +109,14 @@ describe('Tage', () => {
     expect(tagWort('2026-12-18', '2026-12-18')).toBe('heute')
     expect(tagWort('2026-12-17', '2026-12-18')).toBe('gestern')
     expect(tagWort('2026-12-14', '2026-12-18')).toBe('Montag')
+  })
+})
+
+describe('hofAkkusativ', () => {
+  it('beugt Betrieb und Resort richtig', () => {
+    expect(hofAkkusativ('Betrieb', 'mein')).toBe('meinen Betrieb')
+    expect(hofAkkusativ('Resort', 'mein')).toBe('mein Resort')
+    expect(hofAkkusativ('Resort', 'dein')).toBe('dein Resort')
+    expect(hofAkkusativ('Hof', 'dein')).toBe('deinen Hof')
   })
 })
