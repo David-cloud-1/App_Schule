@@ -54,6 +54,11 @@ export function createFakeClient(db: FakeDb) {
               continue
             }
           }
+          if (table === 'betrieb_besuche') {
+            // Standardwerte wie in der Datenbank (PROJ-162)
+            row.reaktion ??= null
+            row.erster_besuch_at ??= new Date().toISOString()
+          }
           if (table === 'duels') {
             row.id ??= randomUUID()
             row.status ??= 'preparing'

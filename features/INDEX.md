@@ -181,6 +181,6 @@
 | PROJ-159 | Duell – Grundablauf (asynchron, Einladungslink, Revanche, Zuletzt gespielt) | Deployed | [PROJ-159-duell-grundablauf.md](PROJ-159-duell-grundablauf.md) | 2026-12-14 |
 | PROJ-160 | Duell – Gegner finden (Zufallsgegner, offene Herausforderung, aus der Rangliste) | Deployed | [PROJ-160-duell-gegner-finden.md](PROJ-160-duell-gegner-finden.md) | 2026-12-14 |
 | PROJ-161 | Duell – Einsatz (Frachtmünzen setzen, Sieger nimmt alles) | Deployed | [PROJ-161-duell-einsatz.md](PROJ-161-duell-einsatz.md) | 2026-12-14 |
-| PROJ-162 | Betriebe besuchen & reagieren (Rangliste, feste Reaktionen, Karte auf „Heute“) | Architected | [PROJ-162-betriebe-besuchen-reagieren.md](PROJ-162-betriebe-besuchen-reagieren.md) | 2026-12-18 |
+| PROJ-162 | Betriebe besuchen & reagieren (Rangliste, feste Reaktionen, Karte auf „Heute“) | In Progress | [PROJ-162-betriebe-besuchen-reagieren.md](PROJ-162-betriebe-besuchen-reagieren.md) | 2026-12-18 |
 
 ## Next Available ID: PROJ-163

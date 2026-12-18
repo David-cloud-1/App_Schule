@@ -191,7 +191,7 @@ Eine mobile-first Web-App für angehende Speditionskaufleute in Bayern, die spie
 | P1 | PROJ-159: Duell – Grundablauf (asynchron) | Deployed |
 | P2 | PROJ-160: Duell – Gegner finden | Deployed |
 | P2 | PROJ-161: Duell – Einsatz | Deployed |
-| P2 | PROJ-162: Betriebe besuchen & reagieren | Architected |
+| P2 | PROJ-162: Betriebe besuchen & reagieren | In Progress |
 
 ## Success Metrics
 - **Daily Active Users (DAU):** ≥ 70% der registrierten Azubis nutzen die App mindestens 3x/Woche

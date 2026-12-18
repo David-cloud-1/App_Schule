@@ -1,6 +1,6 @@
 # PROJ-162: Betriebe besuchen & reagieren
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -254,6 +254,37 @@ Keine.
 3. `/qa`
 
 **Empfohlenes Modell:** Opus für `/backend` (Rechte- und Datenschutzregeln), Sonnet reicht für `/frontend`.
+
+## Implementation Notes (Backend, 2026-12-18)
+
+**Datenbank** ([Migration](../supabase/migrations/20261218_proj162_betriebsbesuche.sql), Rückweg [`…_down.sql`](../supabase/migrations/20261218_proj162_betriebsbesuche_down.sql), [Probe](../supabase/tests/proj162_betriebsbesuche_probe.sql)), rein ergänzend:
+- Tabelle `betrieb_besuche`: Schlüssel (Besucher, Besitzer, Berliner Tag), `reaktion` nur `daumen | feuer | wow | lkw` oder leer, `erster_besuch_at`, `letzter_besuch_at`, `reaktion_at`. Kein Freitext-Feld. Besucher ≠ Besitzer. Beide Personen `ON DELETE CASCADE` an `auth.users` → Kontolöschung entfernt alles in beide Richtungen. RLS an, keine Policy, `REVOKE ALL` für anon/authenticated (wie bei Duellen). Indizes für die Besitzer-Liste und das Aufräumen.
+- `profiles.betrieb_besuche_erlaubt` (Standard an) und `profiles.betrieb_besucher_gesehen_at` (Marke „Neu“). Kein Schreibrecht für angemeldete Nutzer.
+- Funktion `betrieb_platziert_anzahl(uuid[])`: zählt platzierte Gegenstände je Person, nur für den Service-Schlüssel.
+
+**Regeln** in [`src/lib/betrieb-besuch.ts`](../src/lib/betrieb-besuch.ts) (`istBesuchbar`, Grenzen, Sätze, Zusammenfassung, „heute/gestern/Wochentag“), Datenzugriff in [`src/lib/betrieb-besuch-server.ts`](../src/lib/betrieb-besuch-server.ts). Das Laden der Welt ist nach [`src/lib/betrieb-stand-server.ts`](../src/lib/betrieb-stand-server.ts) gewandert; `GET /api/betrieb` benutzt es unverändert.
+
+**Schnittstellen:**
+- `GET /api/betrieb/besuch/[id]`: prüft „besuchbar“ (beide Azubis, gleicher Bereich, Schalter an, kein Opt-out, ≥ 5 platzierte Gegenstände, niemand gesperrt), trägt den Besuch für heute ein (Upsert auf den Schlüssel, Reaktion bleibt erhalten) und liefert `besitzer {id, name, level}`, `welt` (nur Gesetztes und Tiere, ohne Beschreibung, ohne Lager, ohne Land-Fortschritt) und `reaktion` (meine von heute). Nicht besuchbar → 404 „Dieser Betrieb ist gerade nicht zu besuchen.“ ohne Grund. 21. Betrieb am Tag → 429 „Für heute hast du genug besucht – morgen geht’s weiter.“
+- `PUT /api/betrieb/besuch/[id]/reaktion { reaktion: 'daumen'|'feuer'|'wow'|'lkw'|null }`: setzt, ersetzt oder nimmt zurück (`null`). Prüft „besuchbar“ jedes Mal neu. Nach Mitternacht entsteht der Eintrag für den neuen Tag (mit Tagesgrenze). Antwort `{ reaktion }`.
+- `GET /api/betrieb/besucher`: Karte auf „Heute“ → `{ besuche, reaktionen: [{reaktion, anzahl}], neu }` (letzte 7 Tage). Mit `?liste=1&offset=` → `{ eintraege: [{name, reaktion, tag, tag_wort, neu}], has_more }`, 50 je Seite, neueste zuerst. Nur das eigene Konto, auch bei Schalter aus.
+- `POST /api/betrieb/besucher/gesehen`: Liste geöffnet, setzt „Neu“ zurück.
+- `PATCH /api/profile/betrieb-besuche { erlaubt }`: Schalter. Den Anfangswert liest das Profil selbst aus `profiles.betrieb_besuche_erlaubt` (wie beim Duell-Schalter).
+- `GET /api/leaderboard`: je Zeile `can_visit`; neu `has_more`. Mit `?offset=N` (N ≥ 10) die nächsten 20 Plätze (`entries`, `has_more`), ohne `current_user` und `ahead`. Ungültiger Versatz → 400.
+- Nächtliche Aufgabe `GET /api/cron/duell-abrechnen` löscht zusätzlich Besuche älter als 30 Tage (`besuche_aufgeraeumt` in der Antwort).
+- Nutzer-Detail (Super-Admin), Abschnitt „Übersicht“: `betriebBesuche { besucheBekommen, besucheGemacht, reaktionenGesendet }` (letzte 30 Tage).
+
+**Entscheidungen / Abweichungen:**
+- Reaktionen werden als Wörter gespeichert (`feuer`), nicht als Emoji; Zeichen und Screenreader-Text stehen in `REAKTION_ANZEIGE`.
+- Gesperrte Konten prüft nur die Besuchsseite bzw. die Reaktion (Tech Design C 3), die Rangliste nicht.
+- Namen: Besitzer wie in der Rangliste (`shownName`), Besucher in der Liste wie im Duell (`duelName`: wer inzwischen Opt-out hat, erscheint als Pseudonym).
+- „Mehr zeigen“ bei Woche/Monat enthält, wie die Rangliste selbst, nur Personen mit XP im Zeitraum. Jede Person ist über „Gesamt“ erreichbar.
+- Die Super-Admin-Zahlen gibt es dreifach (bekommen, gemacht, Reaktionen gesendet). Welche davon die Oberfläche zeigt, entscheidet `/frontend`; laut Spec „Besuche gesamt“ (bekommen) und „Reaktionen gesendet“.
+- Gegen Dauertippen greift die vorhandene Schreib-Bremse (120 Schreibanfragen je Minute); eine eigene war nicht nötig, weil jede Reaktion denselben Eintrag überschreibt.
+
+**Tests:** [`src/lib/betrieb-besuch.test.ts`](../src/lib/betrieb-besuch.test.ts) (Regel, Eingaben, Welt für Besucher, Zusammenfassung, Tage) und [`src/app/api/betrieb/besuch/besuch.test.ts`](../src/app/api/betrieb/besuch/besuch.test.ts) (28 Fälle: Anmeldung, alle Gründe für „nicht besuchbar“, Lehrkraft, Tagesgrenze, ein Besuch je Tag, Reaktion setzen/ersetzen/zurücknehmen, Doppeltipp, Freitext abgelehnt, Schalter aus, Mitternacht, Karte/Liste/„Neu“, 7-Tage-Fenster, Seiten, Aufräumen, Detailzahlen). Ranglisten-Test um `can_visit` und „Mehr zeigen“ erweitert. Ganze Suite **460 Dateien, 6559 Tests grün**, `tsc` und ESLint sauber.
+
+**Noch offen vor dem Livegang:** Migration im Supabase-SQL-Editor einspielen und mit der Probe prüfen. Die Rangliste liest die neue Spalte; ohne Migration liefert sie einen Fehler. Deshalb liegt der Code auf dem Zweig `claude/proj-162-betriebe-besuchen` und geht erst mit der Oberfläche live.
 
 ## QA Test Results
 _To be added by /qa_

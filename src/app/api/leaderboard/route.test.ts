@@ -363,7 +363,7 @@ describe('GET /api/leaderboard', () => {
 
       const body = await (await GET(makeRequest('all'))).json()
       for (const entry of body.entries) {
-        expect(Object.keys(entry).sort()).toEqual(['can_challenge', 'display_name', 'duel_waiting', 'id', 'is_ahead', 'is_current_user', 'level', 'rank', 'total_xp'])
+        expect(Object.keys(entry).sort()).toEqual(['can_challenge', 'can_visit', 'display_name', 'duel_waiting', 'id', 'is_ahead', 'is_current_user', 'level', 'rank', 'total_xp'])
       }
       expect(JSON.stringify(body)).not.toMatch(/teacher|role|show_real_name|pseudonym/)
     })
@@ -388,6 +388,104 @@ describe('GET /api/leaderboard', () => {
 
       const body = await (await GET(makeRequest('week'))).json()
       expect(body.entries.map((e: { display_name: string }) => e.display_name)).toEqual(['Weiser Kompass', 'Alice Azubi'])
+    })
+  })
+
+  describe('PROJ-162: Betrieb ansehen und „Mehr zeigen“', () => {
+    const person = (i: number, extra: Record<string, unknown> = {}) => ({
+      id: `u-${String(i).padStart(2, '0')}`,
+      display_name: `User${i}`,
+      role: 'student',
+      department_id: 'dept-sped',
+      total_xp: 10_000 - i * 10,
+      leaderboard_opt_out: false,
+      ...extra,
+    })
+    const me = { id: USER_ID, display_name: 'Alice', role: 'student', department_id: 'dept-sped', total_xp: 1, leaderboard_opt_out: false }
+
+    function service(profiles: unknown[], placed: Record<string, number>) {
+      const rpc = vi.fn(async (_name: string, args: { p_ids: string[] }) => ({
+        data: args.p_ids.filter((id) => placed[id] != null).map((id) => ({ user_id: id, anzahl: placed[id] })),
+        error: null,
+      }))
+      lastService = chainMock((table) => (table === 'profiles' ? { data: profiles } : {}), { rpc })
+      return { client: lastService.client, rpc }
+    }
+
+    it('setzt can_visit nur bei besuchbaren Personen (≥ 5 Gegenstände, Schalter an, Azubi)', async () => {
+      const profiles = [
+        person(1),
+        person(2, { betrieb_besuche_erlaubt: false }),
+        person(3),
+        person(4, { role: 'teacher' }),
+        me,
+      ]
+      const { client } = service(profiles, { 'u-01': 5, 'u-02': 9, 'u-03': 4, 'u-04': 9, [USER_ID]: 9 })
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(client as never)
+
+      const body = await (await GET(makeRequest('all'))).json()
+      const visit = Object.fromEntries(body.entries.map((e: { id: string; can_visit: boolean }) => [e.id, e.can_visit]))
+      expect(visit).toEqual({ 'u-01': true, 'u-02': false, 'u-03': false, 'u-04': false, [USER_ID]: false })
+      expect(body.has_more).toBe(false)
+    })
+
+    it('Lehrkräfte (auch in der Azubi-Ansicht) bekommen nie den Knopf', async () => {
+      const { client, rpc } = service([person(1), { ...me, role: 'teacher' }], { 'u-01': 9 })
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(client as never)
+
+      const body = await (await GET(makeRequest('all'))).json()
+      expect(body.entries.every((e: { can_visit: boolean }) => !e.can_visit)).toBe(true)
+      expect(rpc).not.toHaveBeenCalled()
+    })
+
+    it('„Mehr zeigen“ liefert die nächsten 20 Plätze mit Knöpfen, ohne eigene Zeile und Person vor mir', async () => {
+      const profiles = [...Array.from({ length: 35 }, (_, i) => person(i + 1)), me]
+      const placed = Object.fromEntries(profiles.map((p) => [p.id, 9]))
+      const { client } = service(profiles, placed)
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(client as never)
+
+      const first = await (await GET(makeRequest('all'))).json()
+      expect(first.entries).toHaveLength(10)
+      expect(first.has_more).toBe(true)
+
+      const res = await GET(new NextRequest('http://localhost/api/leaderboard?period=all&offset=10'))
+      const page = await res.json()
+      expect(page.entries.map((e: { rank: number }) => e.rank)).toEqual(Array.from({ length: 20 }, (_, i) => i + 11))
+      expect(page.entries.every((e: { can_visit: boolean }) => e.can_visit)).toBe(true)
+      expect(page.has_more).toBe(true)
+      expect(page.current_user).toBeUndefined()
+      expect(page.ahead).toBeUndefined()
+
+      const last = await (await GET(new NextRequest('http://localhost/api/leaderboard?period=all&offset=30'))).json()
+      expect(last.entries).toHaveLength(6)
+      expect(last.has_more).toBe(false)
+    })
+
+    it.each(['5', '-1', 'abc', '10.5'])('lehnt einen ungültigen Versatz ab (%s)', async (offset) => {
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(service([me], {}).client as never)
+      const res = await GET(new NextRequest(`http://localhost/api/leaderboard?period=all&offset=${offset}`))
+      expect(res.status).toBe(400)
+    })
+
+    it('„Mehr zeigen“ gilt auch für Woche', async () => {
+      const profiles = [...Array.from({ length: 15 }, (_, i) => person(i + 1)), me]
+      const sessions = profiles.map((p, i) => ({ user_id: p.id, xp_earned: 500 - i }))
+      const rpc = vi.fn(async () => ({ data: [], error: null }))
+      lastService = chainMock(
+        (table) => (table === 'quiz_sessions' ? { data: sessions } : table === 'profiles' ? { data: profiles } : {}),
+        { rpc },
+      )
+      vi.mocked(createClient).mockResolvedValue(makeAuthClient({ id: USER_ID }) as never)
+      vi.mocked(createServiceClient).mockReturnValue(lastService.client as never)
+
+      const page = await (await GET(new NextRequest('http://localhost/api/leaderboard?period=week&offset=10'))).json()
+      expect(page.entries).toHaveLength(6)
+      expect(page.has_more).toBe(false)
+      expect(page.entries.every((e: { can_visit: boolean }) => !e.can_visit)).toBe(true)
     })
   })
 })

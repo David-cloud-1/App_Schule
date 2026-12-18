@@ -6,13 +6,18 @@ import { getDepartmentOfUser } from '@/lib/departments-server'
 import { NO_DEPARTMENT_ID } from '@/lib/departments'
 import { shownName } from '@/lib/display-name'
 import { acceptsChallenges, runningAgainst } from '@/lib/duell-server'
+import { besuchbareIds } from '@/lib/betrieb-besuch-server'
+import { RANGLISTE_SEITE } from '@/lib/betrieb-besuch'
 
 type Period = 'week' | 'month' | 'all'
 
 interface DuelProfile {
   id: string
   role: string | null
+  department_id: string | null
+  leaderboard_opt_out?: boolean | null
   duel_challenges_allowed?: boolean | null
+  betrieb_besuche_erlaubt?: boolean | null
 }
 
 interface RankedEntry {
@@ -29,6 +34,8 @@ interface RankedEntry {
  * Azubis, nur gegen Azubis, die Duelle erlauben), `duel_waiting` = von mir läuft
  * schon ein Duell gegen die Person („Wartet“), `is_ahead` = Person direkt vor
  * mir („Überhol im Duell“). Steht sie nicht in den Top 10, kommt sie als `ahead` dazu.
+ * PROJ-162: `can_visit` = Knopf „Betrieb ansehen“ (Regel in `betrieb-besuch`,
+ * die Sperre prüft erst die Besuchsseite).
  */
 async function withDuelInfo(
   service: ReturnType<typeof createServiceClient>,
@@ -38,7 +45,10 @@ async function withDuelInfo(
   ahead: RankedEntry | null,
 ) {
   const viewerIsStudent = profiles.get(userId)?.role === 'student'
-  const running = viewerIsStudent ? await runningAgainst(service, userId) : new Map<string, string>()
+  const [running, visitable] = await Promise.all([
+    viewerIsStudent ? runningAgainst(service, userId) : Promise.resolve(new Map<string, string>()),
+    besuchbareIds(service, userId, profiles, [...top10.map((e) => e.id), ...(ahead ? [ahead.id] : [])]),
+  ])
   const flag = (e: RankedEntry) => {
     const p = profiles.get(e.id)
     return {
@@ -46,6 +56,7 @@ async function withDuelInfo(
       can_challenge: viewerIsStudent && e.id !== userId && p?.role === 'student' && acceptsChallenges(p),
       duel_waiting: running.has(e.id),
       is_ahead: !!ahead && e.id === ahead.id,
+      can_visit: visitable.has(e.id),
     }
   }
   const inTop10 = !!ahead && top10.some((e) => e.id === ahead.id)
@@ -82,6 +93,12 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url)
   const period = (searchParams.get('period') ?? 'week') as Period
+  // PROJ-162: „Mehr zeigen“ – ab diesem Platz (0-basiert) die nächsten 20; ohne = Top 10 wie bisher
+  const offsetRaw = searchParams.get('offset')
+  const offset = offsetRaw === null ? null : Number(offsetRaw)
+  if (offset !== null && (!Number.isInteger(offset) || offset < 10 || offset > 10_000)) {
+    return NextResponse.json({ error: 'Invalid offset' }, { status: 400 })
+  }
 
   const service = createServiceClient()
   const startDate = getStartDate(period)
@@ -94,7 +111,7 @@ export async function GET(request: NextRequest) {
     // All-time: use total_xp from profiles
     const { data: rows, error } = await service
       .from('profiles')
-      .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out, duel_challenges_allowed')
+      .select('id, display_name, pseudonym, show_real_name, role, department_id, total_xp, leaderboard_opt_out, duel_challenges_allowed, betrieb_besuche_erlaubt')
       .eq('department_id', departmentId)
       .order('total_xp', { ascending: false })
       .order('display_name', { ascending: true })
@@ -126,6 +143,19 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    if (offset !== null) {
+      const page = rankedPublic.slice(offset, offset + RANGLISTE_SEITE).map((r) => ({
+        id: r.id,
+        display_name: shownName(r),
+        total_xp: r.total_xp,
+        rank: r.rank,
+        level: getLevelFromXp(r.total_xp ?? 0),
+        is_current_user: r.id === user.id,
+      }))
+      const more = await withDuelInfo(service, user.id, new Map(allRows.map((r) => [r.id, r])), page, null)
+      return NextResponse.json({ entries: more.entries, has_more: rankedPublic.length > offset + RANGLISTE_SEITE })
+    }
+
     // Nur die Felder, die die Rangliste braucht — keine Rolle, kein Klarname, keine Einstellungen
     const top10 = rankedPublic.slice(0, 10).map((r) => ({
       id: r.id,
@@ -155,6 +185,7 @@ export async function GET(request: NextRequest) {
       entries: duel.entries,
       current_user: currentUserInTop10 ? null : currentUserEntry,
       ahead: duel.ahead,
+      has_more: rankedPublic.length > 10,
     })
   }
 
@@ -175,7 +206,7 @@ export async function GET(request: NextRequest) {
   // Fetch all profiles to get display names, opt-out, and total_xp (for level)
   const { data: profileRows, error: profileError } = await service
     .from('profiles')
-    .select('id, display_name, pseudonym, show_real_name, role, total_xp, leaderboard_opt_out, duel_challenges_allowed')
+    .select('id, display_name, pseudonym, show_real_name, role, department_id, total_xp, leaderboard_opt_out, duel_challenges_allowed, betrieb_besuche_erlaubt')
     .eq('department_id', departmentId)
 
   if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 })
@@ -209,14 +240,21 @@ export async function GET(request: NextRequest) {
   const currentUserXp = xpMap.get(user.id) ?? 0
   const currentUserRank = rankedPublic.findIndex((e) => e.id === user.id)
 
-  const top10 = rankedPublic.slice(0, 10).map((e) => ({
+  const toEntry = (e: (typeof rankedPublic)[number]) => ({
     id: e.id,
     display_name: e.display_name,
     total_xp: e.xp,
     level: getLevelFromXp(profileMap.get(e.id)?.total_xp ?? 0),
     rank: e.rank,
     is_current_user: e.id === user.id,
-  }))
+  })
+
+  if (offset !== null) {
+    const more = await withDuelInfo(service, user.id, profileMap, rankedPublic.slice(offset, offset + RANGLISTE_SEITE).map(toEntry), null)
+    return NextResponse.json({ entries: more.entries, has_more: rankedPublic.length > offset + RANGLISTE_SEITE })
+  }
+
+  const top10 = rankedPublic.slice(0, 10).map(toEntry)
 
   const currentUserInTop10 = top10.some((e) => e.is_current_user)
 
@@ -248,5 +286,6 @@ export async function GET(request: NextRequest) {
     entries: duel.entries,
     current_user: currentUserInTop10 ? null : currentUserEntry,
     ahead: duel.ahead,
+    has_more: rankedPublic.length > 10,
   })
 }

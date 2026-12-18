@@ -26,6 +26,8 @@ export type UserOverview = {
   linkedMain: { id: string; name: string | null } | null
   /** PROJ-120: Planer-Recht im Abwesenheitskalender */
   istVertretungsplaner: boolean
+  /** PROJ-162: Betriebsbesuche der letzten 30 Tage */
+  betriebBesuche: { besucheBekommen: number; besucheGemacht: number; reaktionenGesendet: number }
 }
 
 export type LearningData = { subjects: SubjectStat[]; activity: ActivityDay[] }

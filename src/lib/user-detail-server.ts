@@ -1,4 +1,5 @@
 import { activeStreak } from '@/lib/streak'
+import { ladeBesuchsZahlen } from '@/lib/betrieb-besuch-server'
 import { availableFreezes, berlinDay } from '@/lib/streak-rules'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getLevelFromXp } from '@/lib/xp-utils'
@@ -75,6 +76,13 @@ export async function loadOverview(service: SupabaseClient, target: Target) {
     }
   }
 
+  // PROJ-162: Betriebsbesuche der letzten 30 Tage (mehr wird nicht aufbewahrt); Fehler = 0
+  const betriebBesuche = await ladeBesuchsZahlen(service, target.id).catch(() => ({
+    besucheBekommen: 0,
+    besucheGemacht: 0,
+    reaktionenGesendet: 0,
+  }))
+
   return {
     id: target.id,
     displayName: target.display_name,
@@ -103,6 +111,7 @@ export async function loadOverview(service: SupabaseClient, target: Target) {
     linkedMain,
     /** PROJ-120: Planer-Recht im Abwesenheitskalender */
     istVertretungsplaner: !!target.ist_vertretungsplaner,
+    betriebBesuche,
   }
 }
 
