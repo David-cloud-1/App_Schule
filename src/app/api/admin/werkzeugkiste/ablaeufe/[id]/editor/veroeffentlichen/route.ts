@@ -1,5 +1,6 @@
 import { istEigeneSeite, kernWerkzeug } from '@/lib/werkzeugkiste-editor'
 import { NextResponse } from 'next/server'
+import { pruefeBelege } from '@/lib/werkzeugkiste-belege'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
@@ -109,7 +110,7 @@ export async function POST(request: Request, { params }: Kontext) {
       erreichbarkeitsBefunde(zeile.entwurf).catch(() => []),
     ])
     yaml = y
-    befunde = [...befundeAusKern(pruefRoh), ...erreichbar]
+    befunde = [...pruefeBelege(zeile.entwurf), ...befundeAusKern(pruefRoh), ...erreichbar]
     // 2. In Zwischendateien bauen: Ist die Seite zu groß oder der Kern nicht erreichbar, ändert sich nichts
     bau = await kern<BauErgebnis>('/api/editor/bauen', {
       ...gemeinsam,

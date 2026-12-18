@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
-import { schrittErlaubt, teileEingefuegt, werkzeugWechselErlaubt, type AblaufSchritt } from '@/lib/werkzeugkiste'
+import { eingabeArt, schrittErlaubt, teileEingefuegt, werkzeugWechselErlaubt, type AblaufSchritt } from '@/lib/werkzeugkiste'
 import {
   ABLAUF_TABELLE,
   ablaufAenderungSchema,
@@ -55,7 +55,13 @@ export async function PATCH(request: Request, { params }: Kontext) {
     return fehler('Nur fertige Materialien lassen sich umbenennen.', 400)
   }
   if (werkzeug && !werkzeugWechselErlaubt(zeile.werkzeug, werkzeug)) {
-    return fehler('Zwischen Video-Fragen und den anderen Werkzeugen kann man nicht wechseln. Starte dafür einen neuen Ablauf.', 400)
+    const belege = eingabeArt(zeile.werkzeug) === 'fall' || eingabeArt(werkzeug) === 'fall'
+    return fehler(
+      belege
+        ? 'Zwischen der Belege-Werkstatt und den anderen Werkzeugen kann man nicht wechseln. Starte dafür einen neuen Ablauf.'
+        : 'Zwischen Video-Fragen und den anderen Werkzeugen kann man nicht wechseln. Starte dafür einen neuen Ablauf.',
+      400,
+    )
   }
   const felder: Record<string, unknown> = {}
   if (werkzeug) felder.werkzeug = werkzeug

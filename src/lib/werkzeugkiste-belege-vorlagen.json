@@ -1,0 +1,156 @@
+{
+  "_hinweis": "PROJ-164 Belege-Werkstatt. Einzige Quelle der Beleg-Felder. Die App spiegelt sie in src/lib/werkzeugkiste-belege-vorlagen.json (Test vergleicht). art: text | zahl | betrag | datum | unterschrift. breite: Spalten von 12. max: so viele Zeichen fasst das Feld auf dem Beleg.",
+  "arten": {
+    "speditionsauftrag": {
+      "name": "Speditionsauftrag",
+      "titel": "SPEDITIONSAUFTRAG",
+      "untertitel": "Auftrag an den Spediteur",
+      "fuss": "Wir arbeiten ausschließlich auf Grundlage der Allgemeinen Deutschen Spediteurbedingungen 2017 (ADSp 2017).",
+      "felder": [
+        {"key": "auftraggeber", "label": "Auftraggeber / Versender (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "spediteur", "label": "Spediteur (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "auftragsnummer", "label": "Auftrags-Nr.", "pflicht": true, "breite": 4, "max": 30},
+        {"key": "auftragsdatum", "label": "Auftragsdatum", "pflicht": true, "breite": 4, "max": 20, "art": "datum"},
+        {"key": "ansprechpartner", "label": "Ansprechpartner / Telefon", "pflicht": false, "breite": 4, "max": 60},
+        {"key": "beladestelle", "label": "Beladestelle (Abholanschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "empfaenger", "label": "Empfänger / Entladestelle (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "ladedatum", "label": "Ladedatum / Ladezeit", "pflicht": true, "breite": 6, "max": 40, "art": "datum"},
+        {"key": "liefertermin", "label": "Liefertermin", "pflicht": false, "breite": 6, "max": 40, "art": "datum"},
+        {"key": "zeichen_nummern", "label": "Zeichen und Nummern", "pflicht": false, "breite": 3, "max": 60},
+        {"key": "packstuecke", "label": "Anzahl Packstücke", "pflicht": true, "breite": 2, "max": 10, "art": "zahl"},
+        {"key": "verpackung", "label": "Art der Verpackung", "pflicht": true, "breite": 3, "max": 50},
+        {"key": "bruttogewicht", "label": "Bruttogewicht in kg", "pflicht": true, "breite": 2, "max": 15, "art": "zahl"},
+        {"key": "volumen", "label": "Volumen m³ / Lademeter", "pflicht": false, "breite": 2, "max": 20},
+        {"key": "warenbezeichnung", "label": "Inhalt / Warenbezeichnung", "pflicht": true, "breite": 8, "max": 200},
+        {"key": "gefahrgut", "label": "Gefahrgut (UN-Nr., Klasse) – sonst „nein“", "pflicht": true, "breite": 4, "max": 80},
+        {"key": "temperatur", "label": "Temperaturvorgabe", "pflicht": false, "breite": 4, "max": 40},
+        {"key": "incoterm", "label": "Lieferbedingung (Incoterms® 2020)", "pflicht": false, "breite": 4, "max": 60, "hinweis": "z. B. FCA Nürnberg"},
+        {"key": "frankatur", "label": "Frankatur", "pflicht": false, "breite": 4, "max": 40, "hinweis": "z. B. frei Haus, unfrei"},
+        {"key": "warenwert", "label": "Warenwert", "pflicht": false, "breite": 4, "max": 20, "art": "betrag"},
+        {"key": "nachnahme", "label": "Nachnahme", "pflicht": false, "breite": 4, "max": 20, "art": "betrag"},
+        {"key": "fracht", "label": "Vereinbarte Fracht (netto)", "pflicht": false, "breite": 4, "max": 20, "art": "betrag"},
+        {"key": "weisungen", "label": "Besondere Weisungen", "pflicht": false, "breite": 12, "max": 400},
+        {"key": "ort_datum", "label": "Ort, Datum", "pflicht": true, "breite": 6, "max": 60},
+        {"key": "unterschrift", "label": "Unterschrift Auftraggeber", "pflicht": true, "breite": 6, "max": 60, "art": "unterschrift"}
+      ]
+    },
+    "cmr": {
+      "name": "CMR-Frachtbrief",
+      "titel": "INTERNATIONALER FRACHTBRIEF",
+      "untertitel": "CMR · Diese Beförderung unterliegt trotz einer gegenteiligen Abmachung den Bestimmungen des Übereinkommens über den Beförderungsvertrag im internationalen Straßengüterverkehr (CMR).",
+      "felder": [
+        {"key": "f1", "label": "1 Absender (Name, Anschrift, Land)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "f16", "label": "16 Frachtführer (Name, Anschrift, Land)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "f2", "label": "2 Empfänger (Name, Anschrift, Land)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "f17", "label": "17 Nachfolgende Frachtführer", "pflicht": false, "breite": 6, "max": 200},
+        {"key": "f3", "label": "3 Auslieferungsort des Gutes (Ort, Land)", "pflicht": true, "breite": 6, "max": 120},
+        {"key": "f18", "label": "18 Vorbehalte und Bemerkungen der Frachtführer", "pflicht": false, "breite": 6, "max": 200},
+        {"key": "f4", "label": "4 Ort und Tag der Übernahme des Gutes (Ort, Land, Datum)", "pflicht": true, "breite": 6, "max": 120, "art": "datum"},
+        {"key": "f19", "label": "19 Besondere Vereinbarungen", "pflicht": false, "breite": 6, "max": 200},
+        {"key": "f5", "label": "5 Beigefügte Dokumente", "pflicht": false, "breite": 12, "max": 150},
+        {"key": "f6", "label": "6 Kennzeichen und Nummern", "pflicht": false, "breite": 2, "max": 60},
+        {"key": "f7", "label": "7 Anzahl der Packstücke", "pflicht": true, "breite": 2, "max": 10, "art": "zahl"},
+        {"key": "f8", "label": "8 Art der Verpackung", "pflicht": true, "breite": 2, "max": 50},
+        {"key": "f9", "label": "9 Bezeichnung des Gutes", "pflicht": true, "breite": 2, "max": 150},
+        {"key": "f10", "label": "10 Statistiknummer", "pflicht": false, "breite": 1, "max": 15},
+        {"key": "f11", "label": "11 Bruttogewicht in kg", "pflicht": true, "breite": 2, "max": 15, "art": "zahl"},
+        {"key": "f12", "label": "12 Umfang in m³", "pflicht": false, "breite": 1, "max": 15},
+        {"key": "f13", "label": "13 Anweisungen des Absenders (Zoll- und sonstige amtliche Behandlung)", "pflicht": false, "breite": 6, "max": 300},
+        {"key": "f20", "label": "20 Zu zahlen vom (Absender / Empfänger): Fracht, Zuschläge, Nebengebühren", "pflicht": false, "breite": 6, "max": 300},
+        {"key": "f14", "label": "14 Rückerstattung (Nachnahme)", "pflicht": false, "breite": 6, "max": 60, "art": "betrag"},
+        {"key": "f15", "label": "15 Frachtzahlungsanweisungen (frei / unfrei)", "pflicht": false, "breite": 6, "max": 80},
+        {"key": "f21", "label": "21 Ausgefertigt in … am …", "pflicht": true, "breite": 12, "max": 80},
+        {"key": "f22", "label": "22 Unterschrift und Stempel des Absenders", "pflicht": true, "breite": 4, "max": 60, "art": "unterschrift"},
+        {"key": "f23", "label": "23 Unterschrift und Stempel des Frachtführers", "pflicht": true, "breite": 4, "max": 60, "art": "unterschrift"},
+        {"key": "f24", "label": "24 Gut empfangen (Ort, Datum, Unterschrift des Empfängers)", "pflicht": false, "breite": 4, "max": 80},
+        {"key": "kennzeichen", "label": "Amtliches Kennzeichen (Zugmaschine / Auflieger)", "pflicht": false, "breite": 12, "max": 40}
+      ]
+    },
+    "lieferschein": {
+      "name": "Lieferschein",
+      "titel": "LIEFERSCHEIN",
+      "felder": [
+        {"key": "lieferant", "label": "Lieferant (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "empfaenger", "label": "Lieferanschrift / Empfänger", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "lieferscheinnummer", "label": "Lieferschein-Nr.", "pflicht": true, "breite": 3, "max": 30},
+        {"key": "lieferdatum", "label": "Lieferdatum", "pflicht": true, "breite": 3, "max": 20, "art": "datum"},
+        {"key": "bestellnummer", "label": "Ihre Bestellung", "pflicht": false, "breite": 3, "max": 40},
+        {"key": "kundennummer", "label": "Kunden-Nr.", "pflicht": false, "breite": 3, "max": 30},
+        {"key": "versandart", "label": "Versandart / Spediteur", "pflicht": false, "breite": 12, "max": 120},
+        {"key": "packstuecke", "label": "Anzahl Packstücke", "pflicht": true, "breite": 3, "max": 10, "art": "zahl", "unter_tabelle": true},
+        {"key": "bruttogewicht", "label": "Bruttogewicht in kg", "pflicht": true, "breite": 3, "max": 15, "art": "zahl", "unter_tabelle": true},
+        {"key": "bemerkung", "label": "Bemerkung", "pflicht": false, "breite": 6, "max": 200, "unter_tabelle": true},
+        {"key": "empfang", "label": "Ware vollständig und unbeschädigt erhalten (Datum, Unterschrift)", "pflicht": false, "breite": 12, "max": 80, "unter_tabelle": true}
+      ],
+      "positionen": [
+        {"key": "pos", "label": "Pos."},
+        {"key": "artikelnummer", "label": "Artikel-Nr."},
+        {"key": "bezeichnung", "label": "Bezeichnung"},
+        {"key": "menge", "label": "Menge", "art": "zahl"},
+        {"key": "einheit", "label": "Einheit"}
+      ]
+    },
+    "packliste": {
+      "name": "Packliste",
+      "titel": "PACKLISTE",
+      "felder": [
+        {"key": "absender", "label": "Absender (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "empfaenger", "label": "Empfänger (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "packlistennummer", "label": "Packlisten-Nr.", "pflicht": true, "breite": 4, "max": 30},
+        {"key": "datum", "label": "Datum", "pflicht": true, "breite": 4, "max": 20, "art": "datum"},
+        {"key": "bezug", "label": "Bezug (Lieferschein-/Auftrags-Nr.)", "pflicht": false, "breite": 4, "max": 60},
+        {"key": "summe_packstuecke", "label": "Summe Packstücke", "pflicht": true, "breite": 4, "max": 10, "art": "zahl", "unter_tabelle": true},
+        {"key": "summe_netto", "label": "Summe Nettogewicht in kg", "pflicht": false, "breite": 4, "max": 15, "art": "zahl", "unter_tabelle": true},
+        {"key": "summe_brutto", "label": "Summe Bruttogewicht in kg", "pflicht": true, "breite": 4, "max": 15, "art": "zahl", "unter_tabelle": true}
+      ],
+      "positionen": [
+        {"key": "nr", "label": "Packstück-Nr."},
+        {"key": "verpackung", "label": "Verpackung"},
+        {"key": "inhalt", "label": "Inhalt"},
+        {"key": "masse", "label": "Maße L × B × H (cm)"},
+        {"key": "netto", "label": "Netto kg", "art": "zahl"},
+        {"key": "brutto", "label": "Brutto kg", "art": "zahl"}
+      ]
+    },
+    "rechnung": {
+      "name": "Rechnung der Spedition",
+      "titel": "RECHNUNG",
+      "felder": [
+        {"key": "rechnungssteller", "label": "Rechnungssteller (Spedition, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "rechnungsempfaenger", "label": "Rechnungsempfänger (Name, Anschrift)", "pflicht": true, "breite": 6, "max": 200},
+        {"key": "rechnungsnummer", "label": "Rechnungs-Nr.", "pflicht": true, "breite": 3, "max": 30},
+        {"key": "rechnungsdatum", "label": "Rechnungsdatum", "pflicht": true, "breite": 3, "max": 20, "art": "datum"},
+        {"key": "leistungsdatum", "label": "Leistungsdatum / -zeitraum", "pflicht": true, "breite": 3, "max": 40, "art": "datum"},
+        {"key": "steuernummer", "label": "USt-IdNr. oder Steuernummer", "pflicht": true, "breite": 3, "max": 30},
+        {"key": "kundennummer", "label": "Kunden-Nr.", "pflicht": false, "breite": 6, "max": 30},
+        {"key": "auftragsnummer", "label": "Ihr Auftrag", "pflicht": false, "breite": 6, "max": 40},
+        {"key": "netto", "label": "Summe netto", "pflicht": true, "breite": 3, "max": 20, "art": "betrag", "unter_tabelle": true},
+        {"key": "ust_satz", "label": "USt-Satz", "pflicht": true, "breite": 3, "max": 10, "unter_tabelle": true},
+        {"key": "ust_betrag", "label": "Umsatzsteuer", "pflicht": true, "breite": 3, "max": 20, "art": "betrag", "unter_tabelle": true},
+        {"key": "brutto", "label": "Rechnungsbetrag", "pflicht": true, "breite": 3, "max": 20, "art": "betrag", "unter_tabelle": true},
+        {"key": "steuerhinweis", "label": "Hinweis zur Umsatzsteuer", "pflicht": false, "breite": 12, "max": 150, "unter_tabelle": true},
+        {"key": "zahlungsbedingung", "label": "Zahlungsbedingung", "pflicht": false, "breite": 6, "max": 120, "unter_tabelle": true},
+        {"key": "bankverbindung", "label": "Bankverbindung", "pflicht": false, "breite": 6, "max": 120, "unter_tabelle": true}
+      ],
+      "positionen": [
+        {"key": "pos", "label": "Pos."},
+        {"key": "beschreibung", "label": "Leistung"},
+        {"key": "menge", "label": "Menge", "art": "zahl"},
+        {"key": "einheit", "label": "Einheit"},
+        {"key": "einzelpreis", "label": "Einzelpreis €", "art": "betrag"},
+        {"key": "betrag", "label": "Betrag €", "art": "betrag"}
+      ]
+    },
+    "email": {
+      "name": "E-Mail des Kunden",
+      "titel": "E-MAIL",
+      "felder": [
+        {"key": "von", "label": "Von", "pflicht": true, "breite": 12, "max": 120},
+        {"key": "an", "label": "An", "pflicht": true, "breite": 12, "max": 120},
+        {"key": "datum", "label": "Gesendet", "pflicht": true, "breite": 12, "max": 40, "art": "datum"},
+        {"key": "betreff", "label": "Betreff", "pflicht": true, "breite": 12, "max": 150},
+        {"key": "text", "label": "Nachricht", "pflicht": true, "breite": 12, "max": 3000}
+      ]
+    }
+  }
+}

@@ -15,6 +15,7 @@ import {
   ungueltig,
   zeileZuAblauf,
 } from '@/lib/werkzeugkiste-server'
+import { BELEGE_WERKZEUG, belegBefundeFuerAblauf, belegeVorbereiten } from '@/lib/werkzeugkiste-belege-server'
 import { abbruchAusKern, type KernPruefung, type KernTeilPruefung, pruefungAusKern } from '@/lib/werkzeugkiste-teile-server'
 
 export const maxDuration = 60
@@ -49,8 +50,26 @@ export async function POST(request: Request, { params }: Kontext) {
 
   const ablauf = zeileZuAblauf(zeile)
   try {
+    // PROJ-164: Belege-Werkstatt – Antwort in eine Seite umwandeln, Fehler zum Finden einbauen, Belege prüfen
+    let antwort = parsed.data.antwort
+    let belegBefunde: { text: string }[] = []
+    if (ablauf.werkzeug === BELEGE_WERKZEUG) {
+      const v = await belegeVorbereiten(antwort, ablauf.einstellungen, zeile.id)
+      if (!v.lesbar) {
+        // Nichts geht verloren: Die eingefügte Antwort bleibt stehen, Bauen ist gesperrt
+        const neu = await aktualisiere(auth.supabase, zeile.id, {
+          antwort,
+          pruefung: { lesbar: false, fehler: v.fehler, befunde: [], korrekturen: 0, nachbesserungsPrompt: null },
+          schritt: Math.max(zeile.schritt, 4),
+        })
+        if (!neu) return fehler('Die Prüfung konnte nicht gespeichert werden.', 500)
+        return NextResponse.json({ ablauf: zeileZuAblauf(neu) })
+      }
+      antwort = v.antwort
+      belegBefunde = belegBefundeFuerAblauf(v.befunde)
+    }
     const pruefung = await kern<KernPruefung>('/api/pruefen', {
-      antwort: parsed.data.antwort,
+      antwort,
       werkzeug: ablauf.werkzeug,
       einstellungen: ablauf.einstellungen,
       auswahl: ablauf.auswahl,
@@ -69,9 +88,14 @@ export async function POST(request: Request, { params }: Kontext) {
         abgeschnitten = null
       }
     }
+    const gespeichert = pruefungAusKern(pruefung, ausRegal)
     const neu = await aktualisiere(auth.supabase, zeile.id, {
-      antwort: parsed.data.antwort,
-      pruefung: { ...pruefungAusKern(pruefung, ausRegal), ...(abgeschnitten ? { abgeschnitten } : {}) },
+      antwort,
+      pruefung: {
+        ...gespeichert,
+        befunde: [...belegBefunde, ...gespeichert.befunde],
+        ...(abgeschnitten ? { abgeschnitten } : {}),
+      },
       schritt: Math.max(zeile.schritt, 4),
     })
     if (!neu) return fehler('Die Prüfung konnte nicht gespeichert werden.', 500)

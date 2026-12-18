@@ -43,6 +43,9 @@ export async function POST(_request: Request, { params }: Kontext) {
   if (eingabeArt(quelle.werkzeug) === 'video') {
     return fehler('Video-Fragen brauchen ein eigenes Transkript. Starte dafür einen neuen Ablauf.', 409)
   }
+  if (eingabeArt(quelle.werkzeug) === 'fall') {
+    return fehler('Die Belege-Werkstatt braucht einen eigenen Fall. Starte dafür einen neuen Ablauf.', 409)
+  }
   if (!quelle.kennzahlen || !quelle.datei_name) return fehler('Dieses Material hat kein eingelesenes Skript.', 409)
 
   const { count } = await auth.supabase

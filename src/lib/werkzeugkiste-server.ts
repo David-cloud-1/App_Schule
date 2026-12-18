@@ -21,6 +21,7 @@ import {
   type AblaufTeile,
 } from '@/lib/werkzeugkiste'
 import { TITEL_MAX } from '@/lib/werkzeugkiste-materialien'
+import { FALL_MAX_ZEICHEN, pruefeFall } from '@/lib/werkzeugkiste-belege'
 import { eigeneBilderIn, eigeneDatei } from '@/lib/werkzeugkiste-bilder'
 
 /**
@@ -76,9 +77,25 @@ const freigeschaltet = z.string().refine((id) => !!findeWerkzeug(id)?.aktiv, {
   message: 'Dieses Werkzeug ist noch nicht freigeschaltet.',
 })
 
-/** Werkzeug, das ein Skript als Datei braucht (nicht Video-Fragen) */
-const skriptWerkzeug = freigeschaltet.refine((id) => findeWerkzeug(id)?.eingabe !== 'video', {
-  message: 'Dieses Werkzeug braucht kein Skript, sondern ein Video-Transkript.',
+/** Werkzeug, das ein Skript als Datei braucht (nicht Video-Fragen, nicht Belege-Werkstatt) */
+const skriptWerkzeug = freigeschaltet
+  .refine((id) => findeWerkzeug(id)?.eingabe !== 'video', {
+    message: 'Dieses Werkzeug braucht kein Skript, sondern ein Video-Transkript.',
+  })
+  .refine((id) => findeWerkzeug(id)?.eingabe !== 'fall', {
+    message: 'Dieses Werkzeug braucht kein Skript, sondern einen kurz beschriebenen Fall.',
+  })
+
+/** Belege-Werkstatt (PROJ-164): ein kurz beschriebener Fall statt einer Datei */
+export const neuerFallSchema = z.object({
+  werkzeug: freigeschaltet.refine((id) => findeWerkzeug(id)?.eingabe === 'fall', {
+    message: 'Dieses Werkzeug braucht keinen Fall.',
+  }),
+  fall: z.string().max(FALL_MAX_ZEICHEN + 200, 'Der Fall ist zu lang.').superRefine((t, ctx) => {
+    const problem = pruefeFall(t)
+    if (problem) ctx.addIssue({ code: 'custom', message: problem })
+  }),
+  einstellungen: einstellungenSchema.partial().optional(),
 })
 
 /** Video-Fragen (PROJ-54, Paket D): Transkript und freiwilliger Link statt einer Datei */

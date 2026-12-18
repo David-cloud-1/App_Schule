@@ -1,6 +1,6 @@
 # PROJ-164: Belege-Werkstatt – Lernsituation mit echt aussehenden Belegen (Spedition)
 
-## Status: Architected
+## Status: In Progress
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -211,6 +211,32 @@ Keine neuen Pakete, weder in der App noch im Kern.
 - **Kern-Deploy:** Der Kern-Zweig `vercel-kern` hat ungesicherte fremde Änderungen (siehe Notiz „Kern-Deploy aus Kopie“). Er wird wie gewohnt aus einer Kopie deployt.
 - **KI-Antwort im falschen Format:** Dafür gibt es die vorhandene Fehlerbehandlung beim Einfügen. Fehlende Belege werden als leere Vorlage mit Befund angelegt (Edge Case der Spec).
 - **Belege am Handy:** Ein CMR ist breit. In der Azubi-Ansicht scrollt der Beleg in sich, und ein Tippen vergrößert ihn. Die Seite scrollt nie seitlich.
+
+## Umsetzung Backend (2026-12-18)
+
+### Kern (`~/Schule/Werkzeugkiste`, Zweig `vercel-kern`, noch nicht deployt)
+- **Vorlagen:** `belege_vorlagen.json` ist die eine Quelle für alle sechs Belege (Speditionsauftrag mit ADSp-2017-Fußzeile, CMR Felder 1–24, Lieferschein, Packliste mit Summen, Rechnung mit allen Pflichtangaben nach § 14 UStG, E-Mail). Je Feld: Name, Pflicht, Breite im 12er-Raster, Höchstlänge, Art (Zahl, Betrag, Datum, Unterschrift). Die App hat eine Kopie (`src/lib/werkzeugkiste-belege-vorlagen.json`); ein Test vergleicht beide.
+- **Block `beleg`** (`belege.py`): zeichnet den Beleg als Papier mit „Vergrößern“ (Vollbild, Esc), scrollt am Handy in sich, im Druck je Belegkapitel eine neue Seite. Nur in der Baukasten-Vorschau: „Absichtlicher Fehler n von m“, „fehlt“, „zu lang für den Beleg“. Die Azubi-Seite enthält weder Fehlerliste noch Kennzeichnung (Test).
+- **Freitext „Musterlösung nur für Lehrkräfte“** (`nur_lehrkraft`): kein Aufdecken-Knopf, keine Lösungsbox in der Azubi-Seite; Musterlösung nur in der Vorschau und im Lösungsblatt.
+- **Lösungsblatt:** neuer Abschnitt „Fehler in den Belegen“ (Nr., Beleg, Feld, steht im Beleg, richtig, Begründung).
+- **Werkzeug `belege`:** `POST /api/einlesen-fall` (Fall 20–1.000 Zeichen als Einlesung), eigener Auftrag für die KI (ausgedachte Firmen, `.example`-Adressen, Belege passen zueinander, keine Fehler, deutsche Zahlen, Umsatzsteuer national 19 % bzw. grenzüberschreitend § 4 Nr. 3 UStG, Sie-Form, Zahl der Aufträge nach Dauer), `POST /api/belege-umwandeln` macht aus der Antwort eine Seite (Ausgangssituation, Belege in gewählter Reihenfolge, Arbeitsaufträge als Freitext nur für Lehrkräfte). Nicht gelieferte Belege werden leer angelegt, Fehler der KI verworfen, nicht bestellte Belege weggelassen.
+- Prüfstelle, Abwechslungsprüfung und Vorschau-Liste kennen `beleg` als reinen Lese-Block. Ein Vorschau-Prüfwert (`kern_vorschau_marken_test`) wurde mit Begründung neu gesetzt.
+
+### App
+- **`src/lib/werkzeugkiste-belege.ts`:** Vorlagen, Zahlen und Daten lesen/schreiben (deutsch), Fall prüfen, Vorwahl der Belege und Hinweise (CMR nur Straße), **Belege prüfen** (Pflichtfelder, zu lang, Gewicht/Packstücke/Absender/Empfänger/PLZ über alle Belege, Datumsfolge, Packlisten-Summen, Rechnung: Positionen, Netto, Satz, Umsatzsteuer, Brutto, Steuerhinweis bei 0 %, Fehlerzahl soll/ist, Hinweis auf echte Firmen), **Fehler zum Finden einbauen** (feste Regeln: Gewicht, Packstücke, Rechenfehler, Umsatzsteuer, Datum, fehlendes Pflichtfeld, Postleitzahl; wiederholbar über die Ablauf-ID, verschiedene Belege bevorzugt), Fehler entfernen, Arbeitsauftrag „Fehler finden“ mit Musterlösung pflegen.
+- **`src/lib/werkzeugkiste-belege-server.ts`:** Umwandeln im Kern → Fehler einbauen → zurück in YAML.
+- **Werkzeug „Belege-Werkstatt“** in `werkzeugkiste.ts` (Gruppe Unterricht, Eingabe „Fall“, Format Seite, Felder Verkehrsträger, national/grenzüberschreitend, Belege, Fehler an/aus, Fehlerzahl 1–5, Stufe, Lernfeld, Dauer). **`aktiv: false`**, bis das Frontend steht.
+- **Routen:** `POST /ablaeufe` nimmt `{ werkzeug: 'belege', fall, einstellungen }` an (Schritt 2, Kennzahlen mit `fall`); `POST /ablaeufe/:id/pruefen` wandelt um, baut Fehler ein und hängt die Belege-Befunde vor die Befunde des Kerns; Baukasten-Vorschau und „Änderungen übernehmen“ zeigen die Belege-Befunde in „Zu prüfen“. Kein Wechsel zu anderen Werkzeugen, keine Kopie, kein „Anderes Werkzeug“ (eigener Fall nötig). Baukasten für `belege` freigegeben.
+- **Tests:** `werkzeugkiste-belege.test.ts` (36), `api/admin/werkzeugkiste/belege.test.ts` (13: Anlegen, 400/401, Aufräumen, Prüfen mit/ohne Fehler, unlesbare Antwort, Sperren), Kern `kern_belege_test.py` (20) und alle übrigen Kern-Tests grün.
+
+### Abweichungen
+- **Incoterm-Fehler weggelassen:** Ein falscher Incoterm ist nicht eindeutig „falsch“ (mehrere Klauseln können passen); die übrigen Regeln reichen für 1–5 Fehler.
+- **Lernfeld als Freitext `lernfeld_text`:** Das vorhandene Feld `lernfeld` ist an die Lernfeld-Liste des Kerns gebunden und zu kurz.
+- **Umwandeln im Kern, Fehler und Prüfung in der App:** Der Kern liest YAML ohnehin; Fehler-Einbau und Belege-Regeln brauchen dagegen die Oberfläche (Entfernen, Befunde) und liegen deshalb in TypeScript.
+- **Katalog im Baukasten noch ohne `beleg`:** Katalog-Eintrag, Typname, Formular und Skizze kommen mit Paket 3; bis dahin nimmt der Katalog-Abgleichstest `beleg` ausdrücklich aus.
+
+### Offen für /frontend
+Fall-Schritt (Eingabe, Vorwahl, Hinweise), Einstellungen, Beleg-Formular in der Schublade, Katalog-Eintrag + Skizze, Fehler entfernen, Schalter „Musterlösung nur für Lehrkräfte“ beim Freitext, Hilfetext, dann `aktiv: true`. Kern-Deploy aus Kopie vor dem Livegang.
 
 ## QA Test Results
 _To be added by /qa_

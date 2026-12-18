@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
-import type { Ablauf } from '@/lib/werkzeugkiste'
+import type { Ablauf, AblaufEinstellungen } from '@/lib/werkzeugkiste'
 import {
   ABLAUF_SPALTEN,
   ABLAUF_TABELLE,
@@ -9,11 +9,13 @@ import {
   frischStempel,
   aktualisiere,
   einlesungPfad,
+  einstellungenFuerWechsel,
   kern,
   kernFehlerAntwort,
   loescheDateien,
   MAX_OFFENE_ABLAEUFE,
   neuerAblaufSchema,
+  neuerFallSchema,
   neuesVideoSchema,
   schreibAdresse,
   skriptPfad,
@@ -40,11 +42,14 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const istVideo = !!body && typeof body === 'object' && 'video' in body
+  const istFall = !!body && typeof body === 'object' && 'fall' in body
   const videoParsed = istVideo ? neuesVideoSchema.safeParse(body) : null
   if (videoParsed && !videoParsed.success) return ungueltig(videoParsed.error)
-  const parsed = videoParsed ? null : neuerAblaufSchema.safeParse(body)
+  const fallParsed = istFall && !istVideo ? neuerFallSchema.safeParse(body) : null
+  if (fallParsed && !fallParsed.success) return ungueltig(fallParsed.error)
+  const parsed = videoParsed || fallParsed ? null : neuerAblaufSchema.safeParse(body)
   if (parsed && !parsed.success) return ungueltig(parsed.error)
-  const werkzeug = videoParsed?.data?.werkzeug ?? parsed!.data!.werkzeug
+  const werkzeug = videoParsed?.data?.werkzeug ?? fallParsed?.data?.werkzeug ?? parsed!.data!.werkzeug
 
   // Gezählt werden nur Entwürfe: Fertige Materialien begrenzt der Speicher (PROJ-52)
   const { count } = await auth.supabase
@@ -72,7 +77,9 @@ export async function POST(request: Request) {
       owner_id: auth.user.id,
       werkzeug,
       ...(parsed ? { datei_name: parsed.data!.datei.name, datei_groesse: parsed.data!.datei.groesse, datei_typ: parsed.data!.datei.typ || null } : {}),
-      einstellungen: vorbelegung(werkzeug, (letzter as { einstellungen?: never } | null)?.einstellungen),
+      einstellungen: fallParsed
+        ? einstellungenFuerWechsel(werkzeug, { ...vorbelegung(werkzeug, null), ...(fallParsed.data!.einstellungen ?? {}) } as AblaufEinstellungen)
+        : vorbelegung(werkzeug, (letzter as { einstellungen?: never } | null)?.einstellungen),
       ...frischStempel(),
     })
     .select(ABLAUF_SPALTEN)
@@ -80,6 +87,35 @@ export async function POST(request: Request) {
   if (error || !data) return fehler('Der Ablauf konnte nicht angelegt werden.', 500)
 
   const zeile = data as AblaufZeile
+
+  if (fallParsed) {
+    // PROJ-164: Der Fall wird wie ein Transkript als Einlesung abgelegt; Auftrag, Prüfung und Bau laufen wie sonst
+    const fall = fallParsed.data!.fall.trim()
+    const service = createServiceClient()
+    const abbrechen = async () => {
+      await loescheDateien(service, zeile.owner_id, zeile.id).catch(() => {})
+      await auth.supabase.from(ABLAUF_TABELLE).delete().eq('id', zeile.id)
+    }
+    const ziel = await schreibAdresse(service, einlesungPfad(zeile.owner_id, zeile.id))
+    if (!ziel) {
+      await abbrechen()
+      return fehler('Der Fall konnte nicht abgelegt werden. Bitte versuchen Sie es erneut.', 502)
+    }
+    try {
+      const r = await kern<{ zeichen: number }>('/api/einlesen-fall', { fall, einlesung_ziel: ziel })
+      const kennzahlen: NonNullable<Ablauf['kennzahlen']> = { seiten: 0, loesungen: 0, bilder: 0, tabellen: 0, zeichen: Number(r.zeichen) || fall.length, fall }
+      // Die Einstellungen kommen mit dem Fall; die Oberfläche holt danach gleich den Auftrag für die KI (Schritt 3)
+      const neu = await aktualisiere(auth.supabase, zeile.id, { kennzahlen, gliederung: [], schritt: 2 })
+      if (!neu) throw new Error('nicht gespeichert')
+      await aktualisiereSpeicher(service, zeile.owner_id, zeile.id)
+      return NextResponse.json({ ablauf: zeileZuAblauf(neu) }, { status: 201 })
+    } catch (e) {
+      await abbrechen()
+      return e instanceof Error && e.message === 'nicht gespeichert'
+        ? fehler('Das Ergebnis konnte nicht gespeichert werden.', 500)
+        : kernFehlerAntwort(e)
+    }
+  }
 
   if (videoParsed) {
     const { url, transkript } = videoParsed.data!.video

@@ -581,5 +581,38 @@
     "titel": "LearningApp ausprobieren",
     "darstellung": "link",
     "description": "Öffnen Sie die Übung und lösen Sie sie in Ruhe."
+  },
+  "beleg": {
+    "type": "beleg",
+    "art": "lieferschein",
+    "felder": {
+      "lieferant": "Feinkost Ostermann KG\nHafenstraße 12\n90451 Nürnberg",
+      "empfaenger": "Alimentari Bellini S.r.l.\nVia Roma 5\n20121 Milano, Italien",
+      "lieferscheinnummer": "LS-5521",
+      "lieferdatum": "10.03.2027",
+      "bestellnummer": "B-778",
+      "kundennummer": "K-1042",
+      "versandart": "Lkw, Frankenland Spedition GmbH",
+      "packstuecke": "18",
+      "bruttogewicht": "12.600",
+      "bemerkung": "Kühlware, +2 °C bis +6 °C",
+      "empfang": ""
+    },
+    "positionen": [
+      {
+        "pos": "1",
+        "artikelnummer": "M-100",
+        "bezeichnung": "Joghurt natur, 150 g",
+        "menge": "7.200",
+        "einheit": "Becher"
+      },
+      {
+        "pos": "2",
+        "artikelnummer": "M-210",
+        "bezeichnung": "Mozzarella, 125 g",
+        "menge": "4.800",
+        "einheit": "Packungen"
+      }
+    ]
   }
 }

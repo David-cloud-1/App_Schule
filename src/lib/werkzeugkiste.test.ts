@@ -24,10 +24,11 @@ import {
 const EINST: AblaufEinstellungen = { format: 'h5p', niveau: 'mittel', bildungsgang: 'auto', lernfeld: '', umfang: '' }
 
 describe('Werkzeugliste', () => {
-  it('hat zwölf Werkzeuge mit Ablauf in vier Gruppen und ein dreizehntes ohne (PROJ-94), alle mit eindeutigen IDs', () => {
-    expect(WERKZEUGE.filter((w) => !w.ohneAblauf)).toHaveLength(12)
+  it('hat dreizehn Werkzeuge mit Ablauf in vier Gruppen (PROJ-164: Belege-Werkstatt) und eines ohne (PROJ-94), alle mit eindeutigen IDs', () => {
+    expect(WERKZEUGE.filter((w) => !w.ohneAblauf)).toHaveLength(13)
     expect(WERKZEUGE.filter((w) => w.ohneAblauf).map((w) => w.id)).toEqual(['eigen'])
-    expect(new Set(WERKZEUGE.map((w) => w.id)).size).toBe(13)
+    expect(new Set(WERKZEUGE.map((w) => w.id)).size).toBe(14)
+    // Die Belege-Werkstatt ist bis zum Frontend nicht freigeschaltet und zählt in den Gruppen noch nicht mit
     expect(WERKZEUG_GRUPPEN.map((g) => werkzeugeDerGruppe(g.id).length)).toEqual([3, 4, 3, 1])
   })
 
@@ -184,7 +185,7 @@ describe('Einstellungsfelder (PROJ-54)', () => {
 
   it('bietet das Format „Seite“ nur Werkzeugen mit Seiten-Ausgabe an', () => {
     const mitSeite = WERKZEUGE.filter((w) => w.formate.some((f) => f.id === 'seite')).map((w) => w.id)
-    expect(mitSeite).toEqual(['skript', 'kreativ', 'differenzierung', 'arbeitsblatt', 'lernsituation', 'eigen'])
+    expect(mitSeite).toEqual(['skript', 'kreativ', 'differenzierung', 'arbeitsblatt', 'lernsituation', 'belege', 'eigen'])
   })
 
   it('setzt Stufen auf den Standard der neuen Art zurück', () => {

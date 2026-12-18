@@ -46,7 +46,7 @@ export function SchrittEinstellungen({
 }: {
   werkzeugId: string
   /** Was in Schritt 1 eingegeben wurde: Video-Fragen und die anderen Werkzeuge lassen sich nicht tauschen */
-  eingabe?: 'skript' | 'video'
+  eingabe?: 'skript' | 'video' | 'fall'
   einstellungen: AblaufEinstellungen
   optionen: WerkzeugOptionen | null
   optionenFehler: boolean
@@ -84,7 +84,7 @@ export function SchrittEinstellungen({
               <SelectItem key={w.id} value={w.id} disabled={(w.eingabe ?? 'skript') !== eingabe} className="min-h-11">
                 {w.name}
                 {(w.eingabe ?? 'skript') !== eingabe && (
-                  <span className="ml-2 text-xs text-ws-faint">{w.eingabe === 'video' ? 'braucht ein Transkript' : 'braucht ein Skript'}</span>
+                  <span className="ml-2 text-xs text-ws-faint">{w.eingabe === 'video' ? 'braucht ein Transkript' : w.eingabe === 'fall' ? 'braucht einen Fall' : 'braucht ein Skript'}</span>
                 )}
               </SelectItem>
             ))}

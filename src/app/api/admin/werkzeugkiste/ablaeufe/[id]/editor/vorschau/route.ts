@@ -1,5 +1,6 @@
 import { kernWerkzeug } from '@/lib/werkzeugkiste-editor'
 import { NextResponse } from 'next/server'
+import { pruefeBelege } from '@/lib/werkzeugkiste-belege'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
 import { eigeneFuerBau } from '@/lib/werkzeugkiste-bilder-server'
@@ -59,7 +60,8 @@ export async function POST(_request: Request, { params }: Kontext) {
       }),
       kern<unknown>('/api/editor/pruefen', { ...gemeinsam, auswahl: zeile.auswahl ?? {} }),
     ])
-    const befunde = [...bildBefunde(ergebnis), ...befundeAusKern(pruefung)]
+    // PROJ-164: Belege einer Seite (fehlende Felder, Widersprüche, Rechenfehler) stehen mit in „Zu prüfen“
+    const befunde = [...bildBefunde(ergebnis), ...pruefeBelege(struktur), ...befundeAusKern(pruefung)]
 
     // Befunde nur an einen bestehenden Entwurf hängen – und nur, solange er nicht inzwischen weitergespeichert wurde
     if (zeile.entwurf && zeile.entwurf_am) {

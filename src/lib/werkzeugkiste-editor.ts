@@ -64,7 +64,7 @@ export interface EditorDaten {
 }
 
 /** Werkzeuge, deren Seite aus der Kapitel-YAML gebaut wird (E2) */
-export const EDITIERBARE_WERKZEUGE = ['skript', 'kreativ', 'differenzierung', 'arbeitsblatt', 'lernsituation', EIGENE_SEITE] as const
+export const EDITIERBARE_WERKZEUGE = ['skript', 'kreativ', 'differenzierung', 'arbeitsblatt', 'lernsituation', 'belege', EIGENE_SEITE] as const
 
 /** Obergrenze für den gespeicherten Entwurf (Zeichen JSON), wie die Datenbank-Regel */
 export const ENTWURF_MAX_ZEICHEN = 2_400_000

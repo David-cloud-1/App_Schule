@@ -20,6 +20,7 @@ export const TITEL_MAX = 120
 export const HINWEIS_SKRIPT_ENTFERNT = 'Skript wurde nach 12 Monaten entfernt'
 export const HINWEIS_AUS_REGAL = 'Stammt aus dem Regal, es gibt kein Skript dazu'
 export const HINWEIS_VIDEO_WERKZEUG = 'Video-Fragen brauchen ein eigenes Transkript'
+export const HINWEIS_FALL_WERKZEUG = 'Die Belege-Werkstatt braucht einen eigenen Fall'
 
 export interface MaterialZeile {
   id: string
@@ -194,6 +195,7 @@ export function anderesWerkzeugErlaubt(z: Pick<MaterialZeile, 'skriptEntfernt' |
   if (z.ausRegal) return { erlaubt: false, grund: HINWEIS_AUS_REGAL }
   if (z.skriptEntfernt) return { erlaubt: false, grund: HINWEIS_SKRIPT_ENTFERNT }
   if (eingabeArt(z.werkzeug) === 'video') return { erlaubt: false, grund: HINWEIS_VIDEO_WERKZEUG }
+  if (eingabeArt(z.werkzeug) === 'fall') return { erlaubt: false, grund: HINWEIS_FALL_WERKZEUG }
   return { erlaubt: true }
 }
 

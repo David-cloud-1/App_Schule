@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  FileStack,
   ClipboardCheck,
   FileText,
   LayoutGrid,
@@ -105,8 +106,8 @@ export interface Werkzeug {
   felder: EinstellungsFeld[]
   /** Die bisherigen „Tipps je Werkzeug“, aufklappbar in Schritt 2 */
   tipps?: string[]
-  /** Was die Lehrkraft in Schritt 1 gibt: ein Skript (Standard) oder ein Video-Transkript (Video-Fragen) */
-  eingabe?: 'skript' | 'video'
+  /** Was die Lehrkraft in Schritt 1 gibt: ein Skript (Standard), ein Video-Transkript (Video-Fragen) oder einen kurzen Fall (Belege-Werkstatt) */
+  eingabe?: 'skript' | 'video' | 'fall'
   /** PROJ-94: kein Ablauf mit Schritten (keine Werkzeug-Karte, nicht für neue Abläufe wählbar), aber Material in „Meine Materialien“ */
   ohneAblauf?: boolean
 }
@@ -428,6 +429,103 @@ export const WERKZEUGE: Werkzeug[] = [
     felder: [SOZIALFORM, NIVEAU, DAUER, BILDUNGSGANG, LERNFELD],
   },
   {
+    // PROJ-164: aktiv, sobald der Schritt „Fall beschreiben“ und das Beleg-Formular im Baukasten gebaut sind (/frontend)
+    id: 'belege',
+    name: 'Belege-Werkstatt',
+    gruppe: 'unterricht',
+    beschreibung: 'Lernsituation mit echt aussehenden Belegen (Spedition)',
+    icon: FileStack,
+    aktiv: false,
+    eingabe: 'fall',
+    formate: [SEITE],
+    tipps: [
+      'Beschreiben Sie den Fall in ein, zwei Sätzen. Die KI füllt daraus Speditionsauftrag, CMR-Frachtbrief, Lieferschein, Packliste, Rechnung und eine E-Mail des Kunden aus.',
+      'Das Aussehen der Belege ist fest vorgegeben. Die KI liefert nur die Inhalte der Felder.',
+      'Auf Wunsch baut die App Fehler zum Finden ein, zum Beispiel ein abweichendes Gewicht im CMR. Die Lösung steht nur im Lösungsblatt.',
+      'Die Werkstatt ist für Spedition ausgelegt. Belege für Tourismus kommen später.',
+    ],
+    felder: [
+      {
+        id: 'verkehrstraeger',
+        label: 'Verkehrsträger',
+        art: 'wahl',
+        ort: 'direkt',
+        standard: 'strasse',
+        optionen: [
+          { key: 'strasse', label: 'Straße' },
+          { key: 'schiene', label: 'Schiene' },
+          { key: 'luft', label: 'Luft' },
+          { key: 'see', label: 'See' },
+          { key: 'binnenschiff', label: 'Binnenschiff' },
+        ],
+      },
+      {
+        id: 'raum',
+        label: 'Transport',
+        art: 'schalter',
+        ort: 'direkt',
+        standard: 'national',
+        optionen: [
+          { key: 'national', label: 'national' },
+          { key: 'grenzueberschreitend', label: 'grenzüberschreitend' },
+        ],
+      },
+      {
+        id: 'belege',
+        label: 'Belege',
+        art: 'mehrfach',
+        ort: 'direkt',
+        standard: 'speditionsauftrag,lieferschein,rechnung,email',
+        optionen: [
+          { key: 'speditionsauftrag', label: 'Speditionsauftrag' },
+          { key: 'cmr', label: 'CMR-Frachtbrief' },
+          { key: 'lieferschein', label: 'Lieferschein' },
+          { key: 'packliste', label: 'Packliste' },
+          { key: 'rechnung', label: 'Rechnung der Spedition' },
+          { key: 'email', label: 'E-Mail des Kunden' },
+        ],
+      },
+      {
+        id: 'fehler',
+        label: 'Fehler zum Finden einbauen',
+        art: 'schalter',
+        ort: 'mehr',
+        standard: 'aus',
+        optionen: [
+          { key: 'aus', label: 'aus' },
+          { key: 'an', label: 'an' },
+        ],
+      },
+      { id: 'fehlerzahl', label: 'Anzahl Fehler', art: 'zahl', ort: 'mehr', standard: '3', min: 1, max: 5, schritt: 1, sichtbarWenn: { feld: 'fehler', wert: 'an' } },
+      {
+        id: 'stufe',
+        label: 'Stufe',
+        art: 'wahl',
+        ort: 'mehr',
+        standard: '',
+        leer: 'keine Angabe',
+        optionen: [
+          { key: '10', label: '10' },
+          { key: '11', label: '11' },
+          { key: '12', label: '12' },
+        ],
+      },
+      { id: 'lernfeld_text', label: 'Lernfeld', art: 'text', ort: 'mehr', standard: '', platzhalter: 'z. B. LF 6 Frachtaufträge im Straßengüterverkehr' },
+      {
+        id: 'dauer',
+        label: 'Dauer',
+        art: 'schalter',
+        ort: 'mehr',
+        standard: '90',
+        optionen: [
+          { key: '45', label: '45 Minuten' },
+          { key: '90', label: '90 Minuten' },
+          { key: '135', label: '135 Minuten' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'pruefung',
     name: 'Klassenarbeit',
     gruppe: 'unterricht',
@@ -651,11 +749,11 @@ export function reiterAusParam(param: string | null | undefined): WerkzeugkisteR
 
 /** Adresse, unter der ein neuer Ablauf beginnt — optional mit vorgewähltem Werkzeug */
 /** Was ein Werkzeug in Schritt 1 braucht: ein Skript (Datei) oder ein Video-Transkript */
-export function eingabeArt(werkzeugId: string): 'skript' | 'video' {
+export function eingabeArt(werkzeugId: string): 'skript' | 'video' | 'fall' {
   return findeWerkzeug(werkzeugId)?.eingabe ?? 'skript'
 }
 
-/** Gilt für Skript-Werkzeuge untereinander und für Video-Fragen für sich – dazwischen gibt es keinen Wechsel */
+/** Gilt für Skript-Werkzeuge untereinander; Video-Fragen und Belege-Werkstatt stehen für sich – dazwischen gibt es keinen Wechsel */
 export function werkzeugWechselErlaubt(vonId: string, nachId: string): boolean {
   return eingabeArt(vonId) === eingabeArt(nachId)
 }
@@ -781,6 +879,8 @@ export interface AblaufKennzahlen {
   /** Nur bei Video-Fragen: Länge des Transkripts und der Link zum Video (PROJ-54, Paket D) */
   zeichen?: number
   videoUrl?: string
+  /** Nur bei der Belege-Werkstatt (PROJ-164): der beschriebene Fall, damit er bei Schritt 1 wieder dasteht */
+  fall?: string
 }
 
 export interface AblaufEinstellungen {
