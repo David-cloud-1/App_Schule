@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Swords, Zap } from 'lucide-react'
+import { Store, Swords, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getLevelColor } from '@/lib/xp-utils'
 
@@ -19,6 +19,8 @@ export interface LeaderboardEntryData {
   duel_waiting?: boolean
   /** Person direkt vor mir */
   is_ahead?: boolean
+  /** PROJ-162: Knopf „Betrieb ansehen“ */
+  can_visit?: boolean
 }
 
 interface LeaderboardEntryProps {
@@ -62,12 +64,13 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
   const displayName = isOptedOut ? 'Du (anonym)' : (entry.display_name ?? 'Azubi')
 
   const duell = !isCurrentUser && (entry.duel_waiting || entry.can_challenge)
+  const besuch = !isCurrentUser && !!entry.can_visit
 
   return (
     <div
       className={[
         'flex items-center rounded-2xl p-3 border transition-all',
-        duell ? 'gap-2' : 'gap-3',
+        duell || besuch ? 'gap-2' : 'gap-3',
         isCurrentUser
           ? 'bg-[#1A2B1A] border-[#58CC02] ring-1 ring-[#58CC02]/30'
           : style
@@ -142,6 +145,17 @@ export function LeaderboardEntry({ entry }: LeaderboardEntryProps) {
             </Link>
           </Button>
         ))}
+      {besuch && (
+        <Button
+          asChild
+          variant="outline"
+          className="size-11 shrink-0 rounded-2xl border-[#4B5563] bg-transparent p-0 text-[#F9FAFB] hover:bg-[#374151] hover:text-[#F9FAFB]"
+        >
+          <Link href={`/betrieb/besuch/${encodeURIComponent(entry.id)}`} aria-label={`Betrieb von ${displayName} ansehen`}>
+            <Store className="size-5" aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
     </div>
   )
 }

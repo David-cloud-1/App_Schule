@@ -35,3 +35,19 @@ describe('LeaderboardEntry: Duell (PROJ-160)', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
+
+describe('LeaderboardEntry: Betrieb ansehen (PROJ-162)', () => {
+  it('Knopf nur bei besuchbaren Personen, nie bei mir', () => {
+    const { rerender } = render(<LeaderboardEntry entry={entry({ can_visit: true })} />)
+    expect(screen.getByRole('link', { name: 'Betrieb von Lena ansehen' })).toHaveAttribute('href', '/betrieb/besuch/u-lena')
+    rerender(<LeaderboardEntry entry={entry({ can_visit: false })} />)
+    expect(screen.queryByRole('link', { name: /Betrieb von/ })).not.toBeInTheDocument()
+    rerender(<LeaderboardEntry entry={entry({ can_visit: true, is_current_user: true })} />)
+    expect(screen.queryByRole('link', { name: /Betrieb von/ })).not.toBeInTheDocument()
+  })
+
+  it('Duell- und Besuchsknopf stehen nebeneinander', () => {
+    render(<LeaderboardEntry entry={entry({ can_visit: true, can_challenge: true })} />)
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+})

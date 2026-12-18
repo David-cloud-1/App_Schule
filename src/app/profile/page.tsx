@@ -20,6 +20,7 @@ import { OverallStatsRow } from '@/components/overall-stats-row'
 import { MyQuestionReportsList } from '@/components/my-question-reports'
 import { DuellBilanzKarte } from '@/components/duell/duell-bilanz-karte'
 import { DuellErlaubenToggle } from '@/components/duell/duell-erlauben-toggle'
+import { BesucheErlaubenToggle } from '@/components/betrieb-besuch/besuche-erlauben-toggle'
 import { WeekActivityDots } from '@/components/week-activity-dots'
 import { fetchAllUserAnswers } from '@/lib/quiz-answers'
 import { buildLast7Days, toBerlinDateStr } from '@/lib/home-today'
@@ -78,6 +79,12 @@ export default async function ProfilePage() {
     ? { data: null }
     : await supabase.from('profiles').select('duel_challenges_allowed').eq('id', user.id).maybeSingle()
   const duelAllowed = (duelSetting?.duel_challenges_allowed as boolean | null) ?? true
+
+  // PROJ-162: eigene Abfrage, damit ein Fehler (z. B. Spalte noch nicht da) nie das Profil leert
+  const { data: besuchSetting } = isTeacher
+    ? { data: null }
+    : await supabase.from('profiles').select('betrieb_besuche_erlaubt').eq('id', user.id).maybeSingle()
+  const besucheAllowed = (besuchSetting?.betrieb_besuche_erlaubt as boolean | null) ?? true
 
   // Fetch unlocked badges
   const { data: userBadgeRows } = isTeacher
@@ -199,6 +206,10 @@ export default async function ProfilePage() {
             {/* PROJ-160: „Andere dürfen mich herausfordern“ */}
             <div className="bg-[#1F2937] border border-[#4B5563] rounded-2xl p-5">
               <DuellErlaubenToggle initialAllowed={duelAllowed} />
+              {/* PROJ-162: „Andere dürfen meinen Betrieb ansehen“ */}
+              <div className="mt-4 border-t border-[#374151] pt-4">
+                <BesucheErlaubenToggle initialAllowed={besucheAllowed} />
+              </div>
             </div>
           </>
         )}

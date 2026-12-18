@@ -286,6 +286,25 @@ Keine.
 
 **Noch offen vor dem Livegang:** Migration im Supabase-SQL-Editor einspielen und mit der Probe prüfen. Die Rangliste liest die neue Spalte; ohne Migration liefert sie einen Fehler. Deshalb liegt der Code auf dem Zweig `claude/proj-162-betriebe-besuchen` und geht erst mit der Oberfläche live.
 
+## Implementation Notes (Frontend, 2026-12-18)
+
+**Neu:**
+- `/betrieb/besuch/[id]` → [`besuch-client.tsx`](../src/components/betrieb-besuch/besuch-client.tsx): Zurück-Pfeil zur Rangliste, angezeigter Name, Level, „Betrieb/Resort ansehen“, Skelett beim Laden, Welt, Reaktionsleiste. „Nicht besuchbar“ und „Für heute genug“ zeigen den Satz der Spec (nie Welt-Daten); bei Netzfehler „Gerade nicht möglich – prüf deine Verbindung.“ mit „Erneut versuchen“.
+- [`betrieb-ansicht.tsx`](../src/components/betrieb-besuch/betrieb-ansicht.tsx): Welt nur zum Ansehen (Verschieben, Zoomen, laufende Figuren; kein Lager, keine Auswahl, kein Platzieren, kein Tier-Antippen).
+- [`reaktions-leiste.tsx`](../src/components/betrieb-besuch/reaktions-leiste.tsx): vier Pillen 👍 🔥 😮 🚛, `aria-label` („Daumen hoch“ …), `aria-pressed` + Fläche/Rand für die eigene Wahl, 44 px, kein Textfeld. Tipp setzt/ersetzt, gleicher Tipp nimmt zurück (optimistisch mit Rückfall); Toast „Reaktion geschickt“.
+- `/betrieb/besucher` → [`besucher-liste.tsx`](../src/components/betrieb-besuch/besucher-liste.tsx): Name, Reaktion oder „ohne Reaktion“, heute/gestern/Wochentag, „Neu“, „Mehr zeigen“; Öffnen ruft `POST …/gesehen`.
+- [`heute-besuche.tsx`](../src/components/betrieb-besuch/heute-besuche.tsx): Karte „Besuch in deinem Betrieb/Resort“ auf „Heute“ (nur Azubis, lädt nach, nichts ohne Besuche/bei Fehler, Marke „Neu“).
+- [`besuche-erlauben-toggle.tsx`](../src/components/betrieb-besuch/besuche-erlauben-toggle.tsx): Schalter im Profil direkt unter dem Duell-Schalter, gleiche Optik; Anfangswert aus `profiles.betrieb_besuche_erlaubt` (eigene Abfrage, ein Fehler leert das Profil nie).
+- [`betrieb-besuch-api.ts`](../src/lib/betrieb-besuch-api.ts): Browser-Aufrufe ohne stille Wiederholung.
+
+**Geändert:** Rangliste (Knopf „Betrieb von … ansehen“ mit Laden-Icon neben „Duell“, „Mehr zeigen“ je 20 Plätze), „Heute“, Profil, Nutzer-Detailseite (Spielstand: „Betriebsbesuche“ = Besuche gesamt der letzten 30 Tage, Hinweis „Reaktionen gesendet: n“).
+
+**Abweichung vom Tech Design (C 6):** Die Kamera wurde **nicht** aus dem eigenen Betrieb herausgelöst. `betrieb-client.tsx` bleibt unverändert (kein Risiko für Platzieren/Lager); die Besuchsansicht nutzt dieselben Rechenbausteine (`betrieb-kamera`, `betrieb-figuren`, `betrieb-wandern`, `BetriebWelt`) und hat nur die Gesten/Figuren-Schleife nachgebaut. Das Herauslösen in einen gemeinsamen Hook ist als Aufräumen später möglich.
+
+**Tests:** neu `reaktions-leiste`, `besuch-client` (Welt, „nicht besuchbar“, setzen/ersetzen/zurücknehmen, Netzfehler), `heute-besuche`, `besuche-erlauben-toggle`; Ranglisten-Eintrag um den Besuchsknopf erweitert. Gesamt **464 Dateien, 6571 Tests grün**, `tsc` und ESLint sauber. Nicht im Browser geprüft (kein Dev-Server, siehe Projektregel).
+
+**Offen vor dem Livegang:** Migration einspielen ([Migration](../supabase/migrations/20261218_proj162_betriebsbesuche.sql), [Probe](../supabase/tests/proj162_betriebsbesuche_probe.sql)); Sicht- und Handyprüfung (Zeilenbreite mit zwei Knöpfen bei 360 px) in `/qa`.
+
 ## QA Test Results
 _To be added by /qa_
 

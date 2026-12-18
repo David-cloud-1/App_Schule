@@ -30,6 +30,7 @@ const OVERVIEW = {
   currentStreak: 2,
   longestStreak: 5,
   coins: 12,
+  betriebBesuche: { besucheBekommen: 3, besucheGemacht: 2, reaktionenGesendet: 1 },
   linkedMain: null,
 }
 const ACTIVITY = Array.from({ length: 30 }, (_, i) => ({

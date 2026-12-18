@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LeaderboardEntry, type LeaderboardEntryData } from '@/components/leaderboard-entry'
 import { Separator } from '@/components/ui/separator'
+import { Button } from '@/components/ui/button'
 
 type Period = 'week' | 'month' | 'all'
 
@@ -14,6 +15,8 @@ interface LeaderboardResponse {
   current_user: LeaderboardEntryData | null
   /** PROJ-160: Person direkt vor mir, wenn sie nicht in den Top 10 steht */
   ahead?: LeaderboardEntryData | null
+  /** PROJ-162: Es gibt weitere Plätze („Mehr zeigen“) */
+  has_more?: boolean
 }
 
 interface LeaderboardClientProps {
@@ -31,15 +34,23 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
   const [data, setData] = useState<LeaderboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // PROJ-162: weitere Plätze nach „Mehr zeigen“ (je 20)
+  const [more, setMore] = useState<LeaderboardEntryData[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreError, setMoreError] = useState(false)
 
   const fetchLeaderboard = useCallback(async (p: Period) => {
     setLoading(true)
     setError(null)
+    setMore([])
+    setMoreError(false)
     try {
       const res = await fetch(`/api/leaderboard?period=${p}`)
       if (!res.ok) throw new Error('Fehler beim Laden der Rangliste')
       const json: LeaderboardResponse = await res.json()
       setData(json)
+      setHasMore(!!json.has_more)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unbekannter Fehler')
     } finally {
@@ -50,6 +61,23 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
   useEffect(() => {
     fetchLeaderboard(period)
   }, [period, fetchLeaderboard])
+
+  const showMore = async () => {
+    if (!data) return
+    setLoadingMore(true)
+    setMoreError(false)
+    try {
+      const res = await fetch(`/api/leaderboard?period=${period}&offset=${10 + more.length}`)
+      if (!res.ok) throw new Error('more failed')
+      const json: { entries: LeaderboardEntryData[]; has_more?: boolean } = await res.json()
+      setMore((m) => [...m, ...json.entries])
+      setHasMore(!!json.has_more)
+    } catch {
+      setMoreError(true)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -99,6 +127,24 @@ export function LeaderboardClient({ userId }: LeaderboardClientProps) {
               {data.entries.map((entry) => (
                 <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} />
               ))}
+              {more.map((entry) => (
+                <LeaderboardEntry key={entry.id} entry={entry} currentUserId={userId} />
+              ))}
+            </div>
+          )}
+
+          {hasMore && (
+            <div className="text-center">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void showMore()}
+                disabled={loadingMore}
+                className="min-h-11 rounded-2xl border-[#4B5563] bg-transparent text-[#F9FAFB] hover:bg-[#374151] hover:text-[#F9FAFB]"
+              >
+                {loadingMore ? 'Wird geladen …' : 'Mehr zeigen'}
+              </Button>
+              {moreError && <p className="mt-2 text-xs text-[#FF4B4B]">Das hat leider nicht geklappt. Versuch es gleich noch einmal.</p>}
             </div>
           )}
 

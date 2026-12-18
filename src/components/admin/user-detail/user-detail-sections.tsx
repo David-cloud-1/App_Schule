@@ -179,6 +179,11 @@ export function SpielstandCard({ overview }: { overview: UserOverview }) {
         <Stat label="Level" value={overview.level} />
         <Stat label="Streak" value={overview.currentStreak} hint={`Längster: ${overview.longestStreak}`} />
         <Stat label="Frachtmünzen" value={overview.coins.toLocaleString('de-DE')} />
+        <Stat
+          label="Betriebsbesuche"
+          value={overview.betriebBesuche.besucheBekommen}
+          hint={`Besuche gesamt (30 Tage) · Reaktionen gesendet: ${overview.betriebBesuche.reaktionenGesendet}`}
+        />
       </div>
     </KontoCard>
   )
