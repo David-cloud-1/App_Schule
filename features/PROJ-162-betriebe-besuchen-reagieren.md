@@ -1,6 +1,6 @@
 # PROJ-162: Betriebe besuchen & reagieren
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -363,4 +363,7 @@ Tests: neu `leaderboard-client.test.tsx` (doppelte Zeile, Zeitraumwechsel), `hof
 **Produktionsreif: JA** (keine Critical/High-Fehler; die 4 Low-Fehler sind behoben). Bedingung: Migration vor dem Push einspielen, weil die Rangliste sonst ausfällt.
 
 ## Deployment
-_To be added by /deploy_
+- **Production-URL:** https://spedilern.vercel.app
+- **Deployed:** 2026-12-18 (Push auf `main`, Vercel-Build Ready, Deployment `spedilern-2dx9fgnex`)
+- **Migration:** `20261218_proj162_betriebsbesuche.sql` war vor dem Push in der Produktions-DB (Tabelle, 2 Profilspalten, 2 Funktionen geprüft).
+- **Prüfung nach dem Livegang:** `/api/betrieb/besuch` und `/api/profile/betrieb-besuche` antworten ohne Login mit 401. Browser-Prüfung mit Konto steht noch aus.
