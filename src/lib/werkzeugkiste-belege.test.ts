@@ -14,6 +14,7 @@ import {
   ersetzeZahl,
   feldName,
   fehlerEinbauen,
+  fehlerAuftragAbgleichen,
   fehlerEntfernen,
   fehlerNummern,
   leseDatum,
@@ -380,13 +381,82 @@ describe('QA (PROJ-164)', () => {
     expect(leseZahl('12600kg')).toBe(12600)
   })
 
-  it('national ohne CMR: nicht einbaubare Fehler werden in der Prüfung gemeldet', () => {
-    const s = beispiel()
-    s.chapters[1].elements = s.chapters[1].elements.filter((b) => b.art !== 'cmr')
-    const r = fehlerEinbauen(s, 5, 'national')
-    expect(r.eingebaut + r.fehlend).toBe(5)
-    if (r.fehlend > 0) {
-      expect(pruefeBelege(r.struktur, { fehlerSoll: 5 }).some((b) => b.text.includes(`eingebaut sind ${r.eingebaut}`))).toBe(true)
+  it('BUG-2: national ohne CMR gehen 5 Fehler, verteilt auf mehrere Belege, und jeder bleibt eindeutig', () => {
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+      const s = beispiel()
+      s.chapters[1].elements = s.chapters[1].elements.filter((b) => b.art !== 'cmr')
+      const r = fehlerEinbauen(s, 5, seed)
+      expect(r.eingebaut).toBe(5)
+      expect(new Set(fehlerNummern(r.struktur).map((f) => f.stelle.block.art)).size).toBeGreaterThanOrEqual(3)
+      expect(ohneHinweis(r.struktur, { fehlerSoll: 5 })).toEqual([])
     }
+  })
+
+  it('BUG-2: kein Fehler liegt auf einem Feld, das einen anderen Fehler beweist', () => {
+    for (let i = 0; i < 60; i++) {
+      const alle = fehlerNummern(fehlerEinbauen(beispiel(), 5, `beweis-${i}`).struktur)
+      const orte = alle.map((f) => `${f.stelle.block.art}:${f.fehler.feld}`)
+      // Lade- und Lieferdatum belegen sich gegenseitig: nie beide zugleich
+      expect(orte.includes('speditionsauftrag:ladedatum') && orte.includes('lieferschein:lieferdatum')).toBe(false)
+      expect(orte.includes('speditionsauftrag:ladedatum') && alle.some((f) => f.fehler.regel === 'datum')).toBe(false)
+    }
+  })
+
+  it('BUG-3: Leerzeichen als Tausendertrenner (auch geschützt)', () => {
+    expect(leseZahl('ca. 12 600 kg')).toBe(12600)
+    expect(leseZahl('1 850,00 €')).toBe(1850)
+    expect(leseZahl('12\u00A0600 kg')).toBe(12600)
+    expect(leseZahl('18 Paletten')).toBe(18)
+    expect(ersetzeZahl('12 600 kg', 12900)).toBe('12 900 kg')
+    expect(ersetzeZahl('1 850,00 €', 1950)).toBe('1 950,00 €')
+  })
+
+  it('BUG-3: Gewichte mit Leerzeichen passen zusammen und bekommen einen sinnvollen Fehler', () => {
+    const s = beispiel()
+    for (const b of belegeDer(s)) {
+      for (const k of ['bruttogewicht', 'f11']) if (b.block.felder[k]) b.block.felder[k] = '12 600 kg'
+    }
+    expect(ohneHinweis(s)).toEqual([])
+    for (let i = 0; i < 30; i++) {
+      const g = fehlerNummern(fehlerEinbauen(s, 5, `leer-${i}`).struktur).find((f) => f.fehler.regel === 'gewicht')
+      if (!g) continue
+      const n = leseZahl(g.fehler.falsch)!
+      expect(n).not.toBe(12600)
+      expect(Math.abs(n - 12600)).toBeLessThan(1500)
+      expect(g.fehler.falsch).toMatch(/^\d{1,3} \d{3} kg$/)
+      expect(g.fehler.begruendung).toContain('12.600')
+    }
+  })
+
+  it('BUG-1: Auftrag „Fehler finden“ zählt nach dem Löschen eines Belegs richtig', () => {
+    const { struktur } = fehlerEinbauen(beispiel(), 3, 'x')
+    const [erster] = fehlerNummern(struktur)
+    const s2 = JSON.parse(JSON.stringify(struktur)) as Struktur
+    s2.chapters[1].elements.splice(erster.stelle.element, 1)
+    const neu = fehlerAuftragAbgleichen(s2)
+    const auftrag = neu.chapters[2].elements.find((b) => b[FEHLER_AUFTRAG_MARKE])!
+    const n = fehlerNummern(neu).length
+    expect(n).toBeLessThan(3)
+    expect(String(auftrag.question)).toMatch(n === 1 ? /ist ein Fehler/ : new RegExp(`sind ${n} Fehler`))
+    expect(String(auftrag.solution)).not.toContain(erster.fehler.richtig.replace(/&/g, '&amp;'))
+  })
+
+  it('BUG-1: ohne Änderung an den Fehlern bleibt alles (auch eigener Text der Lehrkraft)', () => {
+    const { struktur } = fehlerEinbauen(beispiel(), 2, 'y')
+    expect(fehlerAuftragAbgleichen(struktur)).toBe(struktur)
+    const eigen = JSON.parse(JSON.stringify(struktur)) as Struktur
+    const a = eigen.chapters[2].elements.find((b) => b[FEHLER_AUFTRAG_MARKE])!
+    a.question = '<p>Mein eigener Text</p>'
+    expect(fehlerAuftragAbgleichen(eigen)).toBe(eigen)
+  })
+
+  it('BUG-1: gelöschter Auftrag wird nicht wieder angelegt; ohne Fehler verschwindet er', () => {
+    const { struktur } = fehlerEinbauen(beispiel(), 2, 'z')
+    const ohne = JSON.parse(JSON.stringify(struktur)) as Struktur
+    ohne.chapters[2].elements = ohne.chapters[2].elements.filter((b) => !b[FEHLER_AUFTRAG_MARKE])
+    expect(fehlerAuftragAbgleichen(ohne)).toBe(ohne)
+    const keine = JSON.parse(JSON.stringify(struktur)) as Struktur
+    for (const b of belegeDer(keine)) delete b.block.fehler
+    expect(fehlerAuftragAbgleichen(keine).chapters[2].elements.some((b) => b[FEHLER_AUFTRAG_MARKE])).toBe(false)
   })
 })

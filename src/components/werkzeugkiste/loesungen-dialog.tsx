@@ -87,7 +87,7 @@ export function LoesungenDialog({
               </Button>
               <Button variant="outline" className={`${NEBENAKTION} px-5`} onClick={drucken} disabled={!bereit}>
                 <Printer className="mr-2 size-4" aria-hidden />
-                Drucken
+                Lösungen drucken
               </Button>
             </div>
 

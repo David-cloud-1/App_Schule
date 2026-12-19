@@ -13,6 +13,7 @@ import { TypWechselKnopf } from '@/components/werkzeugkiste/editor/typ-wechsel'
 import { KatalogDialog } from '@/components/werkzeugkiste/editor/katalog-dialog'
 import { KATALOG_FORMULARE } from '@/components/werkzeugkiste/editor/editor-formulare-katalog'
 import { VideoFormular } from '@/components/werkzeugkiste/editor/editor-formulare-video'
+import { BelegFormular } from '@/components/werkzeugkiste/editor/editor-formulare-beleg'
 import { Feld, Liste, TextListe, liste, s, texte, type Eintrag, type FormProps } from '@/components/werkzeugkiste/editor/formular-bausteine'
 
 export type { FormProps } from '@/components/werkzeugkiste/editor/formular-bausteine'
@@ -490,6 +491,7 @@ export const FORMULARE: Record<string, (p: FormProps) => React.ReactNode> = {
   question_set: KapiteltestFormular,
   ...KATALOG_FORMULARE,
   interactive_video: VideoFormular,
+  beleg: BelegFormular,
 }
 
 export function hatFormular(typ: string): boolean {

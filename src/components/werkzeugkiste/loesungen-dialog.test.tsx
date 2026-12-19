@@ -66,7 +66,7 @@ describe('Lösungsfenster (PROJ-136)', () => {
     const print = vi.fn()
     Object.defineProperty(rahmen, 'contentWindow', { value: { print, focus: vi.fn() } })
     fireEvent.load(rahmen)
-    fireEvent.click(screen.getByRole('button', { name: 'Drucken' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lösungen drucken' }))
     expect(print).toHaveBeenCalled()
   })
 

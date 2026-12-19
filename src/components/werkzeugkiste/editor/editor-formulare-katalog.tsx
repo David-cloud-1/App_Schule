@@ -589,8 +589,23 @@ export function FreitextFormular({ block, onChange }: FormProps) {
         zeilen={5}
         wert={s(block.solution)}
         onChange={(v) => onChange({ ...block, solution: v }, 'solution')}
-        hinweis="Ausformuliert. Sie lässt sich erst aufdecken, wenn der Schüler selbst geschrieben hat."
+        hinweis={
+          block.nur_lehrkraft === true
+            ? 'Ausformuliert. Sie steht nur im Lösungsblatt und in „Lösungen (Link)“, nie in der Seite für Azubis.'
+            : 'Ausformuliert. Sie lässt sich erst aufdecken, wenn der Schüler selbst geschrieben hat.'
+        }
       />
+      <div className="flex items-start gap-3">
+        <Switch
+          id="freitext-nur-lehrkraft"
+          checked={block.nur_lehrkraft === true}
+          onCheckedChange={(v) => onChange({ ...block, nur_lehrkraft: v }, 'nur_lehrkraft')}
+        />
+        <Label htmlFor="freitext-nur-lehrkraft" className="grid cursor-pointer gap-0.5 font-normal">
+          <span className="font-semibold">Musterlösung nur für Lehrkräfte</span>
+          <span className="text-sm text-ws-muted">Die Azubis können sie nicht aufdecken.</span>
+        </Label>
+      </div>
       <div className="grid max-w-md gap-2 sm:grid-cols-2">
         <Feld
           label="Mindestens Zeichen"

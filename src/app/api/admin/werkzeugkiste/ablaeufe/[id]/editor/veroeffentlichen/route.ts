@@ -1,6 +1,6 @@
 import { istEigeneSeite, kernWerkzeug } from '@/lib/werkzeugkiste-editor'
 import { NextResponse } from 'next/server'
-import { pruefeBelege } from '@/lib/werkzeugkiste-belege'
+import { fehlerAuftragAbgleichen, pruefeBelege } from '@/lib/werkzeugkiste-belege'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireTeacherOrAdmin } from '@/app/api/admin/_lib/auth'
 import { createServiceClient } from '@/lib/supabase-server'
@@ -75,6 +75,8 @@ export async function POST(request: Request, { params }: Kontext) {
   if (!zeile) return antwort
   if (!zeile.entwurf || !zeile.entwurf_am) return fehler('Es gibt keine Änderungen zum Übernehmen.', 400)
   if (!gleicherStand(eingabe.data.stand, zeile.entwurf_am)) return fehler(ANDERES_FENSTER, 409, 'Neu laden')
+  // PROJ-164: Zahl und Lösung im Auftrag „Fehler finden“ passen immer zu den Belegen, die gebaut werden
+  zeile.entwurf = fehlerAuftragAbgleichen(zeile.entwurf)
 
   const service = createServiceClient()
   const zwischen = {

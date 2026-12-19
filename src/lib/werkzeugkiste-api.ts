@@ -161,6 +161,14 @@ export function legeVideoAblaufAn(werkzeug: string, video: { url: string; transk
   })
 }
 
+/** Belege-Werkstatt (PROJ-164): ein kurz beschriebener Fall und die Einstellungen statt einer Datei */
+export function legeFallAblaufAn(werkzeug: string, fall: string, einstellungen: Record<string, string>) {
+  return anfrage<{ ablauf: Ablauf }>('/ablaeufe', {
+    method: 'POST',
+    body: JSON.stringify({ werkzeug, fall, einstellungen }),
+  })
+}
+
 export function ladeAblauf(id: string) {
   return anfrage<{ ablauf: Ablauf }>(`/ablaeufe/${encodeURIComponent(id)}`)
 }

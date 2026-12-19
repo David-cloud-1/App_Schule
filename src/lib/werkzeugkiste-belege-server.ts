@@ -38,7 +38,7 @@ export function fehlerSoll(e: Partial<AblaufEinstellungen> | null | undefined): 
 export async function belegeVorbereiten(antwort: string, einstellungen: Partial<AblaufEinstellungen>, startwert: string): Promise<BelegeVorbereitung> {
   const r = await kern<KernUmwandlung>('/api/belege-umwandeln', { antwort, einstellungen })
   if (!r.lesbar || !r.struktur) {
-    return { lesbar: false, fehler: r.fehler || 'Die Antwort der KI ist nicht lesbar. Bitte fragen Sie die KI erneut.' }
+    return { lesbar: false, fehler: r.fehler || 'Die Antwort der KI ist nicht lesbar. Bitte frag die KI erneut.' }
   }
   let struktur = r.struktur
   let eingebaut = 0

@@ -55,6 +55,7 @@ import { AblaufRahmen, HAUPTAKTION, SchliessenKnopf } from '@/components/werkzeu
 import { baukastenWeg, bearbeitenHref } from '@/lib/werkzeugkiste-editor'
 import { Hinweis, SkriptErgebnis } from '@/components/werkzeugkiste/schritt-skript'
 import { VideoErgebnis } from '@/components/werkzeugkiste/schritt-video'
+import { FallErgebnis } from '@/components/werkzeugkiste/schritt-fall'
 import { kurzesNiveau, SchrittEinstellungen } from '@/components/werkzeugkiste/schritt-einstellungen'
 import { SchrittPrompt } from '@/components/werkzeugkiste/schritt-prompt'
 import { SchrittTeile, sperrGrund } from '@/components/werkzeugkiste/schritt-teile'
@@ -85,6 +86,8 @@ const TITEL: Record<AblaufSchritt, { titel: string; beschreibung?: string }> = {
 }
 
 const TITEL_TEILE = { titel: 'Dein Skript in Teilen', beschreibung: 'Teil für Teil in deine KI kopieren, so bricht die Antwort nicht ab.' }
+
+const TITEL_FALL = { titel: 'Fall', beschreibung: 'Der Fall, aus dem die Belege entstehen.' }
 
 const TITEL_VIDEO = { titel: 'Video', beschreibung: 'Link und Transkript, aus denen die Fragen entstehen.' }
 
@@ -402,6 +405,7 @@ export function AblaufSeite({ id }: { id: string }) {
   const niveau = optionen?.niveaus.find((n) => n.key === einstellungen.niveau)
   const kurzinfo = ablaufKurzinfo({ werkzeug, einstellungen, datei: ablauf.datei }, niveau ? kurzesNiveau(niveau) : undefined)
   const istVideo = eingabeArt(ablauf.werkzeug) === 'video'
+  const istFall = eingabeArt(ablauf.werkzeug) === 'fall'
   const kopf =
     direkt && schritt === 3
       ? TITEL_ERSTELLEN
@@ -409,7 +413,9 @@ export function AblaufSeite({ id }: { id: string }) {
         ? TITEL_TEILE
         : istVideo && schritt === 1
           ? TITEL_VIDEO
-          : TITEL[schritt]
+          : istFall && schritt === 1
+            ? TITEL_FALL
+            : TITEL[schritt]
 
   // Eine Kopie aus dem Regal hat keinen Schritt davor (kein Skript, kein Prompt)
   const zurueck =
@@ -451,6 +457,8 @@ export function AblaufSeite({ id }: { id: string }) {
         })
       inhalt = istVideo ? (
         <VideoErgebnis ablauf={ablauf} anderesVideo={andere} />
+      ) : istFall ? (
+        <FallErgebnis ablauf={ablauf} andererFall={andere} />
       ) : (
         <SkriptErgebnis ablauf={ablauf} auswahl={auswahl} setAuswahl={setAuswahl} andereDatei={andere} />
       )

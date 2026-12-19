@@ -24,7 +24,8 @@ describe('Katalog (PROJ-90)', () => {
     expect(KATALOG).toHaveLength(36)
     const typen = KATALOG.map((e) => e.typ)
     expect(new Set(typen).size).toBe(36)
-    expect(typen.sort()).toEqual(Object.keys(TYP_NAMEN).filter((t) => t !== 'single_choice').sort())
+    // „beleg“ gibt es nur aus der Belege-Werkstatt (PROJ-164), nicht im Katalog zum Hinzufügen
+    expect(typen.sort()).toEqual(Object.keys(TYP_NAMEN).filter((t) => t !== 'single_choice' && t !== 'beleg').sort())
   })
 
   it('hat sieben Gruppen in fester Reihenfolge, jede mit Einträgen', () => {
@@ -67,10 +68,7 @@ describe('Katalog (PROJ-90)', () => {
     const block = /BAUSTEINE = \{([\s\S]*?)\n\}/.exec(quelle)?.[1] ?? ''
     const typen = [...block.matchAll(/"([a-z_]+)":/g)].map((m) => m[1]).sort()
     expect(typen.length).toBeGreaterThan(30)
-    // PROJ-164: Den Beleg zeichnet der Kern schon; Formular und Katalog-Eintrag kommen mit dem Frontend (Paket 3).
-    // Danach diese Ausnahme wieder entfernen.
-    const nochOhneFormular = ['beleg']
-    expect(typen.filter((t) => !nochOhneFormular.includes(t))).toEqual(Object.keys(TYP_NAMEN).sort())
+    expect(typen).toEqual(Object.keys(TYP_NAMEN).sort())
   })
 })
 

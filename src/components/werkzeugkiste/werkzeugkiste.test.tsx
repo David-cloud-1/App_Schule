@@ -18,7 +18,7 @@ describe('Werkzeug-Übersicht (PROJ-51)', () => {
     ])
     const links = screen.getAllByRole('link')
     expect(links.map((l) => l.getAttribute('href'))).toEqual(
-      ['skript', 'kreativ', 'differenzierung', 'kahoot', 'moodle', 'learningapps', 'youtube', 'arbeitsblatt', 'lernsituation', 'pruefung', 'lied'].map((w) => `/admin/werkzeugkiste/neu?werkzeug=${w}`),
+      ['skript', 'kreativ', 'differenzierung', 'kahoot', 'moodle', 'learningapps', 'youtube', 'arbeitsblatt', 'lernsituation', 'belege', 'pruefung', 'lied'].map((w) => `/admin/werkzeugkiste/neu?werkzeug=${w}`),
     )
     expect(screen.queryByText('kommt bald')).toBeNull()
     expect(screen.queryByText('Podcast')).toBeNull()

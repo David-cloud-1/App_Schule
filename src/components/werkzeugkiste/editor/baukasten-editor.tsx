@@ -20,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { LoesungenDialog } from '@/components/werkzeugkiste/loesungen-dialog'
 import { BAUKASTEN_MENUE, BAUKASTEN_STATUS, VORSCHLAEGE } from '@/components/werkzeugkiste/editor/bedien-woerter'
 import { findeFundstelle } from '@/lib/werkzeugkiste-fundstelle'
+import { springeZuBelegFeld } from '@/components/werkzeugkiste/editor/editor-formulare-beleg'
 import { AdminErrorState, AdminLoadingState } from '@/components/admin/admin-states'
 import { AdminSegmented } from '@/components/admin/admin-segmented'
 import { useIsApplePlatform } from '@/hooks/use-is-apple-platform'
@@ -1035,7 +1036,12 @@ function Arbeitsflaeche({ daten, neuLaden }: { daten: EditorDaten; neuLaden: () 
     const a: Auswahl = f.ziel
     beendeSchreibenInSeite()
     setAuswahlRoh(a)
-    setSchubladeOffen(false)
+    // PROJ-164: Ein Befund zu einem Beleg-Feld öffnet die Schublade mit dem Cursor in diesem Feld
+    const belegFeld = (b as EditorBefund & { feld?: string }).feld
+    const zielBlock = a.art === 'block' ? z.struktur.chapters[a.thema]?.elements?.[a.block] : null
+    const insFeld = !!belegFeld && zielBlock?.type === 'beleg'
+    if (insFeld) springeZuBelegFeld(belegFeld)
+    setSchubladeOffen(insFeld)
     setVollbreit(false)
     if (modus !== 'bearbeiten') setModus('bearbeiten')
     if (istMobil) setAnsicht('vorschau')

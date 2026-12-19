@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     const ziel = await schreibAdresse(service, einlesungPfad(zeile.owner_id, zeile.id))
     if (!ziel) {
       await abbrechen()
-      return fehler('Der Fall konnte nicht abgelegt werden. Bitte versuchen Sie es erneut.', 502)
+      return fehler('Der Fall konnte nicht abgelegt werden. Bitte versuche es erneut.', 502)
     }
     try {
       const r = await kern<{ zeichen: number }>('/api/einlesen-fall', { fall, einlesung_ziel: ziel })

@@ -104,7 +104,7 @@ Der Unterricht an der Berufsschule ist lernfeldorientiert: Azubis sollen an eine
 
 ## Edge Cases
 - **Fall passt nicht zu den Belegen** (z. B. Luftfracht, aber CMR angehakt): Hinweis „CMR gilt für den Straßengüterverkehr“, die Lehrkraft darf trotzdem weitermachen.
-- **KI erfindet echte Firmennamen** (z. B. eine bekannte Spedition): Die App kann das nicht sicher erkennen. Der Auftrag verlangt ausgedachte Namen, die Vorschau zeigt den Hinweis „Bitte prüfen Sie, dass keine echten Firmen oder Personen vorkommen“.
+- **KI erfindet echte Firmennamen** (z. B. eine bekannte Spedition): Die App kann das nicht sicher erkennen. Der Auftrag verlangt ausgedachte Namen, die Vorschau zeigt den Hinweis „Bitte prüf, dass keine echten Firmen oder Personen vorkommen.“
 - **KI liefert weniger Belege als angehakt:** Die fehlenden Belege erscheinen als leere Vorlage mit Markierung „von der KI nicht geliefert“. Die Lehrkraft kann sie ausfüllen oder abwählen.
 - **KI liefert mehr oder falsche Fehler** als bestellt: Die App zählt die gekennzeichneten Fehler und meldet die Abweichung. Die Lehrkraft entfernt oder ergänzt Fehler.
 - **Sehr lange Feldinhalte** (z. B. Warenbeschreibung): Das Feld kürzt sichtbar nicht stillschweigend. Passt der Text nicht in die Vorlage, wird das Feld markiert („zu lang für den Beleg“).
@@ -351,6 +351,19 @@ Der Lehrkräfte-Bereich duzt. Neue Texte siezen: „Bitte beschreiben Sie den Fa
 - **Kern zuerst deployen** (aus Kopie, siehe Notiz „Kern-Deploy aus Kopie“): Das Werkzeug ist in der App `aktiv: true`, ohne neuen Kern schlagen `einlesen-fall` und `belege-umwandeln` fehl.
 - `npm run hilfe:leseseite`.
 - Browser-Prüfung durch die Lehrkraft: Handy (Beleg vergrößern, waagerecht scrollen), Druck A4, Azubi-Link, Lösungen (Link).
+
+### Korrekturen (2026-12-19, nach der QA)
+| Fehler | Behoben durch |
+|---|---|
+| BUG-1 | `fehlerAuftragAbgleichen` läuft nach jeder Änderung im Baukasten (`use-editor-zustand`) und vor dem Bauen in „Änderungen übernehmen“. Zahl und Lösung folgen Löschen, Duplizieren und Verschieben. Abgeglichen wird über eine Prüfsumme der Fehler (`belege_fehlerstand`): Eigener Text der Lehrkraft bleibt, solange sich die Fehler nicht ändern. Ein von der Lehrkraft gelöschter Auftrag wird nicht neu angelegt. |
+| BUG-2 | Neue Regeln **Lieferdatum** (Lieferschein), **Ladedatum** (Speditionsauftrag) und **Empfänger fehlt** (Lieferschein/Speditionsauftrag). Jeder Vorschlag nennt die Felder, die ihn beweisen. Ein Fehler darf diese Felder nicht verfälschen, so bleibt jeder Fehler eindeutig. Die Auswahl probiert bis zu 24 fest gesetzte Reihenfolgen und nimmt die beste: zuerst die bestellte Zahl, dann möglichst viele Belege. National (Speditionsauftrag, Lieferschein, Rechnung) gehen jetzt 5 Fehler auf 3 Belegen. |
+| BUG-3 | `leseZahl` liest Leerzeichen, geschütztes und schmales Leerzeichen als Tausendertrenner. `ersetzeZahl` behält den Trenner („12 600 kg“ → „12 900 kg“). |
+| BUG-4 | Wird ein Feld oder eine Position eines nicht gelieferten Belegs ausgefüllt, fällt `nicht_geliefert` weg. |
+| BUG-5 | Im Schritt „Fall beschreiben“ stehen „Fehler zum Finden einbauen“ und „Anzahl Fehler“ direkt. Im Werkzeug bleiben sie unter „Mehr Optionen“, weil höchstens drei Einstellungen direkt stehen (Test). |
+| BUG-6 | Texte an die Lehrkraft duzen jetzt (Fall-Prüfung, Hinweis auf echte Firmen, Beleg-Formular, Routen-Fehler, Kern-Hinweis `_NOCHMAL`). Was die Azubis lesen, bleibt in der Sie-Form. |
+| BUG-7 | Knopf „Lösungen drucken“ im Lösungen-Fenster, Hilfetext nennt beide Druckwege (Seite für Azubis, Lösungen). Ein Klick auf einen Befund mit Feld öffnet die Schublade mit dem Cursor im Feld. Absichtliche Fehler stehen im Formular vor „fehlt noch etwas“ und sind auch bei Positionen gekennzeichnet. |
+
+Tests: 12 neue (Regeln, Formular, Fall-Schritt). Vitest 6.648 grün, `tsc` und ESLint ohne Befund, Kern `kern_belege_test` grün, `npm run hilfe:leseseite` erledigt. **Kern-Änderung** (`belege.py`, ein Satz) ist noch nicht committet und geht mit dem Kern-Deploy aus.
 
 ### Ergebnis
 - Kriterien: Großteil erfüllt; 2 nicht erfüllt (genaue Fehlerzahl national, Zahl nach Löschen), 3 teilweise.

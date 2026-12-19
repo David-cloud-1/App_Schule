@@ -5,11 +5,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { findeWerkzeug, ablaufHref, pruefeTranskript, pruefeVideoLink, WERKZEUGKISTE_HREF, type Werkzeug } from '@/lib/werkzeugkiste'
-import { ladeHoch, legeAblaufAn, legeVideoAblaufAn, lieseSkriptEin, loescheAblauf, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
+import { findeWerkzeug, ablaufHref, feldStandards, pruefeTranskript, pruefeVideoLink, WERKZEUGKISTE_HREF, type AblaufEinstellungen, type Werkzeug } from '@/lib/werkzeugkiste'
+import { pruefeFall } from '@/lib/werkzeugkiste-belege'
+import { ladeHoch, legeAblaufAn, legeFallAblaufAn, legeVideoAblaufAn, lieseSkriptEin, loescheAblauf, WerkzeugFehler } from '@/lib/werkzeugkiste-api'
 import { AblaufRahmen, HAUPTAKTION, NEBENAKTION, SchliessenKnopf } from '@/components/werkzeugkiste/ablauf-rahmen'
 import { DateiAblage, Hinweis, HochladeFortschritt } from '@/components/werkzeugkiste/schritt-skript'
 import { VideoEingabe } from '@/components/werkzeugkiste/schritt-video'
+import { FallEingabe, belegeVorwahlFuer } from '@/components/werkzeugkiste/schritt-fall'
 import { useHilfe } from '@/components/werkzeugkiste/ablauf-assistent'
 import { erkenneProblem } from '@/lib/werkzeugkiste-hilfe'
 
@@ -36,7 +38,9 @@ export function AblaufNeu({ werkzeugParam }: { werkzeugParam: string | null }) {
   }, [werkzeug, router])
 
   if (!werkzeug) return null
-  return werkzeug.eingabe === 'video' ? <VideoNeu werkzeug={werkzeug} /> : <SkriptNeu werkzeug={werkzeug} />
+  if (werkzeug.eingabe === 'video') return <VideoNeu werkzeug={werkzeug} />
+  if (werkzeug.eingabe === 'fall') return <FallNeu werkzeug={werkzeug} />
+  return <SkriptNeu werkzeug={werkzeug} />
 }
 
 function AnderesWerkzeug() {
@@ -100,6 +104,72 @@ function VideoNeu({ werkzeug }: { werkzeug: Werkzeug }) {
     >
       {!sendet && <AnderesWerkzeug />}
       <VideoEingabe url={url} setUrl={setUrl} transkript={transkript} setTranskript={setTranskript} deaktiviert={sendet} />
+      {fehler && (
+        <div role="alert">
+          <Hinweis ton="warnung">
+            <span className="font-semibold">{fehler.text}</span>
+            {fehler.hinweis && <span className="mt-1 block text-ws-muted">{fehler.hinweis}</span>}
+          </Hinweis>
+        </div>
+      )}
+    </AblaufRahmen>
+  )
+}
+
+/**
+ * Schritt 1 bei der Belege-Werkstatt (PROJ-164): kein Hochladen, sondern den Fall beschreiben und
+ * Belege wählen. Der Ablauf entsteht mit einem Aufruf, die Einstellungen kommen gleich mit.
+ */
+function FallNeu({ werkzeug }: { werkzeug: Werkzeug }) {
+  const router = useRouter()
+  const [fall, setFall] = useState('')
+  const [einstellungen, setEinstellungen] = useState<AblaufEinstellungen>(() => {
+    const e = { format: werkzeug.formate[0]?.id ?? '', niveau: '', bildungsgang: '', lernfeld: '', umfang: '', ...feldStandards(werkzeug.id) } as AblaufEinstellungen
+    return { ...e, belege: belegeVorwahlFuer(e, '') }
+  })
+  const [sendet, setSendet] = useState(false)
+  const [fehler, setFehler] = useState<{ text: string; hinweis?: string } | null>(null)
+
+  const bereit = !pruefeFall(fall)
+
+  async function weiter() {
+    setSendet(true)
+    setFehler(null)
+    try {
+      const teil: Record<string, string> = {}
+      for (const f of werkzeug.felder) if (einstellungen[f.id] !== undefined) teil[f.id] = einstellungen[f.id]
+      const { ablauf } = await legeFallAblaufAn(werkzeug.id, fall.trim(), teil)
+      router.replace(ablaufHref(ablauf.id, 2))
+    } catch (e) {
+      setFehler(
+        e instanceof WerkzeugFehler
+          ? { text: e.message, hinweis: e.hinweis }
+          : { text: 'Das hat gerade nicht geklappt. Bitte versuche es erneut.' },
+      )
+      setSendet(false)
+    }
+  }
+
+  return (
+    <AblaufRahmen
+      schritt={1}
+      erreicht={1}
+      kurzinfo={werkzeug.name}
+      titel="Fall beschreiben"
+      beschreibung="Ein, zwei Sätze genügen. Die App macht daraus Belege, Arbeitsaufträge und Lösungen."
+      schliessen={<SchliessenKnopf />}
+      fuss={
+        <>
+          <span />
+          <Button onClick={() => void weiter()} disabled={!bereit || sendet} className={HAUPTAKTION}>
+            {sendet && <Loader2 className="mr-2 size-5 animate-spin" aria-hidden />}
+            Weiter
+          </Button>
+        </>
+      }
+    >
+      {!sendet && <AnderesWerkzeug />}
+      <FallEingabe werkzeug={werkzeug} fall={fall} setFall={setFall} einstellungen={einstellungen} setEinstellungen={setEinstellungen} deaktiviert={sendet} />
       {fehler && (
         <div role="alert">
           <Hinweis ton="warnung">

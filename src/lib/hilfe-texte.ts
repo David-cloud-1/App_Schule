@@ -382,6 +382,16 @@ export const HILFE_TEXTE: Record<HilfeId, HilfeText> = {
         ],
       },
       {
+        titel: 'Belege für eine Lernsituation erstellen',
+        schritte: [
+          'Wähle **Belege-Werkstatt** und beschreibe den Fall in ein, zwei Sätzen.',
+          'Hake an, welche Belege entstehen sollen. Passende sind schon gewählt.',
+          'Schalte **Fehler zum Finden einbauen** ein, wenn die Azubis Fehler suchen sollen.',
+          'Kopiere den Auftrag mit **Auftrag kopieren**, füge die Antwort der KI ein und prüfe im Baukasten.',
+          'Drucke für die Azubis aus der Seite selbst, die Lösungen über **Lösungen drucken**.',
+        ],
+      },
+      {
         titel: 'Schülerdaten schützen',
         schritte: [
           'Lade nur Unterrichtsmaterial hoch.',

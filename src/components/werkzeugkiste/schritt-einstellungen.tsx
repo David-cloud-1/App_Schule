@@ -164,7 +164,7 @@ export function SchrittEinstellungen({
 }
 
 /** Eine Einstellung — Darstellung nach `feld.art`; Auswahllisten vom Kern solange sie laden als Skelett */
-function FeldAnsicht({
+export function FeldAnsicht({
   feld,
   einstellungen,
   optionen,

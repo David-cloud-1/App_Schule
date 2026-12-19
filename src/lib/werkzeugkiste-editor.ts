@@ -132,6 +132,7 @@ export const TYP_NAMEN: Record<string, string> = {
   calculation_exercise: 'Rechenaufgabe',
   arithmetic_quiz: 'Kopfrechnen',
   interactive_video: 'Video mit Fragen',
+  beleg: 'Beleg',
   freitext: 'Offene Frage',
   trainer: 'Trainer',
   bildzuordnung: 'Bildzuordnung',

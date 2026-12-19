@@ -28,11 +28,11 @@ describe('Werkzeugliste', () => {
     expect(WERKZEUGE.filter((w) => !w.ohneAblauf)).toHaveLength(13)
     expect(WERKZEUGE.filter((w) => w.ohneAblauf).map((w) => w.id)).toEqual(['eigen'])
     expect(new Set(WERKZEUGE.map((w) => w.id)).size).toBe(14)
-    // Die Belege-Werkstatt ist bis zum Frontend nicht freigeschaltet und zählt in den Gruppen noch nicht mit
-    expect(WERKZEUG_GRUPPEN.map((g) => werkzeugeDerGruppe(g.id).length)).toEqual([3, 4, 3, 1])
+    // PROJ-164: Die Belege-Werkstatt ist freigeschaltet und zählt in „Unterricht & Prüfung“ mit
+    expect(WERKZEUG_GRUPPEN.map((g) => werkzeugeDerGruppe(g.id).length)).toEqual([3, 4, 4, 1])
   })
 
-  it('schaltet bis Paket D elf Werkzeuge frei; „Ganzes Skript“ bietet H5P vor der Seite', () => {
+  it('schaltet zwölf Werkzeuge frei; „Ganzes Skript“ bietet H5P vor der Seite', () => {
     expect(WERKZEUGE.filter((w) => w.aktiv).map((w) => w.id)).toEqual([
       'skript',
       'kreativ',
@@ -43,6 +43,7 @@ describe('Werkzeugliste', () => {
       'youtube',
       'arbeitsblatt',
       'lernsituation',
+      'belege',
       'pruefung',
       'lied',
     ])

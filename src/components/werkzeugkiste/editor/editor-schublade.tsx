@@ -27,6 +27,8 @@ import {
   type Block,
   type Struktur,
 } from '@/lib/werkzeugkiste-editor'
+import { BelegFormular } from '@/components/werkzeugkiste/editor/editor-formulare-beleg'
+import { fehlerEntfernen } from '@/lib/werkzeugkiste-belege'
 import { loeseTabelleHeraus, type HerausgeloesteTabelle } from '@/lib/werkzeugkiste-tabelle'
 
 /**
@@ -260,6 +262,7 @@ function BlockInhalt({
           schliessen()
         }}
         schliessen={schliessen}
+        onFehlerEntfernen={(i) => aendere((s) => fehlerEntfernen(s, thema, index, i), `k${thema}-e${index}-fehler`)}
       />
       {kannWechseln && (
         <TypWechsel
@@ -288,6 +291,7 @@ function BlockBearbeiten({
   onRohUebernommen,
   onTabelleHeraus,
   schliessen,
+  onFehlerEntfernen,
 }: {
   materialId: string
   block: Block
@@ -297,6 +301,7 @@ function BlockBearbeiten({
   onRohUebernommen: (block: Block) => void
   onTabelleHeraus: (d: HerausgeloesteTabelle) => void
   schliessen: () => void
+  onFehlerEntfernen: (index: number) => void
 }) {
   const typ = String(block.type ?? '')
   if (typ === 'text') {
@@ -322,7 +327,11 @@ function BlockBearbeiten({
   }
   return (
     <MitRohfassung materialId={materialId} block={block} beschriftung={`Quelltext: ${name}`} onRohUebernommen={onRohUebernommen}>
-      <Formular block={block} onChange={(neu, feld) => onChange(neu, `${gruppe}-${feld}`)} />
+      {typ === 'beleg' ? (
+        <BelegFormular block={block} onChange={(neu, feld) => onChange(neu, `${gruppe}-${feld}`)} onFehlerEntfernen={onFehlerEntfernen} />
+      ) : (
+        <Formular block={block} onChange={(neu, feld) => onChange(neu, `${gruppe}-${feld}`)} />
+      )}
     </MitRohfassung>
   )
 }

@@ -429,13 +429,12 @@ export const WERKZEUGE: Werkzeug[] = [
     felder: [SOZIALFORM, NIVEAU, DAUER, BILDUNGSGANG, LERNFELD],
   },
   {
-    // PROJ-164: aktiv, sobald der Schritt „Fall beschreiben“ und das Beleg-Formular im Baukasten gebaut sind (/frontend)
     id: 'belege',
     name: 'Belege-Werkstatt',
     gruppe: 'unterricht',
     beschreibung: 'Lernsituation mit echt aussehenden Belegen (Spedition)',
     icon: FileStack,
-    aktiv: false,
+    aktiv: true,
     eingabe: 'fall',
     formate: [SEITE],
     tipps: [

@@ -88,7 +88,7 @@ export const VERKEHRSTRAEGER: { key: Verkehrstraeger; label: string }[] = [
 
 export function pruefeFall(text: string): string | null {
   const t = text.trim()
-  if (t.length < FALL_MIN_ZEICHEN) return `Bitte beschreiben Sie den Fall in ein, zwei Sätzen (mindestens ${FALL_MIN_ZEICHEN} Zeichen).`
+  if (t.length < FALL_MIN_ZEICHEN) return `Bitte beschreib den Fall in ein, zwei Sätzen (mindestens ${FALL_MIN_ZEICHEN} Zeichen).`
   if (t.length > FALL_MAX_ZEICHEN) return `Der Fall ist zu lang (höchstens ${FALL_MAX_ZEICHEN.toLocaleString('de-DE')} Zeichen).`
   return null
 }
@@ -131,17 +131,23 @@ export function belegeAusEinstellung(wert: string | undefined): BelegArt[] {
 
 // ── Zahlen, Beträge und Daten ───────────────────────────────────────────────
 
-const ZAHL_TOKEN = /-?\d{1,3}(?:\.\d{3})+(?:,\d+)?|-?\d+(?:,\d+)?(?:\.\d+)?/
+/** Leerzeichen, geschütztes und schmales geschütztes Leerzeichen als Tausendertrenner (DIN 5008: „12 600 kg“) */
+const LEER_TRENNER = /[ \u00A0\u202F]/
+const ZAHL_TOKEN = /-?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:,\d+)?|-?\d{1,3}(?:\.\d{3})+(?:,\d+)?|-?\d+(?:,\d+)?(?:\.\d+)?/
 
 /**
  * Erste Zahl im Text in deutscher Schreibweise lesen: „12.600 kg“ → 12600, „1.850,00 €“ → 1850,
- * „12,5“ → 12,5. Englische Schreibweise wird umgerechnet, wo sie eindeutig ist: „1,850.00“ → 1850,
+ * „12,5“ → 12,5, „12 600 kg“ → 12600. Englische Schreibweise wird umgerechnet, wo sie eindeutig ist: „1,850.00“ → 1850,
  * „1850.5“ → 1850,5. Ohne Zahl → null.
  */
 export function leseZahl(text: string | undefined | null): number | null {
   const m = ZAHL_TOKEN.exec(String(text ?? '').replace(/−/g, '-'))
   if (!m) return null
   const roh = m[0]
+  if (LEER_TRENNER.test(roh)) {
+    const n = Number(roh.replace(/[ \u00A0\u202F]/g, '').replace(',', '.'))
+    return Number.isFinite(n) ? n : null
+  }
   if (/^-?\d{1,3}(?:,\d{3})+\.\d+$/.test(roh)) return Number(roh.replace(/,/g, '')) // englisch: 1,850.00
   if (/^-?\d+\.\d+$/.test(roh) && !/^-?\d{1,3}\.\d{3}$/.test(roh)) return Number(roh) // englischer Dezimalpunkt: 1850.5
   const n = Number(roh.replace(/\./g, '').replace(',', '.'))
@@ -159,11 +165,13 @@ export function formatZahl(n: number, stellen = 0): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen })
 }
 
-/** Ersetzt die erste Zahl im Text durch `neu` und behält Einheit und Nachkommastellen („12.600 kg“ → „12.900 kg“) */
+/** Ersetzt die erste Zahl im Text durch `neu` und behält Einheit, Nachkommastellen und Tausendertrenner („12 600 kg“ → „12 900 kg“) */
 export function ersetzeZahl(text: string, neu: number): string {
   const stellen = nachkomma(text)
-  const formatiert = formatZahl(neu, stellen)
-  return ZAHL_TOKEN.test(text) ? text.replace(ZAHL_TOKEN, formatiert) : formatiert
+  const token = ZAHL_TOKEN.exec(text)?.[0] ?? ''
+  const trenner = LEER_TRENNER.exec(token)?.[0]
+  const formatiert = trenner ? formatZahl(neu, stellen).replace(/\./g, trenner) : formatZahl(neu, stellen)
+  return token ? text.replace(ZAHL_TOKEN, formatiert) : formatiert
 }
 
 const DATUM = /(\d{1,2})\.(\d{1,2})\.(\d{4})/
@@ -269,7 +277,7 @@ export interface BelegBefund extends EditorBefund {
   feld?: string
 }
 
-export const HINWEIS_ECHTE_FIRMEN = 'Bitte prüfen Sie, dass keine echten Firmen oder Personen vorkommen.'
+export const HINWEIS_ECHTE_FIRMEN = 'Bitte prüf, dass keine echten Firmen oder Personen vorkommen.'
 
 function stelleVon(s: BelegStelle) {
   return [{ kapitel: s.kapitel, element: s.element }]
@@ -471,7 +479,11 @@ interface Vorschlag {
   falsch: string
   begruendung: string
   regel: string
+  /** Felder („art:feld“), die den richtigen Wert belegen. Sie dürfen keinen weiteren Fehler bekommen, sonst wäre der Fehler nicht mehr eindeutig. */
+  beweis: string[]
 }
+
+const ort = (art: BelegArt, feld: string) => `${art}:${feld}`
 
 /** Eine Regel nennt alle Stellen, an denen sie einen eindeutigen Fehler setzen könnte */
 type Regel = (b: Belegsicht, z: () => number) => Vorschlag[]
@@ -524,13 +536,14 @@ function abweichung(quellen: [BelegArt, string][], was: string, regel: string, s
     return da.map(([art, feld]) => {
       const text = leseFeld(b.get(art)!, feld)
       const n = leseZahl(text)!
-      const andere = da.filter(([a]) => a !== art).map(([a]) => belegName(a))
+      const andere = da.filter(([a]) => a !== art)
       return {
         art,
         feld,
         falsch: ersetzeZahl(text, verschoben(n, z, schritte(n))),
         regel,
-        begruendung: `${was} muss in allen Belegen gleich sein. ${andere.join(' und ')} nennen ${formatZahl(n)}.`,
+        beweis: andere.map(([a, f]) => ort(a, f)),
+        begruendung: `${was} muss in allen Belegen gleich sein. ${andere.map(([a]) => belegName(a)).join(' und ')} nennen ${formatZahl(n)}.`,
       }
     })
   }
@@ -557,6 +570,7 @@ const REGELN: Record<string, Regel> = {
         feld: `positionen.${x.i}.betrag`,
         falsch: ersetzeZahl(x.betrag, falscherWert),
         regel: 'rechenfehler',
+        beweis: [ort('rechnung', `positionen.${x.i}.menge`), ort('rechnung', `positionen.${x.i}.einzelpreis`), ort('rechnung', 'netto')],
         begruendung: `Menge × Einzelpreis ergibt ${EURO(richtig)}. Die Summe netto ist richtig gerechnet.`,
       },
     ]
@@ -574,6 +588,7 @@ const REGELN: Record<string, Regel> = {
         feld: 'ust_betrag',
         falsch: ersetzeZahl(ust, Math.round(netto * falscherSatz) / 100),
         regel: 'umsatzsteuer',
+        beweis: [ort('rechnung', 'netto'), ort('rechnung', 'ust_satz'), ort('rechnung', 'brutto')],
         begruendung: `${formatZahl(satz)} % von ${EURO(netto)} sind ${EURO(Math.round(netto * satz) / 100)}. Der Rechnungsbetrag ist richtig.`,
       },
     ]
@@ -590,6 +605,7 @@ const REGELN: Record<string, Regel> = {
         feld: 'f4',
         falsch: ersetzeDatum(cmr.felder.f4, auftragTag - 2),
         regel: 'datum',
+        beweis: [ort('speditionsauftrag', 'auftragsdatum'), ort('speditionsauftrag', 'ladedatum')],
         begruendung: 'Das Gut kann nicht vor der Erteilung des Speditionsauftrags übernommen worden sein. Es gilt das Ladedatum aus dem Speditionsauftrag.',
       })
     }
@@ -600,6 +616,7 @@ const REGELN: Record<string, Regel> = {
         feld: 'rechnungsdatum',
         falsch: ersetzeDatum(re.felder.rechnungsdatum, laden - 3),
         regel: 'datum',
+        beweis: [ort('speditionsauftrag', 'ladedatum')],
         begruendung: 'Eine Rechnung über eine Beförderung kann erst nach der Leistung (Ladedatum) ausgestellt werden.',
       })
     }
@@ -613,6 +630,7 @@ const REGELN: Record<string, Regel> = {
         feld: 'steuernummer',
         falsch: '',
         regel: 'pflichtfeld',
+        beweis: [],
         begruendung: 'Eine Rechnung muss die Steuernummer oder USt-IdNr. des leistenden Unternehmers enthalten (§ 14 Abs. 4 Nr. 2 UStG).',
       })
     }
@@ -622,10 +640,73 @@ const REGELN: Record<string, Regel> = {
         feld: 'f22',
         falsch: '',
         regel: 'pflichtfeld',
+        beweis: [],
         begruendung: 'Der Frachtbrief wird vom Absender unterzeichnet (Feld 22, Art. 5 CMR).',
       })
     }
     return aus
+  },
+  // Diese beiden Regeln gehen auch mit wenigen Belegen (nationaler Fall ohne CMR und Packliste)
+  lieferdatum: (b) => {
+    const auftrag = b.get('speditionsauftrag')
+    const ls = b.get('lieferschein')
+    const auftragTag = auftrag ? leseDatum(auftrag.felder.auftragsdatum) : null
+    const laden = auftrag ? leseDatum(auftrag.felder.ladedatum) : null
+    if (!ls || auftragTag === null || laden === null || leseDatum(ls.felder.lieferdatum) !== laden) return []
+    return [
+      {
+        art: 'lieferschein',
+        feld: 'lieferdatum',
+        falsch: ersetzeDatum(ls.felder.lieferdatum, auftragTag - 2),
+        regel: 'lieferdatum',
+        beweis: [ort('speditionsauftrag', 'auftragsdatum'), ort('speditionsauftrag', 'ladedatum')],
+        begruendung: 'Die Ware wird am Ladetag übergeben (Ladedatum im Speditionsauftrag). Vor der Erteilung des Auftrags kann sie nicht geliefert worden sein.',
+      },
+    ]
+  },
+  ladedatum: (b) => {
+    const auftrag = b.get('speditionsauftrag')
+    const auftragTag = auftrag ? leseDatum(auftrag.felder.auftragsdatum) : null
+    const laden = auftrag ? leseDatum(auftrag.felder.ladedatum) : null
+    if (!auftrag || auftragTag === null || laden === null) return []
+    const zeugen: [BelegArt, string][] = (
+      [
+        ['lieferschein', 'lieferdatum'],
+        ['cmr', 'f4'],
+      ] as [BelegArt, string][]
+    ).filter(([art, feld]) => b.has(art) && leseDatum(b.get(art)!.felder[feld]) === laden)
+    if (zeugen.length === 0) return []
+    return [
+      {
+        art: 'speditionsauftrag',
+        feld: 'ladedatum',
+        falsch: ersetzeDatum(auftrag.felder.ladedatum, auftragTag - 1),
+        regel: 'ladedatum',
+        beweis: [ort('speditionsauftrag', 'auftragsdatum'), ...zeugen.map(([a, f]) => ort(a, f))],
+        begruendung: `Geladen werden kann erst nach der Erteilung des Auftrags. ${zeugen.map(([a]) => belegName(a)).join(' und ')} nennen den richtigen Ladetag.`,
+      },
+    ]
+  },
+  empfaenger_fehlt: (b) => {
+    // Der Empfänger fehlt in einem Beleg; ein anderer Beleg nennt ihn (Name in der ersten Zeile gleich)
+    const da = EMPFAENGER_QUELLEN.filter(([art, feld]) => b.has(art) && leseFeld(b.get(art)!, feld).trim())
+    return da
+      .filter(([art]) => art === 'lieferschein' || art === 'speditionsauftrag')
+      .flatMap(([art, feld]) => {
+        const text = leseFeld(b.get(art)!, feld)
+        const zeugen = da.filter(([a, f]) => a !== art && gleicheNamen(text, leseFeld(b.get(a)!, f)))
+        if (zeugen.length === 0) return []
+        return [
+          {
+            art,
+            feld,
+            falsch: '',
+            regel: 'empfaenger_fehlt',
+            beweis: zeugen.map(([a, f]) => ort(a, f)),
+            begruendung: `Ohne Empfänger kann die Sendung nicht zugestellt werden. ${zeugen.map(([a]) => belegName(a)).join(' und ')} nennen ihn.`,
+          },
+        ]
+      })
   },
   postleitzahl: (b, z) => {
     const quellen = EMPFAENGER_QUELLEN.filter(([art]) => b.has(art))
@@ -641,6 +722,7 @@ const REGELN: Record<string, Regel> = {
       feld: q.feld,
       falsch: q.text.replace(plz, neu),
       regel: 'postleitzahl',
+      beweis: quellen.filter((x) => x.art !== q.art).map((x) => ort(x.art, x.feld)),
       begruendung: `Die Postleitzahl des Empfängers lautet in den anderen Belegen ${plz}.`,
     }))
   },
@@ -656,6 +738,16 @@ export interface Einbau {
 }
 
 export const FEHLER_AUFTRAG_MARKE = 'belege_fehlerauftrag'
+/** Fingerabdruck der Fehler, aus denen Zahl und Lösung des Auftrags zuletzt geschrieben wurden */
+export const FEHLER_STAND = 'belege_fehlerstand'
+
+/** Nur eine Prüfsumme, damit keine Lösung im Klartext an einem weiteren Ort steht */
+function fehlerStand(struktur: Struktur): string {
+  const roh = JSON.stringify(fehlerNummern(struktur).map(({ stelle, fehler, nr }) => [nr, stelle.block.art, fehler.feld, fehler.falsch, fehler.richtig, fehler.begruendung]))
+  let h = 2166136261
+  for (let i = 0; i < roh.length; i++) h = Math.imul(h ^ roh.charCodeAt(i), 16777619)
+  return `${roh.length}-${(h >>> 0).toString(36)}`
+}
 
 /**
  * Baut `anzahl` Fehler zum Finden in die Belege ein. Jede Regel höchstens einmal, möglichst
@@ -669,19 +761,33 @@ export function fehlerEinbauen(struktur: Struktur, anzahl: number, startwert: st
   const sicht: Belegsicht = new Map()
   for (const x of stellen) if (!sicht.has(x.block.art)) sicht.set(x.block.art, x.block)
   const z = zufall(startwert)
-  // Jede Regel höchstens einmal; erst Belege, die noch keinen Fehler haben, dann der Rest
-  const kandidaten = gemischt(FEHLER_REGELN, z).map((name) => gemischt(REGELN[name](sicht, z), z))
-  const gewaehlt: Vorschlag[] = []
-  const benutzt = new Set<number>()
-  const frei = (v: Vorschlag) => !gewaehlt.some((g) => g.art === v.art && g.feld === v.feld)
-  for (const nurNeueBelege of [true, false]) {
-    kandidaten.forEach((liste, i) => {
-      if (gewaehlt.length >= soll || benutzt.has(i)) return
-      const v = liste.find((x) => frei(x) && (!nurNeueBelege || !gewaehlt.some((g) => g.art === x.art)))
-      if (!v) return
-      gewaehlt.push(v)
-      benutzt.add(i)
-    })
+  // Ein Fehler darf weder auf einem Feld liegen, das einen anderen Fehler beweist, noch seinen eigenen Beweis verfälschen
+  const vertraeglich = (v: Vorschlag, gewaehlt: Vorschlag[]) =>
+    !gewaehlt.some((g) => (g.art === v.art && g.feld === v.feld) || g.beweis.includes(ort(v.art, v.feld)) || v.beweis.includes(ort(g.art, g.feld)))
+  // Vorschläge einmal berechnen (auf den unveränderten Belegen); die Reihenfolge mischt jeder Versuch neu
+  const alleRegeln = FEHLER_REGELN.map((name) => REGELN[name](sicht, z))
+  /** Ein Versuch: jede Regel höchstens einmal; erst Belege, die noch keinen Fehler haben, dann der Rest */
+  const versuch = (): Vorschlag[] => {
+    const kandidaten = gemischt(alleRegeln.map((liste, i) => ({ i, liste: gemischt(liste, z) })), z)
+    const gewaehlt: Vorschlag[] = []
+    const benutzt = new Set<number>()
+    for (const nurNeueBelege of [true, false]) {
+      for (const { i, liste } of kandidaten) {
+        if (gewaehlt.length >= soll || benutzt.has(i)) continue
+        const v = liste.find((x) => vertraeglich(x, gewaehlt) && (!nurNeueBelege || !gewaehlt.some((g) => g.art === x.art)))
+        if (!v) continue
+        gewaehlt.push(v)
+        benutzt.add(i)
+      }
+    }
+    return gewaehlt
+  }
+  // Mehrere feste Versuche, der beste gewinnt: erst die bestellte Zahl, dann möglichst viele verschiedene Belege
+  const guete = (g: Vorschlag[]) => g.length * 10 + new Set(g.map((v) => v.art)).size
+  let gewaehlt: Vorschlag[] = []
+  for (let n = 0; n < 24 && (gewaehlt.length < soll || new Set(gewaehlt.map((v) => v.art)).size < Math.min(soll, sicht.size)); n++) {
+    const g = versuch()
+    if (guete(g) > guete(gewaehlt)) gewaehlt = g
   }
 
   for (const v of gewaehlt) {
@@ -720,32 +826,43 @@ function esc(t: string): string {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+function fehlerFrage(n: number): string {
+  return `<p>Prüfen Sie die Belege sorgfältig. In den Belegen ${n === 1 ? 'ist ein Fehler' : `sind ${n} Fehler`} versteckt. Nennen Sie jeweils den Beleg, das Feld und den richtigen Wert, und begründen Sie kurz.</p>`
+}
+
+function findeFehlerAuftrag(struktur: Struktur): { k: number; e: number } | null {
+  let ort: { k: number; e: number } | null = null
+  for (let ki = 0; ki < struktur.chapters.length; ki++) {
+    const ei = (struktur.chapters[ki].elements ?? []).findIndex((b) => b[FEHLER_AUFTRAG_MARKE] === true)
+    if (ei >= 0) ort = { k: ki, e: ei }
+  }
+  return ort
+}
+
 /**
  * Hält den Arbeitsauftrag „Fehler finden“ passend zur Zahl der Fehler: legt ihn an (erster Auftrag
  * im Kapitel „Arbeitsaufträge“, sonst im letzten Kapitel), schreibt Zahl und Lösung neu, entfernt ihn bei 0.
  */
 export function fehlerAuftragAktualisieren(struktur: Struktur): void {
   const n = fehlerNummern(struktur).length
-  let ort: { k: number; e: number } | null = null
-  for (let ki = 0; ki < struktur.chapters.length; ki++) {
-    const ei = (struktur.chapters[ki].elements ?? []).findIndex((b) => b[FEHLER_AUFTRAG_MARKE] === true)
-    if (ei >= 0) ort = { k: ki, e: ei }
-  }
+  const ort = findeFehlerAuftrag(struktur)
   if (n === 0) {
     if (ort) struktur.chapters[ort.k].elements.splice(ort.e, 1)
     return
   }
+  if (ort) {
+    const alt = struktur.chapters[ort.k].elements[ort.e]
+    struktur.chapters[ort.k].elements[ort.e] = { ...alt, question: fehlerFrage(n), solution: fehlerLoesung(struktur), nur_lehrkraft: true, [FEHLER_STAND]: fehlerStand(struktur) }
+    return
+  }
   const auftrag: Block = {
     type: 'freitext',
-    question: `<p>Prüfen Sie die Belege sorgfältig. In den Belegen ${n === 1 ? 'ist ein Fehler' : `sind ${n} Fehler`} versteckt. Nennen Sie jeweils den Beleg, das Feld und den richtigen Wert, und begründen Sie kurz.</p>`,
+    question: fehlerFrage(n),
     solution: fehlerLoesung(struktur),
     rows: 6,
     nur_lehrkraft: true,
     [FEHLER_AUFTRAG_MARKE]: true,
-  }
-  if (ort) {
-    struktur.chapters[ort.k].elements[ort.e] = auftrag
-    return
+    [FEHLER_STAND]: fehlerStand(struktur),
   }
   let ki = struktur.chapters.findIndex((k) => k.title === 'Arbeitsaufträge')
   if (ki < 0) {
@@ -753,4 +870,19 @@ export function fehlerAuftragAktualisieren(struktur: Struktur): void {
     ki = struktur.chapters.length - 1
   }
   struktur.chapters[ki].elements = [auftrag, ...(struktur.chapters[ki].elements ?? [])]
+}
+
+/**
+ * Nach jeder Änderung im Baukasten (Beleg gelöscht, dupliziert, verschoben, Fehler geändert): Zahl und
+ * Lösung im Auftrag „Fehler finden“ nachziehen. Gibt es keinen solchen Auftrag (nie angelegt oder von der
+ * Lehrkraft gelöscht), bleibt alles, wie es ist. Ohne Änderung kommt dieselbe Struktur zurück.
+ */
+export function fehlerAuftragAbgleichen(struktur: Struktur): Struktur {
+  const ort = findeFehlerAuftrag(struktur)
+  if (!ort) return struktur
+  // Eigene Änderungen der Lehrkraft am Text bleiben, solange sich die Fehler nicht ändern
+  if (fehlerNummern(struktur).length > 0 && struktur.chapters[ort.k].elements[ort.e][FEHLER_STAND] === fehlerStand(struktur)) return struktur
+  const s = klon(struktur)
+  fehlerAuftragAktualisieren(s)
+  return s
 }

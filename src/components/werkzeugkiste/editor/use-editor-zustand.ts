@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { WerkzeugFehler, baueEntwurfVorschau, speichereEntwurf } from '@/lib/werkzeugkiste-api'
 import { mitSprungSkript } from '@/components/werkzeugkiste/editor/vorschau-skript'
 import { RUECKGAENGIG_SCHRITTE, SPEICHERN_NACH_MS, type EditorBefund, type Struktur } from '@/lib/werkzeugkiste-editor'
+import { fehlerAuftragAbgleichen } from '@/lib/werkzeugkiste-belege'
 
 export { mitSprungSkript }
 
@@ -167,8 +168,10 @@ export function useEditorZustand(id: string, start: Struktur, startStand: string
     if (konfliktRef.current) return
     setVerlauf((v) => {
       const alt = v.liste[v.index]
-      const naechste = neu(alt)
-      if (naechste === alt) return v
+      const geaendert = neu(alt)
+      if (geaendert === alt) return v
+      // PROJ-164: Auftrag „Fehler finden“ zählt nach Löschen, Duplizieren, Verschieben immer richtig
+      const naechste = fehlerAuftragAbgleichen(geaendert)
       const jetzt = Date.now()
       const zusammen = !!gruppe && gruppe === v.gruppe && (ohneZeitgrenze || jetzt - v.zeit < GRUPPE_MS) && v.index > 0
       const basis = v.liste.slice(0, zusammen ? v.index : v.index + 1)
