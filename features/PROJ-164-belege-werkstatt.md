@@ -1,6 +1,6 @@
 # PROJ-164: Belege-Werkstatt – Lernsituation mit echt aussehenden Belegen (Spedition)
 
-## Status: In Progress
+## Status: In Review
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -238,8 +238,124 @@ Keine neuen Pakete, weder in der App noch im Kern.
 ### Offen für /frontend
 Fall-Schritt (Eingabe, Vorwahl, Hinweise), Einstellungen, Beleg-Formular in der Schublade, Katalog-Eintrag + Skizze, Fehler entfernen, Schalter „Musterlösung nur für Lehrkräfte“ beim Freitext, Hilfetext, dann `aktiv: true`. Kern-Deploy aus Kopie vor dem Livegang.
 
+## Umsetzung Frontend (2026-12-19)
+
+- **Schritt „Fall beschreiben“** (`schritt-fall.tsx`, `ablauf-neu.tsx`): Fall (20–1.000 Zeichen, Zähler, Hinweis erst nach Verlassen des Felds), Verkehrsträger, Transport, Belege zum Anhaken, Fehler-Schalter mit Zahl 1–5, „Mehr Optionen“ (Stufe, Lernfeld, Dauer). Die Belege sind nach Fall, Verkehrsträger und Transport vorgewählt, bis die Lehrkraft selbst anhakt. Unpassendes (CMR bei Luft) zeigt einen Hinweis, Weitermachen bleibt möglich. Der Ablauf entsteht mit `legeFallAblaufAn` und öffnet Schritt 2 (Einstellungen, dort weiter änderbar).
+- **Schritt 1 eines angelegten Ablaufs** zeigt den gespeicherten Fall mit „Anderer Fall“ (`FallErgebnis`).
+- **Beleg-Formular** in der Baukasten-Schublade (`editor-formulare-beleg.tsx`): Felder der Vorlage, Pflichtfeld- und „zu lang“-Hinweise, Positionen als Liste, Liste der absichtlichen Fehler mit „Entfernen“ (über `fehlerEntfernen`, Auftrag und Lösung ziehen mit). Typname „Beleg“ ergänzt.
+- **Freitext:** Schalter „Musterlösung nur für Lehrkräfte“ im Formular.
+- **Hilfetext** „Belege für eine Lernsituation erstellen“ unter Werkzeugkiste: Werkzeuge. **Werkzeug `belege` ist `aktiv: true`.**
+- **Tests:** `editor-formulare-beleg.test.tsx` (4); Werkzeug- und Katalogtests angepasst (12 aktive Werkzeuge, `beleg` ist kein Katalog-Eintrag).
+
+### Abweichungen
+- **Kein Katalog-Eintrag und keine Skizze für `beleg`:** Belege entstehen nur aus der Werkstatt (Verschieben, Duplizieren, Löschen gehen wie bei jedem Block). Der Katalog-Abgleichstest nimmt `beleg` ausdrücklich aus.
+- **Kein Assistent „Schritt für Schritt“** für die Werkstatt (nicht in `HILFE_WERKZEUGE`), damit er nicht die Skript-Hilfe zeigt.
+- **Nicht gebaut:** Sprung vom Befund in „Zu prüfen“ zum einzelnen Feld (der Klick wählt den Beleg), „Für Azubis drucken“/„Lösungen drucken“ als eigene Knöpfe (Druck läuft über die vorhandene Seiten-Druckfunktion).
+
+### Offen
+Browser-Prüfung (Handy/Laptop), Kern-Deploy aus Kopie vor dem Livegang, `npm run hilfe:leseseite`.
+
 ## QA Test Results
-_To be added by /qa_
+
+**Datum:** 2026-12-19 · **Prüfer:** QA (Claude, Opus) · **Stand:** Commit 316e12a + ungesicherte Frontend-Änderungen; Kern `vercel-kern` a7d0d12 (nicht deployt)
+
+**Wie geprüft:** Statische Durchsicht von Regeln, Routen, Oberfläche und Kern (`belege.py`), Probeläufe der Regeln mit Testdaten, automatische Tests. **Kein Browser-Test:** Dev-Server und Playwright laufen auf diesem Rechner nicht (Absturzgefahr). Handy/Laptop, Druck und Browser-Vielfalt muss die Lehrkraft selbst durchklicken.
+
+### Automatische Tests
+| Lauf | Ergebnis |
+|---|---|
+| `npx vitest run` (alle) | 469 Dateien, 6.636 Tests grün |
+| `werkzeugkiste-belege.test.ts` (+2 QA-Tests) | 38 grün |
+| `tsc --noEmit` | ohne Fehler |
+| ESLint (Werkzeugkiste, Belege, Routen) | 0 Fehler, 6 Warnungen nur in älteren Dateien |
+| Kern: `kern_belege_test`, `kern_loesungsblatt_test`, `kern_vorschau_marken_test`, `kern_sicherheit_test` | 20 / 39 / 9 / 8 grün |
+| E2E (Playwright) | nicht ausgeführt (siehe oben) |
+
+### Akzeptanzkriterien
+| Bereich | Ergebnis |
+|---|---|
+| Einstieg (Kachel, Gruppe, Beschreibung, für alle sichtbar) | ✅ |
+| Schritt 1: Fall 20–1.000 Zeichen mit Beispiel | ✅ |
+| Schritt 1: Verkehrsträger (5 → Dropdown), national/grenzüberschreitend | ✅ (Knopfleiste wie bei allen Werkzeugen statt `AdminSegmented`) |
+| Schritt 1: Stufe, Lernfeld, Dauer optional | ✅ |
+| Schritt 1: Belege angehakt nach Tabelle, mindestens einer | ✅ (letztes Häkchen lässt sich nicht lösen) |
+| Schritt 1: Schalter „Fehler zum Finden“ + Zahl 1–5 | ⚠️ funktioniert, steckt aber unter „Mehr Optionen“ (BUG-5) |
+| Schritt 2: Auftrag kopieren, ausgedachte Namen, Belege passen zueinander, Antwort einfügen | ✅ (Kern-Auftrag geprüft) |
+| Schritt 3: Vorschau, fehlende Pflichtfelder, Widersprüche (Gewicht, Packstücke, Namen, Datum, Rechnungssumme) | ✅ (im Baukasten, bewusste Abweichung) |
+| Schritt 3: Felder direkt ändern, erneut prüfen | ✅ |
+| Schritt 3: unlesbare Antwort → verständlicher Satz, nichts verloren | ✅ |
+| Schritt 3: eingebaute Fehler nicht als Widerspruch, aber „Absichtlicher Fehler n von m“ | ✅ |
+| Fehler: genau so viele wie eingestellt | ❌ bei nationalem Fall nicht erreichbar (BUG-2) |
+| Fehler: eindeutig, Lösung mit Beleg, Feld, falsch, richtig, Begründung | ⚠️ ja, außer bei Zahlen mit Leerzeichen (BUG-3) |
+| Fehler: einzeln entfernen, Zahl passt sich an | ✅ über „Entfernen“; ❌ beim Löschen eines ganzen Belegs (BUG-1) |
+| Ergebnis: Einstieg, Belege, 3–8 Aufträge, Erwartungshorizont, Sie-Form, Material mit Herkunft | ✅ |
+| Drucken: A4, je Beleg eine Seite, schwarz auf weiß | ✅ (Druckregeln im Kern; nicht am Gerät geprüft) |
+| Drucken: getrennte Knöpfe „Für Azubis drucken“ / „Lösungen drucken“ | ⚠️ nicht gebaut, Weg über Seite + Lösungsblatt (BUG-7) |
+| Für Azubis (Link), vergrößern, waagerecht im Beleg scrollen | ✅ im Code; Handy nicht geprüft |
+| Lösungen und Kennzeichnung nie in der Azubi-Seite (auch nicht im Quelltext) | ✅ Kern schreibt nur falsche Werte, `fehler` und `nur_lehrkraft`-Lösung fehlen (Kern-Test) |
+| Lösungen (Link) | ✅ (Lösungsblatt mit Abschnitt „Fehler in den Belegen“) |
+| Baukasten: Beleg-Block verschieben, duplizieren, löschen, Felder bearbeitbar | ✅ (aber BUG-1) |
+| Hilfetext, Wörter | ✅; `npm run hilfe:leseseite` noch offen |
+
+### Edge Cases
+| Fall | Ergebnis |
+|---|---|
+| CMR bei Luft | ✅ Hinweis, Weitermachen möglich |
+| Echte Firmen | ✅ Auftrag verlangt erfundene Namen, Hinweis in „Zu prüfen“ |
+| KI liefert weniger Belege | ✅ leere Vorlage mit Markierung; ❌ Markierung verschwindet nie (BUG-4) |
+| KI liefert Fehler | ✅ werden verworfen, die App baut selbst ein |
+| Sehr lange Feldinhalte | ✅ „zu lang für den Beleg“ |
+| Zahlen in falschem Format | ⚠️ englische Schreibweise ok, Leerzeichen als Tausendertrenner nicht (BUG-3) |
+| Seite verlassen mit ungespeicherten Änderungen | ✅ Baukasten speichert selbst |
+| Kopie aus dem Regal | ✅ `fehler` stehen im Block und kommen mit |
+
+### Gefundene Fehler
+
+**BUG-1 (Medium) – Auftrag „Fehler finden“ veraltet nach Löschen, Duplizieren oder Verschieben eines Belegs**
+`fehlerAuftragAktualisieren` läuft nur beim Einbauen und bei „Entfernen“. Löscht die Lehrkraft einen Beleg mit Fehlern, steht im Auftrag an die Azubis weiter „In den Belegen sind 3 Fehler versteckt“, obwohl es nur noch 2 sind (im Probelauf bestätigt). Die Musterlösung nennt den gelöschten Fehler. Beim Duplizieren wird die Zahl zu klein, beim Verschieben passen die Nummern der Lösung nicht mehr zur Kennzeichnung „Absichtlicher Fehler n von m“. „Zu prüfen“ meldet nichts, weil Baukasten-Vorschau und „Änderungen übernehmen“ ohne `fehlerSoll` prüfen.
+*Nachstellen:* 3 Fehler einbauen → im Baukasten den CMR löschen → Auftrag lesen.
+*Vorschlag:* beim Speichern des Entwurfs (oder in Vorschau/Übernehmen) `fehlerAuftragAktualisieren` laufen lassen, oder in `pruefeBelege` die Zahl im Auftrag mit der tatsächlichen Zahl vergleichen.
+
+**BUG-2 (Medium) – Bei nationalem Fall weniger Fehler als bestellt, und alle in der Rechnung**
+Vorwahl national = Speditionsauftrag, Lieferschein, Rechnung, E-Mail. Gewicht-, Packstück- und PLZ-Regeln brauchen 3 Belege mit dem Wert, es gibt aber nur 2. Bei 5 bestellten Fehlern werden 4 eingebaut, **alle in der Rechnung** (Umsatzsteuer, Rechenfehler, Steuernummer, Rechnungsdatum), bei jedem Startwert. Die Abweichung wird gemeldet („Bestellt waren 5 …“), aber AC „genau so viele“ und das Ziel „verschiedene Belege“ sind verfehlt. Das ist der häufigste Fall (Standard ist „national“).
+*Vorschlag:* Regeln für zwei Belege, bei denen ein dritter Wert die Wahrheit festlegt (z. B. Lieferschein-Positionen, Auftragsnummer, Liefertermin vor Ladedatum, fehlende Unterschrift im Speditionsauftrag), oder schon in Schritt 1 sagen, wie viele Fehler mit der Auswahl gehen.
+
+**BUG-3 (Medium) – Zahlen mit Leerzeichen als Tausendertrenner werden falsch gelesen**
+`leseZahl('ca. 12 600 kg')` = 12, `leseZahl('1 850,00 €')` = 1 (im Probelauf bestätigt). Folgen: falsche Widersprüche in „Zu prüfen“ („Menge × Einzelpreis ist 1.850,00 €, nicht 1,00 €“). Schreibt die KI alle Gewichte so, baut die Gewicht-Regel einen Fehler auf Basis von 12 ein: Der Beleg zeigt „22 600 kg“, die Lösung sagt „nennen 12“. Das Leerzeichen (auch geschütztes) ist nach DIN 5008 üblich.
+*Vorschlag:* Leerzeichen/geschütztes Leerzeichen zwischen Zifferngruppen als Tausendertrenner lesen und beim Ersetzen das ganze Zahlwort ersetzen.
+
+**BUG-4 (Low) – „Von der KI nicht geliefert“ verschwindet nie**
+Füllt die Lehrkraft einen leer angelegten Beleg aus, bleibt `nicht_geliefert` stehen: „Zu prüfen“ zeigt weiter „Wichtig: … von der KI nicht geliefert“, die Vorschau den Hinweis, und fehlende Pflichtfelder dieses Belegs werden nicht gemeldet. Wegbekommen nur über den Quelltext.
+*Vorschlag:* Markierung entfernen, sobald ein Feld ausgefüllt ist (oder Knopf „Fertig ausgefüllt“).
+
+**BUG-5 (Low) – Schalter „Fehler zum Finden“ versteckt unter „Mehr Optionen“**
+Spec und Tech Design sehen ihn direkt in Schritt 1 vor, „Mehr Optionen“ nur für Stufe, Lernfeld, Dauer. Der Hilfetext fordert zum Einschalten auf, der Schalter ist aber erst nach Aufklappen sichtbar.
+
+**BUG-6 (Low) – Sie und du gemischt im Lehrkräfte-Bereich**
+Der Lehrkräfte-Bereich duzt. Neue Texte siezen: „Bitte beschreiben Sie den Fall …“ (direkt neben „Du kannst trotzdem weitermachen.“), „Bitte prüfen Sie, dass keine echten Firmen …“, alle Befunde aus `pruefeBelege`, im Beleg-Formular „Füllen Sie …“, „Nur Sie sehen sie“, Freitext-Hinweis, Routen-Fehler „Bitte versuchen Sie es erneut“. Die Spec zitiert „Bitte prüfen Sie …“ wörtlich – dann bitte die Spec auch anpassen.
+
+**BUG-7 (Low) – Kleine Lücken in der Bedienung (teils dokumentierte Abweichungen)**
+- Keine eigenen Knöpfe „Für Azubis drucken“ / „Lösungen drucken“ (Weg über Seite und Lösungsblatt).
+- Klick auf einen Befund springt zum Beleg, nicht zum Feld.
+- Ist ein Pflichtfeld absichtlich leer (Regel „pflichtfeld“), zeigt das Formular „Pflichtfeld, hier fehlt noch etwas“ statt „Hier steckt ein absichtlicher Fehler“. Das verleitet zum Ausfüllen, danach meldet „Zu prüfen“ einen geänderten Fehler.
+- Fehler in Positionen (Rechenfehler) sind im Formular bei der Position nicht gekennzeichnet.
+
+### Sicherheit (Red Team)
+- ✅ Anlegen nur mit `requireTeacherOrAdmin`, Werkzeug muss freigeschaltet und vom Typ „Fall“ sein, Fall 20–1.000 Zeichen serverseitig, Einstellungen höchstens 100 Zeichen je Feld, unbekannte Felder fallen über `einstellungenFuerWechsel` weg.
+- ✅ Fehlerliste, Kennzeichnung und Lösungen der Aufträge stehen nicht in der Azubi-Seite (Kern-Test `kern_belege_test`).
+- ✅ Lösungstext wird in `fehlerLoesung` maskiert, im Kern alle Werte über `_esc`.
+- ✅ Kein Wechsel zu anderen Werkzeugen, keine Kopie „anderes Werkzeug“.
+- Keine neuen Datenbank-Tabellen oder RLS-Regeln.
+
+### Vor dem Livegang beachten
+- **Kern zuerst deployen** (aus Kopie, siehe Notiz „Kern-Deploy aus Kopie“): Das Werkzeug ist in der App `aktiv: true`, ohne neuen Kern schlagen `einlesen-fall` und `belege-umwandeln` fehl.
+- `npm run hilfe:leseseite`.
+- Browser-Prüfung durch die Lehrkraft: Handy (Beleg vergrößern, waagerecht scrollen), Druck A4, Azubi-Link, Lösungen (Link).
+
+### Ergebnis
+- Kriterien: Großteil erfüllt; 2 nicht erfüllt (genaue Fehlerzahl national, Zahl nach Löschen), 3 teilweise.
+- Fehler: 0 Critical, 0 High, 3 Medium, 4 Low.
+- **Produktionsreif: JA, mit Einschränkung.** Keine Critical/High-Fehler. BUG-1 bis BUG-3 sollten vor dem Einsatz im Unterricht behoben werden, weil sie Azubis falsche Aufgaben (falsche Fehlerzahl) oder der Lehrkraft falsche Lösungen geben können.
 
 ## Deployment
 _To be added by /deploy_

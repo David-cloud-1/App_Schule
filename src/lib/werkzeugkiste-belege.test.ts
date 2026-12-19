@@ -371,3 +371,22 @@ describe('Fehler zum Finden', () => {
     expect(ohneHinweis(struktur).some((b) => /absichtliche Fehler .* wurde geändert/.test(b.text))).toBe(true)
   })
 })
+
+describe('QA (PROJ-164)', () => {
+  it('rechnet englische Schreibweise um, wo sie eindeutig ist', () => {
+    expect(leseZahl('1,850.00 €')).toBe(1850)
+    expect(leseZahl('1850.5 kg')).toBe(1850.5)
+    expect(leseZahl('EUR 1.850,-')).toBe(1850)
+    expect(leseZahl('12600kg')).toBe(12600)
+  })
+
+  it('national ohne CMR: nicht einbaubare Fehler werden in der Prüfung gemeldet', () => {
+    const s = beispiel()
+    s.chapters[1].elements = s.chapters[1].elements.filter((b) => b.art !== 'cmr')
+    const r = fehlerEinbauen(s, 5, 'national')
+    expect(r.eingebaut + r.fehlend).toBe(5)
+    if (r.fehlend > 0) {
+      expect(pruefeBelege(r.struktur, { fehlerSoll: 5 }).some((b) => b.text.includes(`eingebaut sind ${r.eingebaut}`))).toBe(true)
+    }
+  })
+})
