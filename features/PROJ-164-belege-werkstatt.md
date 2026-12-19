@@ -1,6 +1,6 @@
 # PROJ-164: Belege-Werkstatt – Lernsituation mit echt aussehenden Belegen (Spedition)
 
-## Status: Approved
+## Status: Deployed
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -375,4 +375,7 @@ Korrekturen BUG-1 bis BUG-7 gegen den Stand 2a5974b geprüft: `tsc` ohne Fehler,
 **Produktionsreif: JA.** 0 Critical, 0 High, 0 offene Medium. Vor dem Livegang: Kern zuerst deployen, dann Browser-Prüfung durch die Lehrkraft (Handy, Druck A4, Azubi-Link, Lösungen-Link).
 
 ## Deployment
-_To be added by /deploy_
+**Deployed: 2026-12-19** · https://spedilern.vercel.app (Tag v1.164.0-PROJ-164)
+- Kern zuerst: `werkzeugkiste-kern` aus sauberer Kopie (Stand c5ab5bb), `/api/gesund` ok, `einlesen-fall` ohne Kennwort 401.
+- App per CLI aus sauberem Worktree, Ready. Keine Migrationen. Routen ohne Login: 401.
+- Offen: Browser-Prüfung durch die Lehrkraft (Handy, Druck A4, Azubi-Link, Lösungen-Link) und Praxistest mit echter KI.
