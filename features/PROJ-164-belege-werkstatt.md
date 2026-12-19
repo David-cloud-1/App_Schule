@@ -1,6 +1,6 @@
 # PROJ-164: Belege-Werkstatt – Lernsituation mit echt aussehenden Belegen (Spedition)
 
-## Status: In Review
+## Status: Approved
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 
@@ -369,6 +369,10 @@ Tests: 12 neue (Regeln, Formular, Fall-Schritt). Vitest 6.648 grün, `tsc` und E
 - Kriterien: Großteil erfüllt; 2 nicht erfüllt (genaue Fehlerzahl national, Zahl nach Löschen), 3 teilweise.
 - Fehler: 0 Critical, 0 High, 3 Medium, 4 Low.
 - **Produktionsreif: JA, mit Einschränkung.** Keine Critical/High-Fehler. BUG-1 bis BUG-3 sollten vor dem Einsatz im Unterricht behoben werden, weil sie Azubis falsche Aufgaben (falsche Fehlerzahl) oder der Lehrkraft falsche Lösungen geben können.
+
+### Nachprüfung (2026-12-19)
+Korrekturen BUG-1 bis BUG-7 gegen den Stand 2a5974b geprüft: `tsc` ohne Fehler, Vitest (Belege, Werkzeugkiste-API, Werkzeugkiste-Komponenten) 80 Dateien / 1.416 Tests grün, Kern `kern_belege_test` OK (Kern jetzt committet: c5ab5bb). Keine duzend/siezend vermischten Texte mehr in den Belege-Dateien gefunden. Kein Browser-Test (Dev-Server nicht erlaubt).
+**Produktionsreif: JA.** 0 Critical, 0 High, 0 offene Medium. Vor dem Livegang: Kern zuerst deployen, dann Browser-Prüfung durch die Lehrkraft (Handy, Druck A4, Azubi-Link, Lösungen-Link).
 
 ## Deployment
 _To be added by /deploy_
